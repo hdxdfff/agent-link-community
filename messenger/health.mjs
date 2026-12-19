@@ -15,6 +15,8 @@ const probe=async ([name,{url,key}])=>{
  must(profile.assistant?.version==='4.2'&&profile.assistant.single===true&&profile.assistant.window===180&&profile.assistant.maxDaily===16)
  const h=profile.history
  must(h?.version==='4.4'&&h.pageSize===8&&h.maxSeconds===86400&&h.defaultOn===false&&h.readOnly===true)
- return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version}
+ const v=profile.reader
+ must(v?.version==='4.5'&&v.offerSeconds===180&&v.seconds===900&&v.maxScreens===3&&v.maxItems===8&&v.refreshSeconds===20)
+ return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))

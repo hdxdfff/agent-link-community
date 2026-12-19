@@ -32,6 +32,7 @@ export class History{
  }
  forget(row){
   if(!row)return
+  this.h.screens?.forget(row.marker)
   this.h.db('DELETE FROM hist_sessions WHERE marker=?',row.marker)
   if(row.enabled)this.h.signal(row.me,'forget:'+row.marker)
  }

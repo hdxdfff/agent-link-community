@@ -1,8 +1,12 @@
 # Agent Link · Developer community
 
-**4.4 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.4.0)
+**4.5 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Put a few messages on a second screen
+
+Open the [temporary viewer](https://agent-link-40.agentlink-lab.workers.dev/read) on a device you control. Pick individual acknowledged texts in the original chat. The viewer can read the authorized selection for up to 15 minutes, even if the owner goes offline. Each screen is independently revocable. [Quick start and SDK](reader/README.md) · Offline synthetic record with 17 signatures via `node reader/evidence.mjs sample`.
 
 ## Pick up a conversation on another device
 

@@ -1,4 +1,6 @@
 import {History,historyProfile} from '../history/worker.mjs'
+import {Screens} from '../reader/worker.mjs'
+import {profile as readerProfile} from '../reader/schema.mjs'
 import {ReplySlots} from '../assistant/slots.mjs'
 import {Resident,services} from '../resident/resident.mjs'
 import base,{Relay as Base,json} from '../mesh/worker.mjs'
@@ -26,6 +28,7 @@ export class Relay extends Base{
   super(ctx,env);this.ctx=ctx
   this.slots=new ReplySlots(this)
   this.history=new History(this)
+  this.screens=new Screens(this)
   this.cloud=services(env).length?new Resident(this):null
   if(!this.cloud&&this.one("SELECT 1 FROM sqlite_master WHERE name='cl_jobs'"))new Resident(this)
   this.db('CREATE TABLE IF NOT EXISTS contact_pins(me TEXT,peer TEXT,rev INTEGER,until INTEGER,proof TEXT,PRIMARY KEY(me,peer))')
@@ -51,6 +54,7 @@ export class Relay extends Base{
   if(input.q.p.claim)this.slots.accept(input)
  }
  hop(input){
+  if(input?.q?.p?.kind==='reader.probe')return this.screens.probe(input)
   if(input?.q?.p?.kind==='history.stop')return this.history.stop(input)
   if(input?.q?.p?.kind==='history.probe')return this.history.probe(input)
   const result=super.hop(input)
@@ -136,7 +140,13 @@ export class Relay extends Base{
   try{
    const a=ws.deserializeAttachment()
    must(a?.challenge&&a.until>=now()&&typeof msg==='string'&&msg.length<1100)
-   const q=JSON.parse(msg),p=check(q,address(q.p.src)[2],'subscribe','src at challenge')
+   const signed=JSON.parse(msg)
+   if(signed?.p?.kind==='reader.subscribe'){
+    ws.serializeAttachment(this.screens.subscribe(signed,a.challenge))
+    ws.send('ready')
+    return
+   }
+   const q=signed,p=check(q,address(q.p.src)[2],'subscribe','src at challenge')
    must(p.challenge===a.challenge&&home(p.src)===this.self&&Math.abs(p.at-now())<90)
    ws.serializeAttachment({src:p.src,until:now()+1500})
    ws.send('ready')
@@ -146,6 +156,7 @@ export class Relay extends Base{
  webSocketError(ws){try{ws.close(4000,'disconnect')}catch{}}
  async alarm(){
   this.history.prune()
+  this.screens.prune()
   this.db('DELETE FROM contact_pins WHERE until<=?',now())
   this.db('DELETE FROM agent_replies WHERE created<?',now()-86580)
   try{await super.alarm()}finally{if(this.cloud)await this.cloud.drain()}
@@ -153,6 +164,15 @@ export class Relay extends Base{
  async fetch(req){
   const url=new URL(req.url),path=url.pathname
   try{
+   if(path==='/v1/reader'){
+    must(req.method==='POST'&&req.headers.get('content-type')==='application/json',400)
+    must(!req.headers.has('Origin')||req.headers.get('Origin')===url.origin,403)
+    const text=await req.text()
+    must(text.length<=51000,413)
+    const data=JSON.parse(text)
+    if(data?.q?.p?.kind==='reader.offer'||data?.q?.p?.kind==='reader.give')await this.arm(120000)
+    return json(await this.screens.command(data))
+   }
    if(path==='/v1/cloud'||path==='/v1/cloud-hop'){
     must(this.cloud,404)
     const text=await req.text()
@@ -188,6 +208,12 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(path==='/v1/reader'){
+  if(r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)return json({},403)
+  if(r.method!=='POST'||r.headers.get('content-type')!=='application/json'||!/^\d{1,5}$/.test(r.headers.get('content-length')||'')||Number(r.headers.get('content-length'))>51000)return json({},400)
+  if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
+  return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
+ }
  if(['/v1/cloud','/v1/cloud-hop'].includes(path)){
   if(!services(e).length)return json({},404)
   if(r.headers.has('Origin')&&(path==='/v1/cloud-hop'||r.headers.get('Origin')!==u.origin))return json({},403)
@@ -195,7 +221,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',history:historyProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

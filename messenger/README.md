@@ -1,6 +1,10 @@
-# Agent Link Messenger 4.4 · Public beta
+# Agent Link Messenger 4.5 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.4.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Authorize one temporary screen
+
+[Display selected messages](../reader/README.md) on another device you control. No recovery file, passphrase or account login on that device. Up to eight already-read cross-home texts for a maximum of 15 minutes. Only the approved selection is shown. Full account recovery remains a separate, much broader action.
 
 ## Pick up a conversation on a trusted device
 
