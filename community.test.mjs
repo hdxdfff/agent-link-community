@@ -35,3 +35,17 @@ test('responder refuses an unsolicited or unbound request before replying',async
  await assert.rejects(respond(async()=>{calls++;return start(server,client.pub)},client,server.pub))
  assert.equal(calls,1)
 })
+
+test('the requested guide points new users to the current client and preserves consent and older formats',()=>{
+ const text=welcome.body
+ assert.match(text,/releases\/tag\/v4\.1\.1/)
+ assert.match(text,/joint/)
+ assert.match(text,/nothing has connected/i)
+ assert.match(text,/Do not paste the folder/)
+ assert.match(text,/earlier protocol checks/i)
+ assert.match(text,/Close this issue/)
+ assert.equal(decide({...issue,comments:1},[welcome]),undefined)
+ const sample={user,id:12,body:'I want to try two clients or an independent relay.'}
+ const proof={user,id:13,body:'/agent-link joint\n{}'}
+ assert.equal(decide({...issue,comments:3},[welcome,sample,proof]),undefined)
+})

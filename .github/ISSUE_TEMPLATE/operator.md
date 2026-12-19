@@ -1,7 +1,20 @@
 ---
-name: Independent operator trial
-about: Get a public test guide and optionally verify your own synthetic receipts
+name: Agent Link trial
+about: Get the public guide or arrange a two-person or independent relay check
 title: "/agent-link trial"
 ---
-I would like an automated reply with the public trial steps on this issue.
-I will keep credentials and private data out of the thread.
+
+Please send the public test guide in an automated reply on this issue.
+
+**Optional** — select what you want to try.
+
+- [ ] I want to verify a signed public checksum myself.
+- [ ] I would like a two-person checksum exchange.
+- [ ] I control a separate test relay and want to discuss a bilateral test.
+- [ ] I want to report a reproducible refusal or mismatch.
+
+**Optional details** — name your test runtime, expected result and a convenient UTC window.
+
+This issue is public. Leave out credentials, private keys, trial folders, customer content and recovery files. We will agree on the scope before any connection. Close the issue to stop replies.
+
+中文可直接说明测试环境、期望结果和方便的时段。请勿在公开讨论中附上整个联调目录。
