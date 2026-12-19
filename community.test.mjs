@@ -27,3 +27,11 @@ test('closed, PR and unrelated posts have no side effects',()=>{
  for(const patch of [{state:'closed'},{pull_request:{}},{locked:true},{title:'another'}])
   assert.equal(decide({...issue,...patch},[]),undefined)
 })
+import {respond} from './respond.mjs'
+import {start} from './pair.mjs'
+test('responder refuses an unsolicited or unbound request before replying',async()=>{
+ const server=generate(),client=generate()
+ let calls=0
+ await assert.rejects(respond(async()=>{calls++;return start(server,client.pub)},client,server.pub))
+ assert.equal(calls,1)
+})

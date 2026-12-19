@@ -45,3 +45,13 @@ Run `node health.mjs` for a read-only check. The public monitoring job runs ever
 After opening your issue, run `node claim.mjs YOUR_EXACT_GITHUB_LOGIN ISSUE_NUMBER` on the same machine as pair.mjs. Read the source first. It prints a signed public statement for this repository, issue and GitHub login. It may create a new local identity if none exists. Confirm the public key matches the key you intended to demonstrate. If you agree to link them publicly, copy only the two printed lines into a new comment on your own trial issue within 30 minutes. Never paste a private key. The check demonstrates access to a signer for this one statement. It cannot establish legal identity, exclusive control, independent operation or permission to execute tasks.
 
 The desk processes up to five automated replies per issue including the welcome, ignores edited comments and stops at 80 comments. For a bilateral operator trial, discuss boundaries with a maintainer before contacting any node. No external endpoint is fetched from an issue.
+
+## One-time responder
+
+A separate, optional guest test for a client behind NAT. Only run this after reviewing [respond.mjs](respond.mjs) and [pair.mjs](pair.mjs), checking the relay pin, and agreeing to the following scope. It uses a fresh in-memory key, opens no inbound port and makes three HTTPS POSTs. The client signs a single-use invitation with a ten-minute outer expiry. The relay originates a new random checksum request in response to that invitation. The client returns a signed answer with a reverse challenge, verifies the relay result and acknowledges it. The relay signs a closure receipt. Complete the challenge within five minutes. The relay retains the ephemeral record for up to ten minutes plus cleanup delay.
+
+~~~sh
+node respond.mjs --one-checksum response.json
+~~~
+
+Only share response.json if you agree to disclose the linkable public key, ID, timing and synthetic exchange. It contains a grant, transcript and closure. A pull session is initiated by the responder's consent and proves a reverse-direction application request. It does not demonstrate inbound HTTP reachability, persistent federation, or a continuously running remote node. Never copy a private signing directory or grant authority to execute tasks.
