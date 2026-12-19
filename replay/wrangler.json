@@ -1,0 +1,36 @@
+{
+  "name": "agent-link-replay",
+  "main": "worker.mjs",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "compatibility_date": "2026-12-08",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "REPLAY",
+        "class_name": "Replay"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "r1",
+      "new_sqlite_classes": [
+        "Replay"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "4429549",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
+}
