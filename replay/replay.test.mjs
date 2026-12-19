@@ -7,6 +7,9 @@ import {sign} from 'node:crypto'
 import {id,hash,now,keypair} from '../mesh/wire.mjs'
 import {inspect,fixture,bytes,digest,expected} from './protocol.mjs'
 import {Replay} from './worker.mjs'
+if(!process.env.MARC_FIXTURE){
+ test.skip('Set MARC_FIXTURE to the exact public lifecycle fixture to run the four replay tests',()=>{})
+}else{
 const content=readFileSync(process.env.MARC_FIXTURE)
 assert.equal(hash(content),fixture)
 const data=JSON.parse(content),items=[...data.objects,data.objects[1]]
@@ -70,3 +73,4 @@ test('fixed public fixture and protocol boundaries',async()=>{
  assert.equal((await post('/v1/deliver',2,'text/plain')).status,415)
  assert.equal((await post('/v1/execute',2,'application/json')).status,404)
 })
+}

@@ -1,6 +1,7 @@
+import {Resident,services} from '../resident/resident.mjs'
 import base,{Relay as Base,json} from '../mesh/worker.mjs'
-import {now,stamp,check,hex,id,address,home,must,ref} from '../mesh/wire.mjs'
-import {verifyClaim,validName} from './names.mjs'
+import {now,stamp,check,hex,id,address,home,must,ref,exact} from '../mesh/wire.mjs'
+import {verifyClaim,validName,resolved} from './names.mjs'
 import {createPublicKey,verify} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 const central='https://agent-link-connect.agentlink-lab.workers.dev'
@@ -21,6 +22,10 @@ async function directory(env,alias){
 export class Relay extends Base{
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx
+  this.cloud=services(env).length?new Resident(this):null
+  if(!this.cloud&&this.one("SELECT 1 FROM sqlite_master WHERE name='cl_jobs'"))new Resident(this)
+  this.db('CREATE TABLE IF NOT EXISTS contact_pins(me TEXT,peer TEXT,rev INTEGER,until INTEGER,proof TEXT,PRIMARY KEY(me,peer))')
+  this.db('CREATE INDEX IF NOT EXISTS expiring_pins ON contact_pins(until)')
   this.db('CREATE TABLE IF NOT EXISTS aliases(name TEXT PRIMARY KEY,addr TEXT UNIQUE)')
  }
  signal(src){
@@ -38,6 +43,11 @@ export class Relay extends Base{
  }
  async command(cmd){
   const result=await super.command(cmd)
+  if(['cut','allow'].includes(cmd.p.kind)){
+   const {src,dst}=cmd.p
+   this.db('DELETE FROM contact_pins WHERE me=? AND peer=? AND rev!=COALESCE((SELECT rev FROM grants WHERE me=? AND peer=?),-1)',src,dst,src,dst)
+   this.cloud?.changed(src,dst)
+  }
   if(['cut','allow','read','cancel','send'].includes(cmd.p.kind))this.signal(cmd.p.src)
   return result
  }
@@ -61,13 +71,34 @@ export class Relay extends Base{
   }
   return this.alias(p.name)
  }
+ pin(packet){
+  exact(packet,'q card')
+  const {q,card}=packet
+  const p=check(q,address(q.p.src)[2],'contact.pin','src dst at id rev tag')
+  must(home(p.src)===this.self&&hex(p.id)&&Number.isSafeInteger(p.at)&&Math.abs(p.at-now())<90,403)
+  const g=this.permit(p.src,p.dst,'text',p.rev)
+  const target=this.peer(home(p.dst))
+  const handle=card.p.alias+'@'+new URL(target.url).hostname
+  must(resolved(card,handle,this.peers)===p.dst&&p.tag===ref(card),403)
+  must(!this.one('SELECT 1 FROM cmds WHERE id=?',p.id),409)
+  this.db('INSERT INTO cmds VALUES(?,?,?,NULL)',p.id,now(),ref(q))
+  const old=this.one('SELECT * FROM contact_pins WHERE me=? AND peer=? AND rev=?',p.src,p.dst,p.rev)
+  if(old)must(JSON.parse(old.proof).card.p.alias===card.p.alias,409)
+  else this.db('INSERT OR REPLACE INTO contact_pins VALUES(?,?,?,?,?)',p.src,p.dst,g.rev,g.until,JSON.stringify({q,card}))
+  this.signal(p.src)
+  return this.reply(q,{rev:g.rev,tag:p.tag})
+ }
  book(q){
   const p=check(q,address(q.p.src)[2],'book','id at src')
   must(home(p.src)===this.self&&hex(p.id)&&Number.isInteger(p.at)&&Math.abs(now()-p.at)<90)
   this.db('DELETE FROM cmds WHERE at<?',now()-180)
   must(!this.one('SELECT 1 FROM cmds WHERE id=?',p.id),409)
   this.db('INSERT INTO cmds VALUES(?,?,?,NULL)',p.id,now(),ref(q))
-  const rows=this.db("SELECT peer,mask,until,EXISTS(SELECT 1 FROM mail WHERE src=grants.peer AND dst=grants.me AND dir='in' AND state='delivered' AND mail.until>?) AS unread FROM grants WHERE me=? AND mask>0 AND until>? ORDER BY until DESC LIMIT 64",now(),p.src,now())
+  const rows=this.db("SELECT peer,mask,until,rev,(SELECT proof FROM contact_pins c WHERE c.me=grants.me AND c.peer=grants.peer AND c.rev=grants.rev AND c.until=grants.until) AS contact,EXISTS(SELECT 1 FROM mail WHERE src=grants.peer AND dst=grants.me AND dir='in' AND state='delivered' AND mail.until>?) AS unread FROM grants WHERE me=? AND mask>0 AND until>? ORDER BY until DESC LIMIT 64",now(),p.src,now())
+  if(this.cloud){
+   const latest=this.db('SELECT j.peer,j.state FROM cl_jobs AS j JOIN grants AS g ON j.me=g.me AND j.peer=g.peer AND j.rev=g.rev WHERE j.me=? AND j.keep>? ORDER BY j.rowid DESC',p.src,now())
+   for(const x of rows)x.cloud=latest.find(r=>r.peer===x.peer)?.state||''
+  }
   return this.reply(q,rows.filter(x=>Object.hasOwn(this.peers,home(x.peer))))
  }
  webSocketMessage(ws,msg){
@@ -82,9 +113,22 @@ export class Relay extends Base{
  }
  webSocketClose(ws){try{ws.close(1000,'bye')}catch{}}
  webSocketError(ws){try{ws.close(4000,'disconnect')}catch{}}
+ async alarm(){
+  this.db('DELETE FROM contact_pins WHERE until<=?',now())
+  try{await super.alarm()}finally{if(this.cloud)await this.cloud.drain()}
+ }
  async fetch(req){
   const url=new URL(req.url),path=url.pathname
   try{
+   if(path==='/v1/cloud'||path==='/v1/cloud-hop'){
+    must(this.cloud,404)
+    const text=await req.text()
+    must(text.length<=12000,413)
+    const packet=JSON.parse(text)
+    const result=path==='/v1/cloud-hop'?this.cloud.hop(packet):await this.cloud.command(packet)
+    await this.cloud.schedule()
+    return json(result)
+   }
    if(path==='/v1/signal'){
     must(req.headers.get('Upgrade')?.toLowerCase()==='websocket'&&req.headers.get('Origin')===url.origin&&this.ctx.getWebSockets().length<128,403)
     const [c,s]=Object.values(new WebSocketPair()),challenge=id()
@@ -97,6 +141,10 @@ export class Relay extends Base{
     must(req.method==='POST'&&Number(req.headers.get('content-length')||9999)<1024)
     return json(await this.claim(await req.json()))
    }
+   if(path==='/v1/contact-pin'){
+    must(req.method==='POST'&&Number(req.headers.get('content-length')||9999)<2400)
+    return json(this.pin(await req.json()))
+   }
    if(path==='/v1/book'){
     must(req.method==='POST'&&Number(req.headers.get('content-length')||9999)<1024)
     return json(this.book(await req.json()))
@@ -107,8 +155,16 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
- if(['/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
+ if(['/v1/cloud','/v1/cloud-hop'].includes(path)){
+  if(!services(e).length)return json({},404)
+  if(r.headers.has('Origin')&&(path==='/v1/cloud-hop'||r.headers.get('Origin')!==u.origin))return json({},403)
+  if(r.method!=='POST'||r.headers.get('content-type')!=='application/json'||!/^\d{1,5}$/.test(r.headers.get('content-length')||'')||Number(r.headers.get('content-length'))>12000)return json({},400)
+  if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
+  return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
+ }
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
+ if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   if(path==='/v1/lookup'){
    const n=u.searchParams.get('node'),alias=u.searchParams.get('id')

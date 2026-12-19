@@ -1,0 +1,78 @@
+{
+  "lease": {
+    "p": {
+      "id": "a72e520535122ccc265c650639142b1d",
+      "at": 1797704417,
+      "src": "al38:summit:IdqydVl_0UnqNwsdzNGgRjTEWDKvsptaicbKduma3R0:DDD1XY7svsIkDGuY1wmcxohvCw-1HPzvXbbHWreXX2Y",
+      "dst": "al38:link:xIs8C1BmXiYMpYPFjv5nRZnT-YSQ8zG0LsCsrPKtE8M:OiOJ6xoN5rl5E2c2tcT4U5Q-37PwZoQ8WFnrngMEK2c",
+      "rev": 1,
+      "other": 1,
+      "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "until": 1797706217,
+      "kind": "cloud.enable",
+      "key": "IdqydVl_0UnqNwsdzNGgRjTEWDKvsptaicbKduma3R0"
+    },
+    "sig": "nibpvP4p9Dfm1ITqLuyK66N0_pld53j2ga3Iv48U7Whf53pkXh53NSw3F_UmNW49nWy-8AVzAPDce-ARbE4eBg"
+  },
+  "job": {
+    "p": {
+      "id": "dd8cd850c39ebf4968589375643f7345",
+      "at": 1797704420,
+      "src": "al38:link:xIs8C1BmXiYMpYPFjv5nRZnT-YSQ8zG0LsCsrPKtE8M:OiOJ6xoN5rl5E2c2tcT4U5Q-37PwZoQ8WFnrngMEK2c",
+      "dst": "al38:summit:IdqydVl_0UnqNwsdzNGgRjTEWDKvsptaicbKduma3R0:DDD1XY7svsIkDGuY1wmcxohvCw-1HPzvXbbHWreXX2Y",
+      "rev": 1,
+      "ticket": "c25ad7adadfd4c13446ae37e9be7604f0bdf2b8c4181650d2c60bbd62300a57b",
+      "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "start": 1797704470,
+      "until": 1797706217,
+      "prompt": "What is 18 plus 23? Please write the sum as a numeral.",
+      "kind": "cloud.post",
+      "key": "xIs8C1BmXiYMpYPFjv5nRZnT-YSQ8zG0LsCsrPKtE8M"
+    },
+    "sig": "dzVH29MKw8MUU3ULdF1j0etoVDi7Qc86Esd5U96lLb46LBu6AF2sRyd6YE4elBZ7GWX5f6-kY7-DDACZhjpTAw"
+  },
+  "ready": {
+    "p": {
+      "ticket": "c25ad7adadfd4c13446ae37e9be7604f0bdf2b8c4181650d2c60bbd62300a57b",
+      "task": "3063c78f182e4b816fbc9d7ea790dd64eebd7dd71a1f944f26ba4ea040130dbd",
+      "at": 1797704470,
+      "kind": "cloud.ready",
+      "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+    },
+    "sig": "InV1uWhmYVEk-dqdMOiYGsAijuAao9l--cC55xceh2UHvmIpdWGlEnE0IBB4H1MMTzE25AKZWDBuOqN3tNr-Dg"
+  },
+  "gate": {
+    "p": {
+      "ticket": "c25ad7adadfd4c13446ae37e9be7604f0bdf2b8c4181650d2c60bbd62300a57b",
+      "ready": "d11461b190a893c017ed70c13eb3f0a387487ce708d3c0e44a99efb18c975fd4",
+      "at": 1797704472,
+      "kind": "cloud.live",
+      "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+    },
+    "sig": "lnvrhl2ZKExO-5o1JL1meWyqzdTHSH16CE4p5zPQsvn18cNE8nMxkABXDKqstW2Dxc9-_ffGQbHAXVMrqB5-Cw"
+  },
+  "answer": {
+    "p": {
+      "task": "3063c78f182e4b816fbc9d7ea790dd64eebd7dd71a1f944f26ba4ea040130dbd",
+      "ticket": "c25ad7adadfd4c13446ae37e9be7604f0bdf2b8c4181650d2c60bbd62300a57b",
+      "gate": "864a892ac303d0f15251a0e3c7d8622f66baf88de88c0b30a267e5d42f5081b2",
+      "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "started": 1797704472,
+      "at": 1797704472,
+      "output": "41.",
+      "kind": "cloud.answer",
+      "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+    },
+    "sig": "RQB_d7160HpkXD2UiSBUuN0iLbnZyNxD8J_NzqfdtU0obi7KjBVVEFOEXAL-yUW5Tb-hKfzjRzuGjWmRm0ToAg"
+  },
+  "ack": {
+    "p": {
+      "ticket": "c25ad7adadfd4c13446ae37e9be7604f0bdf2b8c4181650d2c60bbd62300a57b",
+      "answer": "27d85a41666c69d092161cee37b35970e096549cdc28651479b442ac4548dd6e",
+      "at": 1797704473,
+      "kind": "cloud.ack",
+      "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+    },
+    "sig": "A0fXBx3NZ-Idki3g3gMTyVtkpcf4U3jzPNf2uXcCC3aM1OxWbzlVSU1-EzFX6Qt2EQsSCgJgWWVvdud5D-YzDQ"
+  }
+}

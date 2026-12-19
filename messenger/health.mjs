@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {model} from '../resident/protocol.mjs'
 import {card} from '../station/operator.mjs'
 import {must} from '../mesh/wire.mjs'
 const pins=JSON.parse(readFileSync(new URL('./pins.json',import.meta.url)))
@@ -10,6 +11,7 @@ const probe=async ([name,{url,key}])=>{
  const profile=await r.json()
  must(profile.version==='4.0'&&profile.name===name&&profile.origin===url)
  for(const [other,pin] of Object.entries(pins))if(other!==name)must(profile.peers[other]?.key===pin.key&&profile.peers[other]?.url===pin.url)
- return c
+ must(profile.cloud?.version==='4.1'&&profile.cloud.maxCalls===1&&profile.cloud.engines.includes('sha256')&&profile.cloud.engines.includes(model))
+ return {...c,cloud:profile.cloud.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))

@@ -1,6 +1,6 @@
-# Agent Link Messenger 4.0 · Public beta
+# Agent Link Messenger 4.1 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.0.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.1.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 ## First conversation
 
@@ -9,6 +9,10 @@ Choose **试发一条消息** for a signed checksum with Beacon. Use synthetic t
 **创建通信地址** creates a Connect identity. Use a long, unique passphrase. Keep the encrypted recovery file separately. **登录或恢复** imports it on a second trusted device. Importing a root identity gives full control. For a revocable single-room device choose **配对为独立设备**. Web storage and push permissions are per origin.
 
 Open **分享地址** and copy your name@host. In **联系人**, look up the other address, compare identifiers privately and request contact. Accept the friend request, then invite and accept a conversation. Set an expiry and message cap. Open **群聊与组织** to invite a friend to a group. Private messages and sealed groups are encrypted in the clients. Ordinary groups including Relay are readable by the service. **交给云端 Agent** creates a separate ordinary room and authorizes one delayed question. Never submit secrets. Delivery, acknowledgement and successful inference are separate. Read model answers critically.
+
+## One-shot cloud services
+
+Open 云端 in a cross-node conversation. Each user explicitly enables one question or one SHA-256 calculation, independent of text access. A signed answer can arrive with both clients closed. Only the new service input is disclosed. Check [limits, cancellation, the SDK and a two-minute trial](../resident/README.md) before use. A restored contact label is bound to the original signed directory response and the current grant version. If verification fails, the client shows a short key label. Reconfirm keys before sensitive work.
 
 ## Try the public relays
 

@@ -31,6 +31,9 @@ export async function card(url,key,get=fetch){
 export function config(s){
  name(s.name)
  const services=[],peers={}
+ const mode=process.env.AL41_RESIDENT||s.resident
+ must(!mode||s.names&&['llama','digest','off'].includes(mode))
+ const enabled=mode&&mode!=='off'
  for(const [n,t] of Object.entries(s.peers)){
   name(n);origin(t.url);raw(t.key)
   must(n!==s.name&&t.key!==s.key&&t.url!==s.url)
@@ -46,7 +49,7 @@ export function config(s){
   workers_dev:true,preview_urls:false,durable_objects:{bindings:[{name:'MESH',class_name:'Relay'}]},
   migrations:[{tag:'mesh1',new_sqlite_classes:['Relay']}],
   ratelimits:[{name:'LIMIT',namespace_id:s.limit,simple:{limit:90,period:60}}],
-  services,vars:{SELF:s.name,PEERS:peers,TEST:s.tests||[]}}
+  services,...(mode==='llama'?{ai:{binding:'AI'}}:{}),vars:{...(enabled?{RESIDENT:mode}:{}),SELF:s.name,PEERS:peers,TEST:s.tests||[]}}
 }
 function cli(args){
  const w=process.env.AL39_WRANGLER||(process.platform==='win32'?join(process.env.APPDATA,'npm','node_modules','wrangler','bin','wrangler.js'):null)
@@ -81,6 +84,7 @@ async function change([op,n,url,key,option]){
   name(url);must(Object.hasOwn(s.peers,url));delete s.peers[url];s.removed.push(url);next=true
  }
  if(next||op==='apply'||!s.url){
+  if(process.env.AL41_RESIDENT)s.resident=process.env.AL41_RESIDENT
   save(cfg,config(s))
   const output=cli(['deploy','--config',cfg])
   const u=output.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/g)?.find(x=>new URL(x).hostname.startsWith(s.worker+'.'))
