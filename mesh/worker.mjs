@@ -76,11 +76,17 @@ export class Relay{
   }
   must(from===this.self&&dest===h.from&&['live','ack'].includes(h.op),403)
   must(row&&row.dir==='out'&&row.tag===h.tag&&row.remote===h.version,403)
-  this.valid(row)
   if(h.op==='ack'){
    const r=route(JSON.parse(h.claim)).m
    must(r.kind==='read'&&r.target===m.id&&r.src===m.dst&&r.dst===m.src&&Math.abs(r.at-now())<120,403)
+   // A result ACK can be committed just before the original reply is lost.
+   // Confirm that historical fact to the same authenticated reader only.
+   // This path cannot return a packet, satisfy a live-content probe, change
+   // a grant, record another read, or admit a previously unread result.
+   if(row.kind==='result'&&row.state==='read'&&row.notice&&row.until>now())
+    return this.reply(q,{id:m.id,state:'read'})
   }
+  this.valid(row)
   if(h.op==='ack'&&row.state!=='read')this.db("UPDATE mail SET state='read',notice=? WHERE id=?",JSON.stringify(q),m.id)
   return this.reply(q,{id:m.id,state:h.op==='ack'?'read':row.state})
  }
@@ -185,6 +191,7 @@ export class Relay{
   must(op==='read')
   const row=own(m.target,'in')
   this.valid(row)
+  if(row.kind==='result'&&row.state==='read')return finish({id:row.id,state:'read'})
   const v=await this.cross(dest,'ack',JSON.parse(row.packet),row.local,JSON.stringify(cmd))
   must(v.data.id===row.id&&v.data.state==='read')
   this.valid(own(row.id,'in'))

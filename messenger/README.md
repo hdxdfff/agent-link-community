@@ -1,6 +1,10 @@
 # Agent Link Messenger 4.5 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.6.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Run a staggered client trial
+
+The [4.6 client kit](../exchange/README.md) lets two developers exchange signed, synthetic service requests without simultaneous availability. The 4.5 browser client stays compatible.
 
 ## Authorize one temporary screen
 

@@ -1,8 +1,12 @@
 # Agent Link · Developer community
 
-**4.5 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.0)
+**4.6 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.6.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Two clients, different time zones
+
+[Run a signed request and response in each direction](exchange/README.md). One person can go offline before the other starts. Approve the same scope with independent keys. Each client resumes from its own folder and closes its grant when both results are acknowledged. Run `node exchange/cli.mjs sample` to inspect a controlled example offline. The public homes share an administrator.
 
 ## Put a few messages on a second screen
 

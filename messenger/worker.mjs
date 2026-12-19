@@ -57,6 +57,8 @@ export class Relay extends Base{
   if(input?.q?.p?.kind==='reader.probe')return this.screens.probe(input)
   if(input?.q?.p?.kind==='history.stop')return this.history.stop(input)
   if(input?.q?.p?.kind==='history.probe')return this.history.probe(input)
+  const repeated=input?.q?.p?.op==='ack'&&typeof input?.msg?.p?.id==='string'&&
+   this.one("SELECT 1 FROM mail WHERE id=? AND state='read' AND kind='result'",input.msg.p.id)
   const result=super.hop(input)
   if(input.q.p.op==='live'){
    const data=JSON.parse(result.p.body)
@@ -64,7 +66,7 @@ export class Relay extends Base{
    return this.reply(input.q,{...data,grantRevision:row.local})
   }
   if(input.q.p.op==='put')this.signal(input.msg.p.dst)
-  if(input.q.p.op==='ack')this.signal(input.msg.p.src)
+  if(input.q.p.op==='ack'&&!repeated)this.signal(input.msg.p.src)
   return result
  }
  async command(cmd){
@@ -221,7 +223,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

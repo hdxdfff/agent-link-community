@@ -1,6 +1,6 @@
 import nacl from './vendor/nacl-fast.cjs'
 import {readFileSync} from 'node:fs'
-import {keypair,id,now,home,raw,stamp,check,must,address,ref,route,proof,types} from './wire.mjs'
+import {keypair,id,now,hex,home,raw,stamp,check,must,address,ref,route,proof,types} from './wire.mjs'
 import {Buffer} from 'node:buffer'
 export const pins=JSON.parse(readFileSync(process.env.AL38_PEERS||new URL('./peers.json',import.meta.url)))
 export function identity(name){
@@ -52,9 +52,11 @@ export function client(me,transport=fetch,profile=pins){
    return call('allow',peer,{rev,mask:scopes.reduce((m,k)=>m|(1<<types.indexOf(k)),0),until:now()+hours*3600})
   },
   async cut(peer){return call('cut',peer,{rev:(await call('grant',peer)).rev})},
-  prepare(peer,type,value,parent=''){
+  prepare(peer,type,value,parent='',messageId=id()){
+   // Retrying a delayed, pre-approved exchange keeps the same logical message ID.
+   must(hex(messageId))
    must(value!==undefined&&types.includes(type)&&(type!=='text'||typeof value==='string'))
-   const data={src,dst:peer,id:id(),at:now(),type,parent}
+   const data={src,dst:peer,id:messageId,at:now(),type,parent}
    return stamp(me.signing,'send',{...data,body:encrypt(me,peer,{...data,value})})
   },
   async inbox(peer){return (await call('inbox',peer)).map(msg=>open(me,peer,msg,profile))},
