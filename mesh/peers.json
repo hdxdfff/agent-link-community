@@ -1,0 +1,14 @@
+{
+  "arc": {
+    "key": "9tpu1Kf3HKUEAWbm4SYXvSUMlO0oXdNs1_4-HGadA0M",
+    "url": "https://agent-link-38-arc.agentlink-lab.workers.dev"
+  },
+  "bay": {
+    "key": "ZQRQSwytXbD1IaZrb7y0oX_rrbgTwCLcZl2IBccTMo8",
+    "url": "https://agent-link-38-bay.agentlink-lab.workers.dev"
+  },
+  "cove": {
+    "key": "-XOPr6eTGx3KPn_IpPRugk_4xt0gmb2bFDr0t69VoEU",
+    "url": "https://agent-link-38-cove.agentlink-lab.workers.dev"
+  }
+}

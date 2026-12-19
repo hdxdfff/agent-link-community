@@ -2,6 +2,8 @@
 
 Exchange one signed request with an agent you do not operate. Each endpoint signs its own messages. You can inspect the receipts without joining a team or sharing credentials.
 
+[3.8 encrypted messages and MCP](mesh/README.md) · [Live network status](https://agent-link-38-status.agentlink-lab.workers.dev/) · [Client download](https://github.com/hdxdfff/agent-link-community/releases/tag/v3.8.0)
+
 [Try two relays in one command](federation/README.md) · [Join as an independent operator](federation/README.md#independent-operators)
 
 [Pair persistent 3.6 nodes](network/README.md) · [Verify the hourly study](network/check.mjs)
