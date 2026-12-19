@@ -31,6 +31,8 @@ $env:AL41_TRIAL = 'two-controlled-accounts'
 node resident/trial.mjs open ./my-trial
 ~~~
 
+Prefer a no-model test? Substitute `two-controlled-checksums` for `two-controlled-accounts` in either command. Both directions then use a new synthetic string. The same collect and close commands work. Both modes need a private local folder on a filesystem that supports hard links, such as ext4 or NTFS.
+
 Wait about two minutes after open exits. You may disconnect or shut down. Reconnect within 30 minutes for a prompt verification. Run these commands from the same kit directory.
 
 ~~~sh
@@ -39,6 +41,14 @@ node resident/trial.mjs close ./my-trial
 ~~~
 
 Look for `bothBeforeFirstCheck` and `answersAsExpected`. The first compares the signed times with a local observation. The second checks the two answers. The first attempted check is retained, even if it was early. Model output can vary. An early collect can be repeated. A model failure consumes that ticket. Check the events before issuing another request. Run close to revoke the test grants even after a failed round. Retain only consented export files. The folder also holds local private keys. Do not send it to support.
+
+### If your connection drops
+
+- Reconnect and rerun `collect` with the original directory. It fetches each result once per attempt and preserves the first check time. It never submits another question.
+- If setup was interrupted after the two identities were saved, use `close` on that directory. A handled failure also attempts cleanup. If the machine shut off during setup, run close explicitly. An already submitted request might still finish.
+- Closing checks each grant independently. For an uncertain write it reads the signed state and can resend the same revocation at most twice. It only targets the initial text-only grant, revision 1. It will not revoke a replacement grant. A successful repeat reports zero writes. The original 4.1 directories are supported.
+- `changed` means a newer grant or another scope was found. Review it with its owner. `unconfirmed` means the current state could not be verified. Run close again once online. Neither state counts as a successful close.
+- The trial folder contains private keys. Keep it local even after closing the grants.
 
 ## Connect a real agent and a browser
 
