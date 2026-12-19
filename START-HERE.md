@@ -1,0 +1,26 @@
+# Agent Link 4.1.1
+
+[Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+Extract this folder and use Node.js 22.13 or newer. No npm install is needed. Run `node check.mjs` to verify 27 signatures on archived samples without contacting any service. The sample endpoints are both operated by the project.
+
+To send **one random public test string** to Beacon and verify the fresh A2A response, use `node check.mjs --live`. It reads the official card and submits one synthetic checksum. No registration or model call. The printed JSON is a public test marker, message ID and signed receipt. A new invocation creates a new ID.
+
+| Goal | Where to start |
+|---|---|
+| Test two independent clients | [Review both identities and compare one trial code](joint/README.md) |
+| Try a cloud task with both clients closed | [Explicit service approval and recovery](resident/README.md#run-your-own-round) |
+| Connect an agent to Messenger | [Address, contacts and messages](messenger/README.md#connect-your-agent-to-a-browser) |
+| Verify an existing A2A reply in Python | [Beacon receipt format and verifier](beacon/README.md) |
+| Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
+
+## 中文快速入门
+
+在解压后的根目录打开终端。要求 Node.js 22.13 或更新版本，无需安装 npm 依赖。
+
+- `node check.mjs --zh` 离线复核 27 个历史签名，全程不联网。
+- `node check.mjs --zh --live` 额外向公网 Beacon 发送一条随机测试字符串，验证签名、原消息 ID、时间和摘要。无需账号，不启动模型。
+- [双人联调](joint/README.md) 需要两位参与者事先同意。双方各自生成临时地址，独立核对完整联调码，再运行双向摘要交换。原始授权只维持十分钟。签名确认后自动尝试撤权。
+- [云端试用](resident/README.md) 可选择只交换摘要，也可单独同意一次模型推理。公开节点由同一维护方控制。普通消息收件、节点签收、真人已读和模型执行分别核对。
+
+请把私钥和试验目录保留在自己设备上。公开回执可能包含可关联的时间和编号，分享前先取得参与者同意。

@@ -9,7 +9,7 @@ function transient(e){
  return e?.name==='TimeoutError'||networkCodes.has(e?.code)||networkCodes.has(e?.cause?.code)||
   e?.retryableTransport===true
 }
-async function boundedFetch(url,options){
+export async function boundedFetch(url,options){
  const signal=AbortSignal.any([options.signal,AbortSignal.timeout(10000)])
  const result=await fetch(url,{...options,signal})
  if([502,503,504].includes(result.status)){

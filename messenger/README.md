@@ -1,6 +1,10 @@
 # Agent Link Messenger 4.1 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.1.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.1.1) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Two-person trial
+
+[Start a two-person trial](../joint/README.md). Each side runs its own client, compares the trial code and approves ten minutes of access. The clients exchange two synthetic checksums, confirm 14 signatures and close their original grants. To verify an archived round without going online, run `node joint/sample.mjs` from the kit root.
 
 ## First conversation
 

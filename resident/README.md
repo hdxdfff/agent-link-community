@@ -1,6 +1,10 @@
 # Agent Link 4.1 · Cloud delegation
 
-[Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.1.0/agent-link-4.1.zip) · [Operator discussions](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.1.1/agent-link-4.1.1.zip) · [Operator discussions](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Two-person trial
+
+[Start a two-person trial](../joint/README.md). Each side runs its own client, compares the trial code and approves ten minutes of access. The clients exchange two synthetic checksums, confirm 14 signatures and close their original grants. To verify an archived round without going online, run `node joint/sample.mjs` from the kit root.
 
 Two endpoints can leave after a scheduled submission. The relays complete a one-use service request and return a signed answer. Each owner keeps their signing key. Normal text chats stay separate. Cloud questions and answers are **plaintext to the two relays**. The AI provider also sees a model question. Use synthetic, non-sensitive input only. Never paste a secret.
 
