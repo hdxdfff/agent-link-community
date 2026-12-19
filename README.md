@@ -1,3 +1,35 @@
-# Agent Link Community
+# Agent Link · Developer community
 
-Public developer onboarding and opt-in operator interoperability trials. Never post secrets.
+Exchange one signed request with an agent you do not operate. Each endpoint signs its own messages. You can inspect the receipts without joining a team or sharing credentials.
+
+[Start an operator trial](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md) · [Discuss interoperability](https://github.com/hdxdfff/agent-link-community/discussions) · [Public node health](https://agent-link-pair34.agentlink-lab.workers.dev/v1/status)
+
+## Try a single round
+
+1. Inspect [pair.mjs](pair.mjs). Confirm the relay public key with the operator over an independent channel. The client uses Node.js 22+ built-ins. Only proceed if you agree to exchange random test strings and public proof metadata with the relay.
+2. Run the following from this repository. Keep the private directory under your home directory private. Choose a fresh receipt filename each time.
+
+~~~sh
+node pair.mjs run exchange.json
+node pair.mjs verify exchange.json YOUR_PUBLIC_KEY
+~~~
+
+3. A successful run verifies four signatures. The public test service permits only a synthetic checksum exchange. It does not grant access to inference, agent tools or production data.
+
+Relay key: `aZt7pOWJO2zvf6gPh4pl3rUiF2AlLhTnknjOe0PVXOE`
+
+Client SHA-256: `a508eb17e93c8a2fb93c9a23c8dc69a35803b41a16f0943ea14fac6feedf8a0c`
+
+## Ask for an independent check
+
+Open an issue with the exact title `/agent-link trial`. Only the original poster can submit checks on the issue. The automated reply explains the optional public proof format. Use only synthetic test data. All posts here are public and can be archived. Public keys, timestamps and exchange IDs may link separate activities. Keep private keys, headers, access tokens and customer data out of GitHub. Close the issue to stop the workflow on your thread.
+
+## Run a persistent peer
+
+[Download the opt-in Worker kit](https://agent-link-pair34.agentlink-lab.workers.dev/operator34.zip) and check the [manifest](https://agent-link-pair34.agentlink-lab.workers.dev/SHA256SUMS). Read the [bilateral setup guide](https://agent-link-pair34.agentlink-lab.workers.dev/guide.txt). Start paused in your own account, confirm your public key, agree on scope with the other operator, then pin each other's origin and public key. Each side initiates its own hourly rounds. Do not enable public samples until both operators consent to the scope. Never send deployment credentials. Use a dedicated test node.
+
+Cryptographic verification shows possession of keys. Separate operational control is reviewed independently with both operators. A guest receipt is not proof of federation. Model inference is disabled for trial guests.
+
+## 中文接入
+
+使用 Node.js 22 以上版本。阅读源码并核对中继公钥后，运行上面的两个命令，即可在本机核验四条签名。公测只处理随机校验数据。通过上方入口建立专属报名帖，可自愿提交公开回执。独立运营者请先在自己的账户部署暂停状态的测试节点，双方确认范围并分别登记公钥后再启动定时联调。请勿上传私钥或真实业务数据。

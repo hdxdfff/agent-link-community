@@ -1,0 +1,50 @@
+import {readFileSync} from 'node:fs'
+import {verifyTranscript} from './pair.mjs'
+import {pathToFileURL} from 'node:url'
+const pin='aZt7pOWJO2zvf6gPh4pl3rUiF2AlLhTnknjOe0PVXOE'
+const intro='Automated operator desk · [Review the trial steps and client source](https://github.com/hdxdfff/agent-link-community#try-a-single-round). No private data or production workloads. To request a public check, comment here with `/agent-link verify YOUR_PUBLIC_KEY` on the first line and paste the raw contents of exchange.json on the following lines. Only do so if you consent to public, linkable timestamps and IDs. For two-way verification use `/agent-link bilateral YOUR_PUBLIC_KEY` followed by a JSON object with outbound and inbound transcripts. Do not upload your key directory. Closing this issue stops new responses.'
+const valid=t=>t&&Object.keys(t).sort().join()==='ack,ask,result,reverse'&&Number.isSafeInteger(t.ack?.p?.time)&&Math.abs(Date.now()/1000-t.ack.p.time)<86400
+export function decide(issue,rows){
+ if(issue.pull_request||issue.title!=='/agent-link trial'||issue.state!=='open'||issue.locked||issue.user.type!=='User'||rows.length!==issue.comments||rows.length>=80)return
+ const own=rows.filter(c=>c.user.login==='github-actions[bot]'&&c.user.type==='Bot')
+ if(own.length>=5)return
+ const tagged=(tag,body)=>({body:body+'\n\n<!-- agent-link-35-'+tag+' -->'})
+ const seen=tag=>own.some(x=>x.body.includes('<!-- agent-link-35-'+tag+' -->'))
+ if(!seen('welcome'))return tagged('welcome',intro)
+ for(const c of rows){
+  if(c.user.id!==issue.user.id||c.user.type!=='User'||c.created_at!==c.updated_at||!Number.isSafeInteger(c.id)||seen(c.id))continue
+  const m=/^\/agent-link (verify|bilateral) ([A-Za-z0-9_-]{43})\r?\n/.exec(c.body)
+  if(!m||c.body.length>10000)continue
+  try{
+   const doc=JSON.parse(c.body.slice(m[0].length)),both=m[1]==='bilateral'
+   const a=both?doc.outbound:doc
+   if(!valid(a))throw Error()
+   const x=verifyTranscript(a,m[2],pin)
+   if(both){
+    if(!valid(doc.inbound))throw Error()
+    const y=verifyTranscript(doc.inbound,pin,m[2])
+    if(x.exchange===y.exchange)throw Error()
+   }
+   return tagged(c.id,'Verified '+(both?'two opposite rounds and eight':'one round and four')+' signatures against the declared key and relay pin. Exchange `'+x.exchange+'`. Independent operator control and enrollment require separate review. This check grants no access.')
+  }catch{return tagged(c.id,'Unable to verify this proof. Check the public key, raw JSON, and 24-hour freshness window locally. Do not post credentials.')}
+ }
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const e=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH))
+ const i=e.issue
+ if(!Number.isSafeInteger(i.number)||i.pull_request||e.repository.full_name!=='hdxdfff/agent-link-community'||e.sender.id!==i.user.id)process.exit(0)
+ const base='https://api.github.com/repos/hdxdfff/agent-link-community/issues/'+i.number
+ async function api(path='',payload){
+  const r=await fetch(base+path,{method:payload?'POST':'GET',body:payload&&JSON.stringify(payload),redirect:'error',
+   signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'}})
+  if(!r.ok)throw Error('GitHub status '+r.status)
+  return r.json()
+ }
+ const issue=await api()
+ if(issue.user.id!==i.user.id||issue.comments>=80)process.exit(0)
+ const reply=decide(issue,await api('/comments?per_page=100'))
+ if(reply){
+  const latest=await api()
+  if(latest.state==='open'&&!latest.locked&&latest.title===issue.title&&latest.comments===issue.comments)await api('/comments',reply)
+ }
+}

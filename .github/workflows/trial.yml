@@ -1,0 +1,24 @@
+name: Operator intake
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  respond:
+    if: github.repository == 'hdxdfff/agent-link-community' && !github.event.issue.pull_request && github.event.issue.title == '/agent-link trial' && github.actor == github.event.issue.user.login && github.event.issue.user.type == 'User'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency:
+      group: intake-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node intake.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
