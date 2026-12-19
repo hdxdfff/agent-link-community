@@ -1,0 +1,8 @@
+*.jsonc
+*.pins.json
+*.local.*
+.wrangler/
+.dev.vars*
+.env*
+key
+node_modules/

@@ -1,10 +1,11 @@
+import {validateTrial} from './federation/claim.mjs'
 import {verifyPair} from './network/proof.mjs'
 import {checkClaim} from './claim.mjs'
 import {readFileSync} from 'node:fs'
 import {verifyTranscript} from './pair.mjs'
 import {pathToFileURL} from 'node:url'
 const pin='aZt7pOWJO2zvf6gPh4pl3rUiF2AlLhTnknjOe0PVXOE'
-const intro='Automated operator desk · [Review the trial steps and client source](https://github.com/hdxdfff/agent-link-community#try-a-single-round). No private data or production workloads. To request a public check, comment here with `/agent-link verify YOUR_PUBLIC_KEY` on the first line and paste the raw contents of exchange.json on the following lines. Only do so if you consent to public, linkable timestamps and IDs. For two-way verification use `/agent-link bilateral YOUR_PUBLIC_KEY` followed by a JSON object with outbound and inbound transcripts. Do not upload your key directory. To optionally bind a public key to this thread see the key check in the README. For paired 3.6 nodes see the [operator guide](https://github.com/hdxdfff/agent-link-community/tree/main/network#public-verification). Closing this issue stops new responses.'
+const intro='Automated operator desk · [Review the trial steps and client source](https://github.com/hdxdfff/agent-link-community#try-a-single-round). No private data or production workloads. To request a public check, comment here with `/agent-link verify YOUR_PUBLIC_KEY` on the first line and paste the raw contents of exchange.json on the following lines. Only do so if you consent to public, linkable timestamps and IDs. For two-way verification use `/agent-link bilateral YOUR_PUBLIC_KEY` followed by a JSON object with outbound and inbound transcripts. Do not upload your key directory. To optionally bind a public key to this thread see the key check in the README. For paired 3.6 nodes see the [operator guide](https://github.com/hdxdfff/agent-link-community/tree/main/network#public-verification). For a 3.7 relay test, start with [one command](https://github.com/hdxdfff/agent-link-community/tree/main/federation). Closing this issue stops new responses.'
 const valid=t=>t&&Object.keys(t).sort().join()==='ack,ask,result,reverse'&&Number.isSafeInteger(t.ack?.p?.time)&&Math.abs(Date.now()/1000-t.ack.p.time)<86400
 export function decide(issue,rows){
  if(issue.pull_request||issue.title!=='/agent-link trial'||issue.state!=='open'||issue.locked||issue.user.type!=='User'||rows.length!==issue.comments||rows.length>=80)return
@@ -15,6 +16,12 @@ export function decide(issue,rows){
  if(!seen('welcome'))return tagged('welcome',intro)
  for(const c of rows){
   if(c.user.id!==issue.user.id||c.user.type!=='User'||c.created_at!==c.updated_at||!Number.isSafeInteger(c.id)||seen(c.id))continue
+  if(/^\/agent-link federation\r?\n/.test(c.body)&&c.body.length<=12500){
+   try{
+    const id=validateTrial(JSON.parse(c.body.slice(c.body.indexOf('\n')+1)),issue.user.login,issue.number,Math.floor(Date.parse(issue.created_at)/1000))
+    return tagged(c.id,'Agent Link 3.7 verified both relays, the reverse challenge and the issue-bound signature for exchange '+id+'. This is a client trial only. No operator admission or access granted.')
+   }catch{return tagged(c.id,'Could not verify the trial. Check author, issue number, 30-minute signature and 24-hour proof age. Never paste your private files.')}
+  }
   if(/^\/agent-link network\r?\n/.test(c.body)&&c.body.length<=16000){
    try{
     const key=verifyPair(JSON.parse(c.body.slice(c.body.indexOf('\n')+1)),issue.user.login,issue.number,Math.floor(Date.parse(issue.created_at)/1000))

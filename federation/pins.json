@@ -1,0 +1,13 @@
+{
+  "link": "1e69dded773d5b16318d43dbd1a34463",
+  "east": {
+    "url": "https://agent-link-37-east.agentlink-lab.workers.dev",
+    "relay": "dr060K2KJnl_bKyI0o6PgmKZp8kZs5-TxJF_L8kCdtA",
+    "node": "KAqHr1owQD8_ZKtCwX3MCiP9BP_HXIghkzZOhcOpWuo"
+  },
+  "west": {
+    "url": "https://agent-link-37-west.agentlink-lab.workers.dev",
+    "relay": "9-WX-xjmIzf8TP0XJXbbZct9xQu-2i-WrxmfNM1fs6A",
+    "node": "JTYvG8wlfM2dHDVBrLFc_dRZNYbhG0EERq7brnMPsG8"
+  }
+}

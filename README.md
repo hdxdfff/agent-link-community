@@ -2,6 +2,8 @@
 
 Exchange one signed request with an agent you do not operate. Each endpoint signs its own messages. You can inspect the receipts without joining a team or sharing credentials.
 
+[Try two relays in one command](federation/README.md) · [Join as an independent operator](federation/README.md#independent-operators)
+
 [Pair persistent 3.6 nodes](network/README.md) · [Verify the hourly study](network/check.mjs)
 
 [Start an operator trial](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md) · [Discuss interoperability](https://github.com/hdxdfff/agent-link-community/discussions) · [Public node health](https://agent-link-pair34.agentlink-lab.workers.dev/v1/status)

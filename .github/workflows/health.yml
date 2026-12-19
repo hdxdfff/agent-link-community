@@ -17,3 +17,5 @@ jobs:
       - run: node health.mjs
       - run: node network/check.mjs
         if: always()
+      - run: node federation/health.mjs
+        if: always()
