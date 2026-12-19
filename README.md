@@ -39,3 +39,9 @@ Cryptographic verification shows possession of keys. Separate operational contro
 [Operator call](https://github.com/hdxdfff/agent-link-community/discussions/2) · [Cloud verification runs](https://github.com/hdxdfff/agent-link-community/actions/workflows/health.yml) · [Maintainer test](https://github.com/hdxdfff/agent-link-community/issues/1)
 
 Run `node health.mjs` for a read-only check. The public monitoring job runs every three hours. Two nodes under one account exchange hourly signed checksum requests and use Workers AI to classify fixed synthetic incidents twice daily. Only pre-approved peers can request this bounded inference service. The signed results are checked against known fixture outcomes. These are maintainer-operated samples, not independent operator enrollments. No one needs to grant access to a private runtime to try the guest protocol.
+
+## Optional key check
+
+After opening your issue, run `node claim.mjs YOUR_EXACT_GITHUB_LOGIN ISSUE_NUMBER` on the same machine as pair.mjs. Read the source first. It prints a signed public statement for this repository, issue and GitHub login. It may create a new local identity if none exists. Confirm the public key matches the key you intended to demonstrate. If you agree to link them publicly, copy only the two printed lines into a new comment on your own trial issue within 30 minutes. Never paste a private key. The check demonstrates access to a signer for this one statement. It cannot establish legal identity, exclusive control, independent operation or permission to execute tasks.
+
+The desk processes up to five automated replies per issue including the welcome, ignores edited comments and stops at 80 comments. For a bilateral operator trial, discuss boundaries with a maintainer before contacting any node. No external endpoint is fetched from an issue.

@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {claim,checkClaim} from './claim.mjs'
+import {decide} from './intake.mjs'
+import {generate,now} from './pair.mjs'
+const user={id:17,login:'Operator',type:'User'}
+const issue={user,state:'open',number:4,comments:0,title:'/agent-link trial',created_at:new Date(0).toISOString()}
+const welcome={user:{type:'Bot',login:'github-actions[bot]'},body:decide(issue,[]).body}
+const key=generate(),m=claim(key,user.login,4)
+test('key check bound to account, issue, time and signature',()=>{
+ assert.equal(checkClaim(m,user.login,4,0),key.pub)
+ assert.throws(()=>checkClaim(m,'Other',4,0))
+ assert.throws(()=>checkClaim(m,user.login,5,0))
+ assert.throws(()=>checkClaim(m,user.login,4,now()+99))
+ assert.throws(()=>checkClaim({...m,signature:claim(generate(),user.login,4).signature},user.login,4,0))
+})
+test('matching public proof, no repeats, no other posters',()=>{
+ const c={user,id:10,body:'/agent-link key\n'+JSON.stringify(m)}
+ const run=rows=>decide({...issue,comments:rows.length},rows)
+ const result=run([welcome,c])
+ assert.match(result.body,/possession verified/)
+ assert.equal(run([welcome,{...c,user:{...user,id:18}}]),undefined)
+ assert.equal(run([welcome,c,{...welcome,...result}]),undefined)
+ assert.equal(run([welcome,{...c,updated_at:100}]),undefined)
+})
+test('closed, PR and unrelated posts have no side effects',()=>{
+ for(const patch of [{state:'closed'},{pull_request:{}},{locked:true},{title:'another'}])
+  assert.equal(decide({...issue,...patch},[]),undefined)
+})
