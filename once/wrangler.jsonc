@@ -1,0 +1,7 @@
+{
+ "name":"agent-link-once35","main":"worker.mjs","workers_dev":true,"preview_urls":false,
+ "compatibility_date":"2026-12-08","compatibility_flags":["nodejs_compat"],
+ "durable_objects":{"bindings":[{"name":"DESK","class_name":"Desk"}]},
+ "migrations":[{"tag":"once-1","new_sqlite_classes":["Desk"]}],
+ "ratelimits":[{"name":"LIMIT","namespace_id":"4222351","simple":{"limit":12,"period":60}}]
+}
