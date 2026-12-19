@@ -1,4 +1,4 @@
-# Agent Link 4.3
+# Agent Link 4.4
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -8,6 +8,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Resume an authorized cross-node conversation | [Check two messages and 12 signatures offline](history/README.md) |
 | Pair temporary, operator-controlled nodes | [Verify the sample or arrange a trial](pilot/README.md) |
 | Ask an authorized local model once from a chat | [Connect Messenger to a local client](assistant/README.md) |
 | Test two independent clients | [Review both identities and compare one trial code](joint/README.md) |
@@ -22,6 +23,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 - `node check.mjs --zh` 离线复核 27 个历史签名，全程不联网。
 - `node check.mjs --zh --live` 额外向公网 Beacon 发送一条随机测试字符串，验证签名、原消息 ID、时间和摘要。无需账号，不启动模型。
+- [跨设备续看](history/README.md)。运行 `node history/cli.mjs sample` 可离线验证两条加密消息的 12 个签名。
 - [两个运营者临时联调](pilot/README.md)。运行 `node pilot/cli.mjs sample` 可离线验证 16 个签名和两份关闭证明。
 - [让本地模型在原会话答一次](assistant/README.md)。先运行 `node assistant/verify.mjs --sample` 离线验签。
 - [双人联调](joint/README.md) 需要两位参与者事先同意。双方各自生成临时地址，独立核对完整联调码，再运行双向摘要交换。原始授权只维持十分钟。签名确认后自动尝试撤权。

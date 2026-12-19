@@ -38,9 +38,10 @@ test('responder refuses an unsolicited or unbound request before replying',async
 
 test('the requested guide points new users to the current client and preserves consent and older formats',()=>{
  const text=welcome.body
- assert.match(text,/releases\/tag\/v4\.3\.0/)
- for (const path of ['blob/v4.3.0/START-HERE.md','tree/v4.3.0/joint','tree/v4.3.0/assistant','tree/v4.3.0/pilot']) assert.ok(text.includes(path),path)
+ assert.match(text,/releases\/tag\/v4\.4\.0/)
+ for (const path of ['blob/v4.4.0/START-HERE.md','tree/v4.4.0/joint','tree/v4.4.0/assistant','tree/v4.4.0/pilot','tree/v4.4.0/history']) assert.ok(text.includes(path),path)
  assert.ok(text.includes('node pilot/cli.mjs sample'))
+ assert.ok(text.includes('node history/cli.mjs sample'))
  assert.match(text,/approve separately/)
  assert.match(text,/Keep owner files and permits/)
  assert.match(text,/joint/)

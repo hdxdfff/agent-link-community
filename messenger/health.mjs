@@ -13,6 +13,8 @@ const probe=async ([name,{url,key}])=>{
  for(const [other,pin] of Object.entries(pins))if(other!==name)must(profile.peers[other]?.key===pin.key&&profile.peers[other]?.url===pin.url)
  must(profile.cloud?.version==='4.1'&&profile.cloud.maxCalls===1&&profile.cloud.engines.includes('sha256')&&profile.cloud.engines.includes(model))
  must(profile.assistant?.version==='4.2'&&profile.assistant.single===true&&profile.assistant.window===180&&profile.assistant.maxDaily===16)
- return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version}
+ const h=profile.history
+ must(h?.version==='4.4'&&h.pageSize===8&&h.maxSeconds===86400&&h.defaultOn===false&&h.readOnly===true)
+ return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))
