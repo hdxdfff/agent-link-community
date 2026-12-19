@@ -58,6 +58,7 @@ export function client(me,transport=fetch,profile=pins){
    return stamp(me.signing,'send',{...data,body:encrypt(me,peer,{...data,value})})
   },
   async inbox(peer){return (await call('inbox',peer)).map(msg=>open(me,peer,msg,profile))},
+  openPacket:(peer,msg)=>open(me,peer,msg,profile),
   read:(peer,target)=>call('read',peer,{target}),
   cancel:(peer,target)=>call('cancel',peer,{target}),
   status:(peer,target)=>submit(make('status',peer,{target}))

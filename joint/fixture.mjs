@@ -14,6 +14,10 @@ export function world(t,options={}){
   t.after(()=>db.close())
   let alarm
   dbs[n]={sql:{exec:(sql,...a)=>({toArray:()=>db.prepare(sql).all(...a)})},
+   transactionSync:fn=>{
+    db.exec('BEGIN')
+    try{const out=fn();db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}
+   },
    getAlarm:async()=>alarm??null,setAlarm:async x=>{alarm=x}}
  }
  const transport=async(url,init)=>{
@@ -58,5 +62,5 @@ export function world(t,options={}){
   }
   throw Error('timeout')
  }
- return {advance,pins,pair,nodes,agents,addresses,sent,providers,mailbox,cloud,states,worker,start,round,complete}
+ return {advance,transport,pins,pair,nodes,agents,addresses,sent,providers,mailbox,cloud,states,worker,start,round,complete}
 }

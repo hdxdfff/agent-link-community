@@ -4,3 +4,8 @@
 .wrangler/
 exchange*.json
 node_modules/
+.agent-link42/
+*.reply
+*.contact
+*.pending
+key

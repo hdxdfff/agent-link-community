@@ -1,3 +1,4 @@
+import {ReplySlots} from '../assistant/slots.mjs'
 import {Resident,services} from '../resident/resident.mjs'
 import base,{Relay as Base,json} from '../mesh/worker.mjs'
 import {now,stamp,check,hex,id,address,home,must,ref,exact} from '../mesh/wire.mjs'
@@ -22,6 +23,7 @@ async function directory(env,alias){
 export class Relay extends Base{
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx
+  this.slots=new ReplySlots(this)
   this.cloud=services(env).length?new Resident(this):null
   if(!this.cloud&&this.one("SELECT 1 FROM sqlite_master WHERE name='cl_jobs'"))new Resident(this)
   this.db('CREATE TABLE IF NOT EXISTS contact_pins(me TEXT,peer TEXT,rev INTEGER,until INTEGER,proof TEXT,PRIMARY KEY(me,peer))')
@@ -35,13 +37,28 @@ export class Relay extends Base{
    else if(a?.src===src)try{ws.send('sync')}catch{}
   }
  }
+ cross(peer,op,msg,version=0,claim=''){
+  if(op==='put')claim=this.slots.link(msg)
+  return super.cross(peer,op,msg,version,claim)
+ }
+ beforePut(input){
+  if(input.q.p.claim)this.slots.accept(input)
+ }
  hop(input){
   const result=super.hop(input)
+  if(input.q.p.op==='live'){
+   const data=JSON.parse(result.p.body)
+   const row=this.one("SELECT local FROM mail WHERE id=? AND dir='out'",data.id)
+   return this.reply(input.q,{...data,grantRevision:row.local})
+  }
   if(input.q.p.op==='put')this.signal(input.msg.p.dst)
   if(input.q.p.op==='ack')this.signal(input.msg.p.src)
   return result
  }
  async command(cmd){
+  if(cmd?.p?.kind==='agent.receipt')return this.slots.receipt(cmd)
+  if(cmd?.p?.kind==='agent.pending')return this.slots.pending(cmd)
+  if(['agent.get','agent.take','agent.finish','agent.check','agent.stop'].includes(cmd?.p?.kind))return this.slots.command(cmd)
   const result=await super.command(cmd)
   if(['cut','allow'].includes(cmd.p.kind)){
    const {src,dst}=cmd.p
@@ -115,6 +132,7 @@ export class Relay extends Base{
  webSocketError(ws){try{ws.close(4000,'disconnect')}catch{}}
  async alarm(){
   this.db('DELETE FROM contact_pins WHERE until<=?',now())
+  this.db('DELETE FROM agent_replies WHERE created<?',now()-86580)
   try{await super.alarm()}finally{if(this.cloud)await this.cloud.drain()}
  }
  async fetch(req){
@@ -162,7 +180,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

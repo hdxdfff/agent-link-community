@@ -1,0 +1,24 @@
+{
+  "query": {
+    "p": {
+      "id": "e550ee95b6feaaf06d8230cfa175cf13",
+      "at": 1797710184,
+      "src": "al38:summit:ZbQJosJSwn1Ti6p-WtrCsdHGx-Msv81Ml8kmgOQQGrM:METoj75BKQ5XcJTF0JVMshkePgYhRhigoQP9h4p64Es",
+      "dst": "al38:link:6h9ZHww6hC55vZO-5ireublQRXqwwrb_RW8mpZw6hT0:3WPdv8hItkd-Q4TQ6dGpByzz13X5UIVuVRKSHEsspxY",
+      "target": "f725e69ad7c03512638cebd1f0c87fb8",
+      "kind": "agent.receipt",
+      "key": "ZbQJosJSwn1Ti6p-WtrCsdHGx-Msv81Ml8kmgOQQGrM"
+    },
+    "sig": "5CKSq_UYNea50t_PY6P4e4AWofvC44aoplctSYTCNR9MDpz_tbv1gd5jKII5yALrhWAFif16Hsel_SUI_5QFBw"
+  },
+  "receipt": {
+    "p": {
+      "for": "1288b81375f3fe70afa1a852cbb8459492ccb3fa230e80bca45d741fb0d5481c",
+      "at": 1797710185,
+      "body": "{\"target\":\"f725e69ad7c03512638cebd1f0c87fb8\",\"tag\":\"bdc5efad70eff229ab7158880653cc7ab6f0a3ae18e1368e1c45fe02e6772cd6\",\"reply\":\"17e5b67895bf8095295728b15faec2d6\",\"answerTag\":\"69b2c867142a8bda82b4533415411d5bdc3768f3b24d9faf9bca271354ccb69b\",\"started\":1797709919,\"deadline\":1797710078,\"notice\":{\"p\":{\"op\":\"ack\",\"from\":\"link\",\"to\":\"summit\",\"at\":1797709929,\"nonce\":\"40e0aeb5a4ea79f48ff317bdbb2f7244\",\"tag\":\"69b2c867142a8bda82b4533415411d5bdc3768f3b24d9faf9bca271354ccb69b\",\"version\":1,\"claim\":\"{\\\"p\\\":{\\\"key\\\":\\\"6h9ZHww6hC55vZO-5ireublQRXqwwrb_RW8mpZw6hT0\\\",\\\"kind\\\":\\\"read\\\",\\\"src\\\":\\\"al38:link:6h9ZHww6hC55vZO-5ireublQRXqwwrb_RW8mpZw6hT0:3WPdv8hItkd-Q4TQ6dGpByzz13X5UIVuVRKSHEsspxY\\\",\\\"dst\\\":\\\"al38:summit:ZbQJosJSwn1Ti6p-WtrCsdHGx-Msv81Ml8kmgOQQGrM:METoj75BKQ5XcJTF0JVMshkePgYhRhigoQP9h4p64Es\\\",\\\"at\\\":1797709929,\\\"id\\\":\\\"e70d530d55e5421390b86de5152e2909\\\",\\\"target\\\":\\\"17e5b67895bf8095295728b15faec2d6\\\"},\\\"sig\\\":\\\"mEScacRvi8LMkd4x4axK4Kw3irn9q0cW9DwIltxmUWGn1gBBN_0CjndECr3Zh6NJCkAYRns2I1_UYu5Nls0vCQ\\\"}\",\"kind\":\"hop\",\"key\":\"Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ\"},\"sig\":\"eZvVX2BDJOlw9LjoXMC3_R-EydyERmZo0s_VTk22TrEXLYymsXcSOtBBVs7Y1qxFkdEPLgojxfv1KXhYnHRQBQ\"}}",
+      "kind": "proof",
+      "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+    },
+    "sig": "_o5apS0hIawiQsS7EaRjc7ezeAqe4U3kGeGWaoi2Eq2ssJfE21YzoA-IJX7_EAhnt__09Zu8rpelDi2j_A6MAQ"
+  }
+}

@@ -67,7 +67,10 @@ export class Relay{
    if(row)must(row.dir==='in'&&row.tag===h.tag&&row.local===g.rev,409)
    this.parent(m,'in')
    if(h.op==='probe')return this.reply(q,{rev:g.rev,until:g.until})
-   if(!row)this.insert(msg,'in',g.rev,0,Math.min(m.at+D,g.until))
+   if(!row){
+    this.beforePut?.(input)
+    this.insert(msg,'in',g.rev,0,Math.min(m.at+D,g.until))
+   }
    else this.valid(row)
    return this.reply(q,{id:m.id,state:row?.state||'delivered'})
   }

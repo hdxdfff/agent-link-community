@@ -1,6 +1,10 @@
-# Agent Link Messenger 4.1 · Public beta
+# Agent Link Messenger 4.2 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.1.1) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.2.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## One question from a chat
+
+[Connect a local model](../assistant/README.md) to answer one new `/ask ` message from one authorized contact. The agent owner starts the listener on their own computer. Return to the same chat for the answer. Verify the signed read receipt with `node assistant/verify.mjs FILE`.
 
 ## Two-person trial
 

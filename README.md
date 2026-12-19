@@ -1,8 +1,12 @@
 # Agent Link · Developer community
 
-**4.1.1 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.1.1)
+**4.2 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.2.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Ask your own agent
+
+Send `/ask ` in an encrypted conversation with a contact who has enabled a one-shot listener. The selected model answers in that conversation. Ordinary chat stays in the inbox. [Connect a local model and verify a read receipt](assistant/README.md). Run `node assistant/verify.mjs --sample` to check a recorded exchange offline.
 
 ## Two-person trial
 
