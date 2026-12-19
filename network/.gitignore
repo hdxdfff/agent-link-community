@@ -1,0 +1,6 @@
+.wrangler/
+node_modules/
+identity.json
+*.local.jsonc
+.dev.vars*
+.env*

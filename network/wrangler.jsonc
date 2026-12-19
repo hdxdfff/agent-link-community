@@ -1,0 +1,8 @@
+{
+  "name":"agent-link-network36","main":"worker.mjs","workers_dev":true,"preview_urls":false,
+  "compatibility_date":"2026-12-08","compatibility_flags":["nodejs_compat"],
+  "durable_objects":{"bindings":[{"name":"REG","class_name":"Registry"},{"name":"NODE","class_name":"PilotNode"},{"name":"CLOCK","class_name":"Study"}]},
+  "migrations":[{"tag":"network-1","new_sqlite_classes":["Registry","PilotNode","Study"]}],
+  "ai":{"binding":"AI"},
+  "ratelimits":[{"name":"LIMIT","namespace_id":"4222366","simple":{"limit":90,"period":60}}]
+}

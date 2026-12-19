@@ -15,3 +15,5 @@ jobs:
         with:
           persist-credentials: false
       - run: node health.mjs
+      - run: node network/check.mjs
+        if: always()

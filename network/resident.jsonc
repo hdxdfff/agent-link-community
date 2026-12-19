@@ -1,0 +1,8 @@
+{
+ "name":"replace-with-your-unique-node-name",
+ "main":"resident.mjs","workers_dev":true,"preview_urls":false,
+ "compatibility_date":"2026-12-08","compatibility_flags":["nodejs_compat"],
+ "durable_objects":{"bindings":[{"name":"RESIDENT","class_name":"Resident"}]},
+ "migrations":[{"tag":"station-1","new_sqlite_classes":["Resident"]}],
+ "vars":{"ACTION":"paused","PEER":"","SCOPE":"checksum","LISTED":"no","SHARE":"no","PROBE":"off"}
+}
