@@ -1,0 +1,6 @@
+.env*
+*.pk8
+*.pem
+.wrangler/
+exchange*.json
+node_modules/
