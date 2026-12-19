@@ -2,7 +2,7 @@ import nacl from './vendor/nacl-fast.cjs'
 import {readFileSync} from 'node:fs'
 import {keypair,id,now,home,raw,stamp,check,must,address,ref,route,proof,types} from './wire.mjs'
 import {Buffer} from 'node:buffer'
-export const pins=JSON.parse(readFileSync(new URL('./peers.json',import.meta.url)))
+export const pins=JSON.parse(readFileSync(process.env.AL38_PEERS||new URL('./peers.json',import.meta.url)))
 export function identity(name){
  const signing=keypair(),keys=nacl.box.keyPair()
  return {address:['al38',name,signing.key,Buffer.from(keys.publicKey).toString('base64url')].join(':'),signing,box:Buffer.from(keys.secretKey).toString('base64url')}

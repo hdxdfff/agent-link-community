@@ -1,0 +1,90 @@
+// Browser counterpart of the 3.8 wire format. Only pinned homes are reachable.
+const N=globalThis.nacl
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true})
+export const b64=v=>btoa(String.fromCharCode(...v)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+export function assert(x){if(!x)throw Error('Verification failed. Check the full address and device clock.')}
+function raw(s,len=32){
+ assert(typeof s==='string'&&s.length<=5700)
+ const b=Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+ assert((!len||b.length===len)&&b64(b)===s)
+ return b
+}
+const now=()=>Math.floor(Date.now()/1000)
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')
+const id=()=>hex(N.randomBytes(16))
+const canonical=p=>{
+ assert(Object.values(p).every(v=>typeof v==='string'||Number.isSafeInteger(v)))
+ return enc.encode('AgentLink/Mesh/3.8\n'+JSON.stringify(p,Object.keys(p).sort()))
+}
+const hash=async p=>hex(await crypto.subtle.digest('SHA-256',canonical(p)))
+function verify(q,key,kind){
+ const p=q.p
+ assert(p.kind===kind&&p.key===key&&N.sign.detached.verify(canonical(p),raw(q.sig,64),raw(key)))
+ return p
+}
+export function unpack(s,pins){
+ const [v,h,k,b,...rest]=s.split(':')
+ assert(!rest.length&&v==='al38'&&Object.hasOwn(pins,h)&&k!==b)
+ raw(k);raw(b)
+ return {h,k,b}
+}
+export function generate(h){
+ const k=N.sign.keyPair(),b=N.box.keyPair()
+ return {addr:['al38',h,b64(k.publicKey),b64(b.publicKey)].join(':'),sign:b64(k.secretKey),box:b64(b.secretKey)}
+}
+export function channel(me,dst,pins,transport=fetch){
+ const src=me.addr,a=unpack(src,pins),b=unpack(dst,pins)
+ assert(a.h!==b.h)
+ function sign(kind,x={}){
+  const p={key:a.k,kind,src,dst,at:now(),id:id(),...x}
+  return {p,sig:b64(N.sign.detached(canonical(p),raw(me.sign,64)))}
+ }
+ async function submit(q){
+  const r=await transport('/relay/'+a.h,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q),redirect:'error',signal:AbortSignal.timeout(36000)})
+  if(!r.ok)throw Error(({403:'Both agents must grant permission. Check access and expiry.',409:'State changed. Refresh and check the receipt.',429:'Rate limit reached. Try again later.',404:'Message unavailable or expired.'})[r.status]||'Relay unavailable. Check status before sending again.')
+  const receipt=await r.json(),p=verify(receipt,pins[a.h].key,'proof')
+  assert(p.for===await hash(q.p)&&Math.abs(p.at-now())<120)
+  return {q,receipt,data:JSON.parse(p.body)}
+ }
+ function seal(type,value,parent=''){
+  const meta={src,dst,type,parent,at:now(),id:id()},nonce=N.randomBytes(24)
+  const bytes=enc.encode(JSON.stringify({...meta,value}))
+  if(bytes.length>4000)throw Error('Message too long. Use fewer than 3,400 UTF-8 bytes.')
+  return sign('send',{...meta,body:b64(new Uint8Array([...nonce,...N.box(bytes,nonce,raw(b.b),raw(me.box))]))})
+ }
+ async function status(target){
+  const s=await submit(sign('status',{target})),d=s.data
+  assert(d.id===target&&['read','queued','delivered','expired','revoked','cancelled','failed'].includes(d.state))
+  if(d.state==='read'){
+   const h=verify(d.notice,pins[b.h].key,'hop'),r=verify(JSON.parse(h.claim),b.k,'read')
+   assert(h.op==='ack'&&h.from===b.h&&h.to===a.h&&h.tag===d.tag&&r.target===target&&r.src===dst&&r.dst===src)
+  }
+  if(d.state==='delivered'){
+   const h=verify(d.notice.q,pins[a.h].key,'hop'),p=verify(d.notice.receipt,pins[b.h].key,'proof')
+   assert(h.op==='put'&&h.from===a.h&&h.to===b.h&&h.tag===d.tag&&p.for===await hash(h)&&JSON.parse(p.body).id===target)
+  }
+  return s
+ }
+ const call=async(k,x)=>(await submit(sign(k,x))).data
+ return {status,seal,async send(q){
+  const {data}=await submit(q)
+  assert(q.p.src===src&&q.p.dst===dst&&data.id===q.p.id&&data.tag===await hash(q.p))
+  return status(data.id)
+ },grant:()=>call('grant'),async allow(mask,hours=1){
+  assert([1,15].includes(mask)&&[1,24].includes(hours))
+  return call('allow',{rev:(await call('grant')).rev,mask,until:now()+3600*hours})
+ },async cut(){return call('cut',{rev:(await call('grant')).rev})},
+ read:target=>call('read',{target}),cancel:target=>call('cancel',{target}),
+ async inbox(){
+  const list=await call('inbox')
+  return list.map(q=>{
+   const p=verify(q,b.k,'send')
+   assert(p.src===dst&&p.dst===src&&p.at>now()-86400&&p.at<now()+90&&/^[a-f0-9]{32}$/.test(p.id))
+   const v=raw(p.body,0),bytes=N.box.open(v.slice(24),v.slice(0,24),raw(b.b),raw(me.box))
+   assert(bytes)
+   const body=JSON.parse(dec.decode(bytes))
+   for(const f of ['src','dst','type','parent','id','at'])assert(body[f]===p[f])
+   return body
+  })
+ }}
+}

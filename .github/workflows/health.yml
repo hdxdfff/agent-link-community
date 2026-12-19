@@ -19,5 +19,5 @@ jobs:
         if: always()
       - run: node federation/health.mjs
         if: always()
-      - run: node mesh/health.mjs
+      - run: node station/health.mjs
         if: always()
