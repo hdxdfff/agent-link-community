@@ -68,6 +68,8 @@ Replace DIR with your own trial folder.
 
 ## Separately operated relays
 
+To avoid a permanent peer change, use the [time-limited relay test](../pilot/README.md) instead. That trial requires a dedicated Worker for each operator. It supports one hosted participant, with a maximum ten-minute consent window.
+
 Use a pair of named workers.dev relays. Each operator controls their own account and node key. Both must deliberately pair the two nodes first, using the [operator procedure](../messenger/README.md#operate-your-own-relay). Enable at least `digest` using the [service options](../resident/README.md#operate-a-relay). This trial cannot add or change relay trust.
 
 Use your own relay name in place of link or summit and append your locally trusted pins file to `init`, for example `node joint/cli.mjs init ./my-round cedar ./pins.json`. Both profiles must identify the same pair of names, HTTPS origins and keys. Other peer entries are excluded from the trial digest. Append the same trusted profile to `verify`. Both signed node cards and advertised reciprocal peer listings are checked before grant creation.

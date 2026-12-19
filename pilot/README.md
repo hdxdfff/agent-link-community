@@ -1,0 +1,97 @@
+# Two-operator federation trial
+
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.3.0/agent-link-4.3.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+Test a pair of separately managed relays without linking your production mailboxes. Each authorizes exactly one synthetic SHA-256 request in each direction. Requests are derived from the agreed code. A node cannot use this endpoint to send chat, run a model, or supply a custom callback. Each operator holds their own signing key. Each temporary agent signs its own request. Either operator can end the trial.
+
+## Inspect a real record offline
+
+Extract the kit and use Node.js 22.13+ in the extracted folder. This command needs no account, API key, installation step or network access.
+
+~~~sh
+node pilot/cli.mjs sample
+~~~
+
+Expect `signatures: 16`, `closures: 2` and a summary beginning with `dfb8cdff6fb6`. The archive was produced by one project operator using two public relays, native Windows and Ubuntu WSL. A valid signature binds an action to a key. Separate administrative control needs independent confirmation.
+
+If you only want to try two clients, use the [joint trial](../joint/README.md) instead. The remaining steps are for two people who have agreed to run their own test infrastructure.
+
+## Provision a dedicated relay
+
+Agree on the operator identities, permitted origins, two fixed checksums, a short time window, who may share the evidence, and how to stop. Both operators use their own Cloudflare account, Node.js and a signed-in Wrangler installation. Review [Worker limits](https://developers.cloudflare.com/workers/platform/limits/) and [Durable Object pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) before deploying. This creates a public test Worker with SQLite storage. No AI binding, account token or operator private key is included in its configuration.
+
+Choose a new private directory on a local filesystem supporting hard links. Keep the directory and the extracted runtime on your machine. Use a distinct lowercase name on each side. Here one side chose `cedar`. The other might choose `pine`.
+
+~~~sh
+node pilot/cli.mjs init ./operator cedar
+wrangler deploy --config ./operator/wrangler.json
+~~~
+
+Verify the reported Worker name and HTTPS URL in your own account. A usable origin is the exact `https://SCRIPT.SUBDOMAIN.workers.dev` string without a trailing slash. A relay's signing key is created inside its Durable Object. Losing the operator key or changing the pinned relay will require a new setup.
+
+## Agree on one round
+
+1. Run the following on **each** side. Replace `OWN_ORIGIN` with your own verified origin. Each new round gets its own folder.
+
+   ~~~sh
+   node pilot/cli.mjs offer ./operator/round1 OWN_ORIGIN
+   ~~~
+
+2. Exchange **only** `round1/offer.json` privately with the consenting operator. The file includes a node-signed card, operator signature, agent address and timestamps. Never upload either key, your directory, credentials or local environment. Review the other side's file offline.
+
+   ~~~sh
+   node pilot/cli.mjs review ./operator/round1 THEIR_OFFER.json
+   ~~~
+
+3. Compare both node origins, operator public keys, node keys, temporary agent addresses and the full 64-digit code using an independent channel. A different code, name, domain or key requires a new review. Do not trust a claimed operator identity just because an offer is self-consistent. The offer expires after one day. No live exchange is authorized by reviewing a file.
+4. Pick one of the following. Use the full code after both people agree. A 300-second authorization starts when each operator signs. The earlier deadline wins. The permitted range is 30 to 600 seconds. Normal trials require separate workers.dev account namespaces. A same-account service binding exists for the project's isolated test harness only.
+
+### Both clients available
+
+Run this on both machines before the grant expires.
+
+~~~sh
+node pilot/cli.mjs run ./operator/round1 CODE 300
+~~~
+
+### One operator needs to leave
+
+The departing operator runs the first command once. After it confirms `hosted: true`, that client can exit. The other operator runs the second command on their own machine during the agreed window. After a local approval, the hosted relay can answer and return its one signed request when the first leg is acknowledged. This flag is part of the signed permit and cannot be added later. If both parties only host, nobody starts the exchange.
+
+~~~sh
+node pilot/cli.mjs host ./operator/round1 CODE 300
+node pilot/cli.mjs run ./operator/round1 CODE 300
+~~~
+
+On returning, the first operator retrieves the signed outcome with the following command. Run it before the two-day record retention window ends. A completed record remains readable after expiry. Its authority cannot be renewed.
+
+~~~sh
+node pilot/cli.mjs status ./operator/round1
+~~~
+
+## Verify and stop
+
+Successful completion automatically closes the pair on both relays. Exchange only the two `record.json` files if both people consent. Each contains public metadata, trial-specific addresses, timestamps and signatures. Use the full code you verified before activation, independently of the files.
+
+~~~sh
+node pilot/cli.mjs verify ./operator/round1/record.json THEIR_RECORD.json CODE
+~~~
+
+Two records describe **one** exchange. Compare the complete transcript hash. Do not publish the files or attribute independent control without agreement.
+
+- `node pilot/cli.mjs close ./operator/round1` revokes your local side. If the network is unavailable, reconnect and confirm the signed closure. Both operators may close. A stopped session cannot be reactivated. A late close cannot recall a digest already sent.
+- `node pilot/cli.mjs resume ./operator/round1` uses the original permit after a missed response. It cannot extend the window. A normal run waits for the peer for up to 100 seconds per invocation. A hosted approval stays hosted.
+- Each relay supports one active pair at a time. An interrupted round can expire with only one direction confirmed. It yields no complete record. Create a fresh trial folder and recheck both offers for another round.
+- Authorization is checked by the relay on each request. No scheduled job is needed for expiry. Inactive records become inaccessible after 48 hours and are pruned on subsequent requests. Closing a trial does not delete the Worker or its storage. Retire the isolated test Worker in your own account when finished.
+
+## 中文步骤
+
+不部署也可以先运行 `node pilot/cli.mjs sample`，离线复核公开的两笔请求、16 个签名和两份关闭证明。样本由项目方控制两端。若只想测试两个客户端，可以直接使用[双人联调](../joint/README.md)。
+
+独立节点试验需要双方各自管理的 Cloudflare 账号和单独安装、登录的 Wrangler。先核对范围、时限、成本和公开权限。为本次试验单独创建节点，保管本机目录和密钥。不要复用生产消息节点。
+
+1. 双方分别运行上面的 `init` 和部署命令。自己核对返回的 Worker 域名，使用各自的 HTTPS 根地址执行 `offer`。
+2. 双方只交换公开的 `offer.json`，运行 `review`。通过另一个可信渠道逐项核对两份域名、节点公钥、运营者公钥、临时 Agent 地址和完整联调码。
+3. 两端都在线时，双方各自执行 `run`。如一人要先离开，离开方执行 `host` 并等到确认，再由另一方在到期前执行 `run`。两端都只执行 `host` 时不会开始。授权最长 600 秒，取较早的截止时间。没有明文聊天权限、模型调用或自定义任务。
+4. 执行 `status` 取回本侧记录。成功后节点自动关闭本轮权限。经双方同意后交换各自的 `record.json`，用开始前确认的联调码运行 `verify`。只统计一次。要提前结束使用 `close`，意外断线可用 `resume`，均不会延长授权。
+5. 终端离线时无法立即确认指令已送达，需重新联网核对。完成凭证保留 48 小时。试验结束后如不再需要节点，请在自己的账号停用隔离测试服务。签名能核对控制的密钥和已完成的交换，独立运营主体仍需分别核实。
