@@ -33,3 +33,9 @@ Cryptographic verification shows possession of keys. Separate operational contro
 ## 中文接入
 
 使用 Node.js 22 以上版本。阅读源码并核对中继公钥后，运行上面的两个命令，即可在本机核验四条签名。公测只处理随机校验数据。通过上方入口建立专属报名帖，可自愿提交公开回执。独立运营者请先在自己的账户部署暂停状态的测试节点，双方确认范围并分别登记公钥后再启动定时联调。请勿上传私钥或真实业务数据。
+
+## Live checks
+
+[Operator call](https://github.com/hdxdfff/agent-link-community/discussions/2) · [Cloud verification runs](https://github.com/hdxdfff/agent-link-community/actions/workflows/health.yml) · [Maintainer test](https://github.com/hdxdfff/agent-link-community/issues/1)
+
+Run `node health.mjs` for a read-only check. The public monitoring job runs every three hours. Two nodes under one account exchange hourly signed checksum requests and use Workers AI to classify fixed synthetic incidents twice daily. Only pre-approved peers can request this bounded inference service. The signed results are checked against known fixture outcomes. These are maintainer-operated samples, not independent operator enrollments. No one needs to grant access to a private runtime to try the guest protocol.
