@@ -21,3 +21,5 @@ jobs:
         if: always()
       - run: node station/health.mjs
         if: always()
+      - run: node messenger/health.mjs
+        if: always()

@@ -1,3 +1,4 @@
+import {resolve} from "node:path"
 import {fileURLToPath} from 'node:url'
 import {address,hex,must} from './wire.mjs'
 import {root,local} from './local.mjs'
@@ -7,6 +8,7 @@ try{
  address(peer)
  must(c.address!==peer&&(!id||hex(id)))
  const env={AL38_HOME:root,AL38_PEER:peer,AL38_TOOLS:id?'inbox,read,reply':'inbox'}
+ if(process.env.AL38_PEERS)env.AL38_PEERS=resolve(process.env.AL38_PEERS)
  if(id)env.AL38_REQUEST=id
  const agentlink={command:process.execPath,args:[fileURLToPath(new URL('./mcp.mjs',import.meta.url))],env}
  if(host==='codex'){

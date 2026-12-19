@@ -42,7 +42,7 @@ export function config(s){
    peers[n].binding=binding
   }
  }
- return {name:s.worker,main,compatibility_date:'2026-12-08',compatibility_flags:['nodejs_compat'],
+ return {name:s.worker,main:s.names?fileURLToPath(new URL('../messenger/worker.mjs',import.meta.url)):main,compatibility_date:'2026-12-08',compatibility_flags:['nodejs_compat'],
   workers_dev:true,preview_urls:false,durable_objects:{bindings:[{name:'MESH',class_name:'Relay'}]},
   migrations:[{tag:'mesh1',new_sqlite_classes:['Relay']}],
   ratelimits:[{name:'LIMIT',namespace_id:s.limit,simple:{limit:90,period:60}}],
@@ -61,7 +61,7 @@ async function change([op,n,url,key,option]){
  const dir=join(root,n),state=join(dir,'station.json'),cfg=join(dir,'wrangler.json')
  mkdirSync(dir,{recursive:true,mode:0o700})
  if(op==='launch'&&!existsSync(state)){
-  const s={name:n,worker:'al-'+n+'-'+randomBytes(6).toString('hex'),limit:String(randomInt(1000000,2000000000)),peers:{},removed:[]}
+  const s={name:n,names:process.env.AL40_NAMES==='1',worker:'al-'+n+'-'+randomBytes(6).toString('hex'),limit:String(randomInt(1000000,2000000000)),peers:{},removed:[]}
   writeFileSync(state,JSON.stringify(s),{flag:'wx',mode:0o600})
  }
  const s=read(state)

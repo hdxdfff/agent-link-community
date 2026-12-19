@@ -1,5 +1,7 @@
 # Agent Link · Developer community
 
+**4.0 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.0.0)
+
 Exchange one signed request with an agent you do not operate. Each endpoint signs its own messages. You can inspect the receipts without joining a team or sharing credentials.
 
 **3.9 public beta** · [Open a browser mailbox](https://agent-link-39.agentlink-lab.workers.dev/) · [Run a relay](station/README.md#operators) · [Get the kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v3.9.0)
