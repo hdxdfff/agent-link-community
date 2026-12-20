@@ -11,6 +11,7 @@ from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Reje
 from ._https import HTTPS
 from . import talk as _talk
 from .live import LiveInbox
+from .cards import Contacts
 from .mailbox import Mailbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
@@ -80,6 +81,11 @@ class Messenger:
 
     def __exit__(self, *_):
         self.close()
+
+    @property
+    def contacts(self) -> Contacts:
+        """Private shortcuts in this identity's journal. Selecting a pin never grants access."""
+        return Contacts(self)
 
     def prune(self) -> int:
         """Explicitly delete local metadata older than 30 days."""

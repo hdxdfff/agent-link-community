@@ -17,6 +17,10 @@ from .talk import verify_answer_link
 
 def add_commands(sub):
     for name, help_text in (("init", "offline • create an encrypted identity once"),
+                            ("card", "offline • copy a signed 30-minute card or your public fingerprint"),
+                            ("add", "offline • pin a contact under a private label"),
+                            ("contacts", "offline • list local contact pins"),
+                            ("forget", "online • check grant and forget one local pin"),
                             ("mail", "online • send, store, collect and review text with one contact"),
                             ("address", "offline • show the address and fingerprint"),
                             ("stored", "offline • list retained device inbox IDs for one revision"),
@@ -28,17 +32,23 @@ def add_commands(sub):
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--home", required=True, type=Path, help="personal directory for key and journal")
         p.add_argument("--zh", action="store_true", help="中文交互")
+        if name == "card":
+            p.add_argument("--fingerprint-only", action="store_true", help="give this over a separate trusted channel")
+        if name in ("add", "forget"):
+            p.add_argument("label", help="private label on this device")
         if name == "init":
             p.add_argument("--relay", choices=("link", "summit"), default="link")
         if name == "mail":
             group = p.add_mutually_exclusive_group(required=True)
             group.add_argument("--seconds", type=int, help="open one new text grant for 120 to 86400 seconds")
             group.add_argument("--reuse", type=int, help="resume exactly this text grant")
-        if name in ("talk", "revoke", "state", "mail"):
+        if name in ("talk", "revoke", "state", "mail", "forget"):
             p.add_argument("--live", action="store_true", required=True)
         if name in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
-            p.add_argument("--peer", required=True, help="full address on the other relay")
-            p.add_argument("--fingerprint", required=True, help="independently verified full fingerprint")
+            target = p.add_mutually_exclusive_group(required=True)
+            target.add_argument("--with", dest="saved_label", help="previously verified local label")
+            target.add_argument("--peer", help="full address on the other relay (requires --fingerprint)")
+            p.add_argument("--fingerprint", help="independently verified full fingerprint with --peer")
         if name == "talk":
             p.add_argument("--out", required=True, type=Path, help="new private receipt directory")
             p.add_argument("--seconds", type=int, default=720, help="180 to 900 seconds")
@@ -257,9 +267,13 @@ def execute(args):
     def say(s):
         print(s, flush=True)
     create = args.action == "init"
+    saved = getattr(args, "saved_label", None)
     if args.action in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
-        require(fingerprint(args.peer) == args.fingerprint,
-                "Contact fingerprint mismatch")
+        if saved is None:
+            require(fingerprint(args.peer) == args.fingerprint,
+                    "Contact fingerprint mismatch. Supply --peer and --fingerprint together")
+        else:
+            require(args.peer is None and args.fingerprint is None, "Use --with by itself")
     _directory(args.home, create)
     path = args.home / "identity.json"
     if create:
@@ -270,6 +284,16 @@ def execute(args):
         who.save(path, password)
     else:
         who = Identity.load(path, _password(lang("本地口令 > ", "Local passphrase > ")))
+        if args.action in ("card", "contacts", "add", "forget"):
+            from .card_console import contacts
+            return contacts(who, args, lang, say, input)
+        if saved is not None:
+            journal = args.home / "journal.sqlite"
+            require(journal.is_file(), "No address book on this device")
+            with Messenger(who, journal=journal) as api:
+                pin = api.contacts.get(saved)
+            args.peer, args.fingerprint = pin.address, pin.fingerprint
+            say(lang("本机联系人 ", "Local contact ") + pin.label)
         if args.action in ("talk", "questions"):
             require(who.home == "link" and args.peer.startswith("al38:summit:"),
                     "Talk requires a Link requester and a Summit owner")

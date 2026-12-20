@@ -66,7 +66,31 @@ export function channel(me,dst,pins,transport=fetch){
   return s
  }
  const call=async(k,x)=>(await submit(sign(k,x))).data
- return {status,seal,async send(q){
+ // A public card is not a grant. Change only the exact revision that the operator reviewed.
+ async function current(prior,ready){
+  assert(typeof ready==='function'&&ready())
+  const g=await call('grant')
+  assert(ready()&&Number.isSafeInteger(g?.rev)&&g.rev>=0&&Number.isSafeInteger(g.until)&&g.until>=0&&
+   Number.isSafeInteger(g.mask)&&g.mask>=0&&g.mask<=15&&prior?.rev===g.rev&&prior.until===g.until&&prior.mask===g.mask)
+  return g
+ }
+ async function allowText(prior,seconds,ready){
+  assert([900,3600].includes(seconds))
+  const g=await current(prior,ready)
+  assert((!g.mask||g.until<=now())&&ready())
+  const until=now()+seconds
+  const reply=await call('allow',{rev:g.rev,mask:1,until})
+  assert(reply.rev===g.rev+1&&reply.until===until&&reply.mask===1)
+  return reply
+ }
+ async function cutRevision(prior,ready){
+  const g=await current(prior,ready)
+  assert(g.mask>0&&g.rev>0&&ready())
+  const reply=await call('cut',{rev:g.rev})
+  assert(reply.rev===g.rev+1&&reply.mask===0&&reply.until===0)
+  return reply
+ }
+ return {status,seal,allowText,cutRevision,async send(q){
   const {data}=await submit(q)
   assert(q.p.src===src&&q.p.dst===dst&&data.id===q.p.id&&data.tag===await hash(q.p))
   return status(data.id)

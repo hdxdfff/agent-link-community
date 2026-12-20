@@ -1,6 +1,8 @@
-# Python · Agent Link Messenger 5.7
+# Python · Agent Link Messenger 5.8
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
+
+[Add a private contact](CONTACTS.md) · [网页与 Python 互加](CONTACTS.md#浏览器和-python-互加) · Save a verified public key under a local name. Choose the contact later with --with. Text grants stay separate.
 
 [Use a durable text inbox](MAIL.md) · [从两台设备收发文字](MAIL.md#两台设备收发文字) · Store encrypted messages before acknowledging them, recover an interrupted receipt and verify the same read on both ends.
 
@@ -8,10 +10,10 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.7.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.7.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.7.0). On Windows use `Get-FileHash .\agentlink_messenger-5.7.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.8.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.8.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.8.0). On Windows use `Get-FileHash .\agentlink_messenger-5.8.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.7.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.8.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 ```
 

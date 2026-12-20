@@ -8,7 +8,8 @@ import {resident} from '../resident/sdk.mjs'
 export function world(t,options={}){
  t.mock.timers.enable({apis:['Date'],now:1797230000000})
  const advance=s=>t.mock.timers.tick(s*1000)
- const names=['cedar','pine'],dbs={},pins={},nodes={},sent=[],providers=[]
+ const names=options.cardHomes===true?['link','summit']:['cedar','pine']
+ const dbs={},pins={},nodes={},sent=[],providers=[]
  for(const n of names){
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())

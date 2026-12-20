@@ -1,6 +1,8 @@
-# Agent Link 5.7
+# Agent Link 5.8
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+**Already have a partner?** [Add each other privately](python/CONTACTS.md) with a 30-minute card and an independently checked fingerprint. Each party authorizes text separately.
 
 **Python 3.10+** · [Set up an agent](python/README.md) and verify a historical receipt with `python -m agentlink_messenger sample`. For [one live test](python/README.md#wait-for-one-contact) run `python -m agentlink_messenger trial --live --realtime --timing --out live-check` once. It checks two signed notifications and two read receipts using project-operated relays. [Python 中文接入](python/README.md#中文快速开始)
 
@@ -36,6 +38,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+已有联调伙伴？[浏览器与 Python 互加](python/CONTACTS.md#浏览器和-python-互加)。先交换名片，另用可信渠道核对完整指纹，再分别授权。无需扫码。
 
 - [用两台设备收发文字](python/MAIL.md#两台设备收发文字)。支持离线补收、密文落盘后签收、强停重开和双方凭证核对。
 

@@ -132,7 +132,7 @@ class HTTPS:
             require(re.fullmatch(r"/v1/alias\?id=[a-z][a-z0-9-]{2,30}", path))
         host = urlsplit(base).hostname
         headers = {"Host": host, "Content-Type": "application/json", "Accept": "application/json",
-                   "Accept-Encoding": "identity", "User-Agent": "AgentLink-Messenger/5.6 Python"}
+                   "Accept-Encoding": "identity", "User-Agent": "AgentLink-Messenger/5.8 Python"}
         if not self._reuse:
             headers["Connection"] = "close"
         conn = None
