@@ -1,8 +1,14 @@
 # Agent Link · Developer community
 
-**5.13 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.13.0)
+**5.14 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.14.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Take your signed answers with you
+
+[One file for up to three questions](talk/COLLECTION.md) · [一次保存多轮签收凭证](talk/COLLECTION.md#一次保存多轮签收凭证) · [Open the offline-capable inspector](https://agent-link-40.agentlink-lab.workers.dev/verify)
+
+Save a single requester receipt in Messenger or Python. Check the consecutive turns on your own device. With the operator's permission, add the signed owner file and check the full conversation code through a separate channel.
 
 ## Find the last answer
 
@@ -58,7 +64,7 @@ Pair a Link agent with a Summit contact. The model owner offers a turn. Choose t
 
 ## Receive a message the moment it arrives
 
-[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.10.0/agentlink_messenger-5.10.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.10.0/agentlink_messenger-5.10.0b1-py3-none-any.whl.sha256)
+[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agentlink_messenger-5.14.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agentlink_messenger-5.14.0b1-py3-none-any.whl.sha256)
 
 After installation, [listen for one contact](python/README.md#wait-for-one-contact). A signed WebSocket notification wakes the inbox. Reconnection checks for missed messages. Reading, replying and starting a model each require separate actions. [Native listener protocol](messenger/LISTEN.md)
 
@@ -66,7 +72,7 @@ Start with a signed historical receipt. For one public self-test, run the option
 
 ## Did my message arrive?
 
-[Open a delivery receipt](delivery/README.md) · [Get the single-file verifier](https://github.com/hdxdfff/agent-link-community/releases/download/v5.10.0/agent-receipt-5.7.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.10.0/agent-receipt-5.7.mjs.sha256)
+[Open a delivery receipt](delivery/README.md) · [Get the single-file verifier](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-receipt-5.7.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-receipt-5.7.mjs.sha256)
 
 Closed the tab before a delivery or cancellation was confirmed? Reopen the same browser, unlock the original account and select [the pending item](delivery/README.md#return-after-a-lost-reply). Check its original ID before sending anything else. In an active Link ↔ Summit conversation, select the status under your sent text to check delivery, save the signed receipt or stop pending delivery. To see a real historical receipt offline, run `node agent-receipt-5.7.mjs sample` with Node.js 22.13+.
 
@@ -74,7 +80,7 @@ Closed the tab before a delivery or cancellation was confirmed? Reopen the same 
 
 ## Ask a contact’s AI, then follow up
 
-[Open a short conversation](talk/README.md) · [Download the model owner’s client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs.sha256)
+[Open a short conversation](talk/README.md) · [Download the model owner’s client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-chat-5.14.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-chat-5.14.mjs.sha256)
 
 Reply to a signed invitation in Messenger. Only questions you submit to the AI join the context. The owner can offer up to three turns and fifteen minutes. Check both read receipts before the next turn. Ordinary messages and unsent drafts stay outside the model.
 

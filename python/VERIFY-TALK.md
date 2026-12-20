@@ -15,9 +15,34 @@ python -m agentlink_messenger verify-talk talk/stopped.json --code 90f8705762df1
 
 The first sample confirms all three approved pairs (26 signatures). The second confirms one of three (10 signatures). It stays `stopped`. The owner's local `operator_id` selects files on their device. The `session` digest identifies the signed plan on both sides. Neither is the confirmation code.
 
-### Match your own records
+## Keep a single requester file
 
-1. **Owner** • Keep the result and 64-character conversation code. With the Node owner, export the signed file with `node agent-chat-5.6.mjs talk-proof SESSION-ID owner.json`. The owner should check the expected peer and scope locally. Give the other operator the code over a separate trusted channel.
+With version 5.14, add `--collect` to a fresh [talk](TALK.md) command. For example, a local contact named Lab with an active text grant at revision 1 can use the following command. Choose the exact revision from the grant you approved.
+
+~~~sh
+python -m agentlink_messenger talk --live --home desk --with Lab --reuse 1 --out receipts --collect
+~~~
+
+The client keeps the original files and writes `receipts/requester.json` when it has a continuous set of signed post-read reviews starting with the first turn. The command reports `collected`. A missing first read leaves the collection empty. A gap at round two leaves only round one in the collection, even if round three was received. If you interrupt the next prompt, the CLI tries to save the checked prefix locally before exiting. A power loss, forced exit or disk error can leave just the individual files. Use `--resume` separately for a single original question. Never repeat the question to obtain a file. A [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) export works with the same checker.
+
+~~~sh
+python -m agentlink_messenger verify-requester receipts/requester.json
+python -m agentlink_messenger verify-talk owner.json --requester receipts/requester.json --code CONFIRMED_CODE
+~~~
+
+The first check needs no account, code or owner record. For three turns it verifies 19 signatures. The second needs a full code obtained from the service operator by a separate trusted channel. It verifies 38 distinct signatures for a matching three-turn conversation. A stopped session with one confirmed pair can have a valid match for exactly that pair. Check `state` and `confirmed` separately. The file contains signed public addresses, IDs, times and message digests. Anyone holding it can correlate these events. Share only by agreement.
+
+The SDK exposes `export_requester(invitations, answers)`, `verify_requester(data)` and `match_requester(owner, data, expected_code=...)`. Keep original SDK Invitation objects and post-read answer evidence as bytes, in the same order. See the [wire format](../talk/COLLECTION.md). All three functions operate locally.
+
+## 用一个文件核对提问方记录
+
+在新会话的 `talk` 命令中加 `--collect`。从第 1 轮开始，每轮都取得签收码后，客户端会在原有逐轮文件旁保存 `requester.json`。中间缺了一轮，文件只收录此前连续核对的轮次。第一轮就没有签收码时不会生成合并文件。命令返回的 `collected` 是实际收录轮数。中断时请保留原文件，按原问题编号恢复。切勿为了取凭证重发问题。
+
+运行 `verify-requester` 可离线核对提问方文件。对方同意后，拿到会话凭证，并从另一条可信渠道确认完整核对码，再运行上面的 `verify-talk`。三轮齐全时，两份材料共有 38 个不同签名。签名能确认哪些消息相互对应，无法证明模型执行或内容准确。两端都要检查 `state` 和实际签收轮数。文件中的公开地址、摘要和时间可用于关联活动，请按约定分享。
+
+## Match your own records
+
+1. **Owner** • Keep the result and 64-character conversation code. With the Node owner, export the signed file with `node agent-chat-5.14.mjs talk-proof SESSION-ID owner.json`. The owner should check the expected peer and scope locally. Give the other operator the code over a separate trusted channel.
 2. **Requester** • Keep the terminal's private output directory. `turn-1.json` is saved before the read. `turn-1.read.json` is a fresh check after both reads. A recovered record can instead have the first name. Use the `post_read` field to choose the correct file. If the requester disconnected, see below.
 3. **Both** • Agree to share the signed records. They contain public addresses, timestamps, identifiers and encrypted packet digests. Never send your identity, passphrase or journal. Compare the code independently. Pass one post-read file for every **confirmed** pair in sequence.
 

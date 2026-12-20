@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from ._wire import (PINS, digest, dumps, endpoints, exact, hex_id, integer, loads,
                     proof, require, sha, signed, stamp_time, tag)
-from .talk import _hash, _verify
+from .talk import AnswerLink, _hash, _verify
 
 
 @dataclass(frozen=True)
@@ -191,3 +191,115 @@ def match_conversation(data: bytes, answers: list[bytes] | tuple[bytes, ...], *,
                 link.read_code == turn.code, "Missing or mismatched post-read proof")
     return Conversation(conv.owner, conv.requester, conv.session, conv.operator_id, conv.approved,
                         conv.until, conv.rounds, conv.code, True)
+
+
+@dataclass(frozen=True)
+class RequesterProof:
+    """A consecutive prefix of signed reviews. It cannot certify an owner's close."""
+    owner: str
+    requester: str
+    session: str
+    approved: int
+    reviews: tuple[AnswerLink, ...]
+
+    @property
+    def signatures(self) -> int:
+        return 1 + 6 * len(self.reviews)
+
+
+def _collection(data, pins):
+    require(type(data) is bytes)
+    pack = exact(loads(data, 32000), "format authorization pairs")
+    # Match the Web reader's outer whitespace allowance. Signed inner JSON
+    # is still byte-exact. Reject alternate escapes and ambiguous numerics.
+    compact = bytearray()
+    quoted = escape = False
+    for byte in data:
+        if quoted or byte not in b" \t\n\r":
+            compact.append(byte)
+        if escape:
+            escape = False
+        elif byte == 34:
+            quoted = not quoted
+        elif quoted and byte == 92:
+            escape = True
+    require(dumps(pack) == compact)
+    require(pack["format"] == "agent-link/requester/1")
+    plan, items = pack["authorization"], pack["pairs"]
+    a, _ = _actors(plan, pins)
+    p = plan["p"]
+    require(type(items) is list and 0 < len(items) <= p["turns"])
+    seen, links, revision = set(), [], None
+    previous, last, until = "", p["at"], p["until"]
+    for i, item in enumerate(items, 1):
+        exact(item, "approval review")
+        slot = _opening(plan, item["approval"], i, previous, pins[a[0]][1])
+        v = _verify(item["review"], pins)
+        q = item["review"]["query"]["p"]
+        require(v and v.owner == p["src"] and v.requester == p["dst"] and v.booking == slot["booking"])
+        require(q["rev"] == slot["other"] and q["other"] == slot["rev"] and q["until"] == slot["until"])
+        require(slot["opens"] > last and slot["until"] <= until and revision in (None, q["rev"]))
+        require(v.checked_at >= slot["opens"] - 60 and digest(v.read_code))
+        for value in (v.booking, v.request_id, v.reply_id, v.question_tag, v.answer_tag, v.read_code):
+            require(value not in seen)
+            seen.add(value)
+        links.append(v)
+        revision = q["rev"]
+        previous, last, until = v.read_code, slot["opens"], slot["until"]
+    return pack, RequesterProof(p["src"], p["dst"], tag(plan), p["turns"], tuple(links))
+
+
+def verify_requester(data: bytes, *, _pins=PINS) -> RequesterProof:
+    """Verify a requester export independently without any account or network."""
+    return _collection(data, _pins)[1]
+
+
+def match_requester(owner: bytes, data: bytes, *, expected_code: str, _pins=PINS) -> Conversation:
+    """Strictly match a requester export against an independently checked owner file."""
+    require(digest(expected_code) and type(owner) is bytes)
+    pack, result = _collection(data, _pins)
+    reviews = [dumps(item["review"]) for item in pack["pairs"]]
+    conv = match_conversation(owner, reviews, expected_code=expected_code, _pins=_pins)
+    record = loads(owner, 76000)
+    require(conv.session == result.session and record["plan"]["sig"] == pack["authorization"]["sig"])
+    for x, y in zip(record["rounds"], pack["pairs"]):
+        for role in ("query", "receipt"):
+            require(x["approval"][role]["sig"] == y["approval"][role]["sig"])
+    return conv
+
+
+def export_requester(invitations, answers, *, _pins=PINS) -> bytes:
+    """Join a prefix of consumed invitations and post-read reviews, with no I/O.
+
+    Keep the SDK's original Invitation for each turn until export. Only the
+    signed authorization, approvals and reviews are copied. No prompt, alias,
+    reusable private key, local label, cleartext invitation or answer is copied.
+    """
+    from ._wire import raw
+    from .talk import Invitation
+    require(type(invitations) in (list, tuple) and type(answers) in (list, tuple))
+    require(1 <= len(invitations) == len(answers) <= 3)
+    plan, pairs, previous = None, [], ""
+    for i, (inv, row) in enumerate(zip(invitations, answers), 1):
+        require(isinstance(inv, Invitation) and type(row) is bytes)
+        text = getattr(inv.message, "value", None)
+        require(type(text) is str and len(text) <= 3400)
+        parts = text.split("\nAL5.")
+        require(len(parts) == 2)
+        card = exact(loads(raw(parts[1], None, limit=3200), 2400, compact=True),
+                     "plan index previous approval")
+        require(integer(card["index"], 1, 3) and card["index"] == i and card["previous"] == previous)
+        if plan is None:
+            plan = card["plan"]
+        require(dumps(plan, sort=True) == dumps(card["plan"], sort=True))
+        review = loads(row, 8000)
+        checked = _verify(review, _pins)
+        require(checked and digest(checked.read_code))
+        previous = checked.read_code
+        pairs.append(dict(approval=card["approval"], review=review))
+    data = dumps(dict(format="agent-link/requester/1", authorization=plan, pairs=pairs))+b"\n"
+    result = verify_requester(data, _pins=_pins)
+    for i, (v, inv) in enumerate(zip(result.reviews, invitations), 1):
+        require(inv.turn == i and inv.turns == result.approved and
+                inv.booking == v.booking and inv.session == result.session)
+    return data

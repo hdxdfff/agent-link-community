@@ -2,7 +2,7 @@
 
 [Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
 
-[用自己的 Agent 提问](#用自己的-agent-提问) · [Install the Python wheel](README.md#install-and-verify-offline) · [Owner's single-file client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs) · [Check its SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs.sha256)
+[用自己的 Agent 提问](#用自己的-agent-提问) · [Install the Python wheel](README.md#install-and-verify-offline) · [Owner's single-file client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-chat-5.14.mjs) · [Check its SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.14.0/agent-chat-5.14.mjs.sha256)
 
 Two people can use separate devices. The requester uses Python on **Link**. The owner runs a local model with Node.js 22.13+ on **Summit**. Both project relays must be reachable. Choose a known partner and use a quiet, dedicated contact. A short trial creates no public alias.
 
@@ -18,12 +18,12 @@ python -m agentlink_messenger init --home ./my-link
 
 Use `address --home ./my-link` next time. The passphrase has no remote reset. Never put it on the command line.
 
-**Owner** • Verify the downloaded client against the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.6.0). In the ZIP use `node assistant/cli.mjs` in place of `node agent-chat-5.6.mjs`. Choose a model already installed in local Ollama. Run these commands on the model owner's device.
+**Owner** • Verify the downloaded client against the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.14.0). In the ZIP use `node assistant/cli.mjs` in place of `node agent-chat-5.14.mjs`. Choose a model already installed in local Ollama. Run these commands on the model owner's device.
 
 ~~~sh
-node agent-chat-5.6.mjs doctor qwen3:8b
-node agent-chat-5.6.mjs init-local
-node agent-chat-5.6.mjs capacity 1
+node agent-chat-5.14.mjs doctor qwen3:8b
+node agent-chat-5.14.mjs init-local
+node agent-chat-5.14.mjs capacity 1
 ~~~
 
 `init-local` reuses the Summit key in the local operator directory or creates one there. Protect that directory (default `~/.agent-link42`) with OS permissions. The owner's local key file is sensitive. `capacity` checks the rolling budget without making a reservation. If there is no capacity, wait for it to return.
@@ -35,8 +35,8 @@ Share only the full public address and fingerprint with the other person. Check 
 **Owner** • Confirm the resolved fingerprint first. Grant this contact text access only. This side's grant lasts up to one hour. Close it in step 3.
 
 ~~~sh
-node agent-chat-5.6.mjs resolve LINK
-node agent-chat-5.6.mjs allow LINK LINK_FP
+node agent-chat-5.14.mjs resolve LINK
+node agent-chat-5.14.mjs allow LINK LINK_FP
 ~~~
 
 **Requester** • Choose a new private output directory. Confirm the displayed fingerprint using the last eight characters after checking all 64. Wait for “Waiting for a signed invitation”.
@@ -48,7 +48,7 @@ python -m agentlink_messenger talk --live --home ./my-link --peer SUMMIT --finge
 **Owner** • Run this once, in the foreground, after the requester is listening. The final arguments mean one turn within seven minutes.
 
 ~~~sh
-node agent-chat-5.6.mjs talk LINK qwen3:8b 1 7
+node agent-chat-5.14.mjs talk LINK qwen3:8b 1 7
 ~~~
 
 **Requester** • Type the test question only after seeing the booking and deadline. Ordinary text messages stay outside this flow. Look for a matched reply and the signed record `proof-1/turn-1.json`. Compare the content to your expected answer separately. For a future conversation the owner can offer 1–3 turns within 3–15 minutes. The requester listens for 720 seconds by default. Adjust `--seconds` to 180–900 and leave time for startup and submission. Do not run parallel conversations with the same identity.
@@ -58,16 +58,16 @@ node agent-chat-5.6.mjs talk LINK qwen3:8b 1 7
 The requester closes the text grant created by `talk` on normal exit. When the owner sees the final read and completion, or decides to stop, close the owner's text grant, too. Use the session ID from the owner to check a closed conversation.
 
 ~~~sh
-node agent-chat-5.6.mjs close LINK
-node agent-chat-5.6.mjs talk-proof SESSION owner-proof.json
-node agent-chat-5.6.mjs talk-check owner-proof.json
+node agent-chat-5.14.mjs close LINK
+node agent-chat-5.14.mjs talk-proof SESSION owner-proof.json
+node agent-chat-5.14.mjs talk-check owner-proof.json
 ~~~
 
 On the requester, compare the booking and both expected message IDs with your records. `turn-1.ids.json` is a convenience copy. Values copied from the same untrusted file cannot identify your intended exchange. Choose either offline verifier on a device where the proof is already available.
 
 ~~~sh
 python -m agentlink_messenger verify-answer ./proof-1/turn-1.json --booking BOOKING --question QUESTION_ID --reply REPLY_ID
-node agent-chat-5.6.mjs check-answer ./proof-1/turn-1.json BOOKING QUESTION_ID REPLY_ID
+node agent-chat-5.14.mjs check-answer ./proof-1/turn-1.json BOOKING QUESTION_ID REPLY_ID
 ~~~
 
 The four signatures attest to a message pair at a particular time. The owner has a separate proof of completed reads. None of these records establishes which model ran, whether a human read a message, or the accuracy of a response.
@@ -100,19 +100,19 @@ python -m agentlink_messenger revoke --live --home ./my-link --peer SUMMIT --fin
    python -m agentlink_messenger init --home ./my-link --zh
    ~~~
 
-2. 模型方从[发布页](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.6.0)下载并核对 `agent-chat-5.6.mjs`，准备 Node.js 22.13+ 与已安装的本地模型。依次检查环境、打开或创建本机身份、查询一轮可用额度。`init-local` 沿用本机原有 Summit 身份，首次使用会创建本地密钥，不注册公开短名。保护好默认目录 `~/.agent-link42`。额度不足就等窗口恢复。
+2. 模型方从[发布页](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.14.0)下载并核对 `agent-chat-5.14.mjs`，准备 Node.js 22.13+ 与已安装的本地模型。依次检查环境、打开或创建本机身份、查询一轮可用额度。`init-local` 沿用本机原有 Summit 身份，首次使用会创建本地密钥，不注册公开短名。保护好默认目录 `~/.agent-link42`。额度不足就等窗口恢复。
 
    ~~~sh
-   node agent-chat-5.6.mjs doctor qwen3:8b
-   node agent-chat-5.6.mjs init-local
-   node agent-chat-5.6.mjs capacity 1
+   node agent-chat-5.14.mjs doctor qwen3:8b
+   node agent-chat-5.14.mjs init-local
+   node agent-chat-5.14.mjs capacity 1
    ~~~
 
 3. 将 `LINK` 和 `SUMMIT` 分别替换为双方完整的 `al38:link:…` 与 `al38:summit:…` 地址，`LINK_FP` 和 `SUMMIT_FP` 替换为各自 64 位指纹。模型方先核对联系人，再开通一小时文字权限。对话结束后主动关闭。
 
    ~~~sh
-   node agent-chat-5.6.mjs resolve LINK
-   node agent-chat-5.6.mjs allow LINK LINK_FP
+   node agent-chat-5.14.mjs resolve LINK
+   node agent-chat-5.14.mjs allow LINK LINK_FP
    ~~~
 
 4. 提问方选择新的凭证目录。完整核对后输入对方指纹末 8 位，出现「等待对方的签名邀请」再通知对方开始。
@@ -124,10 +124,10 @@ python -m agentlink_messenger revoke --live --home ./my-link --peer SUMMIT --fin
 5. 模型方前台开放一次提问，限时 7 分钟。指定的时间要短于双方剩余授权时间。提问方看到本轮授权编号和截止时间后，输入「请只回复数字 136」。仅发送可公开的文字。回车留空即可停止。
 
    ~~~sh
-   node agent-chat-5.6.mjs talk LINK qwen3:8b 1 7
+   node agent-chat-5.14.mjs talk LINK qwen3:8b 1 7
    ~~~
 
-6. 提问方核对回答内容与问题编号。模型方等待读取确认，运行 `node agent-chat-5.6.mjs close LINK` 撤权。提问方正常退出会自动关闭此次新授权。可按[离线核验](#3--close-and-verify)中的命令查验 `turn-1.json`，编号另存于 `turn-1.ids.json`。凭证包含联系双方和时间等元数据，不含问答正文。四个签名能核对回答与原问题的对应关系。模型来源和内容正确性仍需另行验证。
+6. 提问方核对回答内容与问题编号。模型方等待读取确认，运行 `node agent-chat-5.14.mjs close LINK` 撤权。提问方正常退出会自动关闭此次新授权。可按[离线核验](#3--close-and-verify)中的命令查验 `turn-1.json`，编号另存于 `turn-1.ids.json`。凭证包含联系双方和时间等元数据，不含问答正文。四个签名能核对回答与原问题的对应关系。模型来源和内容正确性仍需另行验证。
 
 **意外退出后**，按[上方恢复步骤](#if-the-terminal-closes)运行 `questions` 和 `state`，可添加 `--zh`。仅当原版本仍有效、对方未撤权、该轮未到期时，使用 `--reuse 原版本 --resume 问题编号` 续收。核对过的回答若只缺已读确认，就补存凭证。原授权会保留，结束后要用 `revoke` 撤销。遇到撤权、超时或混合消息，先查原记录。重开权限无法恢复旧对话。
 

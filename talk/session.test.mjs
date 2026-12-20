@@ -57,6 +57,39 @@ async function setup(t,options={}){
  return {...w,a,b,src,dst,calls,log,events,codes,texts,send,ctx,handle,
   run:extra=>converse({...ctx,...extra})}
 }
+test('an early timer wake must not produce a signed invitation before its opening second',async t=>{
+ const w=await setup(t)
+ let waits=0
+ const proof=await w.run({turns:1,sleep:async ms=>{
+  if(++waits===1)w.advance(.999)
+  else w.advance(ms/1000)
+ }})
+ assert.equal(verifyTalk(proof,w.pins).confirmed,1)
+ assert(waits>=2)
+ assert.equal(w.events.filter(e=>e.state==='ready').length,1)
+ assert.equal(w.calls.length,1)
+})
+test('a stalled UTC clock closes the slot without a message, claim or inference',async t=>{
+ const w=await setup(t)
+ let waits=0
+ await assert.rejects(w.run({turns:1,sleep:async()=>{assert(++waits<=12)}}),e=>e.status===410)
+ assert(waits>0&&waits<=12)
+ assert.equal(w.calls.length,0)
+ assert.deepEqual(w.events,[])
+ assert.equal(w.sent.filter(q=>['send','agent.take','agent.finish'].includes(q.p?.kind)).length,0)
+ const proof=w.log.find(item=>item.event==='closed').data
+ assert.equal(verifyTalk(proof,w.pins).confirmed,0)
+})
+test('cancellation at a premature timer wake cannot send the invitation',async t=>{
+ const w=await setup(t),controller=new AbortController()
+ await assert.rejects(w.run({turns:1,signal:controller.signal,sleep:async()=>{
+  w.advance(.998)
+  controller.abort()
+ }}),e=>e.name==='AbortError')
+ assert.equal(w.calls.length,0)
+ assert.equal(w.sent.filter(q=>q.p?.kind==='send').length,0)
+})
+
 test('three turns with fresh signed reservations, separate reads and volatile role history',async t=>{
  const w=await setup(t)
  const proof=await w.run({notify:async e=>{
@@ -518,6 +551,44 @@ test('offline conversation inspector binds shuffled post-read reviews, never jus
   assert.equal(t.answer,pairs[i].reply)
   assert.equal(t.code,t.review.readCode)
  }
+ const pack={format:'agent-link/requester/1',authorization:record.plan,
+  pairs:record.rounds.map(({approval},i)=>({approval,review:JSON.parse(after[i])}))}
+ const text=JSON.stringify(pack),short=JSON.stringify({...pack,pairs:pack.pairs.slice(0,2)})
+ const inspect=(...files)=>inspectConversation(files,{pins:w.pins})
+ const a=await inspect(text)
+ assert.deepEqual([a.kind,a.checked,a.approved,a.signatures,a.paired,a.modelVerified],
+  ['requester',3,3,19,false,false])
+ assert(!('state'in a||'code'in a||'confirmed'in a))
+ assert(Object.isFrozen(a.reviews[1]))
+ assert.deepEqual(a.reviews,r.turns.map(t=>t.review))
+ const prefix=await inspect(short)
+ assert.deepEqual([prefix.checked,prefix.signatures,prefix.paired],[2,13,false])
+ assert.equal((await inspect(short,file)).matched,2)
+ assert.equal((await inspect(file,short)).signatures,34)
+ assert.deepEqual(await matchConversation([text,file],opts),r)
+ assert.deepEqual(await matchConversation([file,text],opts),r)
+ assert.deepEqual(await matchConversation([after[2],short,file],opts),r)
+ for(const [files,reason]of [
+  [[text],'need-owner'],[[short,file],'unpaired'],[[file,text,text],'mixed'],
+  [[file,text,after[2]],'duplicate'],[[text,after[2]],'need-owner']
+ ])await assert.rejects(matchConversation(files,opts),e=>e.reason===reason)
+ for(const corrupt of [
+  b=>{b.extra=true},b=>{b.format='agent-link/requester/2'},
+  b=>{b.authorization.p.at++},b=>{b.pairs=[]},b=>b.pairs.reverse(),
+  b=>b.pairs.splice(1,1),b=>b.pairs.push(b.pairs[2]),
+  b=>{b.pairs[1].review=b.pairs[0].review},
+  b=>{b.pairs[0].review=JSON.parse(before[0])},
+  b=>{b.pairs[1].approval.receipt.p.at--},
+  b=>{b.pairs[2].approval.query.p.rev++},
+  b=>{b.pairs[1].review.receipt.p.body+=' '},
+  b=>{b.pairs[1].review.query.p.id='1'.repeat(32)}
+ ]){
+  const b=JSON.parse(text)
+  corrupt(b)
+  await assert.rejects(inspect(JSON.stringify(b)),e=>e.reason==='invalid')
+ }
+ await assert.rejects(inspect(text.replace('{"format"', '{"format":"agent-link/requester/1","format"')),e=>e.reason==='invalid')
+ await assert.rejects(inspect(text+' '.repeat(32000)),e=>e.reason==='invalid')
  const pending=await inspectConversation([file,before[0],after[1]],opts)
  assert.deepEqual([pending.checked,pending.matched,pending.paired],[2,1,false])
  assert.equal(pending.turns[0].review.readCode,'')

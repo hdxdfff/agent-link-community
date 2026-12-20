@@ -116,6 +116,37 @@ class ServicePair(unittest.TestCase):
         self.assertEqual((checked["code"], checked["signatures"]), (result.code, 26))
         paired = match_conversation(data, self.answers, expected_code=result.code, _pins=self.w.pins)
         self.assertEqual(paired.signatures, 38)
+        from agentlink_messenger import match_requester, verify_requester
+        orig = loads(data)
+        packet = dict(format="agent-link/requester/1", authorization=orig["plan"],
+                      pairs=[dict(approval=item["approval"], review=loads(review))
+                             for item, review in zip(orig["rounds"], self.answers)])
+        packed = dumps(packet)
+        checked = verify_requester(packed, _pins=self.w.pins)
+        self.assertEqual((checked.approved, len(checked.reviews), checked.signatures), (3, 3, 19))
+        self.assertEqual(checked.session, paired.session)
+        self.assertEqual(match_requester(data, packed, expected_code=result.code, _pins=self.w.pins), paired)
+        partial = dumps(dict(packet, pairs=packet["pairs"][:2]))
+        self.assertEqual(verify_requester(partial, _pins=self.w.pins).signatures, 13)
+        with self.assertRaises(Rejected):
+            match_requester(data, partial, expected_code=result.code, _pins=self.w.pins)
+        with self.assertRaises(Rejected):
+            match_requester(data, packed, expected_code="f"*64, _pins=self.w.pins)
+        for items in [[], list(reversed(packet["pairs"])), packet["pairs"][1:],
+                      [packet["pairs"][0]]*3, packet["pairs"]*2]:
+            with self.assertRaises(Rejected):
+                verify_requester(dumps(dict(packet, pairs=items)), _pins=self.w.pins)
+        for bad in [packed+b" "*32000, packed.replace(b"requester/1", b"requester/2"),
+                    packed.replace(b"requester/1", b"requester/\\u0031"),
+                    dumps(dict(packet, memo="not a proof")), b'{"format":"x",'+packed[1:]]:
+            with self.assertRaises(Rejected):
+                verify_requester(bad, _pins=self.w.pins)
+        for path in ("approval", "review"):
+            for field in ("query", "receipt"):
+                obj = loads(packed)
+                obj["pairs"][1][path][field]["p"]["at"] += 1
+                with self.assertRaises(Rejected):
+                    verify_requester(dumps(obj), _pins=self.w.pins)
         self.assertFalse(paired.model_verified)
         for question, answer in zip(self.prompts, self.expected):
             for raw in (data, (self.dir/self.a.home).read_bytes(), (self.dir/self.b.home).read_bytes()):

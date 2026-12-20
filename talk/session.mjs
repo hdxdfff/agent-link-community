@@ -34,6 +34,20 @@ export async function converse(options){
   await sleep(Math.min(seconds,until-now())*1000,undefined,{signal})
   live()
  }
+ async function waitForOpening(opens){
+  // Timers use elapsed time. The signed envelope and the recipient use UTC.
+  // Re-read UTC even when a wait resolved successfully. A clock that stalls
+  // or jumps must not produce an early card or hold the reservation forever.
+  const cutoff=performance.now()+Math.max(0,opens*1000-Date.now())+3000
+  for(let woke=0;;woke++){
+   live(15)
+   const remaining=opens*1000-Date.now()
+   if(remaining<=0&&now()>=opens)return
+   const budget=cutoff-performance.now()
+   must(woke<12&&budget>0,410)
+   await sleep(Math.max(1,Math.min(budget,remaining+20)),undefined,{signal})
+  }
+ }
  // Retry read-only operations only. A claim, a write or a model call is never replayed here.
  async function poll(action,claimed=()=>false){
   let faults=0
@@ -80,7 +94,7 @@ export async function converse(options){
    must(a.other===other&&a.until<=until&&(index===1||a.opens>rounds.at(-1).read.receipt.p.at),403)
    until=a.until
    await persist('opening',index,reservation)
-   if(a.opens>now())await wait(a.opens-now())
+   await waitForOpening(a.opens)
    live(15)
    let question,reply
    const turn=await armOnce({...ctx,reservation,dialogue,follow:true,signal,
@@ -95,8 +109,10 @@ export async function converse(options){
     }})
    live(15)
    const message=encodeCard(a,dialogue,reservation)
-   const invitationId=c.prepare(peer,'text',message)
-   const {data}=await c.submit(invitationId)
+   const invitation=c.prepare(peer,'text',message)
+   live(15)
+   must(invitation.p.at>=a.opens&&invitation.p.at<a.until-15,410)
+   const {data}=await c.submit(invitation)
    must(['delivered','read'].includes(data.state),409)
    await notify({state:'ready',index,until,id:data.id})
    const result=await poll(()=>turn.poll(),()=>turn.claimed)

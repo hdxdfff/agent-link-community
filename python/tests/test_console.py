@@ -34,7 +34,7 @@ class Console(unittest.TestCase):
             return _run(self.c, args, lambda zh, en: en, announce, choose)
 
     def test_three_turns_same_chat_and_offline_recheck(self):
-        args = self.opts()
+        args = self.opts(collect=True)
         events = []
         total = 0
 
@@ -54,6 +54,11 @@ class Console(unittest.TestCase):
         self.w.hook = owner
         result = self.action(args, iter([args.fingerprint[-8:], "turn one", "turn two", "turn three"]), on_print)
         self.assertEqual((result["count"], total), (3, 3))
+        from agentlink_messenger import verify_requester
+        self.assertEqual(result["collected"], 3)
+        payload = (args.out / result["collection"]).read_bytes()
+        self.assertFalse(any(v in payload for v in (b"turn one", b"test answer", b"/talk ", b"AL5.")))
+        self.assertEqual(verify_requester(payload, _pins=self.w.pins).signatures, 19)
         self.assertTrue(result["existing_grant_preserved"])
         self.assertEqual(self.c.grant().rev, 1)
         self.assertEqual(self.w.actions.count("read"), 6)
@@ -91,6 +96,34 @@ class Console(unittest.TestCase):
         self.assertEqual(self.c.grant().rev, 3)
         self.assertNotIn("inbox", self.w.actions)
         self.assertNotIn("read", self.w.actions)
+
+    def test_interrupt_at_second_prompt_preserves_only_the_verified_prefix(self):
+        from agentlink_messenger import verify_requester
+        args = self.opts(collect=True)
+        def announce(line):
+            if line.startswith("Waiting"):
+                self.run_node("offer")
+            if line.startswith("Question ID"):
+                self.run_node("perform")
+        def advance(op, query, result):
+            if op == "read" and self.w.actions.count("read") == 2:
+                self.run_node("offer")
+            return result
+        def stop():
+            raise KeyboardInterrupt()
+        self.w.hook = advance
+        with self.assertRaises(KeyboardInterrupt):
+            self.action(args, iter([args.fingerprint[-8:], "one question", stop]), announce)
+        data = (args.out / "requester.json").read_bytes()
+        receipt = verify_requester(data, _pins=self.w.pins)
+        self.assertEqual((receipt.approved, len(receipt.reviews), receipt.signatures), (3, 1, 7))
+        self.assertNotIn(b"one question", data)
+        self.assertFalse((args.out / "turn-2.json").exists())
+        self.assertEqual(self.w.actions.count("read"), 2)
+        self.assertEqual(self.c.grant().rev, 1)
+        self.assertEqual(self.run_node("hits"), 1)
+        self.assertEqual(self.w.actions.count("send"), 1)
+        self.assertEqual(self.w.call("inferences"), 0)
 
     def test_fresh_grant_is_closed_on_interrupt(self):
         self.c.revoke(revision=1)

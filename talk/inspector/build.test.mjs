@@ -15,7 +15,7 @@ test('the offline file and website share exact code, CSS, trusted pins and publi
  t.after(()=>rmSync(out,{recursive:true,force:true}))
  execFileSync(process.execPath,[fileURLToPath(new URL('build.mjs',import.meta.url)),out])
  const read=name=>readFileSync(join(out,name),'utf8')
- const html=read('verify.html'),local=read('agent-link-verify-5.11.html')
+ const html=read('verify.html'),local=read('agent-link-verify-5.14.html')
  const js=read('verify.js'),css=read('verify.css')
  new Script(js)
  for(const page of [html,local]){

@@ -29,6 +29,8 @@ const help=[
  'node assistant/cli.mjs talk-stop SESSION-ID',
  'node assistant/cli.mjs talk-proof SESSION-ID NEW-FILE.json',
  'node assistant/cli.mjs talk-check FILE.json   (offline)',
+ 'node assistant/cli.mjs check-requester REQUESTER.json   (offline)',
+ 'node assistant/cli.mjs talk-pair OWNER.json REQUESTER.json INDEPENDENT-CODE   (offline)',
  'node assistant/cli.mjs reserve PEER@LINK-HOST MODEL:TAG MINUTES   (5–60, once)',
  'node assistant/cli.mjs later-status RESERVATION-ID',
  'node assistant/cli.mjs pickup RESERVATION-ID',
@@ -91,9 +93,31 @@ async function main(){
   if(!report.ready)process.exitCode=1
   return
  }
- const counts={'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
+ const counts={'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,'check-requester':1,'talk-pair':3,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
+ if(op==='check-requester'||op==='talk-pair'){
+  const {inspectConversation,matchConversation}=await import('../talk/archive.mjs')
+  try{
+   const read=(path,n)=>{
+    const stat=lstatSync(path)
+    must(stat.isFile()&&stat.size>0&&stat.size<=n)
+    return readFileSync(path)
+   }
+   const packet=read(op==='talk-pair'?value:name,32000)
+   const a=await inspectConversation([packet],{pins})
+   must(a.kind==='requester')
+   if(op==='check-requester')return print({offline:true,checked:a.checked,approved:a.approved,
+    paired:false,signatures:a.signatures,modelVerified:false})
+   const v=await matchConversation([read(name,76000),packet],{pins,expectedCode:target})
+   return print({offline:true,state:v.state,approved:v.approved,confirmed:v.confirmed,
+    matched:v.matched,paired:v.paired,codeChecked:v.codeChecked,signatures:v.signatures,modelVerified:false})
+  }catch{
+   console.error('Unable to verify the selected files. Check the original exports, trusted relays and independent code.')
+   process.exitCode=1
+   return
+  }
+ }
  if(op==='check-answer'){
   const stat=lstatSync(name)
   must(stat.isFile()&&stat.size>0&&stat.size<=8000)

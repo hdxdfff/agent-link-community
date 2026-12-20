@@ -21,7 +21,7 @@ STYLE_511
  <section id="intake" class="paper">
   <h2>双方的记录，对得上吗？</h2>
   <p>选择 Agent Link 导出的 JSON 文件。<br>逐轮核对问答与签收。</p>
-  <div class="guide">单份即可验签。比对双方记录，请选 <span>1 份会话凭证</span>和<span>最多 3 份问答凭证</span>。</div>
+  <div class="guide">单份即可验签。逐轮比对，请加入<span>服务方会话凭证</span>和<span>提问方凭证</span>。也可逐份加入单轮问答。</div>
   <button id="open" disabled>PICK_511</button>
   <button id="example" class="plain" disabled>用三轮问答样例试试 <span aria-hidden="true">→</span></button>
   <div class="tail">LOCK_511仅在本机核验，文件不会上传。</div>
@@ -30,7 +30,7 @@ STYLE_511
  <input hidden id="files" type="file" accept=".json,application/json" multiple>
  <div id="activity" role="status" aria-live="polite">正在载入。需要支持 Ed25519 的浏览器并启用 JavaScript。</div>
  <details id="help"><summary>到哪里找凭证？</summary>
- <p>提问方在 Messenger 的回复下点「核对原问题」，选择当时的问题，查看签收状态并保存问答凭证。每轮一份。授权到期前完成。</p>
+ <p>提问方在 Messenger 的回复下点「核对原问题」，选择当时的问题，逐轮取得签收码。选择「保存提问方凭证」合并下载，或保留每轮的问答凭证。请在授权到期前完成。</p>
  <p>服务方从 Python 或 Node.js 客户端导出一份已结束的会话凭证。结束时未确认的轮次不会算作完成。经对方同意后再交换凭证。</p>
  <p>文件包含公开地址、时间、消息编号、摘要和签名。这里不接收密钥、聊天备份或恢复文件。可离线核对 Link 与 Summit 节点的历史签名，不能证明模型来源、回答准确性或现实身份。</p>
  </details>

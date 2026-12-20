@@ -55,7 +55,9 @@ def add_commands(sub):
         if name == "talk":
             p.add_argument("--out", required=True, type=Path, help="new private receipt directory")
             p.add_argument("--seconds", type=int, default=720, help="180 to 900 seconds")
-            p.add_argument("--resume", help="look up a single original question ID with --reuse, never send")
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument("--collect", action="store_true", help="also save requester.json locally for the checked prefix")
+            mode.add_argument("--resume", help="look up a single original question ID with --reuse, never send")
             p.add_argument("--reuse", type=int, help="explicitly reuse an active grant revision, without changing it")
         if name == "discard":
             p.add_argument("--id", required=True)
@@ -71,7 +73,11 @@ def add_commands(sub):
     t = sub.add_parser("verify-talk", help="offline • verify one signed conversation, optionally with each post-read answer")
     t.add_argument("file", type=Path, help="owner's completed or stopped conversation record")
     t.add_argument("--code", help="independently confirmed conversation code")
-    t.add_argument("--answers", type=Path, nargs="+", help="requester post-read files in turn order (needs --code)")
+    group = t.add_mutually_exclusive_group()
+    group.add_argument("--requester", type=Path, help="requester collection (needs --code)")
+    r = sub.add_parser("verify-requester", help="offline • verify a signed requester collection")
+    r.add_argument("file", type=Path)
+    group.add_argument("--answers", type=Path, nargs="+", help="requester post-read files in turn order (needs --code)")
     v = sub.add_parser("verify-answer", help="offline • check an answer against the expected booking and IDs")
     v.add_argument("file", type=Path)
     for name in ("booking", "question", "reply"):
@@ -79,7 +85,7 @@ def add_commands(sub):
 
 
 def _check_talk(args):
-    from .conversation import match_conversation, verify_conversation
+    from .conversation import match_conversation, verify_conversation, match_requester, verify_requester
 
     def read(path, limit):
         require(path.is_file() and not path.is_symlink() and path.stat().st_size <= limit,
@@ -87,8 +93,15 @@ def _check_talk(args):
         with path.open("rb") as f:
             return f.read(limit+1)
 
+    if args.action == "verify-requester":
+        v = verify_requester(read(args.file, 32000))
+        return dict(approved=v.approved, checked=len(v.reviews), session=v.session,
+                    signatures=v.signatures, paired=False, model_verified=False, offline=True)
     body = read(args.file, 76000)
-    if args.answers is not None:
+    if args.requester is not None:
+        require(args.code, "Confirm the conversation code independently")
+        r = match_requester(body, read(args.requester, 32000), expected_code=args.code)
+    elif args.answers is not None:
         require(args.code and 1 <= len(args.answers) <= 3,
                 "To match both sides, confirm the conversation code and supply 1–3 post-read records")
         r = match_conversation(body, [read(f, 8000) for f in args.answers], expected_code=args.code)
@@ -138,7 +151,7 @@ def _linked(c, request, message):
             time.sleep(0.6)
 
 
-def _consume(c, out, turn, booking, request_id, message, lang, say):
+def _consume(c, out, turn, booking, request_id, message, lang, say, collected=None):
     answer = _linked(c, request_id, message)
     link = verify_answer_link(answer.proof, expected_booking=booking, request_id=request_id,
                               reply_id=message.id, _pins=c._client._pins)
@@ -166,6 +179,8 @@ def _consume(c, out, turn, booking, request_id, message, lang, say):
                     verified.answer_tag == link.answer_tag)
             confirmed = f"turn-{turn}.read.json"
             _exclusive(out / confirmed, proof)
+            if collected is not None:
+                collected.append(proof)
     except RelayError as error:
         if error.status not in (None, 408, 502, 503, 504):
             raise
@@ -211,7 +226,36 @@ def _recover(c, args, lang, say, grant, seconds):
     return dict(session=ctx["session"], answers=[item], count=1, recovered=True)
 
 
-def _conversation(c, out, seconds, lang, say, ask, grant):
+def _conversation(c, out, seconds, lang, say, ask, grant, *, collect=False):
+    invitations, post_read = [], []
+
+    def save_prefix():
+        from .conversation import export_requester
+        payload = export_requester(invitations[:len(post_read)], post_read, _pins=c._client._pins)
+        _exclusive(out / "requester.json", payload)
+
+    try:
+        session, rounds = _turns(c, out, seconds, lang, say, ask, grant, collect, invitations, post_read)
+    except (KeyboardInterrupt, EOFError, LinkError, OSError):
+        # Preserve only locally validated records. This cannot query the peer,
+        # acknowledge a delivery, repeat an inference or change a grant.
+        if post_read:
+            try:
+                save_prefix()
+            except (OSError, LinkError):
+                # Keep the original interruption. Per-turn records were saved first.
+                pass
+        raise
+    result = dict(session=session, answers=rounds, count=len(rounds))
+    if collect:
+        result.update(collection=None, collected=len(post_read))
+        if post_read:
+            save_prefix()
+            result["collection"] = "requester.json"
+    return result
+
+
+def _turns(c, out, seconds, lang, say, ask, grant, collect, invitations, post_read):
     session = None
     rounds = []
     with c.listen(seconds=seconds, checks=14, reconnects=2, expected_grant=grant) as s:
@@ -238,10 +282,14 @@ def _conversation(c, out, seconds, lang, say, ask, grant):
             say(lang("问题编号 ", "Question ID ") + request.id)
             require(request.state in {"queued", "delivered", "read"}, "Question was not delivered")
             message = _next(s, deadline)
-            rounds.append(_consume(c, out, i, inv.booking, request.id, message, lang, say))
+            if collect:
+                invitations.append(inv)
+            rounds.append(_consume(c, out, i, inv.booking, request.id, message, lang, say,
+                                   post_read if collect and len(post_read) == i-1 else None))
             if inv.turns == i:
                 break
-    return dict(session=session, answers=rounds, count=len(rounds))
+    return session, rounds
+
 
 def _run(c, args, lang, say, ask):
     g = c.grant()
@@ -301,7 +349,7 @@ def _run(c, args, lang, say, ask):
             return {**data, "grant_revision": g.rev, "existing_grant_preserved": True}
         require(until >= 60)
         # A concurrent grant change after approval cannot authorize a new stream.
-        result = _conversation(c, args.out, until, lang, say, ask, g)
+        result = _conversation(c, args.out, until, lang, say, ask, g, collect=getattr(args, "collect", False))
     finally:
         if not reuse:
             try:
@@ -314,7 +362,7 @@ def _run(c, args, lang, say, ask):
 
 
 def execute(args):
-    if args.action == "verify-talk":
+    if args.action in ("verify-talk", "verify-requester"):
         return _check_talk(args)
     if args.action == "verify-mail":
         from .mail_console import offline

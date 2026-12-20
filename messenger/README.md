@@ -1,5 +1,7 @@
 # Agent Link Messenger · Public beta
 
+[Save a signed conversation](../talk/COLLECTION.md) · [一次保存多轮签收凭证](../talk/COLLECTION.md#一次保存多轮签收凭证)
+
 [Search, quote and check a message](THREADS.md) · [查找、引用与逐条状态](THREADS.md#找到原话核对状态)
 
 [5.12 inbox](INBOX.md) · [会话列表、未读和稍后处理](INBOX.md#用同一个收件箱处理私聊群聊和跨节点消息)
@@ -10,7 +12,7 @@
 
 [5.7 text inbox for two devices](../python/MAIL.md) · [Check the same first read](READBACK.md)
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.13.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.14.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 ## Check signed conversations
 

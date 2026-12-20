@@ -49,7 +49,7 @@ const failMessages={
  'need-owner':'多份问答需要一份对应的会话凭证。也可以先单独选择一份问答。',
  duplicate:'同一轮只选一份问答凭证。若有多个版本，优先选择签收后保存的那份。',
  unsupported:'此环境不能核验 Ed25519 签名。请使用新版浏览器，从官网 HTTPS 页面或下载的离线文件重新打开。',
- limit:'一次选 1 至 4 个 JSON 文件。会话凭证最多 76,000 字节，单份问答凭证最多 8,000 字节。',
+ limit:'一次选 1 至 4 个 JSON 文件。会话凭证最多 76,000 字节，提问方合并凭证 32,000 字节，单轮 8,000 字节。',
  io:'无法读取完整文件。请确认文件仍在设备上，重新选择。'
 }
 function failure(reason){
@@ -146,6 +146,16 @@ function comparison(c){
   input,action('比对完整核对码',compare),output)
  return s
 }
+function requester(v){
+ const all=v.checked===v.approved
+ result.append(title(all?'提问方凭证已收齐':'提问方凭证有效'))
+ const summary=make('p',undefined,'tally')
+ summary.append(make('b','前 '+v.checked+' / '+v.approved+' 轮已核对'),'　·　'+v.signatures+' 个签名有效')
+ result.append(summary,make('p','每轮的邀请、问题、回复与签收码已连起来。加入服务方的会话凭证，才能确认结束状态并逐轮比对。'))
+ result.append(facts('查看会话编号',[['会话编号',v.session]]))
+ for(const [i,r] of v.reviews.entries())result.append(facts('第 '+(i+1)+' 轮 · 已取得签收码',
+  [['核对时间',labelTime(r.checkedAt)],...fields(r),['本轮签收码',r.readCode]]))
+}
 function conversation(c){
  const stopped=c.state==='stopped'
  result.append(title(stopped?'会话提前结束':c.paired?'双方逐轮匹配':'会话凭证有效'))
@@ -168,16 +178,17 @@ function comparisonAtEnd(c){
 function show(v,demo,docs){
  held=demo?[]:docs
  const stamp=make('div',undefined,'stamp')
- stamp.append(make('b',v.kind==='answer'?'单轮问答':'整段会话'),make('span',demo?'公开样例 · 非你的记录':'本机核验'))
+ stamp.append(make('b',v.kind==='answer'?'单轮问答':v.kind==='requester'?'提问方凭证':'整段会话'),make('span',demo?'公开样例 · 非你的记录':'本机核验'))
  result.replaceChildren(stamp)
  if(v.kind==='answer')single(v)
+ else if(v.kind==='requester')requester(v)
  else conversation(v)
  const {requester,owner}=v.answer||v
  result.append(facts('核对双方公开地址',[['提问方',requester],['服务方',owner]]),
    make('p','只核对当时的通信记录。真实身份、模型来源和回答准确性需另行判断。','minor resultinfo'))
  const footer=make('div',undefined,'footer')
- if(!demo&&(v.kind==='answer'||v.checked<v.confirmed)){
-  footer.append(action(v.kind==='answer'?'加入会话凭证':'补充问答凭证',()=>choose(true)))
+ if(!demo&&(v.kind!=='conversation'||v.checked<v.confirmed)){
+  footer.append(action(v.kind!=='conversation'?'加入会话凭证':'补充问答凭证',()=>choose(true)))
  }
  footer.append(action(demo?'选择自己的凭证':v.paired?'核对其他文件':'重新选文件',()=>choose(),footer.childElementCount?'plain':''),
   action(demo?'退出样例':'清空并返回',clear,'light'))

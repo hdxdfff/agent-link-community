@@ -149,13 +149,63 @@ async function turn(plan,item,index,previous,actors,check){
  return {booking:a.booking,request:r.target,answer:r.reply,questionTag:r.tag,answerTag:r.answerTag,
   code,openedAt:a.opens,until:a.until,confirmedAt:at,rev:a.other,other:a.rev}
 }
-async function owner(record,pins){
- const {plan,rounds,end}=exact(record,'plan rounds end')
+function authorizePlan(plan,pins,check){
  const actors=endpoints(plan.p,pins)
- const {check,verify}=batch()
  const p=check(plan,actors.owner,'talk.authorize','src dst id at rev until turns policy')
  must(id(p.id)&&digest(p.policy)&&positive(p.rev)&&positive(p.turns)&&p.turns<=3)
  must(time(p.until)&&p.until-p.at>=180&&p.until-p.at<=900)
+ return {p,actors}
+}
+
+// A requester can keep the signed openings and its own post-read reviews
+// from turn one. Only a separately signed owner seal can establish closure.
+// A prefix is valid evidence of just that prefix, even if every slot is present.
+async function collection(document,pins){
+ const {format,authorization:plan,pairs}=exact(document,'format authorization pairs')
+ must(format==='agent-link/requester/1')
+ const {check,verify}=batch()
+ const {p,actors}=authorizePlan(plan,pins,check)
+ must(Array.isArray(pairs)&&positive(pairs.length)&&pairs.length<=p.turns)
+ const reviews=[],seen=new Set()
+ let previous='',last=p.at,until=p.until
+ for(const item of pairs){
+  const {approval,review}=exact(item,'approval review')
+  const slot=await opening(plan,approval,reviews.length+1,previous,actors,check)
+  const link=await requester(review,pins)
+  must(link.owner===p.src&&link.requester===p.dst&&link.booking===slot.booking)
+  must(link.rev===slot.other&&link.other===slot.rev&&link.until===slot.until)
+  must(slot.opens>last&&slot.until<=until&&(!reviews.length||slot.other===reviews[0].rev))
+  must(link.checkedAt>=slot.opens-60&&digest(link.readCode))
+  for(const id of [link.booking,link.request,link.answer,link.questionTag,link.answerTag,link.readCode]){
+   if(seen.has(id))throw new EvidenceError('duplicate')
+   seen.add(id)
+  }
+  reviews.push(link)
+  previous=link.readCode
+  last=slot.opens
+  until=slot.until
+ }
+ const signatures=await verify(1+reviews.length*2)+reviews.length*4
+ return {kind:'requester',owner:p.src,requester:p.dst,session:await tag(plan),approved:p.turns,
+  checked:reviews.length,signatures,reviews,paired:false,codeChecked:false,modelVerified:false}
+}
+
+function sameApprovals(pack,closed){
+ // Deduplicate only the *same* signed statements. A plan hash alone does
+ // not bind all fields of a relay's opening proof. Check both signatures.
+ if(pack.authorization.sig!==closed.plan.sig||pack.pairs.length>closed.rounds.length)
+  throw new EvidenceError('mixed')
+ for(const [i,{approval}] of pack.pairs.entries()){
+  const reference=closed.rounds[i].approval
+  if(reference.query.sig!==approval.query.sig||reference.receipt.sig!==approval.receipt.sig)
+   throw new EvidenceError('mixed')
+ }
+}
+
+async function owner(record,pins){
+ const {plan,rounds,end}=exact(record,'plan rounds end')
+ const {check,verify}=batch()
+ const {p,actors}=authorizePlan(plan,pins,check)
  must(Array.isArray(rounds)&&rounds.length<=p.turns)
  let last=p.at,until=p.until
  const seen=new Set(),turns=[]
@@ -220,20 +270,29 @@ function input(text,max){
 async function inspect(files,{pins,expectedCode}){
  must(Array.isArray(files)&&files.length>=1&&files.length<=4)
  const records=files.map(s=>input(s,76000))
- const plans=records.filter(o=>has(o,'plan'))
- if(plans.length>1)throw new EvidenceError('mixed')
+ const plans=records.filter(o=>has(o,'plan')),packs=records.filter(o=>has(o,'format'))
+ if(plans.length>1||packs.length>1)throw new EvidenceError('mixed')
  if(!plans.length&&files.length>1)throw new EvidenceError('need-owner')
  const links=[]
+ let collected
  for(const [i,r]of records.entries())if(!has(r,'plan')){
-  const file=files[i]
-  must((typeof file==='string'?encoder.encode(file).length:file.byteLength)<=8000)
-  links.push(await requester(r,pins))
+  const file=files[i],length=typeof file==='string'?encoder.encode(file).length:file.byteLength
+  if(has(r,'format')){
+   must(length<=32000)
+   collected=await collection(r,pins)
+   links.push(...collected.reviews)
+  }else{
+   must(length<=8000)
+   links.push(await requester(r,pins))
+  }
  }
  if(!plans.length){
   if(expectedCode!==undefined)throw new EvidenceError('need-owner')
+  if(collected)return collected
   return {kind:'answer',answer:links[0],signatures:4,paired:false,codeChecked:false,modelVerified:false}
  }
  const c=await owner(plans[0],pins)
+ if(collected)sameApprovals(packs[0],plans[0])
  if(expectedCode!==undefined&&(!digest(expectedCode)||expectedCode!==c.code))throw new EvidenceError('code')
  const byId=new Map()
  for(const link of links){

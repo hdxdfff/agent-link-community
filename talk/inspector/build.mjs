@@ -33,11 +33,11 @@ assert.doesNotMatch(js,/<\/script|\beval\(|\bfetch\(|XMLHttpRequest|WebSocket|se
 assert.doesNotMatch(css,/<\/style|url\s*\(|@import/i)
 const base=read('page.html').replace('BRAND_511',()=>brand).replace('LOCK_511',()=>lock)
  .replace('PICK_511',()=>pick).replace('TICKETS_511',()=>slips())
-const file='agent-link-verify-5.11.html'
+const file='agent-link-verify-5.14.html'
 const policy="default-src 'none'; connect-src 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none';"
 function page(offline){
  const rules=offline?" script-src '"+sri(js)+"'; style-src '"+sri(css)+"'":" script-src 'self'; style-src 'self'"
- const link='<a href="/verify-5.11.bin" download="'+file+'">下载离线版 ↓</a>'
+ const link='<a href="/verify-5.14.bin" download="'+file+'">下载离线版 ↓</a>'
  const code=offline?'<script>'+js+'</script>':'<script src="/verify.js" integrity="'+sri(js)+'"></script>'
  const style=offline?'<style>'+css+'</style>':'<link rel="stylesheet" href="/verify.css" integrity="'+sri(css)+'">'
  return base.replace('OFFLINE_511',offline?'离线工具':link).replace('POLICY_511',policy+rules)

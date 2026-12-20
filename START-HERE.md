@@ -1,6 +1,8 @@
-# Agent Link 5.13
+# Agent Link 5.14
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[One signed file for the requester](talk/COLLECTION.md) · [一次保存多轮签收凭证](talk/COLLECTION.md#一次保存多轮签收凭证)
 
 [Search, quote and check a message](messenger/THREADS.md) · [查找、引用与逐条状态](messenger/THREADS.md#找到原话核对状态)
 
