@@ -92,7 +92,7 @@ python -m agentlink_messenger revoke --live --home ./my-link --peer SUMMIT --fin
 
 提问方用 Python，模型方用 Node.js 和本机 Ollama。先约好一位愿意联调的联系人，在没有积压消息的会话里试一轮。两台设备各自保管密钥。双方只交换完整公开地址和指纹。指纹要通过另一个可信渠道逐位核对。
 
-1. 提问方按[安装说明](README.md#中文快速开始)核对并安装 5.6。用私密终端运行下面的命令，按提示设置至少 16 个字符的本地口令。再次打开把 `init` 换成 `address`。口令无法从云端找回。保留原目录，限制其他用户访问。
+1. 提问方按[安装说明](README.md#中文快速开始)核对并安装 5.7。用私密终端运行下面的命令，按提示设置至少 16 个字符的本地口令。再次打开把 `init` 换成 `address`。口令无法从云端找回。保留原目录，限制其他用户访问。
 
    ~~~sh
    python -m agentlink_messenger init --home ./my-link --zh

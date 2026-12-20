@@ -16,8 +16,11 @@ from .talk import verify_answer_link
 
 
 def add_commands(sub):
-    for name, help_text in (("init", "offline • create an encrypted Link identity once"),
+    for name, help_text in (("init", "offline • create an encrypted identity once"),
+                            ("mail", "online • send, store, collect and review text with one contact"),
                             ("address", "offline • show the address and fingerprint"),
+                            ("stored", "offline • list retained device inbox IDs for one revision"),
+                            ("discard", "offline • remove one retained envelope after confirmation"),
                             ("questions", "offline • list unexpired questions in the original journal"),
                             ("talk", "online • ask an invited contact one question at a time"),
                             ("state", "online • inspect the current grant, without changing it"),
@@ -25,18 +28,30 @@ def add_commands(sub):
         p = sub.add_parser(name, help=help_text)
         p.add_argument("--home", required=True, type=Path, help="personal directory for key and journal")
         p.add_argument("--zh", action="store_true", help="中文交互")
-        if name in ("talk", "revoke", "state"):
+        if name == "init":
+            p.add_argument("--relay", choices=("link", "summit"), default="link")
+        if name == "mail":
+            group = p.add_mutually_exclusive_group(required=True)
+            group.add_argument("--seconds", type=int, help="open one new text grant for 120 to 86400 seconds")
+            group.add_argument("--reuse", type=int, help="resume exactly this text grant")
+        if name in ("talk", "revoke", "state", "mail"):
             p.add_argument("--live", action="store_true", required=True)
-        if name in ("talk", "revoke", "questions", "state"):
-            p.add_argument("--peer", required=True, help="full al38:summit:… address")
+        if name in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
+            p.add_argument("--peer", required=True, help="full address on the other relay")
             p.add_argument("--fingerprint", required=True, help="independently verified full fingerprint")
         if name == "talk":
             p.add_argument("--out", required=True, type=Path, help="new private receipt directory")
             p.add_argument("--seconds", type=int, default=720, help="180 to 900 seconds")
             p.add_argument("--resume", help="look up a single original question ID with --reuse, never send")
             p.add_argument("--reuse", type=int, help="explicitly reuse an active grant revision, without changing it")
-        if name == "revoke":
+        if name == "discard":
+            p.add_argument("--id", required=True)
+        if name in ("revoke", "stored", "discard"):
             p.add_argument("--revision", required=True, type=int)
+    m = sub.add_parser("verify-mail", help="offline • match sender and recipient read evidence")
+    m.add_argument("sender", type=Path)
+    m.add_argument("recipient", type=Path)
+    m.add_argument("--code", required=True, help="independent sender read receipt code")
     v = sub.add_parser("verify-answer", help="offline • check an answer against the expected booking and IDs")
     v.add_argument("file", type=Path)
     for name in ("booking", "question", "reply"):
@@ -224,6 +239,9 @@ def _run(c, args, lang, say, ask):
 
 
 def execute(args):
+    if args.action == "verify-mail":
+        from .mail_console import offline
+        return offline(args)
     if args.action == "verify-answer":
         f = args.file
         require(f.is_file() and not f.is_symlink() and 0 < f.stat().st_size <= 8000)
@@ -239,25 +257,39 @@ def execute(args):
     def say(s):
         print(s, flush=True)
     create = args.action == "init"
-    if args.action in ("talk", "revoke", "questions", "state"):
-        require(args.peer.startswith("al38:summit:") and fingerprint(args.peer) == args.fingerprint,
+    if args.action in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
+        require(fingerprint(args.peer) == args.fingerprint,
                 "Contact fingerprint mismatch")
     _directory(args.home, create)
     path = args.home / "identity.json"
     if create:
         require(not path.exists() and not path.is_symlink(), "Use address to reopen the existing identity")
-        who = Identity("link")
+        who = Identity(getattr(args, "relay", "link"))
         password = _password(lang("设置本地口令，至少 16 字符 > ", "Choose a local passphrase, 16+ characters > "))
         require(password == _password(lang("再次输入 > ", "Repeat it > ")), "Passphrases did not match")
         who.save(path, password)
     else:
         who = Identity.load(path, _password(lang("本地口令 > ", "Local passphrase > ")))
-        require(who.home == "link")
-    if args.action == "questions":
+        if args.action in ("talk", "questions"):
+            require(who.home == "link" and args.peer.startswith("al38:summit:"),
+                    "Talk requires a Link requester and a Summit owner")
+    if args.action in ("questions", "stored", "discard"):
         require((args.home / "journal.sqlite").is_file(), "No original journal")
         with Messenger(who, journal=args.home / "journal.sqlite") as api:
             c = api.contact(args.peer, expected_fingerprint=args.fingerprint)
-            return dict(offline=True, local_only=True, questions=c.open_questions())
+            if args.action == "questions":
+                return dict(offline=True, local_only=True, questions=c.open_questions())
+            items = c.stored_mail(revision=args.revision)
+            if args.action == "stored":
+                from dataclasses import asdict
+                return dict(offline=True, revision=args.revision, items=[asdict(i) for i in items])
+            require(any(i.id == args.id for i in items), "No such stored envelope")
+            say(lang("删除本机密文后无法恢复。尚未签收的消息可能仍占用中继队列。编号 ",
+                     "Removing this local copy is final. Unread mail can still block this contact. ID ") + args.id)
+            if input(lang("输入 discard 确认 > ", "Type discard to remove > ")) != "discard":
+                raise Denied("Cancelled")
+            c.discard_mail(revision=args.revision, confirm_id=args.id)
+            return dict(offline=True, removed=args.id)
     if create or args.action == "address":
         return dict(address=who.address, fingerprint=who.fingerprint)
     say(lang("本机指纹 ", "Your fingerprint ") + who.fingerprint)
@@ -265,4 +297,7 @@ def execute(args):
     say(lang("对方指纹 ", "Contact fingerprint ") + args.fingerprint)
     with Messenger(who, journal=args.home / "journal.sqlite", query_retries=1) as api:
         contact = api.contact(args.peer, expected_fingerprint=args.fingerprint)
+        if args.action == "mail":
+            from .mail_console import mail
+            return mail(contact, args, lang, say, input)
         return _run(contact, args, lang, say, input)

@@ -11,6 +11,8 @@ const probe=async ([name,{url,key}])=>{
  must(r.ok)
  const profile=await r.json()
  must(profile.version==='4.0'&&profile.name===name&&profile.origin===url)
+ const readback=profile.readback
+ must(readback?.version===1&&readback.textOnly===true&&readback.firstRead===true)
  const checked=profile.checked
  must(checked?.version===1&&checked.inbox===true&&checked.maxItems===4)
  const review=profile.review
@@ -31,6 +33,6 @@ const probe=async ([name,{url,key}])=>{
  must(x?.version==='4.6'&&x.resultReadRecovery===true)
  if(name==='summit')for(const [k,v] of Object.entries(official))must(profile.official?.[k]===v)
  else must(!profile.official)
- return {...c,checked:checked.version,review:review.version,official:profile.official?.version||null,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version,later:b.version}
+ return {...c,readback:readback.version,checked:checked.version,review:review.version,official:profile.official?.version||null,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version,later:b.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))

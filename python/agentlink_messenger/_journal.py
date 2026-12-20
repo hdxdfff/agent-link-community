@@ -1,4 +1,4 @@
-"""Encrypted, per-identity operation log. No payloads or reusable requests."""
+"""Encrypted operation metadata. Optional device ciphertext is stored separately."""
 from __future__ import annotations
 
 import contextlib
@@ -21,6 +21,7 @@ class Journal:
         self.identity = identity
         self.key = SecretBox(bytes.fromhex(identity._index("journal-encryption")))
         self.owner = identity._index("owner", identity.address)
+        self.persistent = path is not None
         if path is None:
             path = ":memory:"
         else:
@@ -48,6 +49,8 @@ class Journal:
                 self.db.execute("""CREATE TABLE IF NOT EXISTS operations (
                     slot TEXT PRIMARY KEY, scope TEXT NOT NULL, msg TEXT NOT NULL UNIQUE, record BLOB NOT NULL)""")
                 self.db.execute("CREATE INDEX IF NOT EXISTS by_scope ON operations(scope)")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS device_mail (
+                    slot TEXT PRIMARY KEY, envelope BLOB NOT NULL)""")
         except BaseException:
             self.db.close()
             raise
@@ -184,7 +187,7 @@ class Journal:
                      attempts=status.attempts, expires=status.expires, waiting=False)
             self._store(r)
 
-    def claim(self, peer, grant, batch, recover, *, guard=None):
+    def claim(self, peer, grant, batch, recover, *, guard=None, stage=None):
         answer = []
         with self._write():
             grant.require(grant.mask)
@@ -196,7 +199,9 @@ class Journal:
                 if r is not None:
                     self.require_grant(r, grant)
                     require(r["id"] == m.id and r["tag"] == tag and r["dir"] == "in")
-                    if recover and not r["read"]:
+                    if stage is not None and not r.get("device"):
+                        raise Denied("Already claimed outside the device inbox. Resolve that claim first")
+                    if recover and not r["read"] and not r.get("device"):
                         answer.append(m)
                     continue
                 if m.kind == "result":
@@ -208,6 +213,8 @@ class Journal:
                          _response(m.value["nonce"]))
                 if m.kind == "text":
                     r["text_binding"] = self.identity._index("received", m.id, m.value)
+                if stage is not None:
+                    stage(r)
                 self._store(r, new=True)
                 answer.append(m)
             grant.require(grant.mask)
@@ -239,6 +246,7 @@ class Journal:
         with self._write():
             old = [r["slot"] for r in map(self._decode, self.db.execute("SELECT * FROM operations"))
                    if r["at"] < now - 30 * 86400]
+            self.db.executemany("DELETE FROM device_mail WHERE slot=?", [(key,) for key in old])
             self.db.executemany("DELETE FROM operations WHERE slot=?", [(key,) for key in old])
         return len(old)
 

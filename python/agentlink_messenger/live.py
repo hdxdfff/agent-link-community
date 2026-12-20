@@ -86,14 +86,16 @@ class LiveInbox:
     Entering this context does not fetch or claim content. receive() starts
     with one catch-up and then waits for signed hints. refresh() explicitly
     checks the durable inbox, including after a partial batch. Neither sends
-    read confirmations. Socket timeouts exclude HTTPS validation time.
+    read confirmations in the default listener. Mailbox.listen() explicitly
+    opts into storage and acknowledgement. Timeouts exclude HTTPS validation.
     """
 
-    def __init__(self, contact, *, seconds, reconnects, checks, expected_grant=None):
+    def __init__(self, contact, *, seconds, reconnects, checks, expected_grant=None, _mailbox=None):
         require(integer(seconds, 10, 900), "Listen for 10 to 900 seconds")
         require(integer(reconnects, 0, 3), "Choose 0 to 3 reconnects")
         require(integer(checks, 1, 32), "Choose 1 to 32 inbox checks")
         self._contact = contact
+        self._mailbox = _mailbox
         self._span, self._remaining, self._budget = seconds, reconnects, checks
         self._started = self._closed = False
         self._ws = None
@@ -205,15 +207,19 @@ class LiveInbox:
         try:
             self._guard()
             self._checks += 1
-            items = self._contact._receive(False, prior=self._grant, guard=self._window)
-            self._catchup = len(items) == 4
+            if self._mailbox is not None:
+                items, full = self._mailbox._collect(self._window)
+                self._catchup = full
+            else:
+                items = self._contact._receive(False, prior=self._grant, guard=self._window)
+                self._catchup = len(items) == 4
             return items
         except BaseException:
             self.close()
             raise
 
     def receive(self, *, timeout: float = 30):
-        """Return up to four new messages, or [] on idle. Do not infer a read."""
+        """Return new messages (device inbox metadata in storage mode), or [] on idle."""
         try:
             self._guard()
             require(type(timeout) in (int, float) and 0 <= timeout <= 900)

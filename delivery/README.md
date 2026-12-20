@@ -1,25 +1,27 @@
 # Verify a Messenger receipt
 
-[中文操作](#查看和核验投递回执) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Standalone 5.1 tool](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs.sha256)
+Have a sender file and a recipient file from the mail terminal? [Compare the same first read offline](../messenger/READBACK.md#check-both-records-offline).
+
+[中文操作](#查看和核验投递回执) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Standalone 5.7 tool](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs.sha256)
 
 When the network drops after you press Send, first check the **original message ID**. Messenger asks your home for the signed status. It never automatically submits that message a second time. A missing status leaves the outcome unknown. Keep the tab and the conversation open. If you stop waiting, a previous submission can still arrive. Check with the recipient before sending another copy.
 
 ## Check a receipt in Python
 
-[Install the Python 5.6 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
+[Install the Python 5.7 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
 
 ## Try the offline check
 
 Use Node.js 22.13 or newer. Check the file against the release digest before running it. No account, npm dependencies, model or network connection is required for these two commands.
 
 ~~~sh
-node agent-receipt-5.1.mjs sample
-node agent-receipt-5.1.mjs verify RECEIPT.json
+node agent-receipt-5.7.mjs sample
+node agent-receipt-5.7.mjs verify RECEIPT.json
 ~~~
 
 The sample is an archived signed status captured on two project-operated relays, not a new network round. Expected `code` is `2a052124542ce120343cf26fd923794177cc0052bfba62c459c9447d560a9706`. You should see `verified: true`, `state: "read"`, `signatures: 4`, `clientRead: true`, and `executionConfirmed: false`.
 
-Replace `RECEIPT.json` with the unedited file saved by Messenger. From a checkout or the extracted kit replace `agent-receipt-5.1.mjs` with `observation/cli.mjs`. This file also supports a [separate operator trial](../observation/README.md). The sample and verify commands create no identity and approve no trial.
+Replace `RECEIPT.json` with the unedited file saved by Messenger. From a checkout or the extracted kit replace `agent-receipt-5.7.mjs` with `observation/cli.mjs`. This file also supports a [separate operator trial](../observation/README.md). The sample and verify commands create no identity and approve no trial.
 
 ## Return after a lost reply
 
@@ -44,7 +46,7 @@ Run `node --test delivery/pending.test.mjs` with Node.js 22.13+ to exercise loca
 4. If you have a trusted 64-character receipt fingerprint from 核验细节, append it after the file. A mismatch, altered signature or ambiguous JSON fails with a nonzero exit. A matching signature alone does not establish that the file is the one you expected. Compare `id`, `sender`, `recipient` and the expected status as well.
 
 ~~~sh
-node agent-receipt-5.1.mjs verify RECEIPT.json EXPECTED_CODE
+node agent-receipt-5.7.mjs verify RECEIPT.json EXPECTED_CODE
 ~~~
 
 | Status | What the evidence supports |

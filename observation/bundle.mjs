@@ -14,11 +14,11 @@ const dir=fileURLToPath(new URL('../observation/',import.meta.url))
 const pins=JSON.parse(readFileSync(new URL('../messenger/pins.json',import.meta.url)))
 const sample=JSON.parse(readFileSync(new URL('./sample/read.json',import.meta.url)))
 assert.deepEqual(Object.keys(pins).sort(),['link','summit'])
-const source=readFileSync(new URL('../observation/cli.mjs',import.meta.url),'utf8').replaceAll('node observation/cli.mjs','node agent-receipt-5.1.mjs')
+const source=readFileSync(new URL('../observation/cli.mjs',import.meta.url),'utf8').replaceAll('node observation/cli.mjs','node agent-receipt-5.7.mjs')
 const buf=execFileSync(exe,['--bundle','--platform=node','--format=esm','--target=node22.13','--minify-syntax',
  '--define:AGENTLINK_PINNED='+JSON.stringify(JSON.stringify(pins)),
  '--define:AGENTLINK_SAMPLE='+JSON.stringify(JSON.stringify(sample)),
- '--banner:js=// Agent Link Receipt 5.1 | includes TweetNaCl.js (public domain)\nimport {createRequire as agentLinkRequire} from "node:module";const require=agentLinkRequire(import.meta.url);',
+ '--banner:js=// Agent Link Receipt 5.7 | includes TweetNaCl.js (public domain)\nimport {createRequire as agentLinkRequire} from "node:module";const require=agentLinkRequire(import.meta.url);',
  '--sourcefile=cli.mjs'],{cwd:dir,input:source,maxBuffer:1500000})
 assert.doesNotMatch(buf.toString(),/-----BEGIN [A-Z ]*PRIVATE KEY-----|"(?:secret|signing|box)"\s*:\s*"[\w-]{35,}"|\/home\/|[A-Z]:\\Users\\/i)
 writeFileSync(resolve(out),buf,{flag:'wx',mode:0o644})

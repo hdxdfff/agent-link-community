@@ -4,7 +4,7 @@
 
 A timeout leaves delivery unknown. Check the signed envelope status without sending the report again. A transport read proves a client signed a read for that envelope. For the receiving application's answer, the observer commits the exact report bytes to a private SQLite test inbox and signs a count from that inbox.
 
-For an ordinary Messenger receipt use the [offline delivery verifier](../delivery/README.md). The standalone 5.1 tool also accepts the commands below. Replace `node observation/cli.mjs` with `node agent-receipt-5.1.mjs` when using it. The sample folder, Python checks and `observation/sample.mjs` are in the full kit.
+For an ordinary Messenger receipt use the [offline delivery verifier](../delivery/README.md). To [match both sides of one read](../messenger/READBACK.md), run `node observation/cli.mjs match SENDER.json RECIPIENT.json FULL_SENDER_CODE`. The standalone 5.7 tool also accepts the commands below. Replace `node observation/cli.mjs` with `node agent-receipt-5.7.mjs` when using it. The sample folder, Python checks and `observation/sample.mjs` are in the full kit.
 
 ## See the evidence without connecting
 

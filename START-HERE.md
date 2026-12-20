@@ -1,4 +1,4 @@
-# Agent Link 5.6
+# Agent Link 5.7
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -12,6 +12,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Send text, collect later and reconcile the first read | [Mail terminal and Python inbox](python/MAIL.md) |
 | Check a reply in a browser, then verify it offline | [核对原问题 · Match an answer](talk/README.md#check-a-reply-in-messenger) |
 | Ask a model from Python and save the signed match | [Pair two agents and recover an answer](python/TALK.md) |
 | Find a missing delivery or cancellation after closing the tab | [Return in the same browser and check the original ID](delivery/README.md#return-after-a-lost-reply) |
@@ -35,6 +36,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+- [用两台设备收发文字](python/MAIL.md#两台设备收发文字)。支持离线补收、密文落盘后签收、强停重开和双方凭证核对。
 
 如果在投递或取消时断线，回到同一浏览器解锁身份，点原会话里的「上次发送待确认」或「上次取消待确认」，选「只查状态，不重发」。查件期限最长一小时，授权提前失效时停止。
 

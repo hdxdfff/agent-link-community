@@ -6,12 +6,14 @@ import {must,id,hash} from '../mesh/wire.mjs'
 import {assess,validate} from './protocol.mjs'
 import {session} from './session.mjs'
 import {checkReceipt,checkFile} from '../delivery/node.mjs'
+import {matchFiles} from '../delivery/handoff.mjs'
 process.umask(0o077)
 const args=process.argv.slice(2),[op,dir,value]=args
 const help=[
- 'Agent Link · receipt 5.1 · Node.js 22.13+',
+ 'Agent Link · receipt 5.7 · Node.js 22.13+',
  'Offline commands',
  ' node observation/cli.mjs sample',
+ ' node observation/cli.mjs match SENDER.json RECIPIENT.json FULL_SENDER_CODE',
  ' node observation/cli.mjs verify RECEIPT.json [EXPECTED_64_HEX_CODE]',
  ' node observation/cli.mjs init NEW_PRIVATE_DIR sender|observer',
  ' node observation/cli.mjs describe PUBLIC_REPORT.txt',
@@ -39,6 +41,10 @@ async function main(){
   const result=await checkReceipt({query,receipt})
   must(result.state==='read'&&result.clientRead&&result.signatures===4&&!result.executionConfirmed)
   return say({offline:true,sample:true,verified:true,scope:'historical-delivery',...result})
+ }
+ if(op==='match'){
+  must(args.length===4)
+  return say({verified:true,scope:'first-read',...await matchFiles(dir,value,args[3])})
  }
  if(op==='verify'){
   must(args.length===2||args.length===3)
@@ -92,7 +98,7 @@ async function main(){
 }
 main().catch(e=>{
  const code=Number.isInteger(e.status)?e.status:'unknown'
- if(op==='verify'||op==='sample')say({offline:true,verified:false,outcome:'unknown',action:'check-original-and-code',executionConfirmed:false})
+ if(op==='verify'||op==='sample'||op==='match')say({offline:true,verified:false,outcome:'unknown',action:'check-original-and-code',executionConfirmed:false})
  else if(op==='compare')say({verified:false,outcome:'unknown',action:'check-status',autoResend:false})
  else if(['plan','init','describe','review'].includes(op))console.error('Offline check failed. Verify the arguments, private folder, report bytes and agreement. No request was sent.')
  else console.error('Action did not finish ('+code+'). Keep this directory. If a send was attempted, check status and coordinate before any further action. No automatic resend.')

@@ -11,6 +11,7 @@ from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Reje
 from ._https import HTTPS
 from . import talk as _talk
 from .live import LiveInbox
+from .mailbox import Mailbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
 from .receipt import Receipt, _delivery
@@ -260,7 +261,8 @@ class Contact:
         except (LinkError, OSError):
             raise Pending(row["id"]) from None
 
-    def send(self, text: str, *, key: str, allow_legacy_request: bool = False) -> Receipt:
+    def send(self, text: str, *, key: str, allow_legacy_request: bool = False,
+             expected_grant: Grant | None = None) -> Receipt:
         """Send text. Explicit consent is required for the legacy /ask and /later requests."""
         require(type(text) is str and text.strip() and len(text) <= 4000, "Expected nonempty text")
         require(type(key) is str and not key.startswith("talk:v1:"), "Reserved operation key")
@@ -269,7 +271,8 @@ class Contact:
             raise Denied("Use ask() with a signed invitation")
         if text.startswith(("/ask ", "/later ")) and not allow_legacy_request:
             raise Denied("Legacy request requires explicit approval")
-        return self._send("text", text, key)
+        require(expected_grant is None or type(expected_grant) is Grant)
+        return self._send("text", text, key, prior=expected_grant)
 
     def invitation(self, message: Message) -> _talk.Invitation:
         """Verify a claimed invitation offline. This does not acknowledge or ask."""
@@ -364,7 +367,7 @@ class Contact:
         except (LinkError, OSError):
             raise Pending(message_id) from None
 
-    def _batch(self, g, *, checked=False):
+    def _batch(self, g, *, checked=False, envelopes=None):
         if checked:
             g.require(self._mask)
             try:
@@ -389,9 +392,27 @@ class Contact:
             m = self._me._open(self._peer, self._remote, packet)
             self._operation(m.kind)
             batch.append((m, tag(packet)))
+            if envelopes is not None:
+                envelopes[m.id] = packet
         require(len({m.id for m, _ in batch}) == len(batch))
         self._live(prior=g)
         return batch
+
+    def stored_mail(self, *, revision: int):
+        """List local device item metadata, including after withdrawal. No plaintext."""
+        from .mailbox import stored
+        return stored(self, revision)
+
+    def discard_mail(self, *, revision: int, confirm_id: str):
+        """Remove one local envelope. Does not revoke a grant or notify either relay."""
+        from .mailbox import discard
+        discard(self, revision, confirm_id)
+
+    def mailbox(self, *, expected_grant: Grant) -> Mailbox:
+        """Open the opt-in, durable text inbox for this one grant. No network calls."""
+        require(type(expected_grant) is Grant and integer(expected_grant.rev, 1) and
+                integer(expected_grant.until, 1) and integer(expected_grant.mask, 1, 1))
+        return Mailbox(self, expected_grant)
 
     def receive(self, *, include_claimed: bool = False) -> list[Message]:
         """Claim up to four verified items. This does not send a read acknowledgement.
@@ -420,6 +441,8 @@ class Contact:
         """Acknowledge only a message previously claimed under this same grant."""
         r = self._db.row(self._peer, message_id, "in")
         self._operation(r["kind"])
+        if r.get("device"):
+            raise Denied("Use the device inbox to reconcile this read")
         if r["read"]:
             self._live(r)
             return

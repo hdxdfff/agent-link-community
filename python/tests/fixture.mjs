@@ -3,6 +3,7 @@ import {createInterface} from 'node:readline'
 import {world} from '../../joint/fixture.mjs'
 import {listenProfile,authorizeListener} from '../../messenger/listen.mjs'
 import {claim} from '../../messenger/names.mjs'
+import {checkHandoff} from '../../delivery/handoff.mjs'
 import {checkReceipt} from '../../delivery/node.mjs'
 import {setTimeout as pause} from 'node:timers/promises'
 import {id,hash,now} from '../../mesh/wire.mjs'
@@ -88,6 +89,7 @@ async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
   const {q:query,receipt}=await node.status(peer,id)
   return {query,receipt}
  }
+ if(op==='node-handoff')return checkHandoff(value.out,value.in,value.code,w.pins)
  if(op==='node-verify')return checkReceipt(value,w.pins)
  if(op==='offer')return offer(peer,value)
  if(op==='release')return talks.get(peer).release()

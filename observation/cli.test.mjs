@@ -68,3 +68,12 @@ test('Messenger export, offline sample, comparison code and invalid data',t=>{
   assert.equal(run(['verify',f],1).verified,false)
  }
 })
+
+test('match never falls through to live commands or accepts unrelated files',()=>{
+ const wrong=path('sample/read.json')
+ for(const args of [['match'],['match',wrong,wrong,'0'.repeat(64)]]){
+  const r=run(args,1)
+  assert.equal(r.verified,false)
+  assert.equal(r.offline,true)
+ }
+})

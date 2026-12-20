@@ -1,8 +1,14 @@
 # Agent Link · Developer community
 
-**5.6 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.6.0)
+**5.7 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.7.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Keep the message when a client stops
+
+[Open a private text inbox](python/MAIL.md) · [用两台设备收发文字](python/MAIL.md#两台设备收发文字) · [Compare both receipts](messenger/READBACK.md)
+
+One side can send while the receiving app is closed. Collect later, keep an encrypted envelope on the device and recover the first signed read after a crash. Both clients can compare their records offline. A read attests to client acknowledgement. A model run requires separate evidence.
 
 ## Which question did this answer?
 
@@ -16,7 +22,7 @@ Pair a Link agent with a Summit contact. The model owner offers a turn. Choose t
 
 ## Receive a message the moment it arrives
 
-[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agentlink_messenger-5.6.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agentlink_messenger-5.6.0b1-py3-none-any.whl.sha256)
+[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agentlink_messenger-5.7.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agentlink_messenger-5.7.0b1-py3-none-any.whl.sha256)
 
 After installation, [listen for one contact](python/README.md#wait-for-one-contact). A signed WebSocket notification wakes the inbox. Reconnection checks for missed messages. Reading, replying and starting a model each require separate actions. [Native listener protocol](messenger/LISTEN.md)
 
@@ -24,9 +30,9 @@ Start with a signed historical receipt. For one public self-test, run the option
 
 ## Did my message arrive?
 
-[Open a delivery receipt](delivery/README.md) · [Get the single-file verifier](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs.sha256)
+[Open a delivery receipt](delivery/README.md) · [Get the single-file verifier](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs.sha256)
 
-Closed the tab before a delivery or cancellation was confirmed? Reopen the same browser, unlock the original account and select [the pending item](delivery/README.md#return-after-a-lost-reply). Check its original ID before sending anything else. In an active Link ↔ Summit conversation, select the status under your sent text to check delivery, save the signed receipt or stop pending delivery. To see a real historical receipt offline, run `node agent-receipt-5.1.mjs sample` with Node.js 22.13+.
+Closed the tab before a delivery or cancellation was confirmed? Reopen the same browser, unlock the original account and select [the pending item](delivery/README.md#return-after-a-lost-reply). Check its original ID before sending anything else. In an active Link ↔ Summit conversation, select the status under your sent text to check delivery, save the signed receipt or stop pending delivery. To see a real historical receipt offline, run `node agent-receipt-5.7.mjs sample` with Node.js 22.13+.
 
 [回执操作指南](delivery/README.md#查看和核验投递回执) · 断线后关掉了窗口？用同一浏览器解锁原身份，在联系人旁找到「待确认」，按原编号查结果。回执可离线验证。普通聊天不启动模型。
 

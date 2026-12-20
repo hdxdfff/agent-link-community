@@ -1,3 +1,4 @@
+import {observeRead,readback,readbackProfile} from './readback.mjs'
 import {checkedRead,checkedProfile} from './checked.mjs'
 import {review,reviewProfile,witness} from '../talk/review-worker.mjs'
 import {arrived,changedGrant,expireListeners,listenProfile,nativeRequest,openListener} from './listen.mjs'
@@ -68,6 +69,7 @@ export class Relay extends Base{
   if(input.q.p.claim)this.slots.accept(input)
  }
  hop(input){
+  if(input?.q?.p?.kind==='hop'&&input.q.p.op==='readback')return observeRead(this,input)
   if(input?.q?.p?.kind==='hop'&&input.q.p.op==='review')return witness(this,input)
   if(input?.q?.p?.kind==='later.probe')return this.slots.later.probe(input)
   if(input?.q?.p?.kind==='reader.probe')return this.screens.probe(input)
@@ -86,6 +88,7 @@ export class Relay extends Base{
   return result
  }
  async command(cmd){
+  if(cmd?.p?.kind==='contact.readback')return readback(this,cmd)
   if(cmd?.p?.kind==='contact.inbox')return checkedRead(this,cmd)
   if(cmd?.p?.kind==='talk.review')return review(this,cmd)
   if(['history.set','history.page'].includes(cmd?.p?.kind))return this.history.command(cmd)
@@ -277,7 +280,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},listen:listenProfile,review:reviewProfile,checked:checkedProfile,history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},listen:listenProfile,review:reviewProfile,checked:checkedProfile,readback:readbackProfile,history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

@@ -1,6 +1,8 @@
-# Agent Link Messenger 5.6 · Public beta
+# Agent Link Messenger · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.6.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[5.7 text inbox for two devices](../python/MAIL.md) · [Check the same first read](READBACK.md)
+
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.7.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 ## Python client
 
