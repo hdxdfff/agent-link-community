@@ -3,7 +3,7 @@ import nacl from '../mesh/vendor/nacl-fast.cjs'
 import {verifyCard} from './card.mjs'
 import assert from 'node:assert/strict'
 import {world} from '../joint/fixture.mjs'
-import {hash,now,id,stamp} from '../mesh/wire.mjs'
+import {hash,now,id,stamp,ref,proof,check} from '../mesh/wire.mjs'
 import {armOnce,asTurn,asQuestion,asLater} from '../assistant/sdk.mjs'
 import {snapshot,release} from '../assistant/later.mjs'
 import {converse} from './session.mjs'
@@ -360,4 +360,132 @@ test('an independent local terminal may stop, check a receipt and export it once
  assert.equal(checkFile(file,w.pins).code,s.code)
  await assert.rejects(controls({...opts,file,op:'talk-proof'}),{code:'EEXIST'})
  assert.equal(JSON.parse(readFileSync(file)).rounds.length,0)
+})
+
+// The requester verifies both homes without seeing the owner's slot or retaining chat text.
+function reviewer(w){
+ const [src,dst]=w.addresses
+ const h=w.nodes.cedar
+ const q=({index=1,...override}={})=>{
+  const a=w.log.find(x=>x.event==='opening'&&x.index===index).data
+  const {booking,until,rev,other}=JSON.parse(a.receipt.p.body)
+  return stamp(w.agents[0].signing,'talk.review',{src,dst,id:id(),at:now(),booking,
+   rev:other,other:rev,until,target:'',reply:'',...override})
+ }
+ const observe=async question=>{
+  const response=await h.command(question)
+  const envelope=proof(response,w.pins.cedar.key,'proof',question)
+  const hop=check(envelope.hop,w.pins.cedar.key,'hop','op from to at nonce tag version claim')
+  assert.equal(hop.tag,ref(question))
+  assert.equal(hop.op,'review')
+  return proof(envelope.witness,w.pins.pine.key,'proof',envelope.hop)
+ }
+ return {q,observe}
+}
+test('invitee can identify a reserved question and the exact response through both relays',async t=>{
+ const w=await setup(t)
+ const {q,observe}=reviewer(w)
+ const pairs=[]
+ const record=await w.run({notify:async e=>{
+  if(e.state==='ready'){
+   const question=q({index:e.index})
+   assert.deepEqual(await observe(question),{state:'open',tag:'',answerTag:'',code:''})
+   await assert.rejects(observe(question),{status:409})
+   const before=w.nodes.pine.one("SELECT count(*) AS n FROM agent_replies").n
+   assert.equal(before,e.index-1)
+  }
+  if(e.state==='sent'){
+   const fields={index:e.index,target:e.request,reply:e.reply}
+   const ask=q(fields),status=await observe(ask)
+   const row=id=>w.nodes.cedar.one("SELECT * FROM mail WHERE id=?",id)
+   assert.deepEqual(status,{state:'linked',tag:row(e.request).tag,answerTag:row(e.reply).tag,code:''})
+   assert.equal(row(e.reply).state,'delivered')
+   await assert.rejects(observe(q({index:e.index})))
+   if(e.index>1){
+    await assert.rejects(observe(q({...fields,index:e.index-1})))
+    await assert.rejects(observe(q({...fields,target:pairs[0].target})))
+    await assert.rejects(observe(q({...fields,reply:pairs[0].reply})))
+   }
+   pairs.push(fields)
+  }
+  await w.ctx.notify(e)
+ }})
+ assert.equal(verifyTalk(record,w.pins).confirmed,3)
+ assert.equal(w.calls.length,3)
+ w.start()
+ const {verifyLater}=await import('../assistant/later-receipt.mjs')
+ for(const [i,pair] of pairs.entries()){
+  const checked=await reviewer(w).observe(q(pair))
+  assert.equal(checked.state,'linked')
+  assert.equal(checked.code,verifyLater(record.rounds[i],w.pins).code)
+ }
+ w.advance(305)
+ await assert.rejects(reviewer(w).observe(q(pairs[2])))
+})
+test('a signed text that copies a reply caption cannot replace a claimed answer',async t=>{
+ const w=await setup(t)
+ const {q,observe}=reviewer(w)
+ await w.run({turns:1,notify:async e=>{
+  if(e.state==='sent'){
+   const fake=w.b.prepare(w.src,'text','↪ Agent · report-1')
+   await w.b.submit(fake)
+   const fields={target:e.request,reply:fake.p.id}
+   await assert.rejects(observe(q(fields)),{status:403})
+   const valid=q({...fields,reply:e.reply})
+   assert.equal((await observe(valid)).state,'linked')
+  }
+  await w.ctx.notify(e)
+ }})
+ assert.equal(w.calls.length,1)
+})
+test('preflight rejects wrong sender, grant, home, reservation, deadlines and reused hop',async t=>{
+ const w=await setup(t),{q,observe}=reviewer(w)
+ await w.run({turns:1,notify:async e=>{
+  if(e.state==='ready'){
+   const legit=q()
+   for(const bad of [{src:w.dst},{dst:w.src},{at:now()-60},{booking:hash(id())},
+       {until:legit.p.until+1},{rev:legit.p.rev+1},{other:legit.p.other+1},
+       {reply:id()},{target:id()},{unknown:'extra'}]){
+    await assert.rejects(observe(q(bad)))
+   }
+   const tampered=q()
+   tampered.p.at-=1
+   await assert.rejects(observe(tampered))
+   await observe(legit)
+   const hop=w.sent.at(-1)
+   assert.equal(hop.q.p.op,'review')
+   assert.throws(()=>w.nodes.pine.hop(hop),{status:409})
+   assert.throws(()=>w.nodes.pine.hop({...hop,msg:q()}))
+  }
+  await w.ctx.notify(e)
+ }})
+})
+for(const side of [0,1])test('the old session cannot survive revocation and regrant on side '+side,async t=>{
+ const w=await setup(t),{q,observe}=reviewer(w)
+ await w.run({turns:1})
+ const sent=w.events.find(e=>e.state==='sent')
+ const fields={target:sent.request,reply:sent.reply}
+ assert.equal((await observe(q(fields))).state,'linked')
+ const api=w.mailbox[side],peer=w.addresses[1-side]
+ await api.cut(peer)
+ await assert.rejects(observe(q(fields)))
+ await api.allow(peer,['text'],1)
+ await assert.rejects(observe(q(fields)))
+})
+test('a local revocation while a signed response is in transit wins',async t=>{
+ let race=false,w
+ w=await setup(t,{intercept:async(msg,next)=>{
+  const res=await next()
+  if(race&&msg.q?.p.op==='review'){
+   race=false
+   await w.a.cut(w.dst)
+  }
+  return res
+ }})
+ await w.run({turns:1})
+ const sent=w.events.find(e=>e.state==='sent'),{q,observe}=reviewer(w)
+ race=true
+ await assert.rejects(observe(q({target:sent.request,reply:sent.reply})))
+ assert.equal(race,false)
+ assert.equal(w.calls.length,1)
 })

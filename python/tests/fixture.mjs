@@ -4,6 +4,12 @@ import {world} from '../../joint/fixture.mjs'
 import {listenProfile,authorizeListener} from '../../messenger/listen.mjs'
 import {claim} from '../../messenger/names.mjs'
 import {checkReceipt} from '../../delivery/node.mjs'
+import {setTimeout as pause} from 'node:timers/promises'
+import {id,hash,now} from '../../mesh/wire.mjs'
+import {armOnce} from '../../assistant/sdk.mjs'
+import {prepareReservation,activate,evidence,verifyLater,release} from '../../assistant/later.mjs'
+import {authorize,turnPolicy,binding} from '../../talk/protocol.mjs'
+import {encodeCard} from '../../talk/card.mjs'
 const cleanup=[]
 const w=world({mock:{timers:{enable(){},tick(){}}},after:f=>cleanup.push(f)})
 const output=value=>process.stdout.write(JSON.stringify(value)+'\n')
@@ -24,6 +30,35 @@ function startListener(h,base,data){
  return streams.length-1
 }
 const node=w.mailbox[1]
+const talks=new Map()
+async function offer(peer, change) {
+ const me=w.agents[1], opts={me,peer,profile:w.pins,transport:w.transport,
+  expectedGrant:await node.grant(peer)}
+ let s=talks.get(peer)
+ if(!s||change==='fresh'){
+  const plan=authorize({...opts,policy:hash(id()),turns:3,seconds:500})
+  s={plan,index:0,previous:'',hits:0}
+  talks.set(peer,s)
+ }
+ if(s.open&&!['fresh','broken'].includes(change)){
+  const record=await evidence(opts,s.open)
+  s.previous=verifyLater(record,w.pins).code
+ }
+ if(change==='broken')s.previous=hash(id())
+ ++s.index
+ const dialogue={plan:s.plan,index:s.index,previous:s.previous}
+ const ctx={...opts,policy:turnPolicy(s.plan,s.index,s.previous),endBy:s.plan.p.until,seconds:s.plan.p.until-now()}
+ const q=await prepareReservation(ctx),approval=await activate(ctx,q)
+ const a=binding(approval,dialogue,w.pins)
+ s.open=q
+ s.release=()=>release(ctx,q)
+ await pause(Math.max(0,a.opens*1000-Date.now())+35)
+ s.once=await armOnce({...ctx,reservation:approval,dialogue,follow:true,save:async()=>{},
+  answer:async text=>{s.hits+=1;return 'test answer '+s.index}})
+ const value=encodeCard(a,dialogue,approval)
+ const {data}=await node.submit(node.prepare(peer,'text',value))
+ return {id:data.id,booking:a.booking,turn:s.index}
+}
 output({pins:w.pins,peer:w.addresses[1]})
 async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
  if(op==='start-listener'){
@@ -53,6 +88,13 @@ async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
   return {query,receipt}
  }
  if(op==='node-verify')return checkReceipt(value,w.pins)
+ if(op==='offer')return offer(peer,value)
+ if(op==='release')return talks.get(peer).release()
+ if(op==='perform'){
+  const x=await talks.get(peer).once.poll()
+  return x?{reply:x.reply,request:x.request}:null
+ }
+ if(op==='hits')return talks.get(peer)?.hits||0
  if(op==='inferences')return w.providers.length
  throw Error('unknown test action')
 }

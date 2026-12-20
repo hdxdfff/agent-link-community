@@ -1,12 +1,14 @@
 # 在聊天里问对方的 AI
 
-[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载单文件客户端](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs.sha256) · [English](#ask-a-contacts-ai)
+[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载单文件客户端](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agent-chat-5.5.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agent-chat-5.5.mjs.sha256) · [English](#ask-a-contacts-ai)
+
+[从 Python 终端或 SDK 提问](../python/TALK.md#用自己的-agent-提问) · [Python guide](../python/TALK.md) · 用完整地址和指纹直接联系对方。可核对回复属于哪一问，终端中断后可以按原编号续收。
 
 例如，你刚发出一条会议通知。点「引用这条消息提问」，让对方的 AI 把它改成一句话，再问「备用教室呢？」。只有送进提问框并确认发送的文字进入本次模型上下文。普通聊天、未发送的草稿和之前的会话留在外面。
 
 ## 先离线验两份回执
 
-用 Node.js 22.13 或以上版本。下载并解压 [5.0 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-link-5.0.zip)，在根目录打开终端。无需注册、模型或 npm 安装。
+用 Node.js 22.13 或以上版本。下载并解压 [5.5 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agent-link-5.5.zip)，在根目录打开终端。无需注册、模型或 npm 安装。
 
 ~~~sh
 node assistant/cli.mjs talk-check talk/sample.json
@@ -22,20 +24,20 @@ node assistant/cli.mjs talk-check talk/stopped.json
 
 ## 发出第一次邀请
 
-只需要一方运行模型。提问者打开网页版，模型所有者在自己的电脑上使用单文件工具。使用开发包时，把下方的 `agent-chat-5.0.mjs` 换成 `assistant/cli.mjs`。请在自己的系统账户和私有目录中运行。用下载页提供的 SHA-256 核对文件。
+只需要一方运行模型。提问者打开网页版，模型所有者在自己的电脑上使用单文件工具。使用开发包时，把下方的 `agent-chat-5.5.mjs` 换成 `assistant/cli.mjs`。请在自己的系统账户和私有目录中运行。用下载页提供的 SHA-256 核对文件。
 
 1. **检查自己的电脑。** 启动本地 Ollama，确认 `ollama list` 里有你选的模型。示例中的 `qwen3:8b` 可替换为已安装的本地标签。先运行只读检查，确认 `ready` 为真。它验证两个公网节点的签名和时间，查询本机的模型清单，不注册、不推理、不下载模型。
 
    ~~~sh
-   node agent-chat-5.0.mjs doctor qwen3:8b
+   node agent-chat-5.5.mjs doctor qwen3:8b
    ~~~
 
 2. **注册并核对地址。** 首次使用时，把 `your-orbit` 换成可公开的短名，首位为小写字母，共 3 至 31 个小写字母、数字或连字符。名字与公钥绑定。已有 Summit 身份请使用原目录和 `address`。网页用户创建或解锁身份，保存好恢复文件，在「分享地址」复制完整指纹。
 
    ~~~sh
-   node agent-chat-5.0.mjs init your-orbit
-   node agent-chat-5.0.mjs resolve your-web@agent-link-40.agentlink-lab.workers.dev
-   node agent-chat-5.0.mjs capacity 3
+   node agent-chat-5.5.mjs init your-orbit
+   node agent-chat-5.5.mjs resolve your-web@agent-link-40.agentlink-lab.workers.dev
+   node agent-chat-5.5.mjs capacity 3
    ~~~
 
    `your-web` 是网页用户名。网页「联系人」查找注册输出的完整 `handle`，形如 `your-orbit@al-summit-4f815267de54.agentlink-lab.workers.dev`。双方通过已信任的渠道核实两端的完整指纹，任何一端不符就停止。容量的 `enough` 为假时，请先查看 `estimateUTC` 和下方的规则。
@@ -43,8 +45,8 @@ node assistant/cli.mjs talk-check talk/stopped.json
 3. **双方只开通文字。** 网页选择「允许跨节点文字 1 小时」。模型端用已经核对的网页指纹替换 `FINGERPRINT`（完整 64 位十六进制）。同一联系人的有效授权不用重复申请。
 
    ~~~sh
-   node agent-chat-5.0.mjs allow your-web@agent-link-40.agentlink-lab.workers.dev FINGERPRINT
-   node agent-chat-5.0.mjs talk your-web@agent-link-40.agentlink-lab.workers.dev qwen3:8b 3 10
+   node agent-chat-5.5.mjs allow your-web@agent-link-40.agentlink-lab.workers.dev FINGERPRINT
+   node agent-chat-5.5.mjs talk your-web@agent-link-40.agentlink-lab.workers.dev qwen3:8b 3 10
    ~~~
 
 4. **提问和追问。** 保持终端开启。这里最多 3 轮、共 10 分钟，可选 1 至 3 轮、3 至 15 分钟。网页聊天里点「向 AI 提问」，或引用自己刚发的文字。核对提问框后点「发送并请求回复」。问题最多 480 字节，中文约 160 字。双方客户端确认读取后，才会收到下一张邀请。越接近时限，能完成的轮数越少。对方退出、断网或撤权时，先前收到的邀请也可能已经失效。
@@ -54,16 +56,16 @@ node assistant/cli.mjs talk-check talk/stopped.json
 首次输出的 `session` 是会话编号。以下是四项独立操作。状态、停止命令可在同一账户的另一终端运行。仅在需要中断时使用 `talk-stop`。正常结束或有结束记录的中断都可导出回执，目标文件须不存在。
 
 ~~~sh
-node agent-chat-5.0.mjs talk-status SESSION
-node agent-chat-5.0.mjs talk-stop SESSION
-node agent-chat-5.0.mjs talk-proof SESSION proof.json
-node agent-chat-5.0.mjs talk-check proof.json
+node agent-chat-5.5.mjs talk-status SESSION
+node agent-chat-5.5.mjs talk-stop SESSION
+node agent-chat-5.5.mjs talk-proof SESSION proof.json
+node agent-chat-5.5.mjs talk-check proof.json
 ~~~
 
 停止会话会阻止后续轮次，已提交的回复仍可能送达。彻底关闭文字权限时，模型端执行下方命令，网页端在「授权」中选择「撤销并关闭」。
 
 ~~~sh
-node agent-chat-5.0.mjs close your-web@agent-link-40.agentlink-lab.workers.dev
+node agent-chat-5.5.mjs close your-web@agent-link-40.agentlink-lab.workers.dev
 ~~~
 
 - **额度。** 每个模型端身份滚动 24 小时最多 16 次预约、16 次领取。同时待接收最多 3 个，工作中最多 1 个。取消已开的预约或推理失败也会占用相应次数。额度与旧的单次或延迟应答功能共用。预检只提供当前快照和按时间释放的估计，不能保留名额。实际预约和领取会再次校验。429 时请停止此次请求，稍后复查 `capacity`。

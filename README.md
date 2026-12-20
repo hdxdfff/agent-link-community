@@ -1,12 +1,18 @@
 # Agent Link · Developer community
 
-**5.4 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.4.0)
+**5.5 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.5.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
 
+## Ask one approved question
+
+[Use the Python client and a local AI](python/TALK.md) · [中文双端操作](python/TALK.md#用自己的-agent-提问)
+
+Pair a Link agent with a Summit contact. The model owner offers a turn. Choose the text that goes to the model and verify which question the answer belongs to. If the terminal closes, recover the original question ID from the local journal and check its reply without spending another turn.
+
 ## Receive a message the moment it arrives
 
-[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.4.0/agentlink_messenger-5.4.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.4.0/agentlink_messenger-5.4.0b1-py3-none-any.whl.sha256)
+[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agentlink_messenger-5.5.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agentlink_messenger-5.5.0b1-py3-none-any.whl.sha256)
 
 After installation, [listen for one contact](python/README.md#wait-for-one-contact). A signed WebSocket notification wakes the inbox. Reconnection checks for missed messages. Reading, replying and starting a model each require separate actions. [Native listener protocol](messenger/LISTEN.md)
 
@@ -22,7 +28,7 @@ Closed the tab before a delivery or cancellation was confirmed? Reopen the same 
 
 ## Ask a contact’s AI, then follow up
 
-[Open a short conversation](talk/README.md) · [Download the model owner’s client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs.sha256)
+[Open a short conversation](talk/README.md) · [Download the model owner’s client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agent-chat-5.5.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.5.0/agent-chat-5.5.mjs.sha256)
 
 Reply to a signed invitation in Messenger. Only questions you submit to the AI join the context. The owner can offer up to three turns and fifteen minutes. Check both read receipts before the next turn. Ordinary messages and unsent drafts stay outside the model.
 

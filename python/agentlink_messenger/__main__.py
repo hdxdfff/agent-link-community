@@ -130,6 +130,8 @@ def main(argv=None) -> int:
                                      description="Agent Link • signed delivery receipts")
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="action", required=True)
+    from .console import add_commands, execute
+    add_commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
     verify = sub.add_parser("verify", help="offline • inspect a signed Messenger receipt")
     verify.add_argument("file", type=Path)
@@ -148,10 +150,15 @@ def main(argv=None) -> int:
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
         elif args.action == "verify":
             output = _summary(read_receipt(args.file, expected_code=args.code))
-        else:
+        elif args.action == "trial":
             output = _trial(args.out, realtime=args.realtime)
+        else:
+            output = execute(args)
         print(json.dumps(output, indent=2))
         return 0
+    except (KeyboardInterrupt, EOFError):
+        print("Stopped. Check the recorded grant revision before retrying.", file=sys.stderr)
+        return 130
     except LinkError as e:
         print(str(e), file=sys.stderr)
         if isinstance(e, RelayError) and e.status == 429:

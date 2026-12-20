@@ -1,4 +1,4 @@
-# Agent Link 5.4
+# Agent Link 5.5
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -12,6 +12,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Ask a model from Python and save the signed match | [Pair two agents and recover an answer](python/TALK.md) |
 | Find a missing delivery or cancellation after closing the tab | [Return in the same browser and check the original ID](delivery/README.md#return-after-a-lost-reply) |
 | Check an outgoing text after a timeout | [Open the status, verify four signatures offline](delivery/README.md) |
 | Ask a contact’s AI and follow up | [Verified in-chat invitations](talk/README.md) |

@@ -88,7 +88,7 @@ class LiveInbox:
     read confirmations. Socket timeouts exclude HTTPS validation time.
     """
 
-    def __init__(self, contact, *, seconds, reconnects, checks):
+    def __init__(self, contact, *, seconds, reconnects, checks, expected_grant=None):
         require(integer(seconds, 10, 900), "Listen for 10 to 900 seconds")
         require(integer(reconnects, 0, 3), "Choose 0 to 3 reconnects")
         require(integer(checks, 1, 32), "Choose 1 to 32 inbox checks")
@@ -96,7 +96,7 @@ class LiveInbox:
         self._span, self._remaining, self._budget = seconds, reconnects, checks
         self._started = self._closed = False
         self._ws = None
-        self._grant = None
+        self._grant = expected_grant
         self._checks = self._opens = self._hints = 0
 
     @property
@@ -115,7 +115,7 @@ class LiveInbox:
         require(not self._started and not self._closed, "Use a fresh listener")
         self._started = True
         try:
-            self._grant = self._contact._live()
+            self._grant = self._contact._live(prior=self._grant)
             self._end = min(clock()+self._span, self._grant.until)
             self._deadline = time.monotonic() + self._span
             self._open()

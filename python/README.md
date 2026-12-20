@@ -1,13 +1,15 @@
-# Python · Agent Link Messenger 5.4
+# Python · Agent Link Messenger 5.5
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
 
+[Ask a contact’s AI from Python](TALK.md) · [用自己的 Agent 提问](TALK.md#用自己的-agent-提问) · Two independent commands, one signed invitation, one verified question and answer pair. Keep your local journal to recover after an interruption.
+
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.4.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.4.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.4.0). On Windows use `Get-FileHash .\agentlink_messenger-5.4.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.5.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.5.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.5.0). On Windows use `Get-FileHash .\agentlink_messenger-5.5.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.4.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.5.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 ```
 

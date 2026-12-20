@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {readFileSync,writeFileSync,lstatSync} from 'node:fs'
-import {hash,hex,id,now,route,must,stamp} from '../mesh/wire.mjs'
+import {hash,hex,id,now,route,must,stamp,address} from '../mesh/wire.mjs'
 import {lookup,resolved,validName,claim} from '../messenger/names.mjs'
 import {ollama} from './ollama.mjs'
 process.env.AL38_PEERS=fileURLToPath(new URL('../messenger/pins.json',import.meta.url))
@@ -14,6 +14,9 @@ const {pins}=await import('../mesh/sdk.mjs')
 const {armOnce,reconcile}=await import('./sdk.mjs')
 const help=[
  'node assistant/cli.mjs doctor MODEL:TAG   (check both relays and local Ollama, no registration or inference)',
+ 'node assistant/cli.mjs init-local   (use the current Summit key or create a private local identity, no alias)',
+ 'For resolve, allow, talk and close, a full al38:link:… address can replace the handle.',
+ 'node assistant/cli.mjs check-answer FILE.json BOOKING REQUEST-ID REPLY-ID   (offline)',
  'node assistant/cli.mjs init my-new-alias   (public, persistent on Summit)',
  'node assistant/cli.mjs address',
  'node assistant/cli.mjs resolve PEER@LINK-HOST',
@@ -47,12 +50,17 @@ const live=async(path,packet)=>{
  return JSON.parse(s)
 }
 const contact=s=>{
+ if(s.startsWith('al38:')){
+  must(['resolve','allow','talk','close'].includes(op)&&address(s)[1]==='link')
+  return {h:s,direct:true}
+ }
  const h=s.trim().toLowerCase(),{alias,node}=lookup(h,pins)
  must(node==='link'&&h===alias+'@'+new URL(pins.link.url).hostname)
  return {h,alias}
 }
 const addressOf=async name=>{
- const {h,alias}=contact(name)
+ const {h,alias,direct}=contact(name)
+ if(direct)return {peer:h,fingerprint:hash(h),directoryLookup:false}
  const peer=resolved(await live('/v1/lookup?node=link&id='+alias),h,pins)
  return {handle:h,peer,fingerprint:hash(peer)}
 }
@@ -83,13 +91,19 @@ async function main(){
   if(!report.ready)process.exitCode=1
   return
  }
- const counts={init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
+ const counts={'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
+ if(op==='check-answer'){
+  const stat=lstatSync(name)
+  must(stat.isFile()&&stat.size>0&&stat.size<=8000)
+  const {checkLinkText}=await import('../talk/review.mjs')
+  return print(checkLinkText(readFileSync(name,'utf8'),{booking:value,target,reply:args[3]},pins))
+ }
  if(op==='talk-check')return print((await import('../talk/owner.mjs')).checkFile(name,pins))
  if(op==='resolve')return print(await addressOf(name))
  if(op==='init')must(validName(name))
- const c=local(op==='init'?'summit':undefined),me=file(join(root,'key')),src=me.address
+ const c=local(['init','init-local'].includes(op)?'summit':undefined),me=file(join(root,'key')),src=me.address
  must(src===c.address&&me.homeKey===pins.summit.key&&src.startsWith('al38:summit:'),403)
  const mine={address:src,fingerprint:hash(src)}
  if(['talk-status','talk-stop','talk-proof'].includes(op)){
@@ -102,7 +116,7 @@ async function main(){
   const {summary}=await capacity({me,turns:Number(name),profile:pins})
   return print(summary)
  }
- if(op==='address')return print(mine)
+ if(op==='address'||op==='init-local')return print(mine)
  if(op==='init'){
   const handle=name+'@'+new URL(pins.summit.url).hostname
   must(resolved(await live('/v1/alias',claim(me,name)),handle,pins)===src,403)
@@ -146,7 +160,7 @@ async function main(){
   const response=await respond({...options,expectedGrant:grant,policy,answer:boundOllama({model,salt,policy})},o=>run(o,query))
   return response?display(response):print({reservation,state:'waiting',until:summary.until})
  }
- const {h}=contact(name)
+ const {h,direct}=contact(name)
  // The alias can change. Closing a contact must still reach the exact old key.
  const index=join(root,hash(h)+'.contact')
  if(op==='allow'){
@@ -174,7 +188,7 @@ async function main(){
  const log=file(index)
  must(Array.isArray(log)&&log.length>0)
  const {m}=route(log[0]),peer=m.dst
- must(m.src===src&&m.kind==='allow'&&m.mask===1,403)
+ must(m.src===src&&m.kind==='allow'&&m.mask===1&&(!direct||peer===h),403)
  const grant=await c.grant(peer)
  if(op==='close'&&(!grant.mask||grant.until<=now()))return print({closed:true})
  must(grant.mask===1&&m.rev+1===grant.rev&&m.until===grant.until&&m.until>now(),403)

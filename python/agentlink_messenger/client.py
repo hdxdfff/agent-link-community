@@ -9,6 +9,7 @@ from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Reje
                     address, clock, digest, dumps, endpoints, exact, hex_id, identifier,
                     integer, loads, proof, require, signed, tag)
 from ._https import HTTPS
+from . import talk as _talk
 from .live import LiveInbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
@@ -160,10 +161,12 @@ class Contact:
             self._db.require_grant(row, g)
         return g
 
-    def allow(self, *, seconds: int) -> Grant:
+    def allow(self, *, seconds: int, expected_grant: Grant | None = None) -> Grant:
         """Establish one limited contact grant, never replace a live grant."""
         require(integer(seconds, 60, 86400), "Choose 60 to 86400 seconds")
         g = self.grant()
+        if expected_grant is not None and (type(expected_grant) is not Grant or g != expected_grant):
+            raise Denied("Grant changed during approval")
         if g.mask and g.until > clock():
             raise Denied("An active grant exists. Check it before replacing it")
         until = clock() + seconds
@@ -220,17 +223,19 @@ class Contact:
         self._db.commit(self._peer, g, receipt)
         return receipt
 
-    def _send(self, kind, value, key, *, parent="", expected=None, prior=None):
+    def _send(self, kind, value, key, *, parent="", expected=None, prior=None, talk=None):
         self._operation(kind)
         g = self._live(prior=prior)
         packet = self._me._seal(self._peer, self._remote[2], kind, value, parent)
         body_tag = self._me._index("content", kind, value, parent)
-        fresh, row = self._db.reserve(self._peer, key, g, packet["p"], tag(packet), body_tag, expected)
+        fresh, row = self._db.reserve(self._peer, key, g, packet["p"], tag(packet), body_tag, expected, talk=talk)
         if not fresh:
             return self.status(row["id"])
         # Durable reservation precedes network I/O. Never resend on an ambiguous result.
         try:
             self._live(row, g)
+            if talk and not talk["opens"] <= clock() < talk["until"] - 15:
+                raise Denied("The invitation expired before submission")
             answer = self._submit(packet)
             receipt = _delivery(packet, answer, self._client._pins, clock(), expected_tag=row["tag"])
             self._live(row, g)
@@ -241,10 +246,72 @@ class Contact:
         except (LinkError, OSError):
             raise Pending(row["id"]) from None
 
-    def send(self, text: str, *, key: str) -> Receipt:
-        """Send ordinary UTF-8 text using a stable application idempotency key."""
+    def send(self, text: str, *, key: str, allow_legacy_request: bool = False) -> Receipt:
+        """Send text. Explicit consent is required for the legacy /ask and /later requests."""
         require(type(text) is str and text.strip() and len(text) <= 4000, "Expected nonempty text")
+        require(type(key) is str and not key.startswith("talk:v1:"), "Reserved operation key")
+        require(type(allow_legacy_request) is bool)
+        if text.startswith("/talk "):
+            raise Denied("Use ask() with a signed invitation")
+        if text.startswith(("/ask ", "/later ")) and not allow_legacy_request:
+            raise Denied("Legacy request requires explicit approval")
         return self._send("text", text, key)
+
+    def invitation(self, message: Message) -> _talk.Invitation:
+        """Verify a claimed invitation offline. This does not acknowledge or ask."""
+        return _talk.invitation(self, message)
+
+    def ask(self, invitation: _talk.Invitation, question: str, *, confirm_booking: str) -> Receipt:
+        """After acknowledgement, check the exact approved turn and send one question."""
+        return _talk.ask(self, invitation, question, confirm_booking=confirm_booking)
+
+    def question_id(self, session: str, turn: int) -> str | None:
+        """Retrieve the original outbound ID from this local conversation."""
+        self._operation("text")
+        row = self._db.find(self.address, _talk._slot(session, turn))
+        return row["id"] if row and row.get("talk") else None
+
+    def open_questions(self) -> list[dict]:
+        """Local index of unexpired, unconfirmed turns. Never queries or resends."""
+        self._operation("text")
+        waiting = []
+        at = clock()
+        for r in self._db._rows(self.address):
+            if r["dir"] != "out" or not r.get("talk") or r.get("retired") or r["cancellation"]:
+                continue
+            t = r["talk"]
+            if min(t["until"], r["until"]) <= at or r["state"] not in ("pending", "queued", "delivered", "read"):
+                continue
+            if r.get("matched") and self._db.row(self.address, r["matched"], "in")["read"]:
+                continue
+            waiting.append(dict(session=t["session"], turn=t["turn"], question=r["id"],
+                                revision=r["rev"], until=t["until"], last_known_state=r["state"]))
+        return sorted(waiting, key=lambda r: (r["until"], r["turn"]))
+
+    def answer(self, request_id: str, candidate: Message) -> _talk.Answer:
+        """Check one response against both relays and the local encrypted journal."""
+        return _talk.answer(self, request_id, candidate)
+
+    def confirm_answer_read(self, request_id: str) -> bytes | None:
+        """Resolve a lost acknowledgement with a fresh two-relay check.
+
+        Only an already matched reply from this journal is eligible. Never send
+        a read acknowledgement or re-deliver a question. Return a new proof
+        after both reads, or None while one of them is unconfirmed.
+        """
+        self._operation("text")
+        row = self._db.row(self.address, request_id, "out")
+        require(row.get("talk") and row.get("matched") and not row["cancellation"],
+                "Check the matching answer first")
+        reply = self._db.row(self.address, row["matched"], "in")
+        g = self._live(row)
+        link, proof = _talk._bound(self, row, reply, g)
+        self._live(row, g)
+        if not link.read_code:
+            return None
+        if not reply["read"]:
+            self._db.mark_read(self.address, reply["id"], g)
+        return proof
 
     def request_checksum(self, nonce: str, *, key: str) -> Receipt:
         """Request a fixed checksum. The argument is 32 lowercase hex characters."""
@@ -304,9 +371,11 @@ class Contact:
         require(type(include_claimed) is bool)
         return self._receive(include_claimed)
 
-    def listen(self, *, seconds: int = 300, reconnects: int = 1, checks: int = 8) -> LiveInbox:
+    def listen(self, *, seconds: int = 300, reconnects: int = 1, checks: int = 8,
+               expected_grant: Grant | None = None) -> LiveInbox:
         """Create a bounded receive-only subscription. Use as a context manager."""
-        return LiveInbox(self, seconds=seconds, reconnects=reconnects, checks=checks)
+        require(expected_grant is None or type(expected_grant) is Grant)
+        return LiveInbox(self, seconds=seconds, reconnects=reconnects, checks=checks, expected_grant=expected_grant)
 
     def _receive(self, include_claimed, *, prior=None, guard=None):
         g = self._live(prior=prior)

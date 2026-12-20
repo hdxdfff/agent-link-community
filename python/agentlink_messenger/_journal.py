@@ -141,14 +141,14 @@ class Journal:
             r.update(waiting=False, retired=True)
             self._store(r)
 
-    def reserve(self, peer, key, grant, data, tag, fingerprint, expected):
+    def reserve(self, peer, key, grant, data, tag, fingerprint, expected, *, talk=None):
         with self._write():
             grant.require(grant.mask)
             slot = self._slot(peer, key)
             saved = self._by_slot(slot)
             if saved is not None:
                 self.require_grant(saved, grant)
-                require(saved["input"] == fingerprint, "Operation key has different content")
+                require(saved.get('talk') == talk and saved["input"] == fingerprint, "Operation key has different content")
                 return False, saved
             for r in self._rows(peer):
                 if r["dir"] == "out" and r["rev"] == grant.rev and r["waiting"]:
@@ -156,6 +156,8 @@ class Journal:
             r = self._base(peer, slot, data["id"], tag, data["type"], grant, "out", data["at"])
             r.update(input=fingerprint, expected=expected, state="pending", waiting=True,
                      cancellation=False, checked=0, attempts=0, expires=None, code=None)
+            if talk is not None:
+                r["talk"] = talk
             self._store(r, new=True)
             return True, r
 
@@ -204,12 +206,25 @@ class Journal:
                 r = self._base(peer, slot, m.id, tag, m.kind, grant, "in", m.at)
                 r.update(read=False, expected=None if m.kind != "request" else
                          _response(m.value["nonce"]))
+                if m.kind == "text":
+                    r["text_binding"] = self.identity._index("received", m.id, m.value)
                 self._store(r, new=True)
                 answer.append(m)
             grant.require(grant.mask)
             if guard is not None:
                 guard()
         return answer
+
+    def record_answer(self, peer, mid, rid, grant):
+        with self._write():
+            row = self.row(peer, mid, "out")
+            self.require_grant(row, grant)
+            self.require_grant(self.row(peer, rid, "in"), grant)
+            require(row.get("talk") and row.get("matched", rid) == rid)
+            if row["talk"]["until"] <= clock():
+                raise Denied("The reply window ended")
+            row["matched"] = rid
+            self._store(row)
 
     def mark_read(self, peer, mid, grant):
         with self._write():
