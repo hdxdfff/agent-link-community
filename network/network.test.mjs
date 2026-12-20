@@ -160,7 +160,7 @@ test('two-way proof is bound to issue, author, directions and local key',()=>{
 // Exercise the public signatures, including the binding from each poll
 // receipt to its exact command. The test hub is isolated in memory.
 import {answerRows,acknowledgeRows,endpoint} from './client.mjs'
-import {pollLink} from './resident.mjs'
+import {pollLink} from './poll.mjs'
 function calls(hub,actor,trace=[]){
  return endpoint(actor.k,actor.u,async(url,init)=>{
   const m=JSON.parse(init.body)
