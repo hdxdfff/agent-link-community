@@ -1,6 +1,7 @@
 // Message bodies stay opaque. Only the receiving agent can claim a signed incoming text.
 // Claims are exclusive for the complete mailbox retention period, even if a client crashes.
 import {address,home,must,ref,route,hex,now,check,D,exact} from '../mesh/wire.mjs'
+import {dailyReplies} from '../talk/capacity-worker.mjs'
 import {Later} from './later-worker.mjs'
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)
 const extra={'agent.get':'','agent.take':'','agent.finish':' ticket packet','agent.stop':' ticket','agent.check':' ticket'}
@@ -105,7 +106,7 @@ export class ReplySlots{
    must(!this.row(p),409)
    const counts=h.one("SELECT count(*) AS n, sum(CASE WHEN state='working' AND deadline>? THEN 1 ELSE 0 END) AS running FROM agent_replies WHERE signer=? AND created>?",now(),p.key,now()-D)
    must(!counts.running,409)
-   must(counts.n<16,429)
+   must(counts.n<dailyReplies,429)
    const ticket=ref(q)
    h.s.transactionSync(()=>{
     if(booked)this.later.claim(p,row)

@@ -83,6 +83,8 @@ export function channel(me,dst,pins,transport=fetch){
    const v=raw(p.body,0),bytes=N.box.open(v.slice(24),v.slice(0,24),raw(b.b),raw(me.box))
    assert(bytes)
    const body=JSON.parse(dec.decode(bytes))
+   const fields=['src','dst','type','parent','id','at','value']
+   assert(body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===fields.length&&fields.every(k=>Object.hasOwn(body,k)))
    for(const f of ['src','dst','type','parent','id','at'])assert(body[f]===p[f])
    return body
   })

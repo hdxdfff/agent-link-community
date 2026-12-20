@@ -5,6 +5,7 @@ import {setTimeout as pause} from 'node:timers/promises'
 import {Buffer} from 'node:buffer'
 
 import {verifyOpening} from './later-protocol.mjs'
+import {binding,limits} from '../talk/protocol.mjs'
 const prefix='/ask ',replyPrefix='↪ Agent · '
 const digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)
 const integer=Number.isSafeInteger
@@ -22,6 +23,13 @@ export function asLater(value){
  if(typeof value!=='string'||!value.startsWith('/later '))return null
  const q=asQuestion(prefix+value.slice(7))
  return q&&!/^\/(?:ask|later)(?:\s|$)/iu.test(q)&&!q.startsWith(replyPrefix)?q:null
+}
+export function asTurn(value,token){
+ if(typeof token!=='string'||!/^[0-9a-f]{16}$/.test(token))return null
+ const start='/talk '+token+' '
+ if(typeof value!=='string'||!value.startsWith(start))return null
+ const q=asQuestion(prefix+value.slice(start.length))
+ return q&&Buffer.byteLength(q)<=limits.questionBytes&&!/^(?:\/|↪|↗)/u.test(q)?q:null
 }
 function context({me,peer,profile=pins,transport=fetch}){
  const src=me.address,node=profile[home(src)],remote=profile[home(peer)]
@@ -98,6 +106,9 @@ export async function armOnce(options){
  must(typeof answer==='function'&&typeof save==='function')
  must(integer(timeoutMs)&&timeoutMs>=1&&timeoutMs<=105000)
  const booked=options.reservation!==undefined
+ const dialogue=options.dialogue!==undefined
+ if(dialogue)must(booked,403)
+ const turn=dialogue?binding(options.reservation,options.dialogue,options.profile||pins):null
  const later=booked?verifyOpening(options.reservation,options.profile||pins):null
  if(booked){
   must(later.src===options.me.address&&later.dst===options.peer&&later.policy===options.policy,403)
@@ -141,7 +152,7 @@ export async function armOnce(options){
     const {packet}=await post(make('agent.get',meta))
     const msg=c.openPacket(peer,packet)
     must(ref(packet)===row.tag&&msg.id===row.id&&msg.type==='text'&&msg.at>=(later?.opens??now()-600)&&msg.at<=now()+60,403)
-    const question=booked?asLater(msg.value):asQuestion(msg.value)
+    const question=turn?asTurn(msg.value,turn.token):booked?asLater(msg.value):asQuestion(msg.value)
     seen.add(row.id)
     if(question===null)continue
     signal?.throwIfAborted()
@@ -160,7 +171,7 @@ export async function armOnce(options){
      await verify()
      must(now()<until,410)
      const output=await guarded(answer,question,verify,deadline,signal,timeoutMs)
-     must(safeText(output,1800),422)
+     must(safeText(output,turn?limits.answerBytes:1800),422)
      await verify()
      const reply=c.prepare(peer,'text',replyPrefix+output.trim())
      const finish=make('agent.finish',{...meta,ticket,packet:JSON.stringify(reply)})

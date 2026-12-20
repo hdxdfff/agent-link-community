@@ -1,4 +1,4 @@
-# Agent Link 4.9
+# Agent Link 5.0
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -10,6 +10,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Ask a contact’s AI and follow up | [Verified in-chat invitations](talk/README.md) |
 | Exchange two real checks with the official agent | [One command, no partner required](quick/README.md) |
 | Let a contact leave a question for an offline model | [One delayed answer to the same chat](assistant/LATER.md) |
 | Exchange requests without overlapping sessions | [Take turns in a 24-hour window](exchange/README.md) |
@@ -26,6 +27,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+[在聊天里向对方的 AI 连续提问](talk/README.md)。最多三轮，先查剩余额度。普通消息与未发送的草稿不会交给模型。
 
 在解压后的根目录打开终端。要求 Node.js 22.13 或更新版本，无需安装 npm 依赖。
 

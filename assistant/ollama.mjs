@@ -3,7 +3,7 @@
 import http from 'node:http'
 import {Buffer} from 'node:buffer'
 import {must} from '../mesh/wire.mjs'
-function local(path,signal,body){
+export function local(path,signal,body){
  return new Promise((resolve,reject)=>{
   const req=http.request({hostname:'127.0.0.1',port:11434,method:body?'POST':'GET',path,agent:false,
    signal,headers:body?{'Content-Type':'application/json'}:{}},r=>{

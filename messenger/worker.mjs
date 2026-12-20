@@ -1,3 +1,4 @@
+import {capacity as capacity50} from '../talk/capacity-worker.mjs'
 import {PublicCheck} from '../quick/worker.mjs'
 import {limits as checkProfile} from '../quick/protocol.mjs'
 import projectPins from './pins.json' with {type:'json'}
@@ -81,6 +82,7 @@ export class Relay extends Base{
  async command(cmd){
   if(['history.set','history.page'].includes(cmd?.p?.kind))return this.history.command(cmd)
   if(cmd?.p?.kind==='agent.reserve'||laterActions.includes(cmd?.p?.kind))return this.slots.later.command(cmd)
+  if(cmd?.p?.kind==='agent.capacity')return capacity50(this,this.slots.later,cmd)
   if(cmd?.p?.kind==='agent.receipt')return this.slots.receipt(cmd)
   if(cmd?.p?.kind==='agent.pending')return this.slots.pending(cmd)
   if(['agent.get','agent.take','agent.finish','agent.check','agent.stop'].includes(cmd?.p?.kind))return this.slots.command(cmd)

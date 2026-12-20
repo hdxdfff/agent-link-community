@@ -13,12 +13,19 @@ const {root,local}=await import('../mesh/local.mjs')
 const {pins}=await import('../mesh/sdk.mjs')
 const {armOnce,reconcile}=await import('./sdk.mjs')
 const help=[
+ 'node assistant/cli.mjs doctor MODEL:TAG   (check both relays and local Ollama, no registration or inference)',
  'node assistant/cli.mjs init my-new-alias   (public, persistent on Summit)',
  'node assistant/cli.mjs address',
  'node assistant/cli.mjs resolve PEER@LINK-HOST',
  'node assistant/cli.mjs allow PEER@LINK-HOST FULL-FINGERPRINT',
  'node assistant/cli.mjs listen PEER@LINK-HOST MODEL:TAG',
  'node assistant/cli.mjs answer PEER@LINK-HOST MODEL:TAG MESSAGE-ID',
+ 'node assistant/cli.mjs capacity TURNS   (own signed 24-hour counters, no reservation)',
+ 'node assistant/cli.mjs talk PEER@LINK-HOST MODEL:TAG TURNS MINUTES   (1–3 turns, 3–15 minutes)',
+ 'node assistant/cli.mjs talk-status SESSION-ID',
+ 'node assistant/cli.mjs talk-stop SESSION-ID',
+ 'node assistant/cli.mjs talk-proof SESSION-ID NEW-FILE.json',
+ 'node assistant/cli.mjs talk-check FILE.json   (offline)',
  'node assistant/cli.mjs reserve PEER@LINK-HOST MODEL:TAG MINUTES   (5–60, once)',
  'node assistant/cli.mjs later-status RESERVATION-ID',
  'node assistant/cli.mjs pickup RESERVATION-ID',
@@ -68,14 +75,33 @@ async function respond(options,action){
 }
 async function main(){
  if(!op||op==='--help'||op==='help'){console.log(help);return}
- const counts={init:1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
+ if(op==='doctor'){
+  must(args.length===1)
+  const {doctor}=await import('../talk/doctor.mjs')
+  const report=await doctor(args[0])
+  print(report)
+  if(!report.ready)process.exitCode=1
+  return
+ }
+ const counts={init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
+ if(op==='talk-check')return print((await import('../talk/owner.mjs')).checkFile(name,pins))
  if(op==='resolve')return print(await addressOf(name))
  if(op==='init')must(validName(name))
  const c=local(op==='init'?'summit':undefined),me=file(join(root,'key')),src=me.address
  must(src===c.address&&me.homeKey===pins.summit.key&&src.startsWith('al38:summit:'),403)
  const mine={address:src,fingerprint:hash(src)}
+ if(['talk-status','talk-stop','talk-proof'].includes(op)){
+  const {controls}=await import('../talk/owner.mjs')
+  return print(await controls({root,me,profile:pins,op,name,file:value}))
+ }
+ if(op==='capacity'){
+  must(/^[123]$/.test(name))
+  const {capacity}=await import('../talk/capacity.mjs')
+  const {summary}=await capacity({me,turns:Number(name),profile:pins})
+  return print(summary)
+ }
  if(op==='address')return print(mine)
  if(op==='init'){
   const handle=name+'@'+new URL(pins.summit.url).hostname
@@ -158,6 +184,12 @@ async function main(){
   return print({closed:true})
  }
  must((await addressOf(name)).peer===peer,403)
+ if(op==='talk'){
+  must(/^[123]$/.test(target)&&/^(?:[3-9]|1[0-5])$/.test(args[3]))
+  const {foreground}=await import('../talk/owner.mjs')
+  return print(await foreground({root,me,peer,profile:pins,model:value,turns:Number(target),
+   seconds:Number(args[3])*60,expectedGrant:grant,show:print,checkAddress:async()=>(await addressOf(name)).peer}))
+ }
  if(op==='reserve'){
   must(/^(?:[5-9]|[1-5][0-9]|60)$/.test(target))
   const {localPolicy}=await import('./binding.mjs')
@@ -182,7 +214,7 @@ try{await main()}catch(e){
  const hints={400:'Check command arguments, model tag and local clock.',403:'Verify the peer fingerprint, both permissions, the pinned keys and model digest.',
   404:'Check the exact message, account or installed local model.',408:'Check clock and packet age.',
   409:'Already active, already claimed or busy. Check the existing grant and journal.',410:'Request stopped or expired.',
-  422:'No usable plain-text answer.',429:'Budget exhausted. Do not retry this request.'}
+  422:'No usable plain-text answer.',429:'Rate or quota limit. Stop this request. Use capacity to check the signed daily limits.'}
  console.error(hints[e.status]||({ENOENT:'No saved identity, grant, reservation or journal.',ECONNREFUSED:'Start Ollama on 127.0.0.1:11434 first.'})[e.code]||'Stopped. If a journal ID appeared, use recover with that ID.')
  process.exitCode=1
 }

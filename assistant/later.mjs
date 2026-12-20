@@ -41,7 +41,9 @@ export async function prepareReservation(options){
  }
  must((g.mask&1)&&g.until>now()+60,403)
  const at=now()
- const query=command('agent.reserve',{rev:g.rev,at,until:Math.min(g.until,at+seconds),policy})
+ const end=options.endBy===undefined?g.until:options.endBy
+ must(Number.isSafeInteger(end)&&end>=at+60,410)
+ const query=command('agent.reserve',{rev:g.rev,at,until:Math.min(g.until,at+seconds,end),policy})
  reservation(query,true)
  return query
 }

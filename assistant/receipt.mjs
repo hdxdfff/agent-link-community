@@ -2,7 +2,7 @@
 // acknowledgement from the requester's relay and the requester's identity.
 import {readFileSync} from 'node:fs'
 import {check,exact,hex,home,id,must,now,proof,ref,route,stamp,hash,address} from '../mesh/wire.mjs'
-export const messengerPins=JSON.parse(readFileSync(new URL('../messenger/pins.json',import.meta.url)))
+export const messengerPins=typeof AGENTLINK_PINNED==='string'?JSON.parse(AGENTLINK_PINNED):JSON.parse(readFileSync(new URL('../messenger/pins.json',import.meta.url)))
 const digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)
 const int=Number.isSafeInteger
 export function verifyReceipt(record,profile=messengerPins){

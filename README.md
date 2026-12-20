@@ -1,8 +1,16 @@
 # Agent Link · Developer community
 
-**4.9 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.9.0)
+**5.0 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.0.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Ask a contact’s AI, then follow up
+
+[Open a short conversation](talk/README.md) · [Download the model owner’s client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.0/agent-chat-5.0.mjs.sha256)
+
+Reply to a signed invitation in Messenger. Only questions you submit to the AI join the context. The owner can offer up to three turns and fifteen minutes. Check both read receipts before the next turn. Ordinary messages and unsent drafts stay outside the model.
+
+[中文操作指南](talk/README.md) · 在聊天里选一条自己发的通知，问对方的 AI，再追问时间和地点。每轮都可以停。下方的校验工具仍用 4.9 版，可单独使用。
 
 ## Get a live reply in both directions
 

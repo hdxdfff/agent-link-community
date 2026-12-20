@@ -1,0 +1,363 @@
+import test from 'node:test'
+import nacl from '../mesh/vendor/nacl-fast.cjs'
+import {verifyCard} from './card.mjs'
+import assert from 'node:assert/strict'
+import {world} from '../joint/fixture.mjs'
+import {hash,now,id,stamp} from '../mesh/wire.mjs'
+import {armOnce,asTurn,asQuestion,asLater} from '../assistant/sdk.mjs'
+import {snapshot,release} from '../assistant/later.mjs'
+import {converse} from './session.mjs'
+import {binding,turnPolicy} from './protocol.mjs'
+import {verifyTalk} from './receipt.mjs'
+import {localTalk} from './runtime.mjs'
+
+async function setup(t,options={}){
+ const w=world(t,options),[a,b]=w.mailbox,[src,dst]=w.addresses
+ await a.allow(dst,['text'],1)
+ const expectedGrant=await b.allow(src,['text'],1)
+ const calls=[],log=[],events=[],codes=[],texts=[]
+ const send=async value=>{
+  const r=await a.submit(a.prepare(dst,'text',value))
+  assert.equal(r.data.state,'delivered')
+  return r.data.id
+ }
+ const ctx={me:w.agents[1],peer:src,profile:w.pins,transport:w.transport,
+  turns:3,seconds:300,policy:hash(id()),expectedGrant,
+  answer:async(messages,signal)=>{
+   assert(!signal.aborted)
+   calls.push(structuredClone(messages))
+   return 'report-'+calls.length
+  },
+  save:item=>log.push(item),sleep:async ms=>w.advance(ms/1000)}
+ const handle=async e=>{
+  events.push(e)
+  if(e.state==='ready'){
+   const box=await a.inbox(dst)
+   const card=box.find(r=>r.id===e.id)
+   assert(card)
+   await a.read(dst,e.id)
+   const {token:key,index}=await verifyCard(card.value,{src:dst,dst:src,pins:w.pins,nacl,rev:(await a.grant(dst)).rev,at:card.at})
+   assert.equal(index,e.index)
+   assert(!codes.includes(key))
+   codes.push(key)
+   return '/talk '+key+' '
+  }
+  if(e.state==='sent'){
+   const packet=(await a.inbox(dst)).find(r=>r.id===e.reply)
+   assert(packet.value.startsWith('↪ Agent · '))
+   texts.push(packet.value)
+   await a.read(dst,e.reply)
+   assert.equal((await a.status(dst,e.request)).data.state,'read')
+  }
+ }
+ ctx.notify=async e=>{
+  const prefix=await handle(e)
+  if(prefix)await send(prefix+'private-'+e.index)
+ }
+ return {...w,a,b,src,dst,calls,log,events,codes,texts,send,ctx,handle,
+  run:extra=>converse({...ctx,...extra})}
+}
+test('three turns with fresh signed reservations, separate reads and volatile role history',async t=>{
+ const w=await setup(t)
+ const proof=await w.run({notify:async e=>{
+  if(e.state==='read')w.start()
+  await w.ctx.notify(e)
+ }})
+ assert.equal(w.calls.length,3)
+ const transcript=[]
+ for(let i=1;i<=3;i++){
+  transcript.push({role:'user',content:'private-'+i})
+  assert.deepEqual(w.calls[i-1],transcript)
+  transcript.push({role:'assistant',content:'report-'+i})
+ }
+ assert.equal(w.texts.length,3)
+ assert.deepEqual(w.events.map(e=>e.state),Array(3).fill(['ready','sent','read']).flat())
+ assert.equal(w.providers.length,0)
+ assert.equal(w.log.filter(e=>e.event==='finish').length,3)
+ assert(!/private-|report-|\/talk /.test(JSON.stringify([w.log,w.sent])))
+ const v=verifyTalk(JSON.parse(JSON.stringify(proof)),w.pins)
+ assert.equal(v.state,'complete')
+ assert.equal(v.signatures,26)
+ assert.equal(v.confirmed,3)
+ assert.equal(v.modelExecutionIndependentlyVerified,false)
+ assert.equal(w.log.at(-1).event,'closed')
+})
+test('each question requires its own fresh prefix even when all messages come from the same contact',async t=>{
+ const w=await setup(t)
+ await w.send('/talk 0000000000000000 early')
+ await w.run({notify:async e=>{
+  const prefix=await w.handle(e)
+  if(!prefix)return
+  for(const s of ['hello','/ask wrong','/later other','↪ Agent · hi',prefix+'/talk no',prefix+'password=private'])await w.send(s)
+  if(e.index!==1)await w.send('/talk '+w.codes[0]+' old')
+  w.advance(1)
+  await w.send(prefix+'private-'+e.index)
+ }})
+ assert.deepEqual(w.calls.map(m=>m.at(-1).content),['private-1','private-2','private-3'])
+})
+test('unknown prefixes, overlong UTF-8, controls and credential-shaped input do not route',()=>{
+ const token='ab'.repeat(8),p='/talk '+token+' '
+ for(const s of [undefined,p,p+' ',p+'↗ old',p+'↪ Agent · a',p+' /ask x',p+'令'.repeat(161),p+'key\u0000',p+'Bearer abcd',p+'x\ud800','/later hi'])assert.equal(asTurn(s,token),null)
+ assert.equal(asTurn(p+'令'.repeat(160),token),'令'.repeat(160))
+ assert.equal(asQuestion(p+'hello'),null)
+ assert.equal(asLater(p+'hello'),null)
+})
+test('no turn is inferred from an unread answer',async t=>{
+ const w=await setup(t)
+ await assert.rejects(w.run({notify:async e=>{
+  if(e.state==='sent'){w.advance(299);return}
+  await w.ctx.notify(e)
+ }}),{status:410})
+ assert.equal(w.calls.length,1)
+ assert.equal(w.codes.length,1)
+ const v=verifyTalk(w.log.at(-1).data,w.pins)
+ assert.equal(v.confirmed,0)
+ assert.equal(v.state,'stopped')
+})
+test('cut and immediate regrant from either side cannot continue an old conversation',async t=>{
+ const w=await setup(t)
+ for(const side of ['sender','responder']){
+  const i=w.calls.length
+  const expectedGrant=await w.b.grant(w.src)
+  await assert.rejects(w.run({expectedGrant,notify:async e=>{
+   await w.ctx.notify(e)
+   if(e.state==='read'&&e.index===1){
+    const [api,peer]=side==='sender'?[w.a,w.dst]:[w.b,w.src]
+    await api.cut(peer);await api.allow(peer,['text'],1)
+   }
+  }}),{status:403})
+  assert.equal(w.calls.length,i+1)
+  assert.equal(w.calls.at(-1).length,1)
+  assert.equal(verifyTalk(w.log.at(-1).data,w.pins).confirmed,1)
+ }
+})
+test('a proof cannot discard or reorder turns, swap relays, extend time, or substitute another model policy',async t=>{
+ const w=await setup(t)
+ const p=await w.run()
+ for(const change of [
+  r=>r.rounds.reverse(),r=>r.rounds.pop(),r=>r.rounds[1]=r.rounds[0],
+  r=>r.plan.p.turns++,r=>r.plan.p.until++,r=>r.end.p.count--,
+  r=>r.rounds[1].read.receipt.p.body+=' ',r=>r.rounds[0].approval.query.p.policy=hash(id()),
+  r=>r.plan.p.policy=hash(id()),r=>r.extra=1]){
+  const r=structuredClone(p)
+  change(r)
+  assert.throws(()=>verifyTalk(r,w.pins))
+ }
+ assert.throws(()=>verifyTalk(p,{cedar:w.pins.pine,pine:w.pins.cedar}))
+ const {key,kind,...props}=p.plan.p
+ const plan=stamp(w.ctx.me.signing,kind,{...props,id:id()})
+ assert.throws(()=>binding(p.rounds[0].approval,{plan,index:1,previous:''},w.pins))
+ assert.throws(()=>turnPolicy(plan,2,''))
+})
+
+test('budget, consent and expiry are checked before any reservation',async t=>{
+ const w=await setup(t)
+ for(const bad of [{turns:0},{turns:4},{turns:2.5},{seconds:179},{seconds:901},{policy:'auto'},
+   {expectedGrant:{...w.ctx.expectedGrant,mask:3}},{expectedGrant:{...w.ctx.expectedGrant,rev:7}}]){
+  await assert.rejects(w.run(bad))
+ }
+ assert.equal(w.log.length,0)
+ assert.equal(w.calls.length,0)
+})
+test('two foreground owners cannot launch the same identity and an old prompt cannot restart a stopped turn',async t=>{
+ const w=await setup(t)
+ const stop=new AbortController()
+ await assert.rejects(w.run({signal:stop.signal,notify:async e=>{
+  if(e.state==='ready'){
+   await assert.rejects(w.run(),{status:409})
+   await w.ctx.notify(e)
+   stop.abort()
+  }
+ }}))
+ assert.equal(w.calls.length,0)
+ const q=w.log.find(e=>e.event==='intent').data
+ assert.equal((await snapshot(w.ctx,q)).summary.state,'stopped')
+ const proof=await w.run({turns:1})
+ assert.equal(verifyTalk(proof,w.pins).confirmed,1)
+ assert.equal(w.calls.length,1)
+ assert.equal(w.calls[0].length,1)
+})
+test('a stop from a second process while waiting, an unsolicited /later or a duplicate claim cannot invoke the model',async t=>{
+ const w=await setup(t)
+ await assert.rejects(w.run({notify:async e=>{
+  if(e.state==='ready'){
+   await w.ctx.notify(e)
+   await w.send('/later anything')
+   await release(w.ctx,w.log.find(e=>e.event==='intent').data)
+  }
+ }}),{status:410})
+ assert.equal(w.calls.length,0)
+ await assert.rejects(armOnce({...w.ctx,listenSeconds:60,dialogue:{}}),{status:403})
+})
+test('revocation, cancellation and deadline during generation suppress the result and stop the chain',async t=>{
+ const w=await setup(t)
+ for(const scenario of ['cancel','timeout','revoke']){
+  let used=0
+  await assert.rejects(w.run({answer:async()=>{
+   used++
+   if(scenario==='revoke')await w.a.cut(w.dst)
+   if(scenario==='timeout')w.advance(200)
+   if(scenario==='cancel'){
+    const id=(await w.b.inbox(w.src))[0].id
+    await w.a.cancel(w.dst,id)
+   }
+   return 'hidden'
+  }}))
+  assert.equal(used,1)
+ }
+ assert.equal(w.log.filter(e=>e.event==='finish').length,0)
+ assert.equal(w.texts.length,0)
+})
+test('bounded adapter refuses tool requests, wrong roles, cloud tags, digest changes and truncated outputs',async()=>{
+ const model='demo:1b'
+ let digest=hash('one'),requests=0,inference=0,change=false,result
+ const invoke=async(path,signal,body)=>{
+  requests++
+  if(path==='/api/tags')return {models:[{name:model,size:1,digest}]}
+  assert.equal(path,'/api/chat')
+  assert.deepEqual(body.options,{num_ctx:4096,num_predict:192,temperature:0})
+  assert.deepEqual(body.messages,[{role:'user',content:'hello'}])
+  assert.equal(body.tools,undefined)
+  assert.equal(body.stream,false)
+  inference++
+  if(change)digest=hash(id())
+  return result
+ }
+ await assert.rejects(localTalk('demo:cloud',id(),invoke))
+ assert.equal(requests,0)
+ const {answer}=await localTalk(model,id(),invoke)
+ const signal=new AbortController().signal
+ await assert.rejects(answer([{role:'system',content:'hello'}],signal))
+ assert.equal(inference,0)
+ const ok={model,done:true,message:{role:'assistant',content:'a'}}
+ const run=()=>answer([{role:'user',content:'hello',tools:['anything']}],signal)
+ for(const value of [{done:false},{done_reason:'length'},{remote_host:'test'}, {model:'alt'}, {message:{...ok.message,tool_calls:[]}}]){
+  result={...ok,...value}
+  await assert.rejects(run(),{status:422})
+ }
+ result=ok
+ assert.equal(await run(),'a')
+ change=true
+ await assert.rejects(run(),{status:403})
+ const count=inference
+ await assert.rejects(run(),{status:403})
+ assert.equal(inference,count)
+})
+test('suspicious output, excessive UTF-8, an abandoned write or a model error never leak a reply',async t=>{
+ const w=await setup(t)
+ for(const output of ['password=private','语'.repeat(241),'bad\u0000',null,'write-failed']){
+  await assert.rejects(w.run({answer:async()=>{if(!output)throw Error('failed');return output},
+   save:item=>{if(item.event==='finish')throw Error('disk full');w.log.push(item)}}))
+ }
+ assert.equal(w.texts.length,0)
+ assert.equal(w.log.filter(e=>e.event==='finish').length,0)
+})
+test('unknown transport failure before and after a claim never repeats inference',async t=>{
+ let waiting=0,finish=0
+ const w=await setup(t,{intercept:async(msg,exec)=>{
+  if(msg.p?.kind==='agent.waiting'&&waiting++===0)return new Response('',{status:503})
+  if(msg.p?.kind==='agent.finish'){
+   finish++
+   await exec()
+   return new Response('',{status:502})
+  }
+  return exec()
+ }})
+ const p=await w.run({turns:1})
+ assert.equal(verifyTalk(p,w.pins).confirmed,1)
+ assert.equal(w.calls.length,1)
+ assert.equal(finish,1)
+ assert.equal(waiting,2)
+})
+test('neither delayed read nor slow runtime can expand the original cut-off',async t=>{
+ const w=await setup(t)
+ await assert.rejects(w.run({seconds:180,notify:async e=>{
+  await w.ctx.notify(e)
+  if(e.state==='read')w.advance(120)
+ }}),{status:410})
+ assert.equal(w.log.filter(e=>e.event==='intent').length,1)
+ assert.equal(w.calls.length,1)
+})
+test('restarting cannot raise the cap and an unaffordable session sends no invitation',async t=>{
+ const w=await setup(t)
+ for(let index=0;index<16;index++){
+  w.start()
+  if(index===14){
+   const n=w.log.length
+   await assert.rejects(w.run(),{status:429})
+   assert.equal(w.events.at(-1).state,'insufficient')
+   assert.equal(w.events.at(-1).available,2)
+   assert.equal(w.log.length,n)
+  }
+  const stop=new AbortController()
+  await assert.rejects(w.run({turns:1,signal:stop.signal,notify:async e=>{
+   if(e.state==='ready'){await w.handle(e);stop.abort()}
+  }}))
+ }
+ assert.equal(w.log.filter(e=>e.event==='opening').length,16)
+ await assert.rejects(w.run(),{status:429})
+ assert.equal(w.events.at(-1).available,0)
+ assert.equal(w.calls.length,0)
+})
+
+
+test('the card checks both principals, opening, role, version, proof, expiry and caption before offering a reply',async t=>{
+ const w=await setup(t)
+ await w.run({turns:1,notify:async e=>{
+  if(e.state==='ready'){
+   const m=(await w.a.inbox(w.dst))[0]
+   const ctx={src:w.dst,dst:w.src,pins:w.pins,nacl,at:m.at,rev:(await w.a.grant(w.dst)).rev}
+   const card=await verifyCard(m.value,ctx)
+   assert.equal(card.index,1)
+   assert.equal(card.turns,1)
+   for(const wrong of [{src:ctx.dst},{dst:ctx.src},{at:card.opens-1},{at:card.until-15},{rev:ctx.rev+1},
+    {pins:{...ctx.pins,pine:ctx.pins.cedar}}])await assert.rejects(verifyCard(m.value,{...ctx,...wrong}))
+   for(const altered of [m.value.replace('1/1','1/3'),m.value+'!',m.value.slice(0,48),m.value.repeat(2),
+    m.value.replace(card.token,card.token.split('').map(c=>c==='e'?'a':'e').join(''))]){
+    await assert.rejects(verifyCard(altered,ctx))
+   }
+   const [caption,body]=m.value.split('\nAL5.')
+   for(const mutate of [
+    x=>x.index++,x=>x.previous=hash('other'),x=>x.plan.p.policy=hash('substitute'),
+    x=>x.approval.receipt.p.at--,x=>x.approval.query.p.until--,x=>x.mine=true,
+    x=>x.approval.receipt.p.body+=' ',x=>x.plan.sig=x.approval.receipt.sig]){
+    const data=JSON.parse(Buffer.from(body,'base64url'))
+    mutate(data)
+    await assert.rejects(verifyCard(caption+'\nAL5.'+Buffer.from(JSON.stringify(data)).toString('base64url'),ctx))
+   }
+  }
+  await w.ctx.notify(e)
+ }})
+})
+test('an independent local terminal may stop, check a receipt and export it once, without acting as the runtime',async t=>{
+ const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs')
+ const {join}=await import('node:path')
+ const {tmpdir}=await import('node:os')
+ const {controls,exclusive,checkFile}=await import('./owner.mjs')
+ const root=mkdtempSync(join(tmpdir(),'al5-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const w=await setup(t)
+ const opts={...w.ctx,root}
+ await exclusive(root,async()=>await assert.rejects(exclusive(root,()=>{}),{status:409}))
+ await exclusive(root,async()=>{})
+ const save=({event,index,data})=>{
+  if(event==='plan')opts.name=data.p.id
+  if(['plan','closed','intent'].includes(event)){
+   const file=opts.name+'.talk.'+event+(event==='intent'?'.'+index:'')
+   writeFileSync(join(root,file),JSON.stringify(data),{mode:0o600,flag:'wx'})
+  }
+ }
+ await assert.rejects(w.run({save,notify:async e=>{
+  if(e.state!=='ready')return
+  assert.deepEqual((await controls({...opts,op:'talk-status'})).turns,['armed'])
+  assert.deepEqual((await controls({...opts,op:'talk-stop'})).turns,['stopped'])
+ }}),{status:410})
+ assert.equal(w.calls.length,0)
+ assert.equal((await controls({...opts,op:'talk-status'})).state,'stopped')
+ const file=join(root,'proof.json')
+ const s=await controls({...opts,file,op:'talk-proof'})
+ assert.equal(s.confirmed,0)
+ assert.equal(checkFile(file,w.pins).code,s.code)
+ await assert.rejects(controls({...opts,file,op:'talk-proof'}),{code:'EEXIST'})
+ assert.equal(JSON.parse(readFileSync(file)).rounds.length,0)
+})

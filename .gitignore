@@ -11,3 +11,12 @@ node_modules/
 key
 *.key
 *.later
+__pycache__/
+*.talk.plan
+*.talk.intent.*
+*.talk.opening.*
+*.talk.read.*
+*.talk.closed
+*.talk.stop
+talk-lock.db*
+*.talk-proof.json
