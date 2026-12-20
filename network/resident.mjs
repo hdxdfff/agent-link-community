@@ -1,7 +1,30 @@
 // Standalone, owner-configured responder for a different Cloudflare account.
 import {identity,need,now,nonce,model,raw,command} from './wire.mjs'
-import {endpoint,site,send,processInbox,collect,verifyRecord} from './client.mjs'
+import {endpoint,site,send,answerRows,acknowledgeRows,verifyRecord} from './client.mjs'
 import {response} from './registry.mjs'
+// Each response has passed the pinned site's signature and request binding
+// in endpoint(). Only a brand-new link may create its initial grant.
+export async function pollLink(call,state,peer,service){
+ const page=(await call('poll',{peer})).data
+ need(page.peer===peer&&Number.isSafeInteger(page.revision)&&page.revision>=0&&Number.isSafeInteger(page.expires),403)
+ for(const k of ['inbox','results'])need(Array.isArray(page[k])&&page[k].length<=12)
+ need(page.inbox.every(x=>x.request.p.node===peer)&&page.results.every(x=>x.request.p.peer===peer),403)
+ if(!page.revision){
+  need(!state.peer&&!state.revision&&!state.expires&&!page.inbox.length&&!page.results.length&&page.expires===0&&page.scope==='none',403)
+  const grant=(await call('allow',{peer,revision:0,expires:now()+7*86400,quota:32,service})).data
+  need(grant.revision===1&&grant.expires>now(),403)
+  state.expires=grant.expires
+  state.revision=grant.revision
+ }else{
+  need(page.expires>now()&&page.scope===service,403)
+  need(!state.peer||state.peer===peer&&state.scope===service&&state.expires===page.expires,403)
+  need(!state.revision||state.revision===page.revision,403)
+  state.expires=page.expires
+  state.revision=page.revision
+ }
+ state.peer=peer;state.scope=service
+ return page
+}
 export class Resident{
  constructor(ctx,env){this.s=ctx.storage;this.env=env}
  async init(){
@@ -17,7 +40,8 @@ export class Resident{
    await this.s.setAlarm(Date.now()+3000)
    if(!state||state.action!==this.env.ACTION)await this.s.put('state',{...state,action:this.env.ACTION})
   }
-  return response({node:node.pub,owner:owner.pub,mode:this.env.ACTION,state:state||null,
+  const {revision,...visible}=state||{}
+  return response({node:node.pub,owner:owner.pub,mode:this.env.ACTION,state:state?visible:null,
    latest:this.env.SHARE==='yes'?await this.s.get('latest'):undefined})
  }
  async alarm(){
@@ -49,16 +73,9 @@ export class Resident{
     state.registered=true
     await s.put('state',state)
    }
-   const g=(await call('check',{peer})).data
-   if(!g.revision){
-    const a=await call('allow',{peer,revision:0,expires:now()+7*86400,quota:32,service})
-    state.expires=a.data.expires
-   }else{
-    need(g.expires>now()&&g.scope===service,403)
-    state.expires=g.expires
-   }
-   state.peer=peer;state.scope=service
-   await s.put('state',state)
+   const known=Boolean(state.revision)
+   const page=await pollLink(call,state,peer,service)
+   if(!known)await s.put('state',state)
    const cache=async (id,fn)=>{
     const key='once-'+id
     const old=await s.get(key)
@@ -79,8 +96,9 @@ export class Resident{
      return v.response.trim().replace(/[.]$/,'').toUpperCase()
     }finally{clearTimeout(timer)}
    }
-   const answers=await processInbox(node,call,new Map([[peer,service]]),infer,cache)
-   const results=await collect(node,call)
+   const answers=await answerRows(node,page.inbox,call,new Map([[peer,service]]),infer,cache)
+   const results=await acknowledgeRows(node,page.results,call)
+   state.poll='link-v1'
    state.answered=(state.answered||0)+answers.filter(x=>typeof x==='string').length
    state.declined=(state.declined||0)+answers.filter(x=>x.declined).length
    state.verified=(state.verified||0)+results.length

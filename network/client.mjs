@@ -11,8 +11,11 @@ export function endpoint(node,owner,transport,pin=site){
  return async (op,data={})=>send(command(node,owner,pin,op,data),transport,pin)
 }
 export async function processInbox(k,call,policy,infer,cache,pin=site){
+ return answerRows(k,(await call('inbox')).data,call,policy,infer,cache,pin)
+}
+export async function answerRows(k,rows,call,policy,infer,cache,pin=site){
  const receipts=[]
- for(const row of (await call('inbox')).data){
+ for(const row of rows){
   const request=row.request,p=signed(request,request.p.node)
   need(p.op==='send'&&p.site===pin&&p.peer===k.pub&&p.time<=now()+90&&row.expires>now())
   if(!policy.has(p.node)||!['checksum','incident'].includes(p.service))continue
@@ -36,8 +39,11 @@ export async function processInbox(k,call,policy,infer,cache,pin=site){
  return receipts
 }
 export async function collect(k,call,pin=site){
+ return acknowledgeRows(k,(await call('results')).data,call,pin)
+}
+export async function acknowledgeRows(k,rows,call,pin=site){
  const records=[]
- for(const row of (await call('results')).data){
+ for(const row of rows){
   const {request,response}=row
   need(request.p.node===k.pub&&request.p.site===pin)
   linked(request,response)

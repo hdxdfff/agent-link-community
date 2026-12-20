@@ -91,10 +91,20 @@ export class Registry{
    q('INSERT OR REPLACE INTO grants VALUES(?,?,?,?,?,?)',n,b,expiry,p.service||'none',p.quota||0,version+1)
    return finish({revision:version+1,expires:expiry})
   }
-  if(op==='check'){
+  if(op==='check'||op==='poll'){
    fields('peer');raw(p.peer,32)
    const g=q('SELECT * FROM grants WHERE node=? AND peer=?',n,p.peer)[0]
-   return finish({revision:g?.epoch||0,expires:g?.expires||0,scope:g?.service||'none'})
+   const status={revision:g?.epoch||0,expires:g?.expires||0,scope:g?.service||'none'}
+   if(op==='check')return finish(status)
+   need(p.peer!==n)
+   // Restrict the signed snapshot to the configured link. A poll never
+   // claims a request, renews a lease, acknowledges a result or grants work.
+   const rows=(from,to,state)=>{
+    if(!g||g.expires<=t)return []
+    const page=q('SELECT request,result,expires FROM messages WHERE src=? AND dst=? AND state=? AND expires>? ORDER BY created,id LIMIT 12',from,to,state,t)
+    return page.map(x=>({request:JSON.parse(x.request),response:JSON.parse(x.result),expires:x.expires}))
+   }
+   return finish({...status,peer:p.peer,inbox:rows(p.peer,n,'pending'),results:rows(n,p.peer,'returned')})
   }
   if(op==='send'){
    fields('peer service input')

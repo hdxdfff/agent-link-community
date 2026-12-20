@@ -156,3 +156,110 @@ test('two-way proof is bound to issue, author, directions and local key',()=>{
  for(const bad of [()=>check(p,'other'),()=>check(p,'operator',2),()=>check({...p,inbound:x}),
   ()=>prepare(c.k,'operator',1,x,y,pin),()=>check({...p,extra:true}),()=>check({...p,outbound:{...x,extra:'x'}})])assert.throws(bad)
 })
+
+// Exercise the public signatures, including the binding from each poll
+// receipt to its exact command. The test hub is isolated in memory.
+import {answerRows,acknowledgeRows,endpoint} from './client.mjs'
+import {pollLink} from './resident.mjs'
+function calls(hub,actor,trace=[]){
+ return endpoint(actor.k,actor.u,async(url,init)=>{
+  const m=JSON.parse(init.body)
+  trace.push(m.p.op)
+  return hub.fetch(new Request(url,init))
+ },hub.k.pub)
+}
+test('a minute at idle writes one read audit with a one-use signed nonce',async()=>{
+ const {a,b,hub,storage}=desk()
+ a.allow(b.pub)
+ const packet=a.build('poll',{peer:b.pub})
+ const old=hub.q('SELECT COUNT(*) n FROM audit')[0].n
+ const g=JSON.parse(hub.transact(packet).p.data)
+ assert.equal(g.revision,1);assert.equal(g.scope,'checksum')
+ assert.equal(g.peer,b.pub);assert.deepEqual(g.inbox,[]);assert.deepEqual(g.results,[])
+ assert.equal(hub.q('SELECT COUNT(*) n FROM audit')[0].n-old,1)
+ assert.equal(hub.q("SELECT receipt FROM audit WHERE op='poll'")[0].receipt,null)
+ const after=new Registry({storage})
+ assert.throws(()=>after.transact(packet),{status:409})
+ assert.throws(()=>after.transact(a.build('poll',{peer:b.pub,time:now()-110})),{status:408})
+ assert.throws(()=>a.run('poll',{peer:a.pub}))
+ assert.throws(()=>a.run('poll',{peer:b.pub,scope:'incident'}))
+ const other=a.build('poll',{peer:b.pub});other.p.peer=a.pub
+ assert.throws(()=>after.transact(other),{status:403})
+ a.run('leave')
+ assert.throws(()=>a.run('poll',{peer:b.pub}),{status:403})
+})
+test('a new resident grants once, resumes its previous lease and cannot automatically undo a cut',async()=>{
+ const {a,b,hub}=desk(),trace=[],call=calls(hub,a,trace),state={}
+ // The ordinary fixture uses two-hour leases. A seven-day grant must
+ // fail before both node registrations cover it.
+ await assert.rejects(pollLink(call,state,b.pub,'checksum'))
+ assert.deepEqual(state,{})
+ assert.equal(hub.q('SELECT COUNT(*) n FROM grants')[0].n,0)
+ hub.q('UPDATE nodes SET expires=?',now()+8*86400)
+ trace.length=0
+ await pollLink(call,state,b.pub,'checksum')
+ assert.equal(state.revision,1)
+ const since=state.expires
+ await pollLink(call,state,b.pub,'checksum')
+ assert.equal(state.expires,since)
+ assert.deepEqual(trace,['poll','allow','poll'])
+ const legacy={scope:'checksum',peer:b.pub,expires:since}
+ await pollLink(call,legacy,b.pub,'checksum')
+ assert.equal(legacy.revision,1)
+ a.run('cut',{peer:b.pub,revision:1})
+ await assert.rejects(pollLink(call,state,b.pub,'checksum'),{status:403})
+ a.allow(b.pub,'checksum',1,2)
+ await assert.rejects(pollLink(call,state,b.pub,'checksum'),{status:403})
+ hub.q("DELETE FROM grants WHERE node=?",a.pub)
+ await assert.rejects(pollLink(call,state,b.pub,'checksum'),{status:403})
+ assert.equal(trace.filter(x=>x==='allow').length,1)
+})
+test('one poll returns only that peer in both directions and no synthetic delivery',async()=>{
+ const {a,b,c,send,hub}=desk()
+ a.allow(b.pub);b.allow(a.pub);b.allow(c.pub);c.allow(b.pub)
+ const ab=send(),cb=c.run('send',{peer:b.pub,input:nonce(),service:'checksum'})
+ for(const peer of [a,c]){
+  const id=b.run('send',{peer:peer.pub,input:nonce(),service:'checksum'}).id
+  const {request}=peer.run('inbox').find(r=>r.request.p.nonce===id)
+  peer.run('return',{peer:b.pub,id,parent:fingerprint(request),value:expected('checksum',request.p.input),model:'none'})
+ }
+ const trace=[],call=calls(hub,b,trace)
+ const page=await pollLink(call,{},a.pub,'checksum')
+ assert.equal(page.inbox.length,1)
+ assert.equal(page.inbox[0].request.p.nonce,ab.id)
+ assert.equal(page.results.length,1)
+ assert(!JSON.stringify(page).includes(c.pub))
+ assert.equal(b.run('results').length,2)
+ const out=await answerRows(b.k,page.inbox,call,new Map([[a.pub,'checksum']]),null,null,hub.k.pub)
+ assert.deepEqual(out,[ab.id])
+ const records=await acknowledgeRows(b.k,page.results,call,hub.k.pub)
+ assert.equal(records.length,1)
+ assert.equal(verifyRecord(records[0],hub.k.pub),page.results[0].request.p.nonce)
+ assert.deepEqual(trace,['poll','permit','return','ack'])
+ assert.equal(b.run('inbox')[0].request.p.nonce,cb.id)
+ assert.equal(b.run('results')[0].request.p.peer,c.pub)
+})
+test('cut between poll and execution prevents inference even with a signed response',async()=>{
+ const {a,b,hub}=desk()
+ a.allow(b.pub,'incident');b.allow(a.pub,'incident')
+ a.run('send',{peer:b.pub,service:'incident',input:'retry'})
+ const trace=[],call=calls(hub,b,trace)
+ const page=await pollLink(call,{},a.pub,'incident')
+ let inference=0
+ a.run('cut',{peer:b.pub,revision:1})
+ await assert.rejects(answerRows(b.k,page.inbox,call,new Map([[a.pub,'incident']]),
+   async()=>{inference++},async(_,fn)=>fn(),hub.k.pub))
+ assert.equal(inference,0)
+ assert.deepEqual(trace,['poll','permit'])
+ assert.deepEqual(b.run('poll',{peer:a.pub}).inbox,[])
+})
+test('a poll response signed for another nonce or another link is refused',async()=>{
+ const {a,b,c,hub}=desk()
+ a.allow(b.pub)
+ const signed=hub.transact(a.build('poll',{peer:b.pub}))
+ const transport=async()=>Response.json(signed)
+ const call=endpoint(a.k,a.u,transport,hub.k.pub)
+ await assert.rejects(pollLink(call,{},b.pub,'checksum'))
+ await assert.rejects(pollLink(call,{},c.pub,'checksum'))
+ await assert.rejects(pollLink(calls(hub,a),{peer:b.pub,scope:'checksum',expires:42},b.pub,'checksum'),{status:403})
+})

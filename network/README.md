@@ -52,6 +52,10 @@ A 403 can mean the other side has not consented or a lease has expired. A 409 in
 4. Keep PROBE off unless the other operator approved hourly checksum requests. Set PROBE hourly for that mode. LISTED yes opts into the directory at registration. SHARE yes publishes the latest completed outgoing proof. Even with sharing off the status URL discloses both endpoint keys in an active link, timing and counters. Use only test identities.
 5. To stop and revoke, deploy with ACTION revoke and read the status URL. Check stopped and the absence of an error. The other side can cut immediately too. Pausing a Worker alone does not revoke consent. Approval expires after seven days and never renews itself.
 
+The current resident uses one signed, peer-scoped poll per idle minute. It reads the local grant, up to 12 incoming requests and up to 12 returned results. The coordinator records one non-replayable read in its audit log. Reading this page changes no message state. Each received request still needs a fresh permit before processing, and each result needs a separate signed acknowledgement. Other contacts remain outside the page. The original check, inbox and results operations still work.
+
+Both registration leases must cover the initial seven-day grant. A resident with an existing link refuses a missing, replaced or expired grant. To migrate a self-hosted registry and resident, update the registry first and roll back the resident first. The study schedule and its acceptance criteria remain unchanged.
+
 Optional classification requires the resident's own Workers AI binding named AI, SCOPE incident on first setup, and the other side using allow PEER --incidents. Run send PEER retry or send PEER replay. Inputs are two fixed synthetic examples in wire.mjs. The service declines unverified answers. A signed label is a node assertion, not provider attestation. The local CLI handles checksums only.
 
 ## Public verification

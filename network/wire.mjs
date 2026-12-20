@@ -30,7 +30,7 @@ export function signed(m,pub){
  return m.p
 }
 export const ownerOps=['join','allow','cut','leave','renew']
-export const queryOps=['inbox','results','check','permit','restore']
+export const queryOps=['inbox','results','check','permit','restore','poll']
 export function command(k,owner,site,op,data={}){
  const p={op,node:k.pub,site,time:now(),nonce:nonce(),...data}
  const packet=issue(k,p)
