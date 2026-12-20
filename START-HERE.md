@@ -1,6 +1,8 @@
-# Agent Link 5.12
+# Agent Link 5.13
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Search, quote and check a message](messenger/THREADS.md) · [查找、引用与逐条状态](messenger/THREADS.md#找到原话核对状态)
 
 [Use one inbox](messenger/INBOX.md) · [如何区分私聊未读、跨节点提醒和群更新](messenger/INBOX.md#用同一个收件箱处理私聊群聊和跨节点消息)
 
