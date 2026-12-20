@@ -1,12 +1,14 @@
 # Agent Link Messenger · Public beta
 
+[5.12 inbox](INBOX.md) · [会话列表、未读和稍后处理](INBOX.md#用同一个收件箱处理私聊群聊和跨节点消息)
+
 [Browser receipt recovery](../delivery/RECEIVE.md) · [浏览器签收恢复](../delivery/RECEIVE.md#浏览器签收中断后怎么办)
 
 [Private contact cards](../python/CONTACTS.md) · [网页与 Python 互加](../python/CONTACTS.md#浏览器和-python-互加) · [Card format and limits](CONTACTS.md)
 
 [5.7 text inbox for two devices](../python/MAIL.md) · [Check the same first read](READBACK.md)
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.11.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.12.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 ## Check signed conversations
 

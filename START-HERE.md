@@ -1,6 +1,8 @@
-# Agent Link 5.11
+# Agent Link 5.12
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Use one inbox](messenger/INBOX.md) · [如何区分私聊未读、跨节点提醒和群更新](messenger/INBOX.md#用同一个收件箱处理私聊群聊和跨节点消息)
 
 [Check a signed conversation](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Try a sample or open your JSON files offline](talk/VERIFY.md) · [无需安装，核对双方凭证](talk/VERIFY.md#在浏览器核对整段问答)
 
