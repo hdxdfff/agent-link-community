@@ -43,3 +43,7 @@ If you choose to share the result, post the completed proof URL in the original 
 ## Field observation
 
 [External signed client, observed result and two offline readers](OBSERVATION.md)
+
+## Local return pass
+
+[Rehearse the opposite direction](RETURN.md) with two fresh test identities, four signed loopback deliveries and a receiver journal that survives restart. Two offline readers can compare complete and partial evidence. This separate exercise grants no external access.

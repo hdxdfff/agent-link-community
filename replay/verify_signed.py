@@ -43,7 +43,13 @@ def raw(value, size=32):
 
 
 def check_envelope(document, fixture, run, sender, *, receiver):
-    """Validate evidence using caller-pinned identities, with no network or key generation."""
+    """Validate the final four-step receipt. A partial run never passes this check."""
+    return check_prefix(document, fixture, run, sender, receiver=receiver, step=4)
+
+
+def check_prefix(document, fixture, run, sender, *, receiver, step):
+    """Validate exactly the requested prefix for a sender waiting on each reply."""
+    require(type(step) is int and 1 <= step <= len(ORDER))
     require(len(document) < 12000 and hashlib.sha256(fixture).hexdigest() == FIXTURE)
     require(re.fullmatch("[0-9a-f]{32}", run) and sender != receiver)
     witness = Ed25519PublicKey.from_public_bytes(raw(sender))
@@ -55,9 +61,9 @@ def check_envelope(document, fixture, run, sender, *, receiver):
     server.verify(raw(receipt["sig"], 64), b"AgentLink/Mesh/3.8\n" + canonical(p))
     require(p["key"] == receiver and p["kind"] == "replay" and p["sender"] == sender)
     require(p["fixture"] == FIXTURE and p["test"] == "late-retrieval-replay" and p["run"] == run)
-    require(type(p["step"]) is int and p["step"] == 4 and type(p["at"]) is int)
+    require(type(p["step"]) is int and p["step"] == step and type(p["at"]) is int)
     records = parse(p["records"])
-    require(type(records) is list and len(records) == 4)
+    require(type(records) is list and len(records) == step)
     source = parse(fixture.decode("utf-8"))
     objects = source["objects"]
     require(source["task"]["marc_disclosure"] is None)
@@ -77,20 +83,20 @@ def check_envelope(document, fixture, run, sender, *, receiver):
         state[row["id"]] = digest
     require(clock == sorted(clock) and clock[-1] == p["at"] and clock[-1] - clock[0] <= 3600)
     require([x["marc_disclosure"]["selected_action"] for x in objects] == ["CLARIFY", "RETRIEVE", "ANSWER"])
-    require(len(state) == 3)
+    require(len(state) == min(step, 3))
     summary = {
         "deliveries": len(records), "logical": len(state),
         "retrieve": int(objects[1]["id"] in state),
-        "answerUnchanged": state[objects[2]["id"]] == records[2]["digest"],
+        "answerUnchanged": step >= 3 and state[objects[2]["id"]] == records[2]["digest"],
         "taskDisclosure": source["task"]["marc_disclosure"],
     }
     require(canonical(parse(p["summary"])) == canonical(summary))
     return {
         "test": p["test"], "run": run, "at": datetime.fromtimestamp(p["at"], timezone.utc).isoformat(),
-        "sequence": list(ORDER), "fixtureSHA256": FIXTURE, "steps": [r["result"] for r in records],
+        "sequence": list(ORDER[:step]), "fixtureSHA256": FIXTURE, "steps": [r["result"] for r in records],
         "senderPublicKeySHA256": hashlib.sha256(raw(sender)).hexdigest(),
         "receiverPublicKeySHA256": hashlib.sha256(raw(receiver)).hexdigest(),
-        "senderSignatures": len(records), "finalReceiverSignatures": 1, **summary,
+        "senderSignatures": len(records), **({"finalReceiverSignatures": 1} if step == 4 else {"partialReceiverSignatures": 1}), **summary,
     }
 
 

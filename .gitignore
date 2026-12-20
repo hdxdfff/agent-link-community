@@ -20,3 +20,8 @@ __pycache__/
 *.talk.stop
 talk-lock.db*
 *.talk-proof.json
+
+# Local optional MARC fixture and self-check outputs
+/fixture.json
+/trial-local/
+/trial-interrupted/
