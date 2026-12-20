@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ._wire import (PINS, digest, dumps, endpoints, exact, hex_id, integer, loads,
+from ._wire import (PINS, digest, dumps, endpoints, exact, hex_id, integer, load_exact_bytes, loads,
                     proof, require, sha, signed, stamp_time, tag)
 from .talk import AnswerLink, _hash, _verify
 
@@ -208,22 +208,7 @@ class RequesterProof:
 
 
 def _collection(data, pins):
-    require(type(data) is bytes)
-    pack = exact(loads(data, 32000), "format authorization pairs")
-    # Match the Web reader's outer whitespace allowance. Signed inner JSON
-    # is still byte-exact. Reject alternate escapes and ambiguous numerics.
-    compact = bytearray()
-    quoted = escape = False
-    for byte in data:
-        if quoted or byte not in b" \t\n\r":
-            compact.append(byte)
-        if escape:
-            escape = False
-        elif byte == 34:
-            quoted = not quoted
-        elif quoted and byte == 92:
-            escape = True
-    require(dumps(pack) == compact)
+    pack = exact(load_exact_bytes(data, 32000), "format authorization pairs")
     require(pack["format"] == "agent-link/requester/1")
     plan, items = pack["authorization"], pack["pairs"]
     a, _ = _actors(plan, pins)

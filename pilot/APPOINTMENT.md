@@ -1,6 +1,8 @@
 # Meet another operator across time zones
 
-[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/v5.15.0/agent-link-5.15.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Verify both operators’ records offline](../python/OPERATORS.md) · [用 Python 核对双方记录](../python/OPERATORS.md#用-python-核对双方记录)
 
 A host can leave their relay waiting for 1–12 hours. A visitor signs later. That starts a window of at most 10 minutes for the two relays to exchange one fixed SHA-256 challenge each. Each side agrees to exchange signed closure proofs. No model, user content, custom action or general messaging permission is involved.
 

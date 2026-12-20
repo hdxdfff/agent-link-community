@@ -17,11 +17,24 @@ export function read(file,local=false,strict=false){
  const meta=lstatSync(file)
  must(meta.isFile()&&meta.size>=2&&meta.size<=32768)
  if(local)must(meta.nlink===1&&(process.platform==='win32'||!(meta.mode&0o077)),403)
- if(!strict)return JSON.parse(readFileSync(file,'utf8'))
- const text=new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file)).replaceAll('\r\n','\n').trim()
+ const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(readFileSync(file))
  const value=JSON.parse(text)
- // Accept only one unambiguous interpretation of locally exported evidence.
- must(text===JSON.stringify(value,null,2)||text===JSON.stringify(value),403)
+ // Ignore JSON whitespace outside strings. Compare the remaining bytes before
+ // interpreting an offer, reservation, receipt or local trial file. This catches
+ // duplicate names, escaped aliases and non-canonical numbers, including -0.
+ let compact='',quoted=false,escape=false
+ for(const c of text){
+  if(quoted||!' \r\n\t'.includes(c))compact+=c
+  if(escape)escape=false
+  else if(c==='"')quoted=!quoted
+  else if(quoted&&c==='\\')escape=true
+ }
+ const original=JSON.stringify(value)
+ must(compact===original,403)
+ if(strict){
+  const normalized=text.replaceAll('\r\n','\n').trim()
+  must(normalized===JSON.stringify(value,null,2)||normalized===original,403)
+ }
  return value
 }
 export function save(file,value,replace=false){

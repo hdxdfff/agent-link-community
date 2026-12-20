@@ -123,6 +123,26 @@ def loads(data, limit=60_000, *, compact=False):
         raise Rejected("Invalid or oversized UTF-8 JSON") from None
 
 
+def load_exact_bytes(data: bytes, limit: int):
+    require(type(data) is bytes)
+    obj = loads(data, limit)
+    # Outer files may be indented or use CRLF. Keep the inner protocol strict.
+    # Check byte-level representation to exclude -0 and ambiguous escapes.
+    compact = bytearray()
+    quoted = escaped = False
+    for c in data:
+        if quoted or c not in b" \r\n\t":
+            compact.append(c)
+        if escaped:
+            escaped = False
+        elif c == 34:
+            quoted = not quoted
+        elif quoted and c == 92:
+            escaped = True
+    require(dumps(obj) == compact)
+    return obj
+
+
 def sha(data: bytes):
     return hashlib.sha256(data).hexdigest()
 

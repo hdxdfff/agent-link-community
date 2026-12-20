@@ -181,6 +181,8 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="action", required=True)
     from .console import add_commands, execute
     add_commands(sub)
+    from . import operator_console
+    operator_console.commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
     sub.add_parser("sample-talk", help="offline • replay a bundled three-turn conversation receipt")
     verify = sub.add_parser("verify", help="offline • inspect a signed Messenger receipt")
@@ -197,7 +199,10 @@ def main(argv=None) -> int:
                        help="new directory for public-key proofs (no messages or secrets)")
     args = parser.parse_args(argv)
     try:
-        if args.action == "sample":
+        if args.action in ("sample-operators", "review-operators", "verify-operators",
+                            "inspect-operator-slot", "verify-operator-stop"):
+            output = operator_console.run(args)
+        elif args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
         elif args.action == "sample-talk":

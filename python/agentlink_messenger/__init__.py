@@ -13,8 +13,18 @@ from .talk import Invitation, Answer, AnswerLink, verify_answer_link
 from .receipt import Receipt, read_receipt, verify_receipt
 from ._wire import Denied, LinkError, Pending, Rejected, RelayError
 
-__version__ = "5.14.0b1"
-__all__ = ["ContactCard", "Contacts", "SavedContact", "create_card", "inspect_card",
+from .operator_trial import (OperatorNode, OperatorReview, OperatorReceipt, operator_sample,
+                             review_operator_offers, verify_operator_records, verify_operator_receipt)
+from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_operator_slot,
+                            verify_operator_stops)
+from .operator_ledger import OperatorEntry, record_operator_trial
+
+__version__ = "5.15.0b1"
+__all__ = ["OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
+           "review_operator_offers", "verify_operator_records", "verify_operator_receipt",
+           "OperatorEntry", "record_operator_trial",
+           "OperatorSlot", "OperatorStop", "OperatorStops", "inspect_operator_slot", "verify_operator_stops",
+           "ContactCard", "Contacts", "SavedContact", "create_card", "inspect_card",
            "Mailbox", "MailItem", "Delivery", "Acceptance", "verify_acceptance", "Handoff", "verify_handoff",
            "Responder", "ServiceState", "Capacity", "Handler", "Ollama", "Question",
            "Conversation", "TurnReceipt", "verify_conversation", "match_conversation",

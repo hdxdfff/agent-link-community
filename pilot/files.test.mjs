@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,readFileSync,rmSync,lstatSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync,lstatSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {createNode,read,station,offer,withTrial} from './files.mjs'
@@ -67,4 +67,21 @@ test('pilot cannot select another service by supplying a binding or extra key th
  assert.throws(()=>station({...w.node,script:'another'}))
  assert.throws(()=>station(w.node,'https://unrelated.sandbox.workers.dev'))
  assert.throws(()=>station(w.node,w.origin))
+})
+
+test('operator reader accepts layout changes but rejects ambiguous evidence before using it',t=>{
+ const {tmp}=lab(t)
+ const path=join(tmp,'untrusted.json')
+ const packet={label:'a b \"c\" \\d',side:0}
+ for(const spaces of [0,2,4]){
+  const json=JSON.stringify(packet,null,spaces).replaceAll('\n','\r\n')+'\r\n'
+  writeFileSync(path,json)
+  assert.deepEqual(read(path),packet)
+  if(spaces===4)assert.throws(()=>read(path,false,true))
+ }
+ for(const bad of ['{"side":0,"side":0}','{"side":-0}','{"side":1.0}','{"side":1e0}',
+      '{"\\u0073ide":0}','\ufeff{"side":0}',Buffer.from([0x22,0x80,0x22])]){
+  writeFileSync(path,bad)
+  assert.throws(()=>read(path))
+ }
 })
