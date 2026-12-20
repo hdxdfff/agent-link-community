@@ -1,3 +1,4 @@
+import {arrived,changedGrant,expireListeners,listenProfile,nativeRequest,openListener} from './listen.mjs'
 import {capacity as capacity50} from '../talk/capacity-worker.mjs'
 import {PublicCheck} from '../quick/worker.mjs'
 import {limits as checkProfile} from '../quick/protocol.mjs'
@@ -46,6 +47,7 @@ export class Relay extends Base{
  signal(src,event='sync'){
   for(const ws of this.ctx.getWebSockets?.()||[]){
    const a=ws.deserializeAttachment()
+   if(a?.native===1)continue
    if(a?.until<=now())ws.close(4000,'renew')
    else if(a?.src===src)try{ws.send(event)}catch{}
   }
@@ -57,6 +59,7 @@ export class Relay extends Base{
  insert(msg,dir,local,remote,until){
   super.insert(msg,dir,local,remote,until)
   this.history.inserted(msg,dir,local,remote)
+  if(dir==='in')arrived(this,msg.p,local)
  }
  beforePut(input){
   if(this.publicCheck&&['request','result'].includes(input.msg.p.type))this.publicCheck.beforePut(input.msg.p)
@@ -91,6 +94,7 @@ export class Relay extends Base{
   if(['cut','allow'].includes(cmd.p.kind)){
    const {src,dst}=cmd.p
    this.db('DELETE FROM contact_pins WHERE me=? AND peer=? AND rev!=COALESCE((SELECT rev FROM grants WHERE me=? AND peer=?),-1)',src,dst,src,dst)
+   changedGrant(this,src,dst,JSON.parse(result.p.body).rev)
    this.slots.later.changed(src,dst)
    const notice=this.history.changed(src,dst)
    this.cloud?.changed(src,dst)
@@ -170,6 +174,7 @@ export class Relay extends Base{
  webSocketClose(ws){try{ws.close(1000,'bye')}catch{}}
  webSocketError(ws){try{ws.close(4000,'disconnect')}catch{}}
  async alarm(){
+  expireListeners(this)
   this.history.prune()
   this.screens.prune()
   this.db('DELETE FROM contact_pins WHERE until<=?',now())
@@ -214,6 +219,7 @@ export class Relay extends Base{
     await this.cloud.schedule()
     return json(result)
    }
+   if(path==='/v1/listen')return openListener(this,req)
    if(path==='/v1/signal'){
     must(req.headers.get('Upgrade')?.toLowerCase()==='websocket'&&req.headers.get('Origin')===url.origin&&this.ctx.getWebSockets().length<128,403)
     const [c,s]=Object.values(new WebSocketPair()),challenge=id()
@@ -240,6 +246,11 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(path==='/v1/listen'){
+  if(!nativeRequest(r))return json({},403)
+  if(!(await e.LIMIT.limit({key:'listen:'+String(r.headers.get('CF-Connecting-IP')||'local')})).success)return json({},429)
+  return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
+ }
  if(path==='/v1/public-check'){
   if(e.SELF!=='summit'||u.origin!==projectPins.summit.url)return json({},404)
   if(r.headers.has('Origin'))return json({},403)
@@ -261,7 +272,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},listen:listenProfile,history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

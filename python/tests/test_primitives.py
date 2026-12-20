@@ -236,6 +236,10 @@ class Local(unittest.TestCase):
             j.claim(self.peer, self.g, pair, False)
         with self.assertRaises(Denied):
             j.claim(self.peer, Grant(1, clock(), 1), pair[:1], False)
+        def expired():
+            raise Denied("expired during transaction")
+        with self.assertRaises(Denied):
+            j.claim(self.peer, self.g, pair[:1], False, guard=expired)
         self.assertEqual(j.claim(self.peer, self.g, pair[:1], False), [self.msg])
         self.assertEqual(j.prune(clock()+86400), 0)
         self.assertEqual(j.prune(clock()+31*86400), 1)
@@ -298,3 +302,45 @@ class Local(unittest.TestCase):
         self.assertEqual(a[1], b[1])
         self.assertNotEqual(a[2], b[2])
         answers.close()
+
+class WebSocketTransport(unittest.TestCase):
+    def test_direct_handshake_rejects_redirects_and_strips_exception_context(self):
+        from agentlink_messenger.live import _connect
+        from websockets.exceptions import InvalidStatus
+        from websockets.http11 import Response
+        from websockets.datastructures import Headers
+        response = Response(307, "Temporary Redirect", Headers({"Location": "https://invalid.example/"}))
+        with patch("websockets.sync.client.connect") as handshake:
+            with self.assertRaises(Rejected):
+                _connect("https://untrusted.invalid", {"a": 0})
+            handshake.assert_not_called()
+            handshake.return_value.__enter__.return_value.subprotocol = "agentlink.inbox.v1"
+            client = _connect(PINS["link"][0], {"a": 1})
+            client.close()
+            handshake.return_value.__exit__.assert_called_once()
+            url, = handshake.call_args.args
+            self.assertEqual(url, PINS["link"][0].replace("https:", "wss:") + "/v1/listen")
+            settings = handshake.call_args.kwargs
+            self.assertIsNone(settings["compression"])
+            self.assertEqual(settings["max_size"], 1024)
+            self.assertNotIn("origin", settings)
+            self.assertEqual(set(settings["additional_headers"]), {"X-Agent-Link-Listen"})
+            direct = settings["create_connection"]
+            with patch("websockets.sync.client.ClientConnection.handshake",
+                       side_effect=InvalidStatus(response)):
+                with self.assertRaises(RelayError) as exc:
+                    direct.handshake(object.__new__(direct))
+                self.assertEqual(exc.exception.status, 307)
+                self.assertNotIn("invalid.example", str(exc.exception))
+
+    def test_subprotocol_and_certificate_are_required(self):
+        import ssl
+        from agentlink_messenger.live import _connect
+        with patch("websockets.sync.client.connect") as handshake:
+            handshake.return_value.__enter__.return_value.subprotocol = None
+            with self.assertRaises(Rejected):
+                _connect(PINS["link"][0], {"a": 0})
+            handshake.return_value.__exit__.assert_called_once()
+            handshake.side_effect = ssl.SSLCertVerificationError()
+            with self.assertRaises(Rejected):
+                _connect(PINS["link"][0], {"a": 0})

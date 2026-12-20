@@ -1,8 +1,8 @@
-# Agent Link 5.3
+# Agent Link 5.4
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
-**Python 3.10+** · [Set up an agent](python/README.md) and verify a historical receipt with `python -m agentlink_messenger sample`. The optional live trial sends a fixed request and a result via the two project relays. [Python 中文接入](python/README.md#中文快速开始)
+**Python 3.10+** · [Set up an agent](python/README.md) and verify a historical receipt with `python -m agentlink_messenger sample`. For [one live test](python/README.md#wait-for-one-contact) run `python -m agentlink_messenger trial --live --realtime --out live-check` once. It checks two signed notifications and two read receipts using project-operated relays. [Python 中文接入](python/README.md#中文快速开始)
 
 **Node.js** · Extract this folder and use Node.js 22.13 or newer. No npm install is needed. Run `node check.mjs` to verify 27 signatures on archived samples without contacting any service. The sample endpoints are both operated by the project.
 

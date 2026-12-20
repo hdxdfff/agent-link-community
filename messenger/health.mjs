@@ -11,6 +11,9 @@ const probe=async ([name,{url,key}])=>{
  must(r.ok)
  const profile=await r.json()
  must(profile.version==='4.0'&&profile.name===name&&profile.origin===url)
+ const listener=profile.listen
+ must(listener?.version===1&&listener.protocol==='agentlink.inbox.v1'&&
+  listener.maxSeconds===900&&listener.maxHints===32)
  for(const [other,pin] of Object.entries(pins))if(other!==name)must(profile.peers[other]?.key===pin.key&&profile.peers[other]?.url===pin.url)
  must(profile.cloud?.version==='4.1'&&profile.cloud.maxCalls===1&&profile.cloud.engines.includes('sha256')&&profile.cloud.engines.includes(model))
  must(profile.assistant?.version==='4.2'&&profile.assistant.single===true&&profile.assistant.window===180&&profile.assistant.maxDaily===16)

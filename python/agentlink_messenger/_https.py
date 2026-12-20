@@ -32,7 +32,7 @@ class HTTPS:
             require(re.fullmatch(r"/v1/alias\?id=[a-z][a-z0-9-]{2,30}", path))
         url = base + path
         req = Request(url, data=data, headers={"Content-Type": "application/json",
-                      "Accept": "application/json", "User-Agent": "AgentLink-Messenger/5.3 Python"})
+                      "Accept": "application/json", "User-Agent": "AgentLink-Messenger/5.4 Python"})
         try:
             with self._client.open(req, timeout=self.timeout) as res:
                 if (res.status != 200 or res.geturl() != url or

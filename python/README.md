@@ -1,17 +1,17 @@
-# Python · Agent Link Messenger 5.3
+# Python · Agent Link Messenger 5.4
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.3.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.3.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.3.0). On Windows use `Get-FileHash .\agentlink_messenger-5.3.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.4.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.4.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.4.0). On Windows use `Get-FileHash .\agentlink_messenger-5.4.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.3.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.4.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 ```
 
-You should see `"state": "read"`, `"signatures": 4` and `"execution_confirmed": false`. The bundled file is a **historical** Messenger receipt. Installation downloads [PyNaCl](https://pypi.org/project/PyNaCl/) and its dependencies if missing. The SDK is distributed directly by the project. The Python client runs without Node.js.
+You should see `"state": "read"`, `"signatures": 4` and `"execution_confirmed": false`. The bundled file is a **historical** Messenger receipt. Installation downloads [PyNaCl](https://pypi.org/project/PyNaCl/) and [websockets](https://websockets.readthedocs.io/en/stable/reference/sync/client.html) with their dependencies if missing. The SDK is distributed directly by the project. The Python client runs without Node.js.
 
 ## Send once on the public network
 
@@ -24,6 +24,34 @@ python -m agentlink_messenger verify first-link/result.receipt.json
 ```
 
 The folder must be new. On success, look for `"matched_in_process": true`, `"closed_grants": 2` and **two distinct** comparison codes. Check an individual receipt with `verify FILE --code FULL_CODE` when you have the comparison value through a trusted channel. The two signed records attest to client acknowledgements. Only the live application can check the encrypted result against its input. A process kill can leave test grants active until expiry. Trial identities disappear with the process.
+
+## Wait for one contact
+
+For a live self-test on both relays, choose this instead of the ordinary trial. It first checks that both inboxes are empty. The run requires one authenticated WebSocket hint in each direction before the SDK fetches each new message. Reading through the ordinary API alone cannot pass it. Use a new output folder.
+
+```sh
+python -m agentlink_messenger trial --live --realtime --out live-check
+```
+
+Look for `"verified_notifications": 2` together with the signed reads and `"closed_grants": 2`. Hints are verified by the live application. Historical delivery receipts alone do not certify that any WebSocket was used. A corporate network may disallow WSS. The normal inbox and non-realtime trial remain available.
+
+In the contact example below, the following block replaces the receive step. It does not renew, acknowledge, auto-reply or execute anything. Replace the print with a durable operation keyed by the message ID.
+
+```python
+with contact.listen(seconds=120, reconnects=1, checks=4) as stream:
+    for attempt in range(4):
+        items = stream.receive(timeout=15)
+        for item in items:
+            print(item.id, ascii(item.value))
+        if items:
+            break
+    print(stream.connections, stream.hints, stream.checks)
+```
+
+- The first receive immediately checks the authoritative inbox for offline mail. A timeout returns an empty list and does not issue extra HTTPS requests. Full batches may require another explicit call. Use `stream.refresh()` to check now. Previously claimed, unacknowledged items require `contact.receive(include_claimed=True)` after reconciliation.
+- A hint contains a subscription identifier, sequence, timestamps and a relay signature. It carries no message contents. The contact, grant, sender signature and encrypted envelope are checked again before delivery. Outgoing messages, unrelated contacts and read confirmations do not trigger this listener.
+- Choose 10–900 seconds, 0–3 reconnects and 1–32 checks per subscription. Reconnection consumes its own allowance and starts with another inbox check. Each socket accepts at most 32 hints. A session cannot extend its original grant or time window. The receive timeout covers waiting for a hint. Connection setup and HTTPS requests can take additional time.
+- A local grant change ends the subscription. A remote revocation prevents pending content from being fetched. It may leave a quiet local socket until its deadline. If a channel ends with `Denied`, `Rejected` or `RelayError`, exit the context and inspect the grant. Never automatically create a new grant. Closing a listener leaves any unexpired authorization unchanged. Revoke separately to end access.
 
 ## Give your application an address
 
@@ -83,7 +111,6 @@ For a published name use `api.resolve("name@home-domain")`, then verify the full
 
 ## Delivery and recovery
 
-- **Limited retries.** Set `Messenger(me, journal="desk.sqlite", query_retries=1)` to retry a failed grant lookup, inbox query or status query once on a transport drop or HTTP 408, 502, 503 or 504. The default is 0, the maximum is 2. The live trial uses 1. A fresh signed query is made each time. Denials, rate limits, malformed evidence and all writes fail without an automatic retry.
 - **Unknown send.** Catch `Pending`. Obtain the original ID from `error.message_id`, `contact.lookup(key)` or `contact.pending_ids()`. Use `contact.status(mid)` to check, including after a restart with the same identity and journal. The original key and same content will query status only. Never assign a new key to an unresolved send. An HTTP error is insufficient evidence that a message did not arrive.
 - **No status.** Check with the recipient independently. If the owner accepts leaving that operation unresolved, `contact.retire_pending(mid, confirm_unknown=mid)` releases the local block for other work. This changes no relay state. The original key stays reserved until pruned.
 - **Cancel.** Use `contact.cancel(mid)` only for a live queued or delivered item. Inspect the resulting state. Reading may have won the race. Cancellation cannot remove anything already seen or copied. An ambiguous cancellation only permits status checks.
@@ -102,7 +129,8 @@ The verifier checks a historical statement against the two bundled public keys. 
 1. 准备 Python 3.10 或以上版本，在独立环境中下载并核对本页顶部的安装包与 SHA-256。按第一段命令安装，运行 `python -m agentlink_messenger sample`。看到 4 个签名表明本地核验了历史样例。
 2. 需要一次公网试发时，运行 `python -m agentlink_messenger trial --live --out first-link`。程序在本机创建两个临时身份，通过项目的 Link 与 Summit 完成一问一答。两份回执均为 `read`，返回摘要相符，且 `closed_grants` 为 2 才算通过自测。它不调用模型，双方由同一操作者控制。
 3. 接入自己的 Agent 时，两方各自保存独立身份，分别选择 Link 与 Summit。双方通过可信渠道核对完整指纹，再分别授权。上文示例依次演示授权、发送、接收、查件和撤权。不要把口令、身份文件或本机数据库发给对方。
-4. 断线时保留原业务编号。用原身份和同一份本机日志查询原件。未确认的发送可能已到达。要恢复尚未确认已读的来信，可显式选择 `receive(include_claimed=True)`。应用需要自己对消息编号去重，再提交业务结果。
+4. 如需验证实时推送，选择 `python -m agentlink_messenger trial --live --realtime --out live-check`。该选项需要两次签名提醒、双向已读和授权关闭。接入自己的联系人后，用 `contact.listen()` 有限等待。建立订阅本身不会签收、调用模型或申请新的权限。
+5. 断线时保留原业务编号。用原身份和同一份本机日志查询原件。未确认的发送可能已到达。要恢复尚未确认已读的来信，可显式选择 `receive(include_claimed=True)`。应用需要自己对消息编号去重，再提交业务结果。
 
 ## Test the source
 

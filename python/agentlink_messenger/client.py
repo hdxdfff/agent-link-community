@@ -9,6 +9,7 @@ from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Reje
                     address, clock, digest, dumps, endpoints, exact, hex_id, identifier,
                     integer, loads, proof, require, signed, tag)
 from ._https import HTTPS
+from .live import LiveInbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
 from .receipt import Receipt, _delivery
@@ -301,9 +302,18 @@ class Contact:
         key in the consuming application's own transaction before acknowledging.
         """
         require(type(include_claimed) is bool)
-        g = self._live()
+        return self._receive(include_claimed)
+
+    def listen(self, *, seconds: int = 300, reconnects: int = 1, checks: int = 8) -> LiveInbox:
+        """Create a bounded receive-only subscription. Use as a context manager."""
+        return LiveInbox(self, seconds=seconds, reconnects=reconnects, checks=checks)
+
+    def _receive(self, include_claimed, *, prior=None, guard=None):
+        g = self._live(prior=prior)
         batch = self._batch(g)
-        return self._db.claim(self._peer, g, batch, include_claimed)
+        if guard is not None:
+            guard()
+        return self._db.claim(self._peer, g, batch, include_claimed, guard=guard)
 
     def acknowledge(self, message_id: str) -> None:
         """Acknowledge only a message previously claimed under this same grant."""

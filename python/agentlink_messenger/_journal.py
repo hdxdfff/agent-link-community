@@ -182,7 +182,7 @@ class Journal:
                      attempts=status.attempts, expires=status.expires, waiting=False)
             self._store(r)
 
-    def claim(self, peer, grant, batch, recover):
+    def claim(self, peer, grant, batch, recover, *, guard=None):
         answer = []
         with self._write():
             grant.require(grant.mask)
@@ -207,6 +207,8 @@ class Journal:
                 self._store(r, new=True)
                 answer.append(m)
             grant.require(grant.mask)
+            if guard is not None:
+                guard()
         return answer
 
     def mark_read(self, peer, mid, grant):

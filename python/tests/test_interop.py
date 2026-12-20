@@ -511,3 +511,216 @@ class Interop(unittest.TestCase):
             chat.send("one packet", key="unique")
         self.assertEqual(self.w.actions.count("allow"), 1)
         self.assertEqual(self.w.actions.count("send"), 1)
+
+class LocalStream:
+    def __init__(self, w, base, q):
+        self.w = w
+        self.index = w.call("start-listener", base=base, data=dumps(q).decode("ascii"))
+        self.drop = self.closed = False
+        self.feed = []
+
+    def recv(self, timeout):
+        if self.drop:
+            raise OSError("disconnected")
+        if self.feed:
+            return self.feed.pop(0)
+        result = self.w.call("next-event", id=self.index)
+        if result["text"]:
+            return result["text"]
+        if result["closed"]:
+            from websockets.exceptions import ConnectionClosedError
+            from websockets.frames import Close
+            raise ConnectionClosedError(Close(result["closed"], "closed"), None)
+        raise TimeoutError()
+
+    def close(self):
+        self.closed = True
+        self.w.call("end-listener", id=self.index)
+
+
+class Listening(unittest.TestCase):
+    setUp = Interop.setUp
+    pair = Interop.pair
+    api = Interop.api
+
+    def clients(self, mode="text"):
+        from unittest.mock import patch
+        self.streams = []
+        self.opens = []
+
+        def connect(base, q):
+            self.opens.append(q)
+            ws = LocalStream(self.w, base, q)
+            self.streams.append(ws)
+            return ws
+        connector = patch("agentlink_messenger.live._connect", side_effect=connect)
+        connector.start()
+        self.addCleanup(connector.stop)
+        delay = patch("agentlink_messenger.live.time.sleep")
+        delay.start()
+        self.addCleanup(delay.stop)
+        return self.pair(mode=mode, path=self.path)
+
+    def test_starts_with_one_catch_up_and_stays_idle(self):
+        a, b = self.clients()
+        b.send("while offline", key="prior")
+        with a.listen(seconds=120) as channel:
+            self.assertEqual(self.w.actions.count("inbox"), 0)
+            before, = channel.receive()
+            self.assertEqual(before.value, "while offline")
+            self.assertEqual((channel.connections, channel.checks, channel.hints), (1, 1, 0))
+            recorded = len(self.w.actions)
+            for _ in range(8):
+                self.assertEqual(channel.receive(timeout=0), [])
+            self.assertEqual(recorded, len(self.w.actions))
+            self.assertEqual(b.status(before.id).state, "delivered")
+            self.assertNotIn("read", self.w.actions)
+            self.assertEqual(self.w.call("inferences"), 0)
+        self.assertTrue(self.streams[0].closed)
+
+    def test_live_arrival_then_no_wakeup_on_read_or_reply(self):
+        a, b = self.clients()
+        with a.listen() as stream:
+            self.assertFalse(stream.receive())
+            sent = b.send("update", key="x")
+            x, = stream.receive()
+            self.assertEqual((sent.id, "update"), (x.id, x.value))
+            a.acknowledge(sent.id)
+            answer = a.send("reply", key="y")
+            b.receive()
+            b.acknowledge(answer.id)
+            self.assertFalse(stream.receive())
+            self.assertEqual((stream.hints, stream.checks), (1, 2))
+            self.assertTrue(b.status(x.id).client_read)
+
+    def test_reconnect_takes_only_unclaimed_messages(self):
+        a, b = self.clients()
+        with a.listen(reconnects=1) as stream:
+            b.send("one", key="one")
+            x, = stream.receive()
+            self.streams[0].drop = True
+            b.send("two", key="two")
+            y, = stream.receive()
+            self.assertEqual((x.value, y.value), ("one", "two"))
+            self.assertTrue(self.streams[0].closed)
+            self.assertEqual((stream.connections, stream.checks), (2, 2))
+            self.assertNotEqual(self.opens[0]["p"]["id"], self.opens[1]["p"]["id"])
+            self.streams[1].drop = True
+            with self.assertRaises(RelayError):
+                stream.receive()
+            self.assertEqual(len(self.opens), 2)
+
+    def test_local_revoke_and_reapproval_ends_original_subscription(self):
+        a, b = self.clients()
+        with a.listen() as sub:
+            sub.receive()
+            a.revoke(revision=a.grant().rev)
+            a.allow(seconds=600)
+            b.send("new revision", key="new")
+            with self.assertRaises(Denied):
+                sub.receive()
+            self.assertEqual(sub.connections, 1)
+        self.assertEqual(a.receive()[0].value, "new revision")
+
+    def test_offline_grant_change_prevents_recovery(self):
+        a, _ = self.clients()
+        with a.listen() as sub:
+            sub.receive()
+            self.streams[0].drop = True
+            a.revoke(revision=a.grant().rev)
+            a.allow(seconds=300)
+            with self.assertRaises(Denied):
+                sub.receive()
+        self.assertEqual(len(self.opens), 1)
+
+    def test_remote_revocation_between_notification_and_fetch(self):
+        a, b = self.clients()
+        with a.listen() as sub:
+            sub.receive()
+            b.send("held", key="revoke")
+            b.revoke(revision=b.grant().rev)
+            self.assertEqual(sub.receive(), [])
+            self.assertNotIn("read", self.w.actions)
+            self.assertEqual(sub.hints, 1)
+
+    def test_malformed_or_unsigned_frame_never_starts_inbox(self):
+        a, _ = self.clients()
+        for malformed in ("sync", "{}", b"hello", '{"type":1}', "x" * 1025):
+            with a.listen() as sub:
+                sub.receive()
+                before = len(self.w.actions)
+                self.streams[-1].feed.append(malformed)
+                with self.assertRaises(Rejected):
+                    sub.receive()
+                self.assertEqual(len(self.w.actions), before)
+                self.assertTrue(self.streams[-1].closed)
+
+    def test_replay_or_cross_socket_notification_is_not_accepted(self):
+        a, b = self.clients()
+        with a.listen() as first, a.listen() as second:
+            first.receive()
+            second.receive()
+            b.send("message", key="a")
+            raw = self.streams[0].recv(0)
+            self.streams[0].feed.extend([raw, raw])
+            self.streams[1].feed.append(raw)
+            self.assertEqual(len(first.receive()), 1)
+            before = len(self.w.actions)
+            for sub in (second, first):
+                with self.assertRaises(Rejected):
+                    sub.receive()
+            self.assertEqual(len(self.w.actions), before)
+
+    def test_expiration_during_fetch_prevents_claim(self):
+        from unittest.mock import patch
+        a, b = self.clients()
+        with a.listen() as sub:
+            sub.receive()
+            sent = b.send("later", key="later")
+            with patch("agentlink_messenger.live.time.monotonic",
+                       side_effect=[0, 0, 0, 0, sub._deadline+1]):
+                with self.assertRaises(Denied):
+                    sub.receive()
+        self.assertEqual(a.receive()[0].id, sent.id)
+
+    def test_account_disallows_infinite_listeners_and_unbounded_refresh(self):
+        a, b = self.clients()
+        for options in (dict(seconds=0), dict(seconds=901), dict(reconnects=4), dict(checks=33),
+                        dict(checks=True), dict(reconnects=-1)):
+            with self.assertRaises(Rejected):
+                a.listen(**options)
+        with a.listen(checks=1) as sub:
+            self.assertFalse(sub.receive())
+            b.send("late", key="late")
+            with self.assertRaises(Denied):
+                sub.receive()
+        self.assertEqual(a.receive()[0].value, "late")
+        with self.assertRaises(Rejected):
+            sub.__enter__()
+
+    def test_checksum_uses_no_implicit_callback(self):
+        a, b = self.clients("checksum")
+        with a.listen() as live:
+            live.receive()
+            call = b.request_checksum("ff"*16, key="service")
+            req, = live.receive()
+            self.assertEqual(req.id, call.id)
+            self.assertEqual(self.w.actions.count("send"), 1)
+            self.assertEqual(b.receive(), [])
+            self.assertEqual(self.w.call("inferences"), 0)
+            a.acknowledge(req.id)
+            a.reply_checksum(req.id)
+            self.assertEqual(b.receive()[0].parent, req.id)
+
+    def test_realtime_trial_requires_a_signed_incoming_hint_on_each_side(self):
+        from agentlink_messenger.__main__ import _run
+        self.clients()
+        a, b = self.api(Identity("cedar", _pins=self.w.pins)), self.api(Identity("pine", _pins=self.w.pins))
+        peers = [x.contact(y.address, expected_fingerprint=y.fingerprint, mode="checksum")
+                 for x, y in ((a, b), (b, a))]
+        result = _run(peers, realtime=True)
+        self.assertTrue(all(record.client_read for record in result))
+        self.assertEqual(len(self.streams), 2)
+        self.assertTrue(all(s.closed for s in self.streams))
+        self.assertEqual((self.w.actions.count("inbox"), self.w.actions.count("send")), (6, 2))
+        self.assertEqual([p.grant().mask for p in peers], [0, 0])

@@ -34,17 +34,24 @@ def _claim(peer, mid):
     raise LinkError("Delivery was not confirmed in the test window. Nothing was resent")
 
 
-def _exchange(a, b):
+def _arrived(channel, mid):
+    received = channel.receive(timeout=18)
+    require(len(received) == 1 and received[0].id == mid and channel.hints == 1,
+            "A live notification was not confirmed")
+    return received[0]
+
+
+def _exchange(a, b, *, inbox_a=None, inbox_b=None):
     """A fresh, private pair only. Never service a stranger's requests."""
     nonce = identifier()
     req = a.request_checksum(nonce, key="self-check")
     require(req.state in ("queued", "delivered"))
-    call = _claim(b, req.id)
+    call = _claim(b, req.id) if inbox_b is None else _arrived(inbox_b, req.id)
     require(call.kind == "request" and call.value == {"service": "sha256", "nonce": nonce})
     b.acknowledge(req.id)
     result = b.reply_checksum(req.id)
     require(result.state in ("queued", "delivered"))
-    answer = _claim(a, result.id)
+    answer = _claim(a, result.id) if inbox_a is None else _arrived(inbox_a, result.id)
     require(answer.kind == "result" and answer.parent == req.id)
     require(answer.value == {"digest": sha(nonce.encode("ascii"))})
     a.acknowledge(answer.id)
@@ -67,13 +74,24 @@ def _close(peer):
     return g.rev
 
 
-def _run(peers):
+def _realtime(a, b):
+    """Subscribe first, drain the empty inbox, then require two signed hints."""
+    with a.listen(seconds=300, reconnects=0, checks=2) as client, \
+            b.listen(seconds=300, reconnects=0, checks=2) as service:
+        require(not client.receive() and not service.receive())
+        request, result = _exchange(a, b, inbox_a=client, inbox_b=service)
+        require(all(channel.hints == 1 and channel.connections == 1 and channel.checks == 2
+                    for channel in (client, service)))
+        return request, result
+
+
+def _run(peers, *, realtime=False):
     closed = []
     try:
         for p in peers:
             g = p.allow(seconds=600)
             require(g.rev == 1 and g.mask == 12)
-        receipts = _exchange(*peers)
+        receipts = _realtime(*peers) if realtime else _exchange(*peers)
     finally:
         for p in peers:
             try:
@@ -86,16 +104,19 @@ def _run(peers):
     return receipts
 
 
-def _trial(folder: Path):
+def _trial(folder: Path, *, realtime=False):
     folder.mkdir(mode=0o700, exist_ok=False)
     with Messenger(Identity("link"), query_retries=1) as alpha, \
             Messenger(Identity("summit"), query_retries=1) as beta:
         request, result = _run([
             x.contact(y.address, expected_fingerprint=y.fingerprint, mode="checksum")
-            for x, y in ((alpha, beta), (beta, alpha))])
+            for x, y in ((alpha, beta), (beta, alpha))], realtime=realtime)
     summary = {"version": __version__, "self_test": True, "independent_operators": False,
                "service": "sha256", "matched_in_process": True, "model_invoked": False,
                "closed_grants": 2}
+    if realtime:
+        summary["realtime"] = {"verified_notifications": 2, "websocket_connections": 2,
+                               "initial_checks": 2, "inbox_checks_after_hints": 2}
     for name, item in (("request", request), ("result", result)):
         path = folder / (name + ".receipt.json")
         item.save(path)
@@ -116,6 +137,8 @@ def main(argv=None) -> int:
     trial = sub.add_parser("trial", help="online • one checksum between two project relays")
     trial.add_argument("--live", action="store_true", required=True,
                        help="contact Link and Summit with two ephemeral identities")
+    trial.add_argument("--realtime", action="store_true",
+                       help="subscribe first and require signed live hints on both relays")
     trial.add_argument("--out", required=True, type=Path,
                        help="new directory for public-key proofs (no messages or secrets)")
     args = parser.parse_args(argv)
@@ -126,7 +149,7 @@ def main(argv=None) -> int:
         elif args.action == "verify":
             output = _summary(read_receipt(args.file, expected_code=args.code))
         else:
-            output = _trial(args.out)
+            output = _trial(args.out, realtime=args.realtime)
         print(json.dumps(output, indent=2))
         return 0
     except LinkError as e:
