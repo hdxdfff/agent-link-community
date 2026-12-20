@@ -12,6 +12,9 @@ const cli=fileURLToPath(new URL('./cli.mjs',import.meta.url))
 function offline(t){
  const root=mkdtempSync(join(tmpdir(),'al-appointment-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
+ // All simulated relays and their CLI processes share one test clock.
+ // Boundary cases below move it explicitly, including a backwards step.
+ writeFileSync(join(root,'clock.in'),String(Math.floor(Date.now()/1000)))
  const boot=join(root,'isolated.mjs')
  const source=[
   "import {DatabaseSync} from 'node:sqlite'",

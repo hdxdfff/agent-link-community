@@ -6,7 +6,7 @@ import re
 
 from nacl.exceptions import CryptoError
 
-from ._wire import (Denied, Rejected, clock, dumps, hex_id, loads, require, tag)
+from ._wire import (Denied, Rejected, clock, dumps, hex_id, loads, observed_utc, require, tag)
 from .conversation import _actors, _chain, verify_conversation
 
 
@@ -214,8 +214,11 @@ class RunLog:
             plan, items = row["plan"], row["rounds"]
             rounds, code, last = _chain(plan, items, self.pins)
             require([r.code for r in rounds] == row["codes"])
-            at = clock()
-            require(at >= max(last-60, plan["p"]["at"]), "Check this device's clock")
+            # A cancelled session may still need its local signature. Never delay
+            # its stop fence or reservation release to wait for a UTC correction.
+            earliest = max(last-60, plan["p"]["at"])
+            at = observed_utc(earliest)
+            require(at >= earliest, "Check this device's clock")
             end = self.me._sign("talk.end", session=tag(plan), at=at, code=code, count=len(rounds))
             phase = "complete" if len(rounds) == plan["p"]["turns"] else "stopped"
             row.update(phase=phase, end=end, stop=phase == "stopped")

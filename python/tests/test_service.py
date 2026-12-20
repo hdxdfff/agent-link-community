@@ -582,6 +582,78 @@ class ServicePair(unittest.TestCase):
         self.assertNotIn("agent.finish", self.w.actions)
         self.assertFalse(hasattr(_wire._clock_state, "second"))
 
+    def test_cancel_releases_before_waiting_to_stamp_the_local_proof(self):
+        from agentlink_messenger import _wire
+        import time
+        from types import SimpleNamespace
+        stop = threading.Event()
+        readings, waits = [], []
+        close = self.job._log.finish
+
+        def finish():
+            # The stop fence and release are durable before local UTC recovers.
+            current = self.job.status()
+            self.assertEqual(current.release, "confirmed")
+            self.assertTrue(current.stopped)
+            at = current.events[0][1]
+            readings.extend([at - 0.25, at])
+            return close()
+
+        def paused(seconds):
+            self.assertEqual(self.w.actions.count("agent.release"), 1)
+            waits.append(seconds)
+
+        def cancel(s):
+            if s.phase == "listening":
+                stop.set()
+
+        timer = SimpleNamespace(time=lambda: readings.pop(0) if readings else time.time(),
+                                monotonic=time.monotonic, sleep=paused)
+        with patch.object(_wire, "time", timer), patch.object(self.job._log, "finish", finish):
+            with self.assertRaisesRegex(Denied, "cancelled"):
+                self.go(stop=stop, notify=cancel)
+        self.assertEqual(len(waits), 1)
+        self.assertEqual(readings, [])
+        self.assertEqual(self.w.actions.count("agent.release"), 1)
+        self.assertNotIn("agent.finish", self.w.actions)
+        self.assertNotIn("agent.take", self.w.actions)
+        snapshot = loads(self.job.export())
+        self.assertEqual(snapshot["end"]["p"]["at"], snapshot["plan"]["p"]["at"])
+        self.assertEqual(self.job.status().phase, "stopped")
+        self.assertFalse(hasattr(_wire._clock_state, "second"))
+
+    def test_unrecoverable_close_never_fabricates_end_or_repeats_release(self):
+        from agentlink_messenger import _wire
+        import time
+        from types import SimpleNamespace
+        stop = threading.Event()
+        close = self.job._log.finish
+
+        def finish():
+            current = self.job.status()
+            self.assertEqual(current.release, "confirmed")
+            timer = SimpleNamespace(time=lambda: current.events[0][1]-2.0, monotonic=time.monotonic,
+                                    sleep=lambda _: self.fail("Long rollback must stop immediately"))
+            with patch.object(_wire, "time", timer):
+                return close()
+
+        def cancel(s):
+            if s.phase == "listening":
+                stop.set()
+
+        with patch.object(self.job._log, "finish", finish):
+            with self.assertRaisesRegex(Denied, "UTC moved backwards"):
+                self.go(stop=stop, notify=cancel)
+        self.assertTrue(self.job.status().stopped)
+        with self.assertRaises(Rejected):
+            self.job.export()
+        final = self.job.stop(confirm_id=self.job.status().operator_id)
+        self.assertEqual(final.phase, "stopped")
+        self.assertEqual(final.confirmed, 0)
+        self.assertEqual(self.w.actions.count("agent.release"), 1)
+        self.assertNotIn("agent.take", self.w.actions)
+        self.assertNotIn("agent.finish", self.w.actions)
+
     def test_clock_correction_rechecks_opening_before_any_send(self):
         mock = unittest.mock.Mock()
         with patch.object(service.time, "time", side_effect=[10.7, 10.7, 10.98, 11.1, 11.2]), \

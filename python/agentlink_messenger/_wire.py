@@ -64,7 +64,7 @@ def require(condition, reason="Malformed or unverified Agent Link data"):
 
 # The thread handling one responder run can observe a host UTC correction
 # between booking, claim and reply. Never manufacture a timestamp or relax
-# the relay's checks. No wait applies to cleanup or later, unrelated sessions.
+# the relay's checks. Stop and release run outside this active-session guard.
 _clock_state = threading.local()
 
 
@@ -84,11 +84,9 @@ def ordered_utc(since, stop=None):
             _clock_state.second = max(previous, _clock_state.second)
 
 
-def clock():
+def observed_utc(last, stop=None):
+    """Wait for a real second. A local closing proof can outlive its stopped session."""
     observed = time.time()
-    last = getattr(_clock_state, "second", None)
-    if last is None:
-        return int(observed)
     if observed < last:
         deadline = time.monotonic() + 1.2
         while observed < last:
@@ -96,14 +94,21 @@ def clock():
             if last - observed > 1.0 or remaining <= 0:
                 raise Denied("UTC moved backwards. Check this device clock before continuing")
             pause = min(0.1, remaining, last - observed + 0.002)
-            if _clock_state.stop is None:
+            if stop is None:
                 time.sleep(pause)
-            elif _clock_state.stop.wait(pause):
+            elif stop.wait(pause):
                 raise Denied("The service was cancelled")
             observed = time.time()
         if time.monotonic() > deadline:
             raise Denied("UTC did not recover within the clock check window")
-    _clock_state.second = int(observed)
+    return int(observed)
+
+
+def clock():
+    last = getattr(_clock_state, "second", None)
+    if last is None:
+        return int(time.time())
+    _clock_state.second = observed_utc(last, _clock_state.stop)
     return _clock_state.second
 
 
