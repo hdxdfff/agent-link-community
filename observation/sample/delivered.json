@@ -1,0 +1,24 @@
+{
+  "q": {
+    "p": {
+      "id": "ca831a470065bcb84bf2f091ec936d20",
+      "at": 1797743325,
+      "src": "al38:summit:ZrA-1ccB-AQDa5CZkaPtpOSOmg-PWBYP2pODvO6jIgA:K3bBmLH3OKxB6IYlQVFioLfLt7Dgz_b1n7WW4T1Wki8",
+      "dst": "al38:link:pzbzXmqn67zX_oEsJ3_FHqCGcVhM1Z7TKCJcPcZ2LdM:l1rJLQJlfbEKEUXRpiKODE3ol06w5mo4RwIqLi5M8wA",
+      "target": "b4e67d493ac47f8758153ae011adef14",
+      "kind": "status",
+      "key": "ZrA-1ccB-AQDa5CZkaPtpOSOmg-PWBYP2pODvO6jIgA"
+    },
+    "sig": "wXwIVoJYG6ZLl9gA8jR8tVLvUshxMiQkTCPqBdPvxy_QrBHGv4cHEQWCGTzQJ2izfL41jQKrJc11HD-IdJekBg"
+  },
+  "receipt": {
+    "p": {
+      "for": "1245edeec8ca8977e589a722752a7bff999fd9ae0e6e8c3a9df9894f121740cb",
+      "at": 1797743326,
+      "body": "{\"id\":\"b4e67d493ac47f8758153ae011adef14\",\"state\":\"delivered\",\"tag\":\"6d55c18bafcb6b90176ac34fe94d3e1a307d8c7f64294f47c6c95fae6b3502a6\",\"expires\":1797744482,\"attempts\":1,\"notice\":{\"q\":{\"p\":{\"op\":\"put\",\"from\":\"summit\",\"to\":\"link\",\"at\":1797743325,\"nonce\":\"af04c6d963e1df8799ee310fe6260908\",\"tag\":\"6d55c18bafcb6b90176ac34fe94d3e1a307d8c7f64294f47c6c95fae6b3502a6\",\"version\":1,\"claim\":\"\",\"kind\":\"hop\",\"key\":\"14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI\"},\"sig\":\"5DQwL8zqgV688Qc2qko-D2AlBTj2YcFCZS1Unpe395Ac53qGNSOkjRFu5qYyz0pmMLwheYY0Mi5zEhlEHpO9AA\"},\"receipt\":{\"p\":{\"for\":\"44c5bfa72959465ec514443de376f74705a8036170fdf1fea10f2f9ed3154c5a\",\"at\":1797743325,\"body\":\"{\\\"id\\\":\\\"b4e67d493ac47f8758153ae011adef14\\\",\\\"state\\\":\\\"delivered\\\"}\",\"kind\":\"proof\",\"key\":\"Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ\"},\"sig\":\"UCyXxg2OBa7xBHm_vLjJU9CgD2PSWt1eH--is1tVmjDncoTEazY9IkgRCVhrLzf80jNDB5XV4hfq7yoxnPfLCw\"},\"data\":{\"id\":\"b4e67d493ac47f8758153ae011adef14\",\"state\":\"delivered\"}}}",
+      "kind": "proof",
+      "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+    },
+    "sig": "8WQ1lPsfgPaS21taxGqJE_nMxrZFQhvlnbSswEaf2i5EV4G5_K0sqBs5XZXbeLo_w8zA9KHQ0yGJ0U03jIpzAg"
+  }
+}

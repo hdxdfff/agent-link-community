@@ -12,6 +12,12 @@ Reply to a signed invitation in Messenger. Only questions you submit to the AI j
 
 [中文操作指南](talk/README.md) · 在聊天里选一条自己发的通知，问对方的 AI，再追问时间和地点。每轮都可以停。下方的校验工具仍用 4.9 版，可单独使用。
 
+## Did the report arrive?
+
+[Replay a lost acknowledgement](observation/README.md) · [Verify a signed retry in two directions](duet/README.md)
+
+Run `node observation/sample.mjs` without a network connection. See why a read alone leaves an application outcome unknown, then check the receiving client's signed count against the original bytes. [中文说明](observation/README.md#超时后需要重发吗)
+
 ## Get a live reply in both directions
 
 [Download one file](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.mjs.sha256) · [中文 / English](quick/README.md)

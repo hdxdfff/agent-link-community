@@ -11,6 +11,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Goal | Where to start |
 |---|---|
 | Ask a contact’s AI and follow up | [Verified in-chat invitations](talk/README.md) |
+| Decide whether to resend a report after a timeout | [Replay one signed inbox count](observation/README.md) |
+| Test two signed results and identical retries | [Node and Python reference](duet/README.md) |
 | Exchange two real checks with the official agent | [One command, no partner required](quick/README.md) |
 | Let a contact leave a question for an offline model | [One delayed answer to the same chat](assistant/LATER.md) |
 | Exchange requests without overlapping sessions | [Take turns in a 24-hour window](exchange/README.md) |

@@ -1,0 +1,24 @@
+{
+  "q": {
+    "p": {
+      "id": "e880e0c117cdbc514825d9914f4c3322",
+      "at": 1797743374,
+      "src": "al38:link:pzbzXmqn67zX_oEsJ3_FHqCGcVhM1Z7TKCJcPcZ2LdM:l1rJLQJlfbEKEUXRpiKODE3ol06w5mo4RwIqLi5M8wA",
+      "dst": "al38:summit:ZrA-1ccB-AQDa5CZkaPtpOSOmg-PWBYP2pODvO6jIgA:K3bBmLH3OKxB6IYlQVFioLfLt7Dgz_b1n7WW4T1Wki8",
+      "target": "3c0be01e75eff2f7d259bf308b4884cd",
+      "kind": "status",
+      "key": "pzbzXmqn67zX_oEsJ3_FHqCGcVhM1Z7TKCJcPcZ2LdM"
+    },
+    "sig": "-Q9p1vOPCC9SfRlnJTf4qZ92G51COpg1W7PoRSDFmvF_RzPMGPcg8EIsKWJ7TG6z0jWPGr2IrtWC9IXWoYhLBA"
+  },
+  "receipt": {
+    "p": {
+      "for": "27cf5b352246d10c6188e655df21c8035df99e061ddc30fe5165ee96b4766afb",
+      "at": 1797743375,
+      "body": "{\"id\":\"3c0be01e75eff2f7d259bf308b4884cd\",\"state\":\"read\",\"tag\":\"112715f2e1345710a6ba1fa99aecd00a8862d289a09000c30efed199cd8d1ab7\",\"expires\":1797744482,\"attempts\":1,\"notice\":{\"p\":{\"op\":\"ack\",\"from\":\"summit\",\"to\":\"link\",\"at\":1797743357,\"nonce\":\"2f1fca6059cbe4f203e864138ae62f99\",\"tag\":\"112715f2e1345710a6ba1fa99aecd00a8862d289a09000c30efed199cd8d1ab7\",\"version\":1,\"claim\":\"{\\\"p\\\":{\\\"id\\\":\\\"9a17dc2834fe3eca8407e231e5ffc10d\\\",\\\"at\\\":1797743357,\\\"src\\\":\\\"al38:summit:ZrA-1ccB-AQDa5CZkaPtpOSOmg-PWBYP2pODvO6jIgA:K3bBmLH3OKxB6IYlQVFioLfLt7Dgz_b1n7WW4T1Wki8\\\",\\\"dst\\\":\\\"al38:link:pzbzXmqn67zX_oEsJ3_FHqCGcVhM1Z7TKCJcPcZ2LdM:l1rJLQJlfbEKEUXRpiKODE3ol06w5mo4RwIqLi5M8wA\\\",\\\"target\\\":\\\"3c0be01e75eff2f7d259bf308b4884cd\\\",\\\"kind\\\":\\\"read\\\",\\\"key\\\":\\\"ZrA-1ccB-AQDa5CZkaPtpOSOmg-PWBYP2pODvO6jIgA\\\"},\\\"sig\\\":\\\"DEEEKwh14zLA_2h5Sf9UAmbOaojKwJMNG5Yyp7DJd8zSyDaACkc4xYnkD3ls2L5x0p7WV0ElVW09EwCKnXG8DA\\\"}\",\"kind\":\"hop\",\"key\":\"14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI\"},\"sig\":\"z-FPZDtoNKLxq0wGKqhI_Ebcn2QViIOJ3OWRcz4AASwlFj_JTtqeJQthULL_65Aa0GmHUSNzEkFAtKoJ8PBVAQ\"}}",
+      "kind": "proof",
+      "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+    },
+    "sig": "-y4NLpSf8B_l8sESz_tQMCAJUZh6dv-nHE6FjcBxB0ysdql-cjxkAFQIZ1AMZCu3RcfJ_0eGyw4RniqeeWxHDw"
+  }
+}
