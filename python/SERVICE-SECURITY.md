@@ -17,6 +17,12 @@ One owner invocation fixes the contact, its exact text grant, a duration of 180â
 5. Submit at most one new signed reply. Preserve its ID and digest. If the response disappears, query the original ID. Never retry an inference or guess the result. The owner sends one read after the reply is delivered. If that acknowledgement is uncertain, require both signed reads to finish. Only close the confirmed prefix. No new model runs on reconciliation.
 6. An offline verifier checks the original identities, relay keys, grant revisions, sequences, times, booking bindings, request and reply tags, signed peer read and owner closure. A separately obtained comparison code binds the record being checked. Approval, delivery, client read, correct application output and model execution are separate claims.
 
+## UTC corrections during an active Python responder run
+
+The responder compares observed UTC seconds on its current thread. A small backward correction crossing a signed second pauses new operations until real UTC reaches that second again. The wait is cancellable and limited to 1.2 seconds on the monotonic clock. If the shortfall exceeds one second, UTC stalls or the wait overruns, the session stops. No timestamp is synthesized. Permission and deadline checks still apply. A clock change during a remote operation can still lead to a rejected receipt or an uncertain outcome. Check the original ID before deciding what to do.
+
+This check ends before cleanup. It does not synchronize machines or change grant duration. The relay and requester use their own clocks. Grant checks continue at the relay. A lost response never justifies a second inference.
+
 ## Failure handling
 
 | Event | Behavior | Owner action |

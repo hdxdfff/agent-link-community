@@ -504,6 +504,84 @@ class ServicePair(unittest.TestCase):
         self.assertEqual(self.job.status().confirmed, 0)
         self.assertEqual(self.job.status().phase, "stopped")
 
+    def test_correction_after_claim_never_repeats_a_job(self):
+        from agentlink_messenger import _wire
+        import time
+        from types import SimpleNamespace
+
+        remaining, waits = [], []
+
+        def observe(op, query, response):
+            if op == "agent.take":
+                remaining.append(_wire.clock() - 0.54)
+            return response
+
+        def utc():
+            return remaining.pop() if remaining else time.time()
+
+        def pause(s):
+            waits.append(s)
+            time.sleep(s)
+
+        self.w.hook = observe
+        timer = SimpleNamespace(time=utc, monotonic=time.monotonic, sleep=pause)
+        with patch.object(_wire, "time", timer):
+            result = self.go()
+        self.assertGreaterEqual(len(waits), 1)
+        self.assertEqual(result.confirmed, 1)
+        self.assertEqual(self.w.actions.count("agent.take"), 1)
+        self.assertEqual(self.w.actions.count("agent.finish"), 1)
+        self.assertEqual(self.events.count("invoking"), 1)
+        self.assertFalse(hasattr(_wire._clock_state, "second"))
+
+    def test_large_rollback_after_claim_stops_before_model_and_allows_grant_revocation(self):
+        from agentlink_messenger import _wire
+        from types import SimpleNamespace
+        import time
+        remaining = []
+
+        def observe(op, query, response):
+            if op == "agent.take":
+                remaining.append(_wire.clock() - 3)
+            return response
+
+        def utc():
+            return remaining.pop() if remaining else time.time()
+
+        self.w.hook = observe
+        timer = SimpleNamespace(time=utc, monotonic=time.monotonic, sleep=time.sleep)
+        with patch.object(_wire, "time", timer), self.assertRaisesRegex(Denied, "UTC moved backwards"):
+            self.go()
+        self.assertEqual(self.w.actions.count("agent.take"), 1)
+        self.assertNotIn("agent.finish", self.w.actions)
+        self.assertNotIn("invoking", self.events)
+        self.assertFalse(hasattr(_wire._clock_state, "second"))
+        self.owner.revoke(revision=self.grant.rev)
+        self.assertEqual(self.owner.grant().mask, 0)
+
+    def test_cancellation_during_clock_wait_stops_before_inference(self):
+        from agentlink_messenger import _wire
+        import time
+        from types import SimpleNamespace
+        remaining = []
+        stop = threading.Event()
+
+        def observe(op, query, response):
+            if op == "agent.take":
+                remaining.append(_wire.clock() - 0.4)
+            return response
+
+        self.w.hook = observe
+        timer = SimpleNamespace(time=lambda: remaining.pop() if remaining else time.time(),
+                                monotonic=time.monotonic, sleep=time.sleep)
+        with patch.object(_wire, "time", timer), patch.object(stop, "wait", return_value=True) as pending:
+            with self.assertRaisesRegex(Denied, "cancelled"):
+                self.go(stop=stop)
+        pending.assert_called_once()
+        self.assertNotIn("invoking", self.events)
+        self.assertNotIn("agent.finish", self.w.actions)
+        self.assertFalse(hasattr(_wire._clock_state, "second"))
+
     def test_clock_correction_rechecks_opening_before_any_send(self):
         mock = unittest.mock.Mock()
         with patch.object(service.time, "time", side_effect=[10.7, 10.7, 10.98, 11.1, 11.2]), \

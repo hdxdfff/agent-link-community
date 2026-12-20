@@ -1,12 +1,14 @@
 """Strict encoding and signature checks for the existing Mesh 3.8 wire."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import base64
 import binascii
 import hashlib
 import json
 import re
 import secrets
+import threading
 import time
 from types import MappingProxyType
 
@@ -60,8 +62,49 @@ def require(condition, reason="Malformed or unverified Agent Link data"):
         raise Rejected(reason)
 
 
+# The thread handling one responder run can observe a host UTC correction
+# between booking, claim and reply. Never manufacture a timestamp or relax
+# the relay's checks. No wait applies to cleanup or later, unrelated sessions.
+_clock_state = threading.local()
+
+
+@contextmanager
+def ordered_utc(since, stop=None):
+    previous = getattr(_clock_state, "second", None)
+    outer_stop = getattr(_clock_state, "stop", None)
+    _clock_state.stop = stop
+    _clock_state.second = max(since, previous or 0)
+    try:
+        yield
+    finally:
+        if previous is None:
+            del _clock_state.second, _clock_state.stop
+        else:
+            _clock_state.stop = outer_stop
+            _clock_state.second = max(previous, _clock_state.second)
+
+
 def clock():
-    return int(time.time())
+    observed = time.time()
+    last = getattr(_clock_state, "second", None)
+    if last is None:
+        return int(observed)
+    if observed < last:
+        deadline = time.monotonic() + 1.2
+        while observed < last:
+            remaining = deadline - time.monotonic()
+            if last - observed > 1.0 or remaining <= 0:
+                raise Denied("UTC moved backwards. Check this device clock before continuing")
+            pause = min(0.1, remaining, last - observed + 0.002)
+            if _clock_state.stop is None:
+                time.sleep(pause)
+            elif _clock_state.stop.wait(pause):
+                raise Denied("The service was cancelled")
+            observed = time.time()
+        if time.monotonic() > deadline:
+            raise Denied("UTC did not recover within the clock check window")
+    _clock_state.second = int(observed)
+    return _clock_state.second
 
 
 def identifier():

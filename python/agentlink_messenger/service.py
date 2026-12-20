@@ -11,7 +11,7 @@ from . import runtime as execution
 from ._owner_store import RunLog, ServiceState
 from ._serve_wire import Capacity
 from ._wire import (PINS, Denied, LinkError, Pending, RelayError, clock, dumps,
-                    hex_id, identifier, integer, require, tag)
+                    hex_id, identifier, integer, ordered_utc, require, tag)
 from .client import Contact, Grant
 from .conversation import Conversation, _chain, verify_conversation
 from .receipt import _delivery
@@ -125,7 +125,8 @@ class Responder:
         log.start(plan, expected_grant)
         runner = _Session(log, expected_grant, plan, runtime, weights, notify, stop)
         try:
-            runner.run(realtime)
+            with ordered_utc(at, stop):
+                runner.run(realtime)
         finally:
             runner.history.clear()
             self._close()
