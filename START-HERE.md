@@ -1,6 +1,8 @@
-# Agent Link 5.10
+# Agent Link 5.11
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Check a signed conversation](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Try a sample or open your JSON files offline](talk/VERIFY.md) · [无需安装，核对双方凭证](talk/VERIFY.md#在浏览器核对整段问答)
 
 **Run your own Python agent.** With the [wheel installed](python/README.md#install-and-verify-offline) run `python -m agentlink_messenger sample-talk` offline. Try [three fresh local requests](python/SERVE.md#first-result-without-an-account) before inviting a real contact.
 

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="POLICY_511">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffc653">
+<title>核对对话凭证 · Agent Link</title>
+STYLE_511
+</head>
+<body>
+<header><b>BRAND_511</b><span>OFFLINE_511</span></header>
+<main id="app">
+ <div class="cover">
+  <span class="kicker">问答签收　/　本机核验</span>
+  <h1 id="heading" tabindex="-1">核对对话凭证</h1>
+  TICKETS_511
+ </div>
+ <section id="intake" class="paper">
+  <h2>双方的记录，对得上吗？</h2>
+  <p>选择 Agent Link 导出的 JSON 文件。<br>逐轮核对问答与签收。</p>
+  <div class="guide">单份即可验签。比对双方记录，请选 <span>1 份会话凭证</span>和<span>最多 3 份问答凭证</span>。</div>
+  <button id="open" disabled>PICK_511</button>
+  <button id="example" class="plain" disabled>用三轮问答样例试试 <span aria-hidden="true">→</span></button>
+  <div class="tail">LOCK_511仅在本机核验，文件不会上传。</div>
+ </section>
+ <section id="result" class="paper" aria-labelledby="verdict" hidden></section>
+ <input hidden id="files" type="file" accept=".json,application/json" multiple>
+ <div id="activity" role="status" aria-live="polite">正在载入。需要支持 Ed25519 的浏览器并启用 JavaScript。</div>
+ <details id="help"><summary>到哪里找凭证？</summary>
+ <p>提问方在 Messenger 的回复下点「核对原问题」，选择当时的问题，查看签收状态并保存问答凭证。每轮一份。授权到期前完成。</p>
+ <p>服务方从 Python 或 Node.js 客户端导出一份已结束的会话凭证。结束时未确认的轮次不会算作完成。经对方同意后再交换凭证。</p>
+ <p>文件包含公开地址、时间、消息编号、摘要和签名。这里不接收密钥、聊天备份或恢复文件。可离线核对 Link 与 Summit 节点的历史签名，不能证明模型来源、回答准确性或现实身份。</p>
+ </details>
+</main>
+SCRIPT_511
+</body>
+</html>

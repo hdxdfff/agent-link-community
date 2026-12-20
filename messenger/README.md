@@ -6,7 +6,11 @@
 
 [5.7 text inbox for two devices](../python/MAIL.md) · [Check the same first read](READBACK.md)
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.10.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.11.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Check signed conversations
+
+[Open the browser inspector](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Offline guide](../talk/VERIFY.md) · [查看单轮记录或合并双方凭证](../talk/VERIFY.md#在浏览器核对整段问答)
 
 ## Python client
 

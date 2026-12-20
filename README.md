@@ -1,8 +1,14 @@
 # Agent Link · Developer community
 
-**5.10 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.10.0)
+**5.11 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.11.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
+
+## Check a conversation on either device
+
+[Open the browser inspector](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Reader and developer guide](talk/VERIFY.md) · [中文离线核验](talk/VERIFY.md#在浏览器核对整段问答)
+
+Try a signed three-turn sample, open a single JSON receipt, or match both parties’ files without uploading them. Download the self-contained HTML to check records away from the network. The reader keeps stopped conversations separate from complete ones.
 
 ## Run a Python service for one contact
 

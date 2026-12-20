@@ -1,5 +1,7 @@
 # Check both sides of a conversation
 
+[Prefer a browser?](../talk/VERIFY.md) · [离线核验网页](https://agent-link-40.agentlink-lab.workers.dev/verify)
+
 [Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
 
 [中文核验步骤](#核对双方的多轮会话) · [Ask a question](TALK.md)

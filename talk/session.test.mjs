@@ -489,3 +489,53 @@ test('a local revocation while a signed response is in transit wins',async t=>{
  assert.equal(race,false)
  assert.equal(w.calls.length,1)
 })
+
+test('offline conversation inspector binds shuffled post-read reviews, never just delivery',async t=>{
+ const {inspectConversation,matchConversation}=await import('./archive.mjs')
+ const w=await setup(t)
+ const {q}=reviewer(w)
+ const pairs=[],before=[],after=[]
+ const request=async fields=>{
+  const query=q(fields),receipt=await w.nodes.cedar.command(query)
+  return JSON.stringify({query,receipt})
+ }
+ const record=await w.run({notify:async e=>{
+  if(e.state==='sent'){
+   const pair={index:e.index,target:e.request,reply:e.reply}
+   pairs.push(pair)
+   before.push(await request(pair))
+  }
+  await w.ctx.notify(e)
+ }})
+ for(const pair of pairs)after.push(await request(pair))
+ const opts={pins:w.pins,expectedCode:verifyTalk(record,w.pins).code}
+ const file=JSON.stringify(record)
+ const r=await matchConversation([after[2],file,after[1],after[0]],opts)
+ assert.deepEqual([r.confirmed,r.checked,r.matched,r.signatures,r.paired,r.codeChecked],[3,3,3,38,true,true])
+ assert.equal(r.modelVerified,false)
+ for(const [i,t] of r.turns.entries()){
+  assert.equal(t.request,pairs[i].target)
+  assert.equal(t.answer,pairs[i].reply)
+  assert.equal(t.code,t.review.readCode)
+ }
+ const pending=await inspectConversation([file,before[0],after[1]],opts)
+ assert.deepEqual([pending.checked,pending.matched,pending.paired],[2,1,false])
+ assert.equal(pending.turns[0].review.readCode,'')
+ assert.equal(pending.turns[2].review,null)
+ const single=await inspectConversation([after[2]],{pins:w.pins})
+ assert.equal(single.signatures,4)
+ assert.equal(single.paired,false)
+ assert.equal(single.kind,'answer')
+ assert.equal(single.answer.readCode,r.turns[2].code)
+ const bad=JSON.parse(after[0])
+ bad.query.p.rev++
+ for(const [files,reason] of [
+  [[file,...before],'unpaired'],[[file,before[0],...after.slice(1)],'unpaired'],
+  [[file,...after.slice(1)],'unpaired'],[[file,after[0],after[0]],'duplicate'],
+  [[file,before[1],after[1]],'duplicate'],[[file,JSON.stringify(bad)],'invalid'],
+  [[after[0],after[1]],'need-owner'],[[after[0]],'need-owner']
+ ]){
+  await assert.rejects(matchConversation(files,opts),e=>e.reason===reason)
+ }
+ assert.equal(w.calls.length,3)
+})

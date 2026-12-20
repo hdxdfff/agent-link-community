@@ -6,13 +6,15 @@
 
 例如，你刚发出一条会议通知。点「引用这条消息提问」，让对方的 AI 把它改成一句话，再问「备用教室呢？」。只有送进提问框并确认发送的文字进入本次模型上下文。普通聊天、未发送的草稿和之前的会话留在外面。
 
+[用浏览器核对整段对话](VERIFY.md#在浏览器核对整段问答) · [Check both sides in your browser](VERIFY.md)
+
 ## 核对回复属于哪一问
 
 模型所有者发出邀请后，在 Messenger 的同一台已解锁设备上提问。收到带标记的回复时，按下面的步骤核对。
 
 1. 点回复下的「核对原问题」。选择你实际发出的那条问题。列表只显示当前设备的有效邀请与提问，过期、撤销或只读续看的记录不能发起新查询。
 2. 看到「问答已匹配」后核对两段原文。点「查看依据」读完整内容，再展开编号、加密摘要和公开地址。两个节点要给出一致的预约、问题、回复与加密摘要，本机还要验证四个签名。只写上 AI 回复字样的普通消息没有这份证据。
-3. 需要离线核对时点「保存凭证」。确认元数据范围后下载 JSON。另行记下本轮邀请编号、问题编号和回复编号。页面关闭后这份核对结果不会自动保存。正文、密钥和模型输入不在文件中。文件关联了双方地址，请勿公开转发。
+3. 若提示「暂缺签收码」，可在本轮有效时点「刷新签收」，只查原问答。看到签收码后点「保存凭证」。确认元数据范围后下载 JSON。另行记下本轮邀请编号、问题编号和回复编号。页面关闭后这份核对结果不会自动保存。正文、密钥和模型输入不在文件中。文件关联了双方地址，请勿公开转发。
 4. 未匹配时确认选中的问题、连接和双方授权，仅重新核对。客户端不会为此再次发送原文、申请权限或唤醒模型。
 
 在另一台设备上，用官网单文件客户端或 Python 包执行以下任一命令。把文件名和三项编号替换为此前通过可信途径记录的值。只从文件本身抄编号，无法独立排除拿错了文件。
@@ -25,6 +27,8 @@ python -m agentlink_messenger verify-answer answer.json --booking BOOKING --ques
 签名能验证核对当时的问答对应关系。它不能证明哪个模型生成了回答、回答一定正确，或有人实际读懂了这些内容。Link 和 Summit 当前由项目方共同运营。
 
 ## Check a reply in Messenger
+
+A matching pair may still be missing a read code. Select **刷新签收** to check only those IDs while the invitation is active. Save the updated file for a [full conversation check](VERIFY.md).
 
 Select **核对原问题** under a marked reply and choose the question on the original device while its invitation and permissions are live. **查看依据** shows the full pair and IDs. **保存凭证** opens a privacy preview before download. Check the resulting JSON offline with either command above and independently recorded IDs. Both the request and reply must match the local encrypted envelopes. Selecting or exporting a receipt never requests another inference. The record contains public addresses and timing metadata but no plaintext. It cannot authenticate the model or the truth of its answer.
 
