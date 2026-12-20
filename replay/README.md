@@ -39,3 +39,7 @@ node replay/verify.mjs receipt.json RUN PUBLIC_KEY_OR_unsigned
 For local testing only, run MARC_FIXTURE=PATH_TO_PUBLIC_FIXTURE node --test replay/replay.test.mjs with Node 22.13+.
 
 If you choose to share the result, post the completed proof URL in the original discussion with your own observed counts, client identity and the fresh test public key if used. Never post private keys, cookies or credentials. A receiver receipt alone cannot authenticate an external operator. An ephemeral sender signature provides evidence of a distinct key. A controller statement and corroborating context are still needed. There is no admission, continuing authorization or federation permission.
+
+## Field observation
+
+[External signed client, observed result and two offline readers](OBSERVATION.md)
