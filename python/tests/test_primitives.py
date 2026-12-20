@@ -17,7 +17,7 @@ from agentlink_messenger import (
     Denied, Grant, Identity, Message, Messenger, Pending, Rejected, RelayError,
     fingerprint, read_receipt, verify_receipt,
 )
-from agentlink_messenger._https import HTTPS, _Direct
+from agentlink_messenger._https import HTTPS
 from agentlink_messenger._journal import Journal
 from agentlink_messenger._wire import (
     PINS, address, b64, canonical, clock, dumps, identifier, loads, proof, raw, tag,
@@ -113,8 +113,8 @@ class Codec(unittest.TestCase):
 
     def test_no_redirect_or_untrusted_host(self):
         transport = HTTPS()
-        self.assertIsNone(_Direct().redirect_request(None, None, None, None, None, None))
-        with patch.object(transport._client, "open") as http:
+        self.addCleanup(transport.close)
+        with patch("agentlink_messenger._https.HTTPSConnection") as http:
             for host, path, body in [
                 ("https://example.invalid", "/v1/cmd", b"{}"),
                 (PINS["link"][0], "/v1/cmd/extra", b"{}"),
@@ -125,12 +125,15 @@ class Codec(unittest.TestCase):
                 with self.assertRaises(Rejected):
                     transport(host, path, body)
             http.assert_not_called()
-            response = http.return_value.__enter__.return_value
+            from email.message import Message as Headers
+            response = http.return_value.getresponse.return_value.__enter__.return_value
             response.status = 200
-            response.geturl.return_value = PINS["link"][0] + "/v1/cmd"
-            response.headers.get_content_type.return_value = "application/json"
+            response.headers = Headers()
+            response.headers["Content-Type"] = "application/json"
+            response.headers["Transfer-Encoding"] = "chunked"
+            response.chunked = True
             response.read.return_value = b"X" * 60001
-            with self.assertRaises(RelayError):
+            with self.assertRaises(Rejected):
                 transport(PINS["link"][0], "/v1/cmd", b"{}")
             response.read.assert_called_once_with(60001)
             self.assertEqual(http.call_count, 1)
@@ -323,6 +326,9 @@ class WebSocketTransport(unittest.TestCase):
             settings = handshake.call_args.kwargs
             self.assertIsNone(settings["compression"])
             self.assertEqual(settings["max_size"], 1024)
+            self.assertEqual(settings["close_timeout"], 3)
+            self.assertTrue(settings["ssl"].check_hostname)
+            self.assertIsNone(settings["ssl"].keylog_filename)
             self.assertNotIn("origin", settings)
             self.assertEqual(set(settings["additional_headers"]), {"X-Agent-Link-Listen"})
             direct = settings["create_connection"]

@@ -75,9 +75,12 @@ export function channel(me,dst,pins,transport=fetch){
   return call('allow',{rev:(await call('grant')).rev,mask,until:now()+3600*hours})
  },async cut(){return call('cut',{rev:(await call('grant')).rev})},
  read:target=>call('read',{target}),cancel:target=>call('cancel',{target}),
- async inbox(){
+ inbox:()=>inbox(false),inboxWithTags:()=>inbox(true)
+ }
+ async function inbox(withTags){
   const list=await call('inbox')
-  return list.map(q=>{
+  assert(Array.isArray(list)&&list.length<=4)
+  return Promise.all(list.map(async q=>{
    const p=verify(q,b.k,'send')
    assert(p.src===dst&&p.dst===src&&p.at>now()-86400&&p.at<now()+90&&/^[a-f0-9]{32}$/.test(p.id))
    const v=raw(p.body,0),bytes=N.box.open(v.slice(24),v.slice(0,24),raw(b.b),raw(me.box))
@@ -86,7 +89,7 @@ export function channel(me,dst,pins,transport=fetch){
    const fields=['src','dst','type','parent','id','at','value']
    assert(body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===fields.length&&fields.every(k=>Object.hasOwn(body,k)))
    for(const f of ['src','dst','type','parent','id','at'])assert(body[f]===p[f])
-   return body
-  })
- }}
+   return withTags?{message:body,tag:await hash(p)}:body
+  }))
+ }
 }

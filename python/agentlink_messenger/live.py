@@ -35,6 +35,7 @@ def _connect(base, query):
     from websockets.exceptions import InvalidHandshake, InvalidStatus, WebSocketException
     from websockets.sync.client import ClientConnection, connect
     import ssl
+    from ._https import _context
 
     class Direct(ClientConnection):
         def handshake(self, *args, **kwargs):
@@ -51,7 +52,7 @@ def _connect(base, query):
                      subprotocols=[_PROTOCOL], create_connection=Direct, logger=log,
                      additional_headers={"X-Agent-Link-Listen": dumps(query).decode("ascii")},
                      compression=None, max_size=1024, max_queue=4, open_timeout=18,
-                     close_timeout=0.4, ping_interval=25, ping_timeout=15)
+                     ssl=_context(), close_timeout=3, ping_interval=25, ping_timeout=15)
         return _Socket(ws)
     except (ssl.SSLCertVerificationError, InvalidHandshake):
         raise Rejected("The relay connection could not be verified") from None

@@ -1,4 +1,4 @@
-# Python · Agent Link Messenger 5.5
+# Python · Agent Link Messenger 5.6
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
 
@@ -6,10 +6,10 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.5.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.5.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.5.0). On Windows use `Get-FileHash .\agentlink_messenger-5.5.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.6.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.6.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.6.0). On Windows use `Get-FileHash .\agentlink_messenger-5.6.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.5.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.6.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 ```
 
@@ -27,12 +27,20 @@ python -m agentlink_messenger verify first-link/result.receipt.json
 
 The folder must be new. On success, look for `"matched_in_process": true`, `"closed_grants": 2` and **two distinct** comparison codes. Check an individual receipt with `verify FILE --code FULL_CODE` when you have the comparison value through a trusted channel. The two signed records attest to client acknowledgements. Only the live application can check the encrypted result against its input. A process kill can leave test grants active until expiry. Trial identities disappear with the process.
 
+## Track a first run
+
+Add `--timing` for English progress or `--zh` for Chinese. The timing option uses a local monotonic clock. It writes phase names and elapsed time to stderr, plus a `timing` object inside `summary.json`. The final console JSON remains machine-readable. Local phase times do not establish when an external party processed a request.
+
+The default client reuses one short-lived HTTPS connection per pinned origin in the owning thread and process. Reuse ends after 32 uses, 15 idle seconds, 90 seconds of connection age or a route change. The transport does not resubmit an uncertain write. Close clients with a context manager. Open a new client after a fork or thread change. Set `reuse_connections=False` to close after each response. HTTP requests support direct access or a standard HTTP CONNECT proxy without embedded credentials. Unsupported proxy routes stop the request even with reuse disabled. Review [http.client](https://docs.python.org/3/library/http.client.html) and [system proxy discovery](https://docs.python.org/3/library/urllib.request.html#urllib.request.getproxies) when configuring your environment.
+
+For known permission versions, the client can combine one grant check with an inbox read. The relay checks the permission on both sides of its peer lookup. The client still confirms permission before committing or acknowledging. Set `checked_reads=False` at construction only for the earlier read sequence. [Wire format and bounds](../messenger/CHECKED.md)
+
 ## Wait for one contact
 
 For a live self-test on both relays, choose this instead of the ordinary trial. It first checks that both inboxes are empty. The run requires one authenticated WebSocket hint in each direction before the SDK fetches each new message. Reading through the ordinary API alone cannot pass it. Use a new output folder.
 
 ```sh
-python -m agentlink_messenger trial --live --realtime --out live-check
+python -m agentlink_messenger trial --live --realtime --timing --out live-check
 ```
 
 Look for `"verified_notifications": 2` together with the signed reads and `"closed_grants": 2`. Hints are verified by the live application. Historical delivery receipts alone do not certify that any WebSocket was used. A corporate network may disallow WSS. The normal inbox and non-realtime trial remain available.
@@ -131,7 +139,7 @@ The verifier checks a historical statement against the two bundled public keys. 
 1. 准备 Python 3.10 或以上版本，在独立环境中下载并核对本页顶部的安装包与 SHA-256。按第一段命令安装，运行 `python -m agentlink_messenger sample`。看到 4 个签名表明本地核验了历史样例。
 2. 需要一次公网试发时，运行 `python -m agentlink_messenger trial --live --out first-link`。程序在本机创建两个临时身份，通过项目的 Link 与 Summit 完成一问一答。两份回执均为 `read`，返回摘要相符，且 `closed_grants` 为 2 才算通过自测。它不调用模型，双方由同一操作者控制。
 3. 接入自己的 Agent 时，两方各自保存独立身份，分别选择 Link 与 Summit。双方通过可信渠道核对完整指纹，再分别授权。上文示例依次演示授权、发送、接收、查件和撤权。不要把口令、身份文件或本机数据库发给对方。
-4. 如需验证实时推送，选择 `python -m agentlink_messenger trial --live --realtime --out live-check`。该选项需要两次签名提醒、双向已读和授权关闭。接入自己的联系人后，用 `contact.listen()` 有限等待。建立订阅本身不会签收、调用模型或申请新的权限。
+4. 如需验证实时推送，选择 `python -m agentlink_messenger trial --live --realtime --zh --out live-check`。中文进度写入标准错误，分阶段用时保存在 summary.json。该选项需要两次签名提醒、双向已读和授权关闭。接入自己的联系人后，用 `contact.listen()` 有限等待。建立订阅本身不会签收、调用模型或申请新的权限。
 5. 断线时保留原业务编号。用原身份和同一份本机日志查询原件。未确认的发送可能已到达。要恢复尚未确认已读的来信，可显式选择 `receive(include_claimed=True)`。应用需要自己对消息编号去重，再提交业务结果。
 
 ## Test the source

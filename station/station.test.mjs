@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite'
 import nacl from '../mesh/vendor/nacl-fast.cjs'
 import {client,identity,verifyStatus} from '../mesh/sdk.mjs'
 import {Relay} from '../mesh/worker.mjs'
-import {stamp,keypair,now,id,types} from '../mesh/wire.mjs'
+import {stamp,keypair,now,id,types,ref} from '../mesh/wire.mjs'
 import {card,config} from './operator.mjs'
 import {exchange} from './evidence.mjs'
 import {measure} from './health.mjs'
@@ -129,3 +129,18 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {mkdtempSync,writeFileSync,existsSync,unlinkSync,rmdirSync} from 'node:fs'
 import {join} from 'node:path'
+
+test('the tag-aware inbox preserves the old shape and binds the decrypted row to signed bytes',async()=>{
+ const t=setup()
+ await both(t)
+ const q=t.y.prepare(t.A,'text','A simple answer')
+ await t.y.submit(q)
+ const [p]=await t.x.inbox()
+ const [item]=await t.x.inboxWithTags()
+ assert.deepEqual(p,item.message)
+ assert.equal(item.tag,ref(q))
+ assert.notEqual(item.tag,ref({...q,p:{...q.p,at:q.p.at-1}}))
+ assert.equal(Object.hasOwn(p,'tag'),false)
+ await t.x.read(p.id)
+ assert.deepEqual(await t.x.inboxWithTags(),[])
+})

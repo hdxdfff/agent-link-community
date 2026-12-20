@@ -6,7 +6,7 @@ When the network drops after you press Send, first check the **original message 
 
 ## Check a receipt in Python
 
-[Install the Python 5.5 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
+[Install the Python 5.6 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
 
 ## Try the offline check
 

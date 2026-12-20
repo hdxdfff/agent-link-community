@@ -21,6 +21,7 @@ class Fixture:
         self.pins = {k: (p["url"], p["key"]) for k, p in hello["pins"].items()}
         self.peer = hello["peer"]
         self.actions = []
+        self.checked = []
         self.hook = None
 
     def _next(self):
@@ -36,6 +37,9 @@ class Fixture:
     def __call__(self, base, path, data):
         q = loads(data) if data else None
         op = q["p"]["kind"] if q else "lookup"
+        if op == "contact.inbox":
+            self.checked.append(q)
+            op = "inbox"  # Keep the logical action counters and failure hooks for both formats.
         self.actions.append(op)
         result = self.call("post", base=base, path=path,
                            data=data.decode("utf-8") if data else None)

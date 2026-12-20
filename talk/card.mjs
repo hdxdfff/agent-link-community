@@ -1,5 +1,6 @@
 // Portable browser verifier. Source and destination come from the caller's verified channel.
 // The receipt proves an opening, not current availability. Read-only replay is never actionable.
+import {reviewStatements} from './review-rules.mjs'
 const E=new TextEncoder()
 const D=new TextDecoder('utf-8',{fatal:true})
 const H=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',E.encode(text))),n=>n.toString(16).padStart(2,'0')).join('')
@@ -75,5 +76,34 @@ export async function verifyCard(value,{src,dst,pins,nacl,rev,at}){
  requireOk(positive(until)&&until>opens+15&&until<=q.until&&positive(at)&&at>=opens&&at<until-15)
  const token=(await hash('question',booking,await H(canonical(r)))).slice(0,16)
  requireOk(offerText({token,until},index,p.turns)===pieces[0])
- return Object.freeze({index,turns:p.turns,token,session,opens,until,revision:dec.other})
+ return Object.freeze({index,turns:p.turns,token,session,opens,until,revision:dec.other,booking,ownerRevision:dec.rev})
+}
+
+// Explicit, read-only lookup. Match the response to the actual signed query and
+// the two packet digests held by the calling device. Never infer pairing from text.
+export async function verifyAnswer(record,{pins,nacl,expected,now}){
+ exact(expected,'src dst rev other until booking target reply questionTag answerTag queryId')
+ record=structuredClone(record)
+ expected={...expected}
+ const {query}=record
+ const {booking,target,reply}=expected
+ const address=value=>{
+  requireOk(typeof value==='string'&&value.length<=125)
+  addr(value,pins)
+  return value.split(':')
+ }
+ const check=(m,key,kind,fields)=>{
+  exact(m,'p sig')
+  exact(m.p,'key kind '+fields)
+  requireOk(m.p.kind===kind&&m.p.key===key&&nacl.sign.detached.verify(E.encode(canonical(m.p)),raw(m.sig,64),raw(key,32)))
+  return m.p
+ }
+ const {hop,finish}=reviewStatements(record,{booking,target,reply},pins,{address,check,exact,must:requireOk})
+ const p=query.p
+ requireOk(positive(now)&&p.id===expected.queryId&&p.src===expected.src&&p.dst===expected.dst&&
+  p.rev===expected.rev&&p.other===expected.other&&p.until===expected.until)
+ const [qt,ht]=await Promise.all([H(canonical(p)),H(canonical(hop.p))])
+ const link=finish(qt,ht,now)
+ requireOk(link.questionTag===expected.questionTag&&link.answerTag===expected.answerTag)
+ return Object.freeze(link)
 }

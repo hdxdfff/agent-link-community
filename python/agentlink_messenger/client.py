@@ -52,19 +52,27 @@ class Messenger:
     Applications with durable effects should supply a private journal path.
     """
 
-    def __init__(self, identity: Identity, *, journal=None, timeout=35, query_retries: int = 0, _test=None):
+    def __init__(self, identity: Identity, *, journal=None, timeout=35, query_retries: int = 0,
+                 reuse_connections: bool = True, checked_reads: bool = True, _test=None):
         require(isinstance(identity, Identity))
         require(integer(query_retries, 0, 2), "Choose 0, 1 or 2 read-only retries")
         self._query_retries = query_retries
         self.identity = identity
         self.address = identity.address
         self.fingerprint = identity.fingerprint
-        self._pins, self._request = (PINS, HTTPS(timeout)) if _test is None else _test
+        require(type(reuse_connections) is bool and type(checked_reads) is bool)
+        self._checked_reads = checked_reads
+        self._owns_transport = _test is None
+        self._pins, self._request = (PINS, HTTPS(timeout, reuse=reuse_connections)) if _test is None else _test
         address(self.address, self._pins)
         self._db = Journal(identity, journal)
 
     def close(self):
-        self._db.close()
+        try:
+            self._db.close()
+        finally:
+            if self._owns_transport:
+                self._request.close()
 
     def __enter__(self):
         return self
@@ -128,9 +136,15 @@ class Contact:
     def _submit(self, query):
         return loads(self._client._request(self._base, "/v1/cmd", dumps(query)))
 
+    def _expected(self, row):
+        """Exact prior version. The relay still has to confirm that it is current."""
+        g = Grant(row["rev"], row["until"], self._mask)
+        self._db.require_grant(row, g)
+        return g
+
     def _request(self, command, *, guard=None, retry_guard=None, **fields):
         # Fresh command per query. Replaying a recorded signed challenge is refused.
-        remaining = self._client._query_retries if command in {"grant", "status", "inbox"} else 0
+        remaining = self._client._query_retries if command in {"grant", "status", "inbox", "contact.inbox"} else 0
         while True:
             if guard is not None:
                 guard()
@@ -350,8 +364,25 @@ class Contact:
         except (LinkError, OSError):
             raise Pending(message_id) from None
 
-    def _batch(self, g):
-        packets = self._call("inbox", retry_guard=lambda: self._live(prior=g))
+    def _batch(self, g, *, checked=False):
+        if checked:
+            g.require(self._mask)
+            try:
+                q, receipt = self._request("contact.inbox", relay=self._pin, mask=g.mask,
+                                           until=g.until, rev=g.rev,
+                                           retry_guard=lambda: self._live(prior=g))
+            except RelayError as e:
+                if e.status == 403:
+                    raise Denied("The inbox grant has changed or the relay refused it") from None
+                raise
+            d = exact(proof(receipt, self._pin, q, now=clock()), "rev mask until items")
+            actual = Grant._parse({k: d[k] for k in ("rev", "mask", "until")})
+            require(actual == g and abs(receipt["p"]["at"] - q["p"]["at"]) < 60,
+                    "Unexpected inbox scope")
+            g.require(self._mask)
+            packets = d["items"]
+        else:
+            packets = self._call("inbox", retry_guard=lambda: self._live(prior=g))
         require(type(packets) is list and len(packets) <= 4)
         batch = []
         for packet in packets:
@@ -378,8 +409,9 @@ class Contact:
         return LiveInbox(self, seconds=seconds, reconnects=reconnects, checks=checks, expected_grant=expected_grant)
 
     def _receive(self, include_claimed, *, prior=None, guard=None):
-        g = self._live(prior=prior)
-        batch = self._batch(g)
+        checked = self._client._checked_reads and prior is not None
+        g = prior if checked else self._live(prior=prior)
+        batch = self._batch(g, checked=checked)
         if guard is not None:
             guard()
         return self._db.claim(self._peer, g, batch, include_claimed, guard=guard)
@@ -388,10 +420,12 @@ class Contact:
         """Acknowledge only a message previously claimed under this same grant."""
         r = self._db.row(self._peer, message_id, "in")
         self._operation(r["kind"])
-        g = self._live(r)
         if r["read"]:
+            self._live(r)
             return
-        if not any(m.id == message_id and t == r["tag"] for m, t in self._batch(g)):
+        checked = self._client._checked_reads
+        g = self._expected(r) if checked else self._live(r)
+        if not any(m.id == message_id and t == r["tag"] for m, t in self._batch(g, checked=checked)):
             raise Pending(message_id)
         try:
             info = self._call("read", target=message_id)

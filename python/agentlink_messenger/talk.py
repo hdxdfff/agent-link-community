@@ -91,8 +91,9 @@ def _parse(c, msg):
     opens, until = d["opens"], d["until"]
     require(stamp_time(opens) and stamp_time(until) and
             q["at"] < opens <= max(q["at"], r["at"])+1 and opens >= r["at"]-1)
-    require(opens+15 < until <= min(q["until"], row["until"]) and
-            opens <= msg.at < until-15 and opens <= clock() < until-15)
+    require(opens+15 < until <= min(q["until"], row["until"]), "Invalid invitation interval")
+    require(opens <= msg.at < until-15, "Invitation sent outside the question interval")
+    require(opens <= clock() < until-15, "Question interval not active on this device")
     challenge = _hash("question", booking, tag(receipt))[:16]
     expiry = datetime.fromtimestamp(until, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     require(parts[0] == f"↗ Agent Link · {turn}/{p['turns']} · {expiry}\n/talk {challenge} ")
@@ -134,7 +135,8 @@ def _verify(record, pins, *, current=None):
     d = exact(proof(witness, remote, hop, now=current), "state tag answerTag code")
     checked, seen = receipt["p"]["at"], witness["p"]["at"]
     require(h["at"] <= checked < p["until"] and seen < p["until"] and
-            max(abs(t-p["at"]) for t in (h["at"], checked, seen)) < 60 and abs(checked-seen) < 60)
+            max(abs(t-p["at"]) for t in (h["at"], checked, seen)) < 60 and
+            abs(checked-seen) < 60 and abs(h["at"]-seen) <= 95)
     if current is not None:
         require(max(abs(t-current) for t in (h["at"], checked, seen, p["at"])) < 60)
         if current >= p["until"]:
@@ -152,7 +154,7 @@ def verify_answer_link(data: bytes, *, expected_booking: str, request_id: str,
                        reply_id: str, _pins=PINS) -> AnswerLink:
     """Verify a prior binding. No network access or live authorization."""
     require(type(data) is bytes and digest(expected_booking) and hex_id(request_id) and hex_id(reply_id))
-    link = _verify(loads(data, 8000, compact=True), _pins)
+    link = _verify(loads(data.removesuffix(b"\n"), 7999, compact=True), _pins)
     require(link and link.booking == expected_booking and link.request_id == request_id and
             link.reply_id == reply_id, "Unexpected answer binding")
     return link

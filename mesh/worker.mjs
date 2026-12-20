@@ -117,6 +117,24 @@ export class Relay{
   const next=this.one("SELECT MIN(due) n FROM mail WHERE state='queued'").n
   if(next)await this.arm(Math.max(2000,(next-now())*1000))
  }
+ async collectInbox(a,b,dest){
+  const rows=this.db("SELECT * FROM mail WHERE src=? AND dst=? AND dir='in' AND state='delivered' AND until>? ORDER BY created,id LIMIT 4",b,a,now())
+  const mail=[]
+  for(const r of rows){
+   const packet=JSON.parse(r.packet)
+   try{
+    this.valid(r)
+    const v=await this.cross(dest,'live',packet,r.local)
+    must(v.data.id===r.id&&['delivered','queued','read'].includes(v.data.state))
+    mail.push(packet)
+   }catch(e){
+    if(e.status!==403)throw e
+    this.db("UPDATE mail SET state='revoked' WHERE id=?",r.id)
+   }
+  }
+  for(const p of mail)this.valid(this.one("SELECT * FROM mail WHERE id=? AND dir='in' AND src=? AND dst=?",p.p.id,b,a))
+  return mail
+ }
  async command(cmd){
   const {m,from,dest}=route(cmd)
   must(from===this.self&&Math.abs(m.at-now())<=90,408)
@@ -172,24 +190,7 @@ export class Relay{
    await this.deliver(row)
    return this.reply(cmd,status(own(m.id)))
   }
-  if(op==='inbox'){
-   const rows=this.db("SELECT * FROM mail WHERE src=? AND dst=? AND dir='in' AND state='delivered' AND until>? ORDER BY created,id LIMIT 4",b,a,now())
-   const mail=[]
-   for(const r of rows){
-    const packet=JSON.parse(r.packet)
-    try{
-     this.valid(r)
-     const v=await this.cross(dest,'live',packet,r.local)
-     must(v.data.id===r.id&&['delivered','queued','read'].includes(v.data.state))
-     mail.push(packet)
-    }catch(e){
-     if(e.status!==403)throw e
-     this.db("UPDATE mail SET state='revoked' WHERE id=?",r.id)
-    }
-   }
-   for(const p of mail)this.valid(own(p.p.id,'in'))
-   return finish(mail)
-  }
+  if(op==='inbox')return finish(await this.collectInbox(a,b,dest))
   must(op==='read')
   const row=own(m.target,'in')
   this.valid(row)

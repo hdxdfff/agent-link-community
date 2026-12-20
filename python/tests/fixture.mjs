@@ -52,7 +52,8 @@ async function offer(peer, change) {
  const a=binding(approval,dialogue,w.pins)
  s.open=q
  s.release=()=>release(ctx,q)
- await pause(Math.max(0,a.opens*1000-Date.now())+35)
+ // Early timer wakeups must never move a signed card outside its authorized interval.
+ while(now()<a.opens)await pause(Math.max(5,a.opens*1000-Date.now())+35)
  s.once=await armOnce({...ctx,reservation:approval,dialogue,follow:true,save:async()=>{},
   answer:async text=>{s.hits+=1;return 'test answer '+s.index}})
  const value=encodeCard(a,dialogue,approval)

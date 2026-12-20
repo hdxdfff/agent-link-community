@@ -239,6 +239,11 @@ class Talk(unittest.TestCase):
                        dict(expected_booking="f"*64), dict(_pins={})]:
             with self.assertRaises(Rejected):
                 verify_answer_link(answer.proof, **{**opts, **change})
+        self.assertEqual(verify_answer_link(answer.proof + b"\n", **opts),
+                         verify_answer_link(answer.proof, **opts))
+        for suffix in (b"\r\n", b"\n\n", b" \n"):
+            with self.assertRaises(Rejected):
+                verify_answer_link(answer.proof + suffix, **opts)
         for part in ("query", "receipt"):
             bad = loads(answer.proof)
             bad[part]["p"]["at"] -= 1

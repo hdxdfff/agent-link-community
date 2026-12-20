@@ -17,6 +17,41 @@ from .identity import _exclusive
 _SAMPLE = "2a052124542ce120343cf26fd923794177cc0052bfba62c459c9447d560a9706"
 
 
+_PHASES = {
+    "begin": ("正在为两个临时身份申请授权", "Opening two temporary grants"),
+    "granted": ("双方已授权摘要请求与结果", "Both checksum grants active"),
+    "listening": ("两条实时连接已就绪，已检查离线收件箱", "Both streams ready and inboxes checked"),
+    "request_sent": ("已提交请求，等待对方取件", "Request submitted, awaiting retrieval"),
+    "request_read": ("对方已核对并签收请求", "Request checked and acknowledged"),
+    "result_sent": ("已提交结果，等待发起方取件", "Result submitted, awaiting retrieval"),
+    "result_read": ("发起方已核对摘要并签收", "Digest matched and result acknowledged"),
+    "receipts": ("两份已读回执各 4 个签名均通过", "Both read receipts verified with four signatures each"),
+    "closed": ("两份临时授权均已关闭", "Both temporary grants closed"),
+}
+
+
+class _Progress:
+    """Local phase timings only. Never include a message, peer address or key."""
+
+    def __init__(self, zh):
+        self._start = time.monotonic_ns()
+        self._zh = zh
+        self.phases = []
+
+    def __call__(self, phase):
+        ms = (time.monotonic_ns() - self._start) // 1_000_000
+        self.phases.append({"phase": phase, "elapsed_ms": ms})
+        label = _PHASES[phase][0 if self._zh else 1]
+        try:
+            print(f"[{ms / 1000:6.2f}s] {label}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass  # A closed terminal must not interfere with grant cleanup.
+
+
+def _silent(phase):
+    pass
+
+
 def _summary(r: Receipt):
     return dict(id=r.id, code=r.code, state=r.state, signatures=r.signatures,
                 checked_at=r.checked_at, client_read=r.client_read,
@@ -41,23 +76,28 @@ def _arrived(channel, mid):
     return received[0]
 
 
-def _exchange(a, b, *, inbox_a=None, inbox_b=None):
+def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent):
     """A fresh, private pair only. Never service a stranger's requests."""
     nonce = identifier()
     req = a.request_checksum(nonce, key="self-check")
     require(req.state in ("queued", "delivered"))
+    progress("request_sent")
     call = _claim(b, req.id) if inbox_b is None else _arrived(inbox_b, req.id)
     require(call.kind == "request" and call.value == {"service": "sha256", "nonce": nonce})
     b.acknowledge(req.id)
+    progress("request_read")
     result = b.reply_checksum(req.id)
     require(result.state in ("queued", "delivered"))
+    progress("result_sent")
     answer = _claim(a, result.id) if inbox_a is None else _arrived(inbox_a, result.id)
     require(answer.kind == "result" and answer.parent == req.id)
     require(answer.value == {"digest": sha(nonce.encode("ascii"))})
     a.acknowledge(answer.id)
+    progress("result_read")
     left, right = a.status(req.id), b.status(answer.id)
     require(left.sender == right.recipient and right.sender == left.recipient)
     require(all(r.client_read and r.signatures == 4 for r in (left, right)))
+    progress("receipts")
     return left, right
 
 
@@ -74,24 +114,28 @@ def _close(peer):
     return g.rev
 
 
-def _realtime(a, b):
+def _realtime(a, b, *, progress=_silent):
     """Subscribe first, drain the empty inbox, then require two signed hints."""
     with a.listen(seconds=300, reconnects=0, checks=2) as client, \
             b.listen(seconds=300, reconnects=0, checks=2) as service:
         require(not client.receive() and not service.receive())
-        request, result = _exchange(a, b, inbox_a=client, inbox_b=service)
+        progress("listening")
+        request, result = _exchange(a, b, inbox_a=client, inbox_b=service, progress=progress)
         require(all(channel.hints == 1 and channel.connections == 1 and channel.checks == 2
                     for channel in (client, service)))
         return request, result
 
 
-def _run(peers, *, realtime=False):
+def _run(peers, *, realtime=False, progress=_silent):
     closed = []
+    progress("begin")
     try:
         for p in peers:
             g = p.allow(seconds=600)
             require(g.rev == 1 and g.mask == 12)
-        receipts = _realtime(*peers) if realtime else _exchange(*peers)
+        progress("granted")
+        exchange = _realtime if realtime else _exchange
+        receipts = exchange(*peers, progress=progress)
     finally:
         for p in peers:
             try:
@@ -101,19 +145,24 @@ def _run(peers, *, realtime=False):
         if None in closed:
             raise LinkError("Could not confirm both closures. Test grants expire after 10 minutes") from None
     require(closed == [2, 2])
+    progress("closed")
     return receipts
 
 
-def _trial(folder: Path, *, realtime=False):
+def _trial(folder: Path, *, realtime=False, timing=False, zh=False):
     folder.mkdir(mode=0o700, exist_ok=False)
+    show = _Progress(zh) if timing or zh else None
     with Messenger(Identity("link"), query_retries=1) as alpha, \
             Messenger(Identity("summit"), query_retries=1) as beta:
         request, result = _run([
             x.contact(y.address, expected_fingerprint=y.fingerprint, mode="checksum")
-            for x, y in ((alpha, beta), (beta, alpha))], realtime=realtime)
+            for x, y in ((alpha, beta), (beta, alpha))], realtime=realtime, progress=show or _silent)
     summary = {"version": __version__, "self_test": True, "independent_operators": False,
                "service": "sha256", "matched_in_process": True, "model_invoked": False,
                "closed_grants": 2}
+    if show:
+        summary["timing"] = {"clock": "local_monotonic", "phases": show.phases,
+                             "elapsed_ms": show.phases[-1]["elapsed_ms"]}
     if realtime:
         summary["realtime"] = {"verified_notifications": 2, "websocket_connections": 2,
                                "initial_checks": 2, "inbox_checks_after_hints": 2}
@@ -141,6 +190,8 @@ def main(argv=None) -> int:
                        help="contact Link and Summit with two ephemeral identities")
     trial.add_argument("--realtime", action="store_true",
                        help="subscribe first and require signed live hints on both relays")
+    trial.add_argument("--timing", action="store_true", help="print local progress and record phase timings")
+    trial.add_argument("--zh", action="store_true", help="显示中文进度并记录分阶段用时")
     trial.add_argument("--out", required=True, type=Path,
                        help="new directory for public-key proofs (no messages or secrets)")
     args = parser.parse_args(argv)
@@ -151,7 +202,7 @@ def main(argv=None) -> int:
         elif args.action == "verify":
             output = _summary(read_receipt(args.file, expected_code=args.code))
         elif args.action == "trial":
-            output = _trial(args.out, realtime=args.realtime)
+            output = _trial(args.out, realtime=args.realtime, timing=args.timing, zh=args.zh)
         else:
             output = execute(args)
         print(json.dumps(output, indent=2))
