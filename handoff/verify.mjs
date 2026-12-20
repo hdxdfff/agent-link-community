@@ -1,7 +1,7 @@
 // Offline verification of a bounded, synthetic REST-to-A2A transfer.
 import {isDeepStrictEqual as equal} from 'node:util'
 import {check,exact,hash,must,ref,route} from '../mesh/wire.mjs'
-import {exchange} from '../station/evidence.mjs'
+import {exchange} from '../station/linked.mjs'
 import {inspectProof,version} from './accord.mjs'
 import {pair,checkGrant,checkMark,checkReport,reference,masks,homes} from './pair.mjs'
 

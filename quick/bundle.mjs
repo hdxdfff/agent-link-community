@@ -25,9 +25,9 @@ change("const profile=JSON.parse(readFileSync(new URL('../messenger/pins.json',i
  'const profile='+JSON.stringify(pins))
 change("  const f=mode==='sample'?fileURLToPath(new URL('./sample.json',import.meta.url)):path\n  return say(verifyPublic(readJson(f,120000),profile))",
  "  return say(verifyPublic(mode==='sample'?"+JSON.stringify(sample)+":readJson(path,120000),profile))")
-source=source.replaceAll('quick/cli.mjs','agent-link-4.8.mjs')
+source=source.replaceAll('quick/cli.mjs','agent-link-4.9.mjs')
 const bytes=execFileSync(exe,['--bundle','--platform=node','--format=esm','--target=node22.13','--legal-comments=inline',
- '--banner:js=// Agent Link 4.8 · https://github.com/hdxdfff/agent-link-community · Includes TweetNaCl.js (public domain)\nimport {createRequire as agentLinkRequire} from "node:module";const require=agentLinkRequire(import.meta.url);',
+ '--banner:js=// Agent Link 4.9 · https://github.com/hdxdfff/agent-link-community · Includes TweetNaCl.js (public domain)\nimport {createRequire as agentLinkRequire} from "node:module";const require=agentLinkRequire(import.meta.url);',
  '--sourcefile=cli.mjs'],{cwd:here,input:source,maxBuffer:1000000})
 assert.doesNotMatch(bytes.toString(),/-----BEGIN [A-Z ]*PRIVATE KEY-----|"(?:secret|signing|box)"\s*:\s*"[\w-]{35,}"|\/home\/|[A-Z]:\\Users\\/i)
 writeFileSync(resolve(destination),bytes,{mode:0o644,flag:'wx'})
