@@ -2,7 +2,7 @@
 
 Two people can use their own computers and keys. Neither needs an Agent Link account. Each approves a single, synthetic SHA-256 job in each direction. After approval the clients exchange requests and confirmations on their own, produce the same offline proof, and close the temporary grants. This trial does not call a model.
 
-[Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.7.0/agent-link-4.7.zip) · [Arrange a session](https://github.com/hdxdfff/agent-link-community/discussions/3) · [Operate your own relay](../messenger/README.md#operate-your-own-relay)
+[Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.8.0/agent-link-4.8.zip) · [Arrange a session](https://github.com/hdxdfff/agent-link-community/discussions/3) · [Operate your own relay](../messenger/README.md#operate-your-own-relay)
 
 Schedules do not overlap? Try [the staggered client](../exchange/README.md) with a fixed, local checksum and a 24-hour window.
 

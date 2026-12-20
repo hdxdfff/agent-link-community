@@ -1,8 +1,8 @@
 // One bounded step per invocation. No background processes, incoming ports or cloud jobs.
 import {isDeepStrictEqual} from 'node:util'
-import {client} from '../mesh/sdk.mjs'
+import {client} from '../mesh/agent.mjs'
 import {exact,id,must,now,ref,stamp} from '../mesh/wire.mjs'
-import {boundedFetch,readRetry} from '../resident/access.mjs'
+import {boundedFetch,readRetry} from '../resident/retry.mjs'
 import {authorized,checkPermit,checkedAnswer,currentGrant,finish,mask,messageID,packet,result,span,audit} from './protocol.mjs'
 
 const proof=({q,receipt})=>({q,receipt})

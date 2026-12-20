@@ -2,7 +2,7 @@ import {mkdirSync,openSync,writeFileSync,readFileSync,fsyncSync,lstatSync,rename
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {must,id,home,raw} from '../mesh/wire.mjs'
-import {identity} from '../mesh/sdk.mjs'
+import {identity} from '../mesh/agent.mjs'
 
 export function readJson(file,size=32768,privateFile=false){
  const meta=lstatSync(file)

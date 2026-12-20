@@ -1,3 +1,6 @@
+import {PublicCheck} from '../quick/worker.mjs'
+import {limits as checkProfile} from '../quick/protocol.mjs'
+import projectPins from './pins.json' with {type:'json'}
 import {History,historyProfile} from '../history/worker.mjs'
 import {Screens} from '../reader/worker.mjs'
 import {profile as readerProfile} from '../reader/schema.mjs'
@@ -27,6 +30,9 @@ async function directory(env,alias){
 export class Relay extends Base{
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx
+  this.publicCheck=this.self==='summit'&&this.key.key===projectPins.summit.key&&
+   this.peers.link?.key===projectPins.link.key&&this.peers.link?.url===projectPins.link.url?
+   new PublicCheck(this,projectPins):null
   this.slots=new ReplySlots(this)
   this.history=new History(this)
   this.screens=new Screens(this)
@@ -52,6 +58,7 @@ export class Relay extends Base{
   this.history.inserted(msg,dir,local,remote)
  }
  beforePut(input){
+  if(this.publicCheck&&['request','result'].includes(input.msg.p.type))this.publicCheck.beforePut(input.msg.p)
   if(input.q.p.claim)this.slots.accept(input)
  }
  hop(input){
@@ -165,12 +172,28 @@ export class Relay extends Base{
   this.screens.prune()
   this.db('DELETE FROM contact_pins WHERE until<=?',now())
   this.slots.later.cleanup()
+  this.publicCheck?.prune()
   this.db('DELETE FROM agent_replies WHERE created<?',now()-86580)
-  try{await super.alarm()}finally{if(this.cloud)await this.cloud.drain()}
+  try{await super.alarm()}finally{
+   if(this.publicCheck)await this.publicCheck.planCleanup()
+   if(this.cloud)await this.cloud.drain()
+  }
  }
  async fetch(req){
   const url=new URL(req.url),path=url.pathname
   try{
+   if(path==='/v1/public-check'){
+    must(this.publicCheck,404)
+    if(req.method==='GET'){
+     must(!req.headers.has('Origin')&&/^\?nonce=[0-9a-f]{32}$/.test(url.search))
+     return json(this.publicCheck.readiness(url.search.slice(7),req.headers.get('CF-Connecting-IP')||'local'))
+    }
+    must(req.method==='POST'&&!url.search&&req.headers.get('content-type')==='application/json'&&!req.headers.has('Origin'),403)
+    const s=await req.text()
+    must(s.length<=2300,413)
+    try{return json(await this.publicCheck.command(JSON.parse(s),req.headers.get('CF-Connecting-IP')||'local'))}
+    finally{await this.publicCheck.planCleanup()}
+   }
    if(path==='/v1/reader'){
     must(req.method==='POST'&&req.headers.get('content-type')==='application/json',400)
     must(!req.headers.has('Origin')||req.headers.get('Origin')===url.origin,403)
@@ -215,6 +238,14 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(path==='/v1/public-check'){
+  if(e.SELF!=='summit'||u.origin!==projectPins.summit.url)return json({},404)
+  if(r.headers.has('Origin'))return json({},403)
+  const preflight=r.method==='GET'&&/^\?nonce=[0-9a-f]{32}$/.test(u.search)
+  if(!preflight&&(u.search||r.method!=='POST'||r.headers.get('content-type')!=='application/json'||!/^\d{1,4}$/.test(r.headers.get('content-length')||'')||Number(r.headers.get('content-length'))>2300))return json({},400)
+  if(!(await e.LIMIT.limit({key:'public-check:'+String(r.headers.get('CF-Connecting-IP')||'local')})).success)return json({},429)
+  return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
+ }
  if(path==='/v1/reader'){
   if(r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)return json({},403)
   if(r.method!=='POST'||r.headers.get('content-type')!=='application/json'||!/^\d{1,5}$/.test(r.headers.get('content-length')||'')||Number(r.headers.get('content-length'))>51000)return json({},400)
@@ -228,7 +259,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

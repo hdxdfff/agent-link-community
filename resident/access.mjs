@@ -3,29 +3,8 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {client} from '../mesh/sdk.mjs'
 import {address,exact,home,id,must,now,stamp} from '../mesh/wire.mjs'
 import {resident} from './sdk.mjs'
-const networkCodes=new Set(['ETIMEDOUT','ECONNRESET','ECONNREFUSED','ENETUNREACH','EHOSTUNREACH',
- 'ENETDOWN','EPIPE','EAI_AGAIN','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT'])
-function transient(e){
- return e?.name==='TimeoutError'||networkCodes.has(e?.code)||networkCodes.has(e?.cause?.code)||
-  e?.retryableTransport===true
-}
-export async function boundedFetch(url,options){
- const signal=AbortSignal.any([options.signal,AbortSignal.timeout(10000)])
- const result=await fetch(url,{...options,signal})
- if([502,503,504].includes(result.status)){
-  await result.body?.cancel().catch(()=>{})
-  throw Object.assign(Error('Temporary network error'),{retryableTransport:true,status:result.status})
- }
- return result
-}
-export async function readRetry(action,wait=delay){
- for(let i=0;;i++){
-  try{return await action()}catch(e){
-   if(!transient(e)||i>=2)throw e
-   await wait(300*2**i)
-  }
- }
-}
+import {boundedFetch,readRetry,transient} from './retry.mjs'
+export {boundedFetch,readRetry} from './retry.mjs'
 function validGrant(g){
  exact(g,'mask rev until')
  must(Number.isSafeInteger(g.rev)&&g.rev>=0&&Number.isSafeInteger(g.mask)&&g.mask>=0&&g.mask<=15)

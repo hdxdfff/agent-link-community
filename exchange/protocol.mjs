@@ -49,9 +49,17 @@ function sealed(pair,i,{q,receipt},kind){
  const data=JSON.parse(p.body)
  return {c,t:p.at,data}
 }
+function grantEnd(pair,start){
+ if(pair.short!==true)return start+lifetime
+ // A ten-minute check starts at the earlier signed join or offer time.
+ // Neither delayed opt-in nor retries can extend the same agreement.
+ instant(pair.deadline)
+ must(pair.deadline>start&&pair.deadline<=start+600,410)
+ return pair.deadline
+}
 export function consent(pair,i,me,controller){
  must([0,1].includes(i)&&pair.people[i]===me.address&&controller.key===pair.roles[i].controller,403)
- const at=now(),until=at+lifetime
+ const at=now(),until=grantEnd(pair,at)
  const allow=stamp(me.signing,'allow',{id:id(),at,src:me.address,dst:pair.people[1-i],mask,rev:0,until})
  const owner=stamp(controller,'exchange.permit',{trial:pair.trial,at,until,side:i,scope:product,grant:ref(allow)})
  const job=stamp(me.signing,'exchange.job',{trial:pair.trial,permit:ref(owner),input:marker(pair,i),id:messageID(pair,i,'request')})
@@ -62,7 +70,7 @@ export function consent(pair,i,me,controller){
 export function checkPermit(pair,i,v){
  exact(v,'owner allow job')
  const g=command(pair,i,v.allow,'allow')
- must(g.rev===0&&g.mask===mask&&g.until===g.at+lifetime,403)
+ must(g.rev===0&&g.mask===mask&&g.until===grantEnd(pair,g.at),403)
  const p=check(v.owner,pair.roles[i].controller,'exchange.permit','trial at until side scope grant')
  must(p.trial===pair.trial&&p.at===g.at&&p.until===g.until&&p.side===i&&p.scope===product&&p.grant===ref(v.allow),403)
  const job=check(v.job,agent(pair,i),'exchange.job','trial permit input id')

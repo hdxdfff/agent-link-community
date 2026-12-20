@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {limits as official} from '../quick/protocol.mjs'
 import {model} from '../resident/protocol.mjs'
 import {card} from '../station/operator.mjs'
 import {must} from '../mesh/wire.mjs'
@@ -21,6 +22,8 @@ const probe=async ([name,{url,key}])=>{
  must(b?.version==='4.7'&&b.maxSeconds===3600&&b.daily===16&&b.maxOpen===3&&b.uses===1)
  const x=profile.exchange
  must(x?.version==='4.6'&&x.resultReadRecovery===true)
- return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version,later:b.version}
+ if(name==='summit')for(const [k,v] of Object.entries(official))must(profile.official?.[k]===v)
+ else must(!profile.official)
+ return {...c,official:profile.official?.version||null,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version,later:b.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))
