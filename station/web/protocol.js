@@ -98,14 +98,40 @@ export function channel(me,dst,pins,transport=fetch){
   assert([1,15].includes(mask)&&[1,24].includes(hours))
   return call('allow',{rev:(await call('grant')).rev,mask,until:now()+3600*hours})
  },async cut(){return call('cut',{rev:(await call('grant')).rev})},
+ // Persist only the digest of this particular signed read before any network I/O.
+ // A second tab must win its own reservation. Resuming never signs a new read.
+ async acknowledge(target,reserve,ready){
+  assert(/^[a-f0-9]{32}$/.test(target)&&typeof ready==='function'&&ready())
+  const q=sign('read',{target}),intent=await hash(q.p)
+  if(!ready()||!await reserve({intent,at:q.p.at})||!ready())return false
+  const d=(await submit(q)).data
+  assert(d.id===target&&d.state==='read')
+  return true
+ },
+ async observe({rev,mask,until},{id:target,tag,intent},repair,ready){
+  assert(mask===1&&Number.isSafeInteger(rev)&&rev>0&&until>now()&&Number.isSafeInteger(until))
+  assert(/^[0-9a-f]{32}$/.test(target)&&[tag,intent].every(x=>/^[a-f0-9]{64}$/.test(x)))
+  assert((repair===0||repair===1)&&typeof ready==='function'&&ready())
+  const {q,receipt}=await submit(sign('contact.readback',{relay:pins[a.h].key,rev,until,target,tag,intent,repair}))
+  assert(ready())
+  return {query:q,receipt}
+ },
  read:target=>call('read',{target}),cancel:target=>call('cancel',{target}),
- inbox:()=>inbox(false),inboxWithTags:()=>inbox(true)
+ inbox:()=>inbox(false),inboxWithTags:grant=>inbox(true,grant)
  }
- async function inbox(withTags){
-  const list=await call('inbox')
+ async function inbox(withTags,grant){
+  let list
+  if(grant!==undefined){
+   const {mask,rev,until}=grant
+   assert(mask===1&&Number.isSafeInteger(rev)&&rev>0&&Number.isSafeInteger(until)&&until>now())
+   const d=await call('contact.inbox',{relay:pins[a.h].key,mask,rev,until})
+   assert(d.mask===mask&&d.rev===rev&&d.until===until&&until>now())
+   list=d.items
+  }else list=await call('inbox')
   assert(Array.isArray(list)&&list.length<=4)
   return Promise.all(list.map(async q=>{
    const p=verify(q,b.k,'send')
+   if(grant)assert(p.type==='text'&&p.parent==='')
    assert(p.src===dst&&p.dst===src&&p.at>now()-86400&&p.at<now()+90&&/^[a-f0-9]{32}$/.test(p.id))
    const v=raw(p.body,0),bytes=N.box.open(v.slice(24),v.slice(0,24),raw(b.b),raw(me.box))
    assert(bytes)

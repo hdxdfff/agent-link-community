@@ -1,6 +1,8 @@
 # Verify a Messenger receipt
 
-Have a sender file and a recipient file from the mail terminal? [Compare the same first read offline](../messenger/READBACK.md#check-both-records-offline).
+[Recover a receipt in Messenger](RECEIVE.md) · [浏览器签收恢复](RECEIVE.md#浏览器签收中断后怎么办)
+
+Have a sender file and a recipient file from Messenger or the mail terminal? [Compare the same first read offline](../messenger/READBACK.md#check-both-records-offline).
 
 [中文操作](#查看和核验投递回执) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Standalone 5.7 tool](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.7.0/agent-receipt-5.7.mjs.sha256)
 
@@ -8,7 +10,7 @@ When the network drops after you press Send, first check the **original message 
 
 ## Check a receipt in Python
 
-[Install the Python 5.7 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
+[Install the Python SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
 
 ## Try the offline check
 

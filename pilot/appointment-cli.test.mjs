@@ -15,7 +15,8 @@ function offline(t){
  const boot=join(root,'isolated.mjs')
  const source=[
   "import {DatabaseSync} from 'node:sqlite'",
-  "import {readFileSync,appendFileSync} from 'node:fs'",
+  "import {readFileSync,appendFileSync,existsSync} from 'node:fs'",
+  "if(existsSync('clock.in')){const ms=1000*Number(readFileSync('clock.in','utf8'));Date.now=()=>ms}",
   "import assert from 'node:assert/strict'",
   'import {Trial} from '+JSON.stringify(new URL('./worker.mjs',import.meta.url).href),
   "const phases=['left','right'],parse=JSON.parse,nodes=[]",
@@ -47,6 +48,7 @@ function offline(t){
  const options=['left','right'].map(name=>call(['init',name,name]))
  const origins=options.map(n=>'https://'+n.script+'.appointment-test.workers.dev')
  return {root,call,origins,
+  at:second=>{assert(Number.isSafeInteger(second));writeFileSync(join(root,'clock.in'),String(second))},
   read:p=>JSON.parse(readFileSync(join(root,p),'utf8')),
   count:()=>existsSync(join(root,'hops.log'))?readFileSync(join(root,'hops.log'),'utf8').split('\n').filter(s=>s==='ask').length:0}
 }
@@ -127,4 +129,34 @@ test('the CLI can revoke an approved slot and preserves its tombstone across res
  assert(!existsSync(join(w.root,r,'record.json')))
  w.call(['resume',r],1)
  assert.equal(w.count(),0)
+})
+
+test('restarting with a clock earlier than the signed slot cannot create visitor approval',t=>{
+ const w=offline(t),{slot,r,code}=arrange(w)
+ const {at,until}=w.read(slot).slot.p
+ for(const instant of [at-1,until-29,until]){
+  w.at(instant)
+  assert.match(w.call(['visit',r,code,slot,'45'],1),/Approval window closed/)
+  assert(!existsSync(join(w.root,r,'approval.json')))
+  assert.equal(w.count(),0)
+ }
+})
+test('a late visitor is clipped to exactly the last 30 seconds and archived verification survives expiry',t=>{
+ const w=offline(t),{slot,l,r,code}=arrange(w)
+ const {until}=w.read(slot).slot.p
+ w.at(until-30)
+ const b=w.call(['visit',r,code,slot,'45'])
+ assert.equal(b.phase,'complete')
+ assert.equal(w.count(),2)
+ const {owner}=w.read(r+'/approval.json')
+ assert.equal(owner.p.at,until-30)
+ assert.equal(owner.p.until,until)
+ w.at(until+1)
+ const closed=w.call(['status',l])
+ assert.equal(closed.phase,'complete')
+ const verified=w.call(['receipt',r+'/receipt.json',code])
+ assert.equal(verified.activeSeconds,30)
+ assert.equal(verified.signatures,17)
+ assert.equal(verified.independentOperatorConfirmed,false)
+ assert.equal(w.count(),2)
 })
