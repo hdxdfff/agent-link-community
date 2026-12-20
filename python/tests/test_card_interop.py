@@ -26,9 +26,10 @@ console.log(received.fingerprint)
 console.log(await issueCard(target))
 """
             p = subprocess.run(["node","--input-type=module","-e",src],
-                               input=code+"\n"+x.fingerprint, text=True, cwd=JS_PATH, timeout=10,
+                               # Windows text pipes translate LF to CRLF. Preserve the signed line.
+                               input=(code+"\n"+x.fingerprint).encode("ascii"), cwd=JS_PATH, timeout=10,
                                stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             self.assertEqual(p.returncode,0)
-            peer,card = p.stdout.splitlines()
+            peer,card = p.stdout.decode("ascii").splitlines()
             self.assertEqual(peer,x.fingerprint)
             self.assertNotEqual(inspect_card(card).home,home)
