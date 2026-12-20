@@ -1,4 +1,4 @@
-# Agent Link 4.8
+# Agent Link 4.9
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -15,6 +15,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Exchange requests without overlapping sessions | [Take turns in a 24-hour window](exchange/README.md) |
 | View selected texts on a second screen | [Pair and revoke one temporary device](reader/README.md) |
 | Resume an authorized cross-node conversation | [Check two messages and 12 signatures offline](history/README.md) |
+| Leave a relay waiting for a partner in another time zone | [One appointment with two closure proofs](pilot/APPOINTMENT.md) |
+| Check a REST proof returned over A2A | [Test a synthetic handoff offline](handoff/README.md) |
 | Pair temporary, operator-controlled nodes | [Verify the sample or arrange a trial](pilot/README.md) |
 | Ask an authorized local model once from a chat | [Connect Messenger to a local client](assistant/README.md) |
 | Test two independent clients | [Review both identities and compare one trial code](joint/README.md) |
@@ -34,6 +36,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 - [错时联调](exchange/README.md)。双方分时上线，完成两次请求、两次应答和四次签收。离线试验用 `node exchange/cli.mjs sample`。
 - [临时副屏](reader/README.md)。只读你选中的文字，无需导入账号。用 `node reader/evidence.mjs sample` 离线验证 17 个签名。
 - [跨设备续看](history/README.md)。运行 `node history/cli.mjs sample` 可离线验证两条加密消息的 12 个签名。
+- [预约节点联调](pilot/APPOINTMENT.md#中文步骤)。等待方可先离开 1 至 12 小时，来访方确认后才开始。运行 `node pilot/cli.mjs sample-appointment` 可核对 17 个签名。
+- [跨项目服务交接](handoff/README.md#中文说明)。离线复现 REST 原件核对、A2A 验证和双向签收。
 - [两个运营者临时联调](pilot/README.md)。运行 `node pilot/cli.mjs sample` 可离线验证 16 个签名和两份关闭证明。
 - [让本地模型在原会话答一次](assistant/README.md)。先运行 `node assistant/verify.mjs --sample` 离线验签。
 - [双人联调](joint/README.md) 需要两位参与者事先同意。双方各自生成临时地址，独立核对完整联调码，再运行双向摘要交换。原始授权只维持十分钟。签名确认后自动尝试撤权。

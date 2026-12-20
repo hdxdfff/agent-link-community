@@ -1,6 +1,6 @@
 # Ask a local agent from Messenger
 
-[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载 4.8 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v4.8.0/agent-link-4.8.zip) · [English](#operator-guide)
+[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载 4.8 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.zip) · [English](#operator-guide)
 
 在同一段加密对话里发送 `/ask 周五研讨会从 201 改到 514。新教室是哪一间？只回数字。`。联系人事先开启单次接收后，自己的模型会回答这一条，答案以 `↪ Agent · ` 开头。其他文字留在原来的收件箱。
 

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {pair} from './fixture.mjs'
 import {reserve,visit,windowOf,verifyClosed,verifyBundle,permit,issueOffer,agreement,checkPermit,maxWindow} from './protocol.mjs'
 import {ref,stamp} from '../mesh/wire.mjs'
@@ -214,4 +215,31 @@ test('receipt loss can retry only the confirmation and leaves the original close
  const forged=copy(b)
  forged.remote.p.at++
  bad(()=>checkView(forged,w.deal,1))
+})
+
+test('the project sample was signed by both relay keys and neither ownership nor inference is inferred',()=>{
+ const record=JSON.parse(readFileSync(new URL('./appointment.json',import.meta.url)))
+ const code='1d35a9d9d2be603cfe0dbaa286d2dc80c34a3adccff4db5a9de4db0927b32193'
+ const report=verifyClosed(record.bundle,code,record.closures)
+ assert.equal(report.signatures,17)
+ assert.equal(report.waitingSeconds,67)
+ assert.equal(report.activeSeconds,180)
+ assert.equal(report.summary,'426c4a997c49d0cb2e84537332796426bd275269fef6ead69ac97a77f05b63db')
+ assert.equal(report.closures,2)
+ assert.equal(report.modelCalls,0)
+ assert.equal(report.independentOperatorConfirmed,false)
+ assert.equal(report.sameNamespace,true)
+ assert(!/"(box|secret|token|password|signing|private_key)"\s*:/.test(JSON.stringify(record)))
+ for(const i of [0,1]){
+  for(const part of ['owner','job']){
+   const v=copy(record)
+   v.bundle.votes[i][part].p.at++
+   bad(()=>verifyClosed(v.bundle,code,v.closures))
+  }
+  for(const part of ['challenge','answer','ack']){
+   const v=copy(record)
+   v.bundle.legs[i][part].p.at++
+   bad(()=>verifyClosed(v.bundle,code,v.closures))
+  }
+ }
 })

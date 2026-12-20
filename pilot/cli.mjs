@@ -11,6 +11,7 @@ const args=(n,max=n)=>must(process.argv.length>=n+2&&process.argv.length<=max+2)
 const say=data=>console.log(JSON.stringify(data,null,2))
 const help=[
  'node pilot/cli.mjs sample',
+ 'node pilot/cli.mjs sample-appointment',
  'node pilot/cli.mjs init NEW_OPERATOR_DIR NAME',
  'node pilot/cli.mjs offer OPERATOR/NEW_ROUND OWN_ORIGIN',
  'node pilot/cli.mjs offer-wait OPERATOR/NEW_ROUND OWN_ORIGIN WAIT_HOURS_1_TO_12',
@@ -36,6 +37,11 @@ function compare(a,b,code){
 }
 async function main(){
  if(!op||op==='help'||op==='--help'){console.log(help);return}
+ if(op==='sample-appointment'){
+  args(1)
+  const record=read(fileURLToPath(new URL('./appointment.json',import.meta.url)))
+  return say(verifyClosed(record.bundle,'1d35a9d9d2be603cfe0dbaa286d2dc80c34a3adccff4db5a9de4db0927b32193',record.closures))
+ }
  if(op==='sample'){
   args(1)
   const sample=read(fileURLToPath(new URL('./sample.json',import.meta.url)))

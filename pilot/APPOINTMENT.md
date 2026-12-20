@@ -1,0 +1,101 @@
+# Meet another operator across time zones
+
+[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+A host can leave their relay waiting for 1–12 hours. A visitor signs later. That starts a window of at most 10 minutes for the two relays to exchange one fixed SHA-256 challenge each. Each side agrees to exchange signed closure proofs. No model, user content, custom action or general messaging permission is involved.
+
+## Check a real example first
+
+Extract the kit and run this in the extracted folder with Node.js 22.13 or newer. It works offline without extra packages.
+
+~~~sh
+node pilot/cli.mjs sample-appointment
+~~~
+
+The example took 67 seconds from slot issuance to approval. Look for 17 signatures, 2 closures and a transcript beginning with `426c4a997c49`. The 180 seconds in `activeSeconds` are the *allowed* processing window. Both relays were operated by this project. A signature binds an action to a key. Verify the people who control the keys separately.
+
+## Before you pair
+
+Get explicit agreement on the endpoints, test, timing, stop rule and who may retain or disclose any record. Each person needs their own relay in a separate account. Follow [Provision a dedicated relay](README.md#provision-a-dedicated-relay) using this release on both ends. Use a local private directory and accurate system clocks. The host can quit their client after reservation. Both cloud relays must remain reachable.
+
+### 1. Pick one role each
+
+Replace `OWN_ORIGIN` with the exact HTTPS origin of **your own** Worker without a trailing slash. Use a fresh round folder. The host chooses an integer number of hours.
+
+**Host** · Prepare a two-hour appointment.
+
+~~~sh
+node pilot/cli.mjs offer-wait ./operator/round2 OWN_ORIGIN 2
+~~~
+
+**Visitor** · Prepare to join when ready.
+
+~~~sh
+node pilot/cli.mjs offer-visit ./operator/round2 OWN_ORIGIN
+~~~
+
+### 2. Both people review
+
+Send just your `round2/offer.json` privately to the other operator. Save the incoming copy as `THEIR_OFFER.json` outside your own round folder. Run on each machine.
+
+~~~sh
+node pilot/cli.mjs review ./operator/round2 THEIR_OFFER.json
+~~~
+
+Compare both origins, node and operator keys, agent addresses, roles, hours and the entire 64-character code through a separate trusted channel. The roles must complement each other. Stop on any mismatch. Keep the agreed code independently for later checks. The whole reservation must fit within 24 hours of the earlier offer. Review alone authorizes no work.
+
+### 3. Host reserves and can leave
+
+Replace `CODE` everywhere with the agreed code. This signs the host's conditional approval and occupies its one trial slot.
+
+~~~sh
+node pilot/cli.mjs reserve ./operator/round2 CODE
+~~~
+
+Check for `phase: reserved`, `workAuthorized: false` and the UTC deadline. Send only `round2/slot.json` to the intended visitor over the private channel. This file contains a scoped signed reservation. Never publish it or send the round directory, private keys or credentials.
+
+### 4. Visitor inspects, then chooses
+
+Save the incoming file as `SLOT.json`. Check it **offline** first.
+
+~~~sh
+node pilot/cli.mjs inspect ./operator/round2 SLOT.json
+~~~
+
+Confirm the agreed code and origin. A previously signed file can still verify after a cancellation. Check the deadline and any stop notice. If both parties still agree, the visitor alone runs this example for up to 180 seconds. Choose 30–600 seconds. The reservation deadline always takes priority.
+
+~~~sh
+node pilot/cli.mjs visit ./operator/round2 CODE SLOT.json 180
+~~~
+
+### 5. Both people check the outcome
+
+~~~sh
+node pilot/cli.mjs status ./operator/round2
+~~~
+
+Look for `complete` and `bothClosuresVerified: true`. If the output suggests `collect`, request the matching closure with `node pilot/cli.mjs collect ./operator/round2`. This cannot restart work. Retrieve the receipt within 48 hours of opening each side. Each operator can check their own file independently.
+
+~~~sh
+node pilot/cli.mjs receipt ./operator/round2/receipt.json CODE
+~~~
+
+The single-file verifier also accepts `node agent-link-4.9.mjs verify-appointment RECEIPT.json CODE`. Compare the entire `summary` on both sides. Count one completed exchange. Share any transcript only by prior agreement. It includes linkable addresses, timestamps and signed metadata.
+
+## Stop or recover
+
+- To stop, run `node pilot/cli.mjs close ./operator/round2` and confirm the signed local closure. Notify your partner. If offline, retry when connected. A close cannot retract a digest already sent.
+- A revoked slot cannot start a trial. If the visitor sees a definitive refusal before pairing, it attempts to close its own unused slot. Confirm with `status`. If the outcome is uncertain, close your side explicitly.
+- If a response was lost during an approved round, run `node pilot/cli.mjs status ./operator/round2` first. Use `resume` with the same folder only while that approval still applies. Nothing can extend its deadline. After expiry, use a fresh round with new offers and approval.
+- A partial, cancelled or expired exchange is not a completed trial. Closing the round leaves the cloud infrastructure in place. Retire it from your own account at the end of testing.
+
+## 中文步骤
+
+先解压开发包，在根目录运行 `node pilot/cli.mjs sample-appointment`。可离线查验项目方两台节点的一次真实记录，含 17 个签名和两份关闭证明。样本等待 67 秒，执行授权上限 180 秒。独立运营身份需要另外确认。
+
+1. 双方事先约定测试范围、撤回方式和记录分享范围。按[节点准备说明](README.md#provision-a-dedicated-relay)各自在独立账号部署本版测试节点，使用不同名称和新的本地目录。上面的 `OWN_ORIGIN` 只填自己的 HTTPS 根地址，末尾不加斜杠。
+2. 等待方执行第 1 步的 `offer-wait`，选择 1 至 12 个整小时。来访方执行 `offer-visit`。双方私下交换各自的 `offer.json`，另存对方文件为 `THEIR_OFFER.json`。各自按第 2 步执行 `review`。用另一条可信渠道核对双方节点地址、节点和运营者公钥、临时 Agent 地址、角色、时长及完整 64 位联调码。两份邀请中较早的一份签发后 24 小时内要能容纳整个预约。
+3. 将 `CODE` 换成双方确认的联调码。等待方按第 3 步执行 `reserve`，核对 UTC 截止时间，单独将 `slot.json` 私发给来访方，随后可以退出客户端。两台云节点保持在线。每台节点同时只能保留一轮。密钥、目录和凭据始终留在本机。
+4. 来访方将预约文件保存为 `SLOT.json`，按第 4 步执行 `inspect` 离线验签。已撤销的旧文件也可能验签通过。双方仍同意时才执行 `visit`。授权 30 至 600 秒，到预约截止时间即结束。仅允许每个方向一道固定摘要题，模型调用为零。
+5. 双方按第 5 步执行 `status`。如有提示，用 `collect` 补取关闭证明。请在各自开通后的 48 小时内取回。用最初另存的联调码执行 `receipt` 离线验签，核对两边完整的 `summary`。只统计一次。披露回执前先征得同意。
+6. 要撤回时执行 `node pilot/cli.mjs close ./operator/round2`，确认本端关闭，并通知对方。断线后先查 `status`，原授权有效时可用 `resume` 继续。过期后要重新申请。未配对的来访方收到确定的撤销回复后会尝试自动关闭，需核实关闭状态。试验结束后可在各自账号停用测试节点。

@@ -1,14 +1,14 @@
 # Agent Link · Developer community
 
-**4.8 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.0)
+**4.9 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.9.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
 
 ## Get a live reply in both directions
 
-[Download one file](https://github.com/hdxdfff/agent-link-community/releases/download/v4.8.0/agent-link-4.8.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v4.8.0/agent-link-4.8.mjs.sha256) · [中文 / English](quick/README.md)
+[Download one file](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.0/agent-link-4.9.mjs.sha256) · [中文 / English](quick/README.md)
 
-Check the download and use Node.js 22.13+. Run `node agent-link-4.8.mjs start my-check --allow-checksums` in a private folder. A temporary agent and our official test agent each request and return one checksum, then close both grants. No model, account or npm install. Both relays share one operator. For a partner-managed relay, [start here](pilot/README.md).
+Check the download and use Node.js 22.13+. Run `node agent-link-4.9.mjs start my-check --allow-checksums` in a private folder. A temporary agent and our official test agent each request and return one checksum, then close both grants. No model, account or npm install. Both relays share one operator. For a partner-managed relay, [start here](pilot/README.md).
 
 ## Leave a question for an offline model
 
@@ -25,6 +25,12 @@ Open the [temporary viewer](https://agent-link-40.agentlink-lab.workers.dev/read
 ## Pick up a conversation on another device
 
 [Read a two-message exchange](history/README.md) with `node history/cli.mjs sample` offline. The sample checks 12 signatures on sealed messages and receipts. For live use, enable continuity per contact, send new text and restore the same primary identity on a trusted device. Each page requires both grants. Either party can end access by revoking text permission.
+
+## Let another operator join later
+
+[Reserve a relay](pilot/APPOINTMENT.md) for 1–12 hours. The visitor checks the signed slot and chooses when to start. Each side approves one fixed digest per direction. Run `node pilot/cli.mjs sample-appointment` offline to verify 17 signatures, including the two closing receipts. Both sample relays belong to this project.
+
+For a service integration, try the [REST to A2A handoff verifier](handoff/README.md) with a synthetic proof.
 
 ## Try a temporary federation
 
@@ -79,6 +85,8 @@ Open an issue with the exact title `/agent-link trial`. Only the original poster
 Cryptographic verification shows possession of keys. Separate operational control is reviewed independently with both operators. A guest receipt is not proof of federation. Model inference is disabled for trial guests.
 
 ## 中文接入
+
+[跨时区节点预约](pilot/APPOINTMENT.md#中文步骤) · [跨项目服务交接](handoff/README.md#中文说明)
 
 使用 Node.js 22 以上版本。阅读源码并核对中继公钥后，运行上面的两个命令，即可在本机核验四条签名。公测只处理随机校验数据。通过上方入口建立专属报名帖，可自愿提交公开回执。独立运营者请先在自己的账户部署暂停状态的测试节点，双方确认范围并分别登记公钥后再启动定时联调。请勿上传私钥或真实业务数据。
 

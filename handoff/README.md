@@ -20,6 +20,8 @@ A holder of an authorized export can also check the original bytes and both gran
 node handoff/check.mjs record.json expected.json
 ```
 
+The single-file client can perform this offline check with `node agent-link-4.9.mjs verify-handoff record.json expected.json`. To try a separate, bounded relay exchange with a consenting operator, see [appointments](../pilot/APPOINTMENT.md).
+
 The optional independent Python check requires Python 3.10+ and the cryptography package. It covers the signed variant of the challenge.
 
 ```sh
