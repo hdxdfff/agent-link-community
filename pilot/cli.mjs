@@ -139,10 +139,11 @@ async function main(){
    must(planned&&previous,403)
    return display(store(await perform('collect')))
   }
-  if(op==='close'){
+  async function close(){
    if(!has('closing.json'))put('closing.json',{code:deal.code})
-   return display(store(await perform('close')))
+   return store(await perform('close'))
   }
+  if(op==='close')return display(await close())
   must(!has('closing.json')&&!has('closure.json'),410)
   let vote=previous
   if(op==='reserve'||op==='visit'){
@@ -179,6 +180,13 @@ async function main(){
    try{view=await perform('step')}catch(e){
     if([403,409,410].includes(e.status)){
      view=await perform('status')
+     if(planned&&!hosting&&e.status===410&&view.phase==='active'&&!view.paired&&!view.sent&&!view.received){
+      // A cached slot can pass offline verification even after revocation.
+      // Retire this unpaired visitor, and require the relay's signed closure.
+      view=await close()
+      if(view.phase==='closed')console.error('Reservation unavailable. Unpaired visitor closed. No work started.')
+      break
+     }
      if(view.phase==='active')throw e
      break
     }
