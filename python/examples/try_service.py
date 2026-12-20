@@ -40,7 +40,9 @@ def example():
             here = Path(folder)
             alice = Identity("cedar", _pins=world.pins)
             meter = Identity("pine", _pins=world.pins)
-            with Messenger(alice, journal=here/"alice", _test=(world.pins, world)) as requester, \
+            # Permit rechecking a signed pair if this machine's UTC moves
+            # backwards during the first second. Never resubmit the question.
+            with Messenger(alice, journal=here/"alice", query_retries=1, _test=(world.pins, world)) as requester, \
                  Messenger(meter, journal=here/"meter", _test=(world.pins, world)) as owner:
                 a = requester.contact(meter.address, expected_fingerprint=meter.fingerprint)
                 b = owner.contact(alice.address, expected_fingerprint=alice.fingerprint)

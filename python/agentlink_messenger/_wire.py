@@ -72,7 +72,7 @@ _clock_state = threading.local()
 def ordered_utc(since, stop=None):
     previous = getattr(_clock_state, "second", None)
     outer_stop = getattr(_clock_state, "stop", None)
-    _clock_state.stop = stop
+    _clock_state.stop = outer_stop if stop is None else stop
     _clock_state.second = max(since, previous or 0)
     try:
         yield

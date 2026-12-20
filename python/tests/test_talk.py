@@ -25,13 +25,75 @@ class Talk(unittest.TestCase):
         self.c.allow(seconds=3600)
         self.run_node("node-grant", scopes=["text"])
 
-    def open(self):
-        self.api = Messenger(self.me, journal=self.path, _test=(self.w.pins, self.w))
+    def open(self, *, query_retries=0):
+        self.api = Messenger(self.me, journal=self.path, query_retries=query_retries, _test=(self.w.pins, self.w))
         self.addCleanup(self.api.close)
         self.c = self.api.contact(self.w.peer, expected_fingerprint=sha(self.w.peer.encode()))
 
     def run_node(self, action, **params):
         return self.w.call(action, peer=self.me.address, **params)
+
+    def test_clock_correction_during_signed_link_query_refreshes_only_existing_evidence(self):
+        inv, q, msg = self.question()
+        self.api.close()
+        self.open(query_retries=1)
+        calls, start = [], len(self.w.actions)
+
+        def fault(op, query, answer):
+            if op == "talk.review":
+                calls.append(query["p"])
+                if len(calls) == 1:
+                    raise RelayError(410)
+            return answer
+        self.w.hook = fault
+        with patch("agentlink_messenger.talk._wall_time", return_value=inv.opens - 0.32), \
+                patch("agentlink_messenger.talk.clock", return_value=inv.opens):
+            result = self.c.answer(q.id, msg)
+        self.assertEqual(result.reply_id, msg.id)
+        self.assertEqual(len(calls), 2)
+        self.assertNotEqual(calls[0]["id"], calls[1]["id"])
+        for k in ("target", "reply", "booking", "rev", "other", "src", "dst", "until"):
+            self.assertEqual(calls[0][k], calls[1][k])
+        self.assertEqual(set(self.w.actions[start:]), {"grant", "talk.review"})
+        self.assertEqual(self.run_node("hits"), 1)
+
+    def test_no_refresh_after_changed_grant_during_clock_recovery(self):
+        inv, q, msg = self.question()
+        self.api.close()
+        self.open(query_retries=1)
+        rev = self.c.grant().rev
+        start = len(self.w.actions)
+
+        def fault(op, query, answer):
+            if op == "talk.review":
+                self.c.revoke(revision=rev)
+                raise RelayError(410)
+            return answer
+        self.w.hook = fault
+        with patch("agentlink_messenger.talk._wall_time", return_value=inv.opens - 0.31), \
+                patch("agentlink_messenger.talk.clock", return_value=inv.opens), self.assertRaises(Denied):
+            self.c.answer(q.id, msg)
+        self.assertEqual(self.w.actions[start:].count("talk.review"), 1)
+        self.assertEqual(self.run_node("hits"), 1)
+
+    def test_evidence_refresh_requires_opt_in_clock_movement_and_specific_existing_ids(self):
+        from types import SimpleNamespace
+        from agentlink_messenger import talk
+        from unittest.mock import Mock
+        context = dict(opens=21, booking="b"*64, until=87, other=1)
+        for n, status, checked, wall, pair, calls in [
+                (0, 410, 21, 20.8, True, 1), (2, 410, 21, 21, True, 1),
+                (1, 410, 21, 20.7, False, 1), (2, 403, 21, 20.7, True, 1),
+                (2, 410, 21, 19.9, True, 1), (2, 410, 22, 20.9, True, 1),
+                (2, 410, 21, 20.6, True, 2)]:
+            c = Mock()
+            c._client._query_retries = n
+            c._request.side_effect = RelayError(status)
+            with patch.object(talk, "clock", return_value=checked), patch.object(talk, "_wall_time", return_value=wall), \
+                    self.assertRaises(RelayError):
+                talk._review(c, SimpleNamespace(rev=1), context, "a"*32 if pair else "", "b"*32 if pair else "")
+            self.assertEqual(c._request.call_count, calls)
+            self.assertEqual(c._live.call_count, calls-1)
 
     def invite(self, change=None, read=True):
         issued = self.run_node("offer", value=change)

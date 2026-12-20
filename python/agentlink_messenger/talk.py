@@ -4,8 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import re
+from time import time as _wall_time
 
-from ._wire import (PINS, Denied, clock, digest, dumps, endpoints, exact, hex_id,
+from ._wire import (PINS, Denied, RelayError, clock, digest, dumps, endpoints, exact, hex_id, ordered_utc,
                     integer, loads, proof, raw, require, sha, signed, stamp_time, tag)
 from .identity import Message
 
@@ -161,11 +162,32 @@ def verify_answer_link(data: bytes, *, expected_booking: str, request_id: str,
 
 
 def _review(c, grant, context, target="", reply=""):
-    if clock() >= context["until"] - (0 if target else 15):
+    checked_at = clock()
+    if checked_at >= context["until"] - (0 if target else 15):
         raise Denied("The question window has closed")
-    q, receipt = c._request("talk.review", rev=grant.rev, other=context["other"],
-                            booking=context["booking"], until=context["until"],
-                            target=target, reply=reply)
+
+    def read():
+        return c._request("talk.review", rev=grant.rev, other=context["other"],
+                          booking=context["booking"], until=context["until"],
+                          target=target, reply=reply)
+
+    try:
+        q, receipt = read()
+    except RelayError as error:
+        # A fast reply can finish in the very first second of a reservation.
+        # The clock may step back *during* a read, after signing the query.
+        # With opt-in, obtain one fresh view of that existing pair only if we
+        # also saw the local wall clock cross back over the opening. A normal
+        # 410, a failed grant or a pending question must stop here.
+        if (error.status != 410 or not target or not reply or not c._client._query_retries or
+                checked_at != context["opens"] or not 0 < checked_at - _wall_time() <= 1.0):
+            raise
+        with ordered_utc(checked_at):
+            clock()
+            c._live(prior=grant)
+            if not context["opens"] <= clock() < context["until"]:
+                raise Denied("The answer window has closed")
+            q, receipt = read()
     record = dict(query=q, receipt=receipt)
     verified = _verify(record, c._client._pins, current=clock())
     return verified, dumps(record)

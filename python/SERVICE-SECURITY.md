@@ -23,6 +23,8 @@ The responder compares observed UTC seconds on its current thread. A small backw
 
 This check ends before cleanup. It does not synchronize machines or change grant duration. The relay and requester use their own clocks. Grant checks continue at the relay. A lost response never justifies a second inference.
 
+A requester explicitly configured with `query_retries` can recover one more case. If a read of a specific existing question and answer receives HTTP 410 in the opening second and the local clock also fell behind the opening by at most a second, the client waits for UTC, checks the same grant revision again and issues one new signed evidence query. Its new nonce is independent of the previous read. Ordinary 410 responses, missing answers and changed grants are terminal. No message, acknowledgement, approval or model call is repeated.
+
 ## Failure handling
 
 | Event | Behavior | Owner action |
