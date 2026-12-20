@@ -249,22 +249,29 @@ class Contact:
         g = self._live(prior=prior)
         packet = self._me._seal(self._peer, self._remote[2], kind, value, parent)
         body_tag = self._me._index("content", kind, value, parent)
-        fresh, row = self._db.reserve(self._peer, key, g, packet["p"], tag(packet), body_tag, expected, talk=talk)
+        fresh, row = self._db.reserve(self._peer, key, g, packet["p"], tag(packet), body_tag,
+                                      expected, talk=talk, guard=guard)
         if not fresh:
             return self.status(row["id"])
         # Durable reservation precedes network I/O. Never resend on an ambiguous result.
+        attempted = False
         try:
             self._live(row, g)
             if talk and not talk["opens"] <= clock() < talk["until"] - 15:
                 raise Denied("The invitation expired before submission")
             if guard is not None:
                 guard()
+            attempted = True
             answer = self._submit(packet)
             receipt = _delivery(packet, answer, self._client._pins, clock(), expected_tag=row["tag"])
             self._live(row, g)
             self._db.commit(self._peer, g, receipt)
             return receipt
         except Denied:
+            if not attempted and guard is not None and talk:
+                # A stop arrived after reservation but before any submission.
+                # Preserve the slot while unblocking unrelated outbound work.
+                self._db.retire(self._peer, row["id"])
             raise
         except (LinkError, OSError):
             raise Pending(row["id"]) from None
@@ -281,6 +288,23 @@ class Contact:
             raise Denied("Legacy request requires explicit approval")
         require(expected_grant is None or type(expected_grant) is Grant)
         return self._send("text", text, key, prior=expected_grant)
+
+    def wait_invitation(self, *, expected_grant: Grant, seconds: int = 120, checks: int = 8,
+                        realtime: bool = True, stop=None) -> _talk.Invitation | None:
+        """Wait for one unacknowledged first offer. Use seconds=0 for one immediate check."""
+        from .request_session import wait_invitation
+        return wait_invitation(self, expected_grant=expected_grant, seconds=seconds, checks=checks,
+                               realtime=realtime, stop=stop)
+
+    def request_sessions(self):
+        """Local metadata for just this contact. Does not claim or approve anything."""
+        from .request_session import previous_requests
+        return previous_requests(self)
+
+    def request_session(self, session: str):
+        """Local, finite request plan for one signed responder session."""
+        from .request_session import RequestSession
+        return RequestSession(self, session)
 
     def responder(self, *, key: str):
         """Local, finite owner session for this verified text contact."""
@@ -461,6 +485,8 @@ class Contact:
         self._operation(r["kind"])
         if r.get("device"):
             raise Denied("Use the device inbox to reconcile this read")
+        if r.get("request_run"):
+            raise Denied("Use the approved request session to check this read")
         if r["read"]:
             self._live(r)
             return

@@ -33,6 +33,25 @@ class Talk(unittest.TestCase):
     def run_node(self, action, **params):
         return self.w.call(action, peer=self.me.address, **params)
 
+    def test_just_ahead_invitation_waits_for_real_utc_once_without_submitting(self):
+        inv = self.invite(read=False)
+        before = self.w.actions[:]
+        with patch("agentlink_messenger._wire.time") as timer:
+            timer.time.side_effect = [inv.opens-0.08, inv.opens+0.001]
+            timer.monotonic.return_value = 2
+            self.assertEqual(self.c.invitation(inv.message), inv)
+            timer.sleep.assert_called_once()
+            self.assertLessEqual(timer.sleep.call_args.args[0], 0.1)
+        for skew in (0.6, 1.01):
+            with patch("agentlink_messenger._wire.time") as timer:
+                timer.time.return_value = inv.opens-skew
+                timer.monotonic.side_effect = [0, 0.5, 1.21]
+                with self.assertRaises(Denied):
+                    self.c.invitation(inv.message)
+                self.assertEqual(timer.sleep.call_count, int(skew < 1))
+        self.assertEqual(before, self.w.actions)
+        self.assertNotIn("read", before)
+
     def test_clock_correction_during_signed_link_query_refreshes_only_existing_evidence(self):
         inv, q, msg = self.question()
         self.api.close()

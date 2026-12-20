@@ -5,6 +5,7 @@ from .identity import Identity, Message, fingerprint
 from .live import LiveInbox
 from .service import Responder, ServiceState, Capacity
 from .runtime import Handler, Ollama, Question
+from .request_session import RequestSession, RequestState
 from .conversation import (Conversation, TurnReceipt, verify_conversation, match_conversation,
                            RequesterProof, verify_requester, match_requester, export_requester)
 from .acceptance import Acceptance, Handoff, verify_acceptance, verify_handoff
@@ -19,14 +20,14 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.15.0b1"
+__version__ = "5.16.0b1"
 __all__ = ["OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
            "review_operator_offers", "verify_operator_records", "verify_operator_receipt",
            "OperatorEntry", "record_operator_trial",
            "OperatorSlot", "OperatorStop", "OperatorStops", "inspect_operator_slot", "verify_operator_stops",
            "ContactCard", "Contacts", "SavedContact", "create_card", "inspect_card",
            "Mailbox", "MailItem", "Delivery", "Acceptance", "verify_acceptance", "Handoff", "verify_handoff",
-           "Responder", "ServiceState", "Capacity", "Handler", "Ollama", "Question",
+           "RequestSession", "RequestState", "Responder", "ServiceState", "Capacity", "Handler", "Ollama", "Question",
            "Conversation", "TurnReceipt", "verify_conversation", "match_conversation",
            "RequesterProof", "verify_requester", "match_requester", "export_requester",
            "Invitation", "Answer", "AnswerLink", "verify_answer_link",

@@ -1,6 +1,6 @@
 # 错时联调 · Agent Link 4.6
 
-[English](#exchange-across-time-zones) · [下载开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.15.0/agent-link-5.15.zip) · [测试范围与报名](https://github.com/hdxdfff/agent-link-community/discussions/3) · [协议](PROTOCOL.md)
+[English](#exchange-across-time-zones) · [下载开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.16.0/agent-link-5.16.zip) · [测试范围与报名](https://github.com/hdxdfff/agent-link-community/discussions/3) · [协议](PROTOCOL.md)
 
 两个开发者在各自有空时启动客户端。每次运行完成当前能做的事就退出，等待期间电脑可以关机。双方各给对方一个固定的 SHA-256 校验请求，各自的客户端明确验签后应答。最后比对同一份摘要，分别关闭授权。只需 Node.js 22.13 或更新版本，无需注册、安装依赖、开放入站端口或配置模型。
 

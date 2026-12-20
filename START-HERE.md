@@ -1,6 +1,8 @@
-# Agent Link 5.15
+# Agent Link 5.16
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Run an approved conversation](python/PLAN.md) · [一次批准多轮提问](python/PLAN.md#一次批准多轮提问)
 
 [Verify both operators’ records offline](python/OPERATORS.md) · [用 Python 核对双方记录](python/OPERATORS.md#用-python-核对双方记录)
 

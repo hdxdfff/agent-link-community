@@ -56,3 +56,20 @@ The owner’s encrypted local record contains signed intents, times, state chang
 子进程继承本机用户权限。请只运行自己信任的模块，用权限受限的系统账号启动，将无关凭据及敏感文件隔离。停止后会拦截下一步，已经交给模型进程的计算可能继续，已提交的回复也可能送达。不要把工具、文件或支付权限直接接到文本回答。模型输出需按应用规则单独校验。
 
 中断后先查原始本机记录。应答端不自动重跑推理，也不会猜测签收成功。已关闭会话只导出双方签收齐全的部分。原始身份库和运行日志由本机保管，导出的凭证可关联公开地址、编号和时间。请勿把它们贴到公共议题中。
+
+## Requester permissions and recovery in 5.16
+
+[Run an approved request](PLAN.md) from the original, private Link journal. A local plan fixes the peer, both grant revisions, the first invitation and booking, a deadline, one to three turns and a keyed commitment to the exact questions. This commitment and confirmation code stay on the device. The application must get independent user consent for the list and client reads. Code with access to an unlocked vault already has that user's authority. The approval API cannot isolate hostile code inside the same process.
+
+| Failure or hostile input | Enforced behavior |
+|---|---|
+| False invitation or altered text | Verify the inbox, the local keyed message binding, the owner's plan and reservation and the relay's signed opening before any plan can send. A signed opening less than a second ahead can wait for actual local UTC. |
+| Message contains a new instruction | Only the locally approved strings can become questions. The reader requires one eligible message and verifies the question and answer envelope digests against both relays. No model or command consumes an answer on the requester side. |
+| Grant revoked or replaced | Checked inbox requests include the exact scope, revision and expiry. A fresh grant check follows each lookup. Booking and answer reviews check both sides. The journal does not migrate consent to a new revision. |
+| Another device reads first | Store the intended read digest before submission. Check the first signed read on the sending relay. A different digest cannot complete this turn. |
+| Two writers, local stop or timeout | SQLite serializes versioned changes in the same journal. Check the current version before each new effect. A local stop cannot withdraw traffic already in flight. The owner's service policy remains independent. |
+| Connection fails after send | A durable question slot is unique by contact, session and turn. Resume checks only its existing ID. If no ID or no confirmed read can be found, stop and investigate. Availability is sacrificed to avoid duplicate work. |
+| Forged hint, network silence or lost last hint | Check the pinned relay signature, sequence and subscription. Recheck the scoped inbox after a bounded wait. The notification carries no authorization. The overall grant, monotonic wait and check count remain bounded. |
+| Device stolen or restored from old backup | Questions, answers and progress are encrypted under a per-session key. A compromised unlocked device or a copied journal can defeat local controls. Revoke both grants first and check existing IDs. Never roll back a live device to retry a request. |
+
+`plan answers` requires the current contact authorization and checks the previously confirmed pair when one exists. Stopping future questions keeps an already confirmed prefix accessible during the original authorization window. After expiry or withdrawal the local historical proof still verifies. `forget-text` removes the current plan's question and answer fields, without making claims about old SQLite pages, backups or peer copies. `Messenger.prune()` also removes request records more than 30 days past their deadline. Protect the entire journal, including addresses, times, encrypted message metadata and counters.

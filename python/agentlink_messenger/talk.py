@@ -94,10 +94,14 @@ def _parse(c, msg):
             q["at"] < opens <= max(q["at"], r["at"])+1 and opens >= r["at"]-1)
     require(opens+15 < until <= min(q["until"], row["until"]), "Invalid invitation interval")
     require(opens <= msg.at < until-15, "Invitation sent outside the question interval")
-    require(opens <= clock() < until-15, "Question interval not active on this device")
     challenge = _hash("question", booking, tag(receipt))[:16]
     expiry = datetime.fromtimestamp(until, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     require(parts[0] == f"↗ Agent Link · {turn}/{p['turns']} · {expiry}\n/talk {challenge} ")
+    # The signed relay clock may tick just before the recipient's. Wait
+    # for the real UTC boundary only after checking the whole invitation.
+    # A larger offset, stalled clock or expired interval still fails closed.
+    with ordered_utc(opens):
+        require(opens <= clock() < until-15, "Question interval not active on this device")
     return Invitation(session, turn, p["turns"], booking, until, opens, d["other"], p["rev"], msg), challenge, previous
 
 
@@ -226,7 +230,7 @@ def invitation(c, message):
     return _parse(c, message)[0]
 
 
-def ask(c, inv, question, *, confirm_booking):
+def ask(c, inv, question, *, confirm_booking, _guard=None):
     c._operation("text")
     require(type(inv) is Invitation and digest(confirm_booking) and confirm_booking == inv.booking,
             "Confirm the exact invitation")
@@ -251,7 +255,7 @@ def ask(c, inv, question, *, confirm_booking):
         return c.status(prior["id"])
     _previous(c, inv, previous, g)
     _review(c, g, context)
-    return c._send("text", value, key, prior=g, talk=context)
+    return c._send("text", value, key, prior=g, talk=context, guard=_guard)
 
 
 def answer(c, request_id, message):

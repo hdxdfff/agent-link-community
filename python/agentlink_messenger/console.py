@@ -29,6 +29,7 @@ def add_commands(sub):
                             ("discard", "offline • remove one retained envelope after confirmation"),
                             ("questions", "offline • list unexpired questions in the original journal"),
                             ("talk", "online • ask an invited contact one question at a time"),
+                            ("plan", "approve a fixed question sequence or check an existing session"),
                             ("export-answer", "online • save a post-read record for one verified question"),
                             ("state", "online • inspect the current grant, without changing it"),
                             ("revoke", "online • withdraw one exact text grant")):
@@ -47,7 +48,10 @@ def add_commands(sub):
             group.add_argument("--reuse", type=int, help="resume exactly this text grant")
         if name in ("talk", "revoke", "state", "mail", "forget", "export-answer"):
             p.add_argument("--live", action="store_true", required=True)
-        if name in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
+        if name == "plan":
+            from .request_console import arguments
+            arguments(p)
+        if name in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan"):
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--with", dest="saved_label", help="previously verified local label")
             target.add_argument("--peer", help="full address on the other relay (requires --fingerprint)")
@@ -383,7 +387,10 @@ def execute(args):
         print(s, flush=True)
     create = args.action == "init"
     saved = getattr(args, "saved_label", None)
-    if args.action in COMMANDS or args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
+    if args.action == "plan":
+        from .request_console import validate
+        validate(args)
+    if args.action in COMMANDS or args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan"):
         if saved is None:
             require(fingerprint(args.peer) == args.fingerprint,
                     "Contact fingerprint mismatch. Supply --peer and --fingerprint together")
@@ -414,7 +421,9 @@ def execute(args):
                     "Serve requires a Summit owner and a Link requester")
             if args.action in ("serve-status", "serve-proof", "serve-stop", "serve-reconcile"):
                 require((args.home / "journal.sqlite").is_file(), "No service journal")
-        if args.action in ("talk", "export-answer", "questions"):
+        if args.action == "plan":
+            require((args.home / "journal.sqlite").is_file(), "No original text grant journal")
+        if args.action in ("talk", "export-answer", "questions", "plan"):
             require(who.home == "link" and args.peer.startswith("al38:summit:"),
                     "Talk requires a Link requester and a Summit owner")
     if args.action in ("questions", "stored", "discard"):
@@ -441,6 +450,9 @@ def execute(args):
     say(lang("对方指纹 ", "Contact fingerprint ") + args.fingerprint)
     with Messenger(who, journal=args.home / "journal.sqlite", query_retries=1) as api:
         contact = api.contact(args.peer, expected_fingerprint=args.fingerprint)
+        if args.action == "plan":
+            from .request_console import manage
+            return manage(contact, args, lang, say, input)
         if args.action in COMMANDS:
             return owner(contact, args, lang, say, input)
         if args.action == "mail":

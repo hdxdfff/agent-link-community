@@ -54,6 +54,9 @@ class Journal:
                 self.db.execute("""CREATE TABLE IF NOT EXISTS owner_runs (
                     slot TEXT PRIMARY KEY, scope TEXT NOT NULL, active INTEGER UNIQUE
                     CHECK(active IS NULL OR active=1), record BLOB NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS request_runs (
+                    slot TEXT PRIMARY KEY, scope TEXT NOT NULL, record BLOB NOT NULL)""")
+                self.db.execute("""CREATE INDEX IF NOT EXISTS request_scope ON request_runs(scope)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS device_mail (
                     slot TEXT PRIMARY KEY, envelope BLOB NOT NULL)""")
         except BaseException:
@@ -149,9 +152,11 @@ class Journal:
             r.update(waiting=False, retired=True)
             self._store(r)
 
-    def reserve(self, peer, key, grant, data, tag, fingerprint, expected, *, talk=None):
+    def reserve(self, peer, key, grant, data, tag, fingerprint, expected, *, talk=None, guard=None):
         with self._write():
             grant.require(grant.mask)
+            if guard is not None:
+                guard()
             slot = self._slot(peer, key)
             saved = self._by_slot(slot)
             if saved is not None:
@@ -265,7 +270,22 @@ class Journal:
                 if end < now - 30 * 86400:
                     done.append((slot,))
             self.db.executemany("DELETE FROM owner_runs WHERE slot=? AND active IS NULL", done)
-        return len(old) + len(done)
+            expired = []
+            for slot, data in self.db.execute("SELECT slot,record FROM request_runs"):
+                try:
+                    require(digest(slot) and type(data) is bytes and len(data) <= 64040)
+                    box = SecretBox(bytes.fromhex(self.identity._index("request-data/v1", slot)))
+                    r = loads(box.decrypt(data), 64000)
+                    plan = r["plan"]
+                    require(plan["src"] == self.identity.address and stamp_time(plan["until"])
+                            and slot == self.identity._index("request/v1", plan["dst"], plan["session"])
+                            and r["code"] == self.identity._index("request-plan/v1", slot, plan))
+                except (ValueError, KeyError, CryptoError, TypeError):
+                    raise Rejected("Invalid request journal") from None
+                if plan["until"] < now - 30 * 86400:
+                    expired.append((slot,))
+            self.db.executemany("DELETE FROM request_runs WHERE slot=?", expired)
+        return len(old) + len(done) + len(expired)
 
 
 def _response(nonce):
