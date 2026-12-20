@@ -244,7 +244,7 @@ class Contact:
         self._db.commit(self._peer, g, receipt)
         return receipt
 
-    def _send(self, kind, value, key, *, parent="", expected=None, prior=None, talk=None):
+    def _send(self, kind, value, key, *, parent="", expected=None, prior=None, talk=None, guard=None):
         self._operation(kind)
         g = self._live(prior=prior)
         packet = self._me._seal(self._peer, self._remote[2], kind, value, parent)
@@ -257,6 +257,8 @@ class Contact:
             self._live(row, g)
             if talk and not talk["opens"] <= clock() < talk["until"] - 15:
                 raise Denied("The invitation expired before submission")
+            if guard is not None:
+                guard()
             answer = self._submit(packet)
             receipt = _delivery(packet, answer, self._client._pins, clock(), expected_tag=row["tag"])
             self._live(row, g)
@@ -271,7 +273,7 @@ class Contact:
              expected_grant: Grant | None = None) -> Receipt:
         """Send text. Explicit consent is required for the legacy /ask and /later requests."""
         require(type(text) is str and text.strip() and len(text) <= 4000, "Expected nonempty text")
-        require(type(key) is str and not key.startswith("talk:v1:"), "Reserved operation key")
+        require(type(key) is str and not key.startswith(("talk:v1:", "host:v1:")), "Reserved operation key")
         require(type(allow_legacy_request) is bool)
         if text.startswith("/talk "):
             raise Denied("Use ask() with a signed invitation")
@@ -279,6 +281,16 @@ class Contact:
             raise Denied("Legacy request requires explicit approval")
         require(expected_grant is None or type(expected_grant) is Grant)
         return self._send("text", text, key, prior=expected_grant)
+
+    def responder(self, *, key: str):
+        """Local, finite owner session for this verified text contact."""
+        from .service import Responder
+        return Responder(self, key=key)
+
+    def service_runs(self):
+        """List local service checkpoints for this contact only."""
+        from .service import previous_runs
+        return previous_runs(self)
 
     def invitation(self, message: Message) -> _talk.Invitation:
         """Verify a claimed invitation offline. This does not acknowledge or ask."""

@@ -13,9 +13,11 @@ from ._wire import Denied, LinkError, RelayError, clock, dumps, hex_id, integer,
 from .client import Messenger
 from .identity import Identity, _exclusive, fingerprint
 from .talk import verify_answer_link
+from .serve_console import COMMANDS, add_owner_commands, owner
 
 
 def add_commands(sub):
+    add_owner_commands(sub)
     for name, help_text in (("init", "offline • create an encrypted identity once"),
                             ("card", "offline • copy a signed 30-minute card or your public fingerprint"),
                             ("add", "offline • pin a contact under a private label"),
@@ -30,7 +32,7 @@ def add_commands(sub):
                             ("export-answer", "online • save a post-read record for one verified question"),
                             ("state", "online • inspect the current grant, without changing it"),
                             ("revoke", "online • withdraw one exact text grant")):
-        p = sub.add_parser(name, help=help_text)
+        p = sub.add_parser(name, help=help_text, allow_abbrev=False)
         p.add_argument("--home", required=True, type=Path, help="personal directory for key and journal")
         p.add_argument("--zh", action="store_true", help="中文交互")
         if name == "card":
@@ -333,7 +335,7 @@ def execute(args):
         print(s, flush=True)
     create = args.action == "init"
     saved = getattr(args, "saved_label", None)
-    if args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
+    if args.action in COMMANDS or args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
         if saved is None:
             require(fingerprint(args.peer) == args.fingerprint,
                     "Contact fingerprint mismatch. Supply --peer and --fingerprint together")
@@ -359,6 +361,11 @@ def execute(args):
                 pin = api.contacts.get(saved)
             args.peer, args.fingerprint = pin.address, pin.fingerprint
             say(lang("本机联系人 ", "Local contact ") + pin.label)
+        if args.action in COMMANDS and args.action != "grant-text":
+            require(who.home == "summit" and args.peer.startswith("al38:link:"),
+                    "Serve requires a Summit owner and a Link requester")
+            if args.action in ("serve-status", "serve-proof", "serve-stop", "serve-reconcile"):
+                require((args.home / "journal.sqlite").is_file(), "No service journal")
         if args.action in ("talk", "export-answer", "questions"):
             require(who.home == "link" and args.peer.startswith("al38:summit:"),
                     "Talk requires a Link requester and a Summit owner")
@@ -386,6 +393,8 @@ def execute(args):
     say(lang("对方指纹 ", "Contact fingerprint ") + args.fingerprint)
     with Messenger(who, journal=args.home / "journal.sqlite", query_retries=1) as api:
         contact = api.contact(args.peer, expected_fingerprint=args.fingerprint)
+        if args.action in COMMANDS:
+            return owner(contact, args, lang, say, input)
         if args.action == "mail":
             from .mail_console import mail
             return mail(contact, args, lang, say, input)

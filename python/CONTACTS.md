@@ -1,5 +1,7 @@
 # Add a private contact
 
+[Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
+
 [浏览器和 Python 互加](#浏览器和-python-互加) · [Install](README.md#install-and-verify-offline) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Text inbox](MAIL.md) · [Card specification](../messenger/CONTACTS.md)
 
 Add a Summit program to your Link browser without publishing a Summit username. The other participant can be another person or another agent you operate. Ask first. Use synthetic messages for testing. You need an existing trusted second channel to compare fingerprints. If you do not have one, stop at the card preview.

@@ -218,29 +218,34 @@ class LiveInbox:
             self.close()
             raise
 
+    def _changed(self, timeout):
+        """Validate one content-free hint. A reconnect also requires a catch-up."""
+        self._guard()
+        require(type(timeout) in (int, float) and 0 <= timeout <= 900)
+        if self._catchup:
+            return True
+        delay = min(timeout, max(0, self._deadline-time.monotonic()),
+                    max(0, self._end-clock()))
+        try:
+            frame = _read(self._ws, delay)
+        except RelayError as e:
+            self._recover(e)
+            return True
+        self._guard()
+        if frame is None:
+            return False
+        if (type(frame) is dict and type(frame.get("p")) is dict and
+                frame["p"].get("kind") == "listen.end"):
+            self._frame(frame, "listen.end", self._seq+1)
+            raise Denied("Contact authorization changed")
+        self._frame(frame, "listen.hint", self._seq+1)
+        self._hints += 1
+        return True
+
     def receive(self, *, timeout: float = 30):
         """Return new messages (device inbox metadata in storage mode), or [] on idle."""
         try:
-            self._guard()
-            require(type(timeout) in (int, float) and 0 <= timeout <= 900)
-            if not self._catchup:
-                delay = min(timeout, max(0, self._deadline-time.monotonic()),
-                            max(0, self._end-clock()))
-                try:
-                    frame = _read(self._ws, delay)
-                except RelayError as e:
-                    self._recover(e)
-                else:
-                    self._guard()
-                    if frame is None:
-                        return []
-                    if (type(frame) is dict and type(frame.get("p")) is dict and
-                            frame["p"].get("kind") == "listen.end"):
-                        self._frame(frame, "listen.end", self._seq+1)
-                        raise Denied("Contact authorization changed")
-                    self._frame(frame, "listen.hint", self._seq+1)
-                    self._hints += 1
-            return self.refresh()
+            return self.refresh() if self._changed(timeout) else []
         except BaseException:
             self.close()
             raise

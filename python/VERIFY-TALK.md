@@ -1,5 +1,7 @@
 # Check both sides of a conversation
 
+[Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
+
 [中文核验步骤](#核对双方的多轮会话) · [Ask a question](TALK.md)
 
 Verify a signed owner export with Python. No account, live relay, model, or secret is needed to run the verifier. Use the public samples in the developer kit to check your installation first.

@@ -11,6 +11,7 @@ import {armOnce} from '../../assistant/sdk.mjs'
 import {prepareReservation,activate,evidence,verifyLater,release} from '../../assistant/later.mjs'
 import {authorize,turnPolicy,binding} from '../../talk/protocol.mjs'
 import {encodeCard} from '../../talk/card.mjs'
+import {verifyTalk} from '../../talk/receipt.mjs'
 const cleanup=[]
 const w=world({mock:{timers:{enable(){},tick(){}}},after:f=>cleanup.push(f)})
 const output=value=>process.stdout.write(JSON.stringify(value)+'\n')
@@ -91,6 +92,7 @@ async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
  }
  if(op==='node-handoff')return checkHandoff(value.out,value.in,value.code,w.pins)
  if(op==='node-verify')return checkReceipt(value,w.pins)
+ if(op==='verify-talk')return verifyTalk(value,w.pins)
  if(op==='offer')return offer(peer,value)
  if(op==='release')return talks.get(peer).release()
  if(op==='perform'){

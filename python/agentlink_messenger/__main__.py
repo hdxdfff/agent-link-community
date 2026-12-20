@@ -176,16 +176,17 @@ def _trial(folder: Path, *, realtime=False, timing=False, zh=False):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="agentlink-messenger",
-                                     description="Agent Link • signed delivery receipts")
+                                     description="Agent Link • messages, local responders and signed receipts")
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="action", required=True)
     from .console import add_commands, execute
     add_commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
+    sub.add_parser("sample-talk", help="offline • replay a bundled three-turn conversation receipt")
     verify = sub.add_parser("verify", help="offline • inspect a signed Messenger receipt")
     verify.add_argument("file", type=Path)
     verify.add_argument("--code", help="expected 64-character comparison code")
-    trial = sub.add_parser("trial", help="online • one checksum between two project relays")
+    trial = sub.add_parser("trial", allow_abbrev=False, help="online • one checksum between two project relays")
     trial.add_argument("--live", action="store_true", required=True,
                        help="contact Link and Summit with two ephemeral identities")
     trial.add_argument("--realtime", action="store_true",
@@ -199,6 +200,14 @@ def main(argv=None) -> int:
         if args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
+        elif args.action == "sample-talk":
+            from .conversation import verify_conversation
+            data = files("agentlink_messenger").joinpath("sample-talk.json").read_bytes()
+            r = verify_conversation(data, expected_code=
+                                    "bcebeb769bc02d82ee3f036cfecac90a5962ccfc1eba8ec1e94edfee299c756c")
+            output = dict(offline=True, historical=True, state=r.state, approved=r.approved,
+                          confirmed=r.confirmed, signatures=r.signatures, code=r.code,
+                          model_verified=False)
         elif args.action == "verify":
             output = _summary(read_receipt(args.file, expected_code=args.code))
         elif args.action == "trial":

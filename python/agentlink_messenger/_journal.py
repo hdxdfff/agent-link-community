@@ -49,6 +49,11 @@ class Journal:
                 self.db.execute("""CREATE TABLE IF NOT EXISTS operations (
                     slot TEXT PRIMARY KEY, scope TEXT NOT NULL, msg TEXT NOT NULL UNIQUE, record BLOB NOT NULL)""")
                 self.db.execute("CREATE INDEX IF NOT EXISTS by_scope ON operations(scope)")
+                # At most one active service per encrypted owner journal. Multiple NULLs
+                # denote completed or stopped runs. The slot is a keyed local name.
+                self.db.execute("""CREATE TABLE IF NOT EXISTS owner_runs (
+                    slot TEXT PRIMARY KEY, scope TEXT NOT NULL, active INTEGER UNIQUE
+                    CHECK(active IS NULL OR active=1), record BLOB NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS device_mail (
                     slot TEXT PRIMARY KEY, envelope BLOB NOT NULL)""")
         except BaseException:
@@ -248,7 +253,19 @@ class Journal:
                    if r["at"] < now - 30 * 86400]
             self.db.executemany("DELETE FROM device_mail WHERE slot=?", [(key,) for key in old])
             self.db.executemany("DELETE FROM operations WHERE slot=?", [(key,) for key in old])
-        return len(old)
+            done = []
+            for slot, data in self.db.execute("SELECT slot,record FROM owner_runs WHERE active IS NULL"):
+                try:
+                    r = loads(self.key.decrypt(data), 96000)
+                except (ValueError, CryptoError, TypeError):
+                    raise Rejected("Invalid service journal") from None
+                require(r.get("owner") == self.owner and r.get("slot") == slot and r.get("end"))
+                end = r["end"]["p"]["at"]
+                require(stamp_time(end))
+                if end < now - 30 * 86400:
+                    done.append((slot,))
+            self.db.executemany("DELETE FROM owner_runs WHERE slot=? AND active IS NULL", done)
+        return len(old) + len(done)
 
 
 def _response(nonce):

@@ -1,6 +1,8 @@
-# Python · Agent Link Messenger 5.8
+# Python · Agent Link Messenger 5.10
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
+
+[Host a bounded Python service](SERVE.md) · [用自己的 Agent 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问) · [Verify both sides](VERIFY-TALK.md) · [Runtime boundaries](SERVICE-SECURITY.md)
 
 [Add a private contact](CONTACTS.md) · [网页与 Python 互加](CONTACTS.md#浏览器和-python-互加) · Save a verified public key under a local name. Choose the contact later with --with. Text grants stay separate.
 
@@ -10,11 +12,12 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.8.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.8.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.8.0). On Windows use `Get-FileHash .\agentlink_messenger-5.8.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.10.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.10.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.10.0). On Windows use `Get-FileHash .\agentlink_messenger-5.10.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.8.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.10.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
+python -m agentlink_messenger sample-talk
 ```
 
 You should see `"state": "read"`, `"signatures": 4` and `"execution_confirmed": false`. The bundled file is a **historical** Messenger receipt. Installation downloads [PyNaCl](https://pypi.org/project/PyNaCl/) and [websockets](https://websockets.readthedocs.io/en/stable/reference/sync/client.html) with their dependencies if missing. The SDK is distributed directly by the project. The Python client runs without Node.js.

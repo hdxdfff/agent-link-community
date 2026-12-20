@@ -1,6 +1,8 @@
-# Agent Link 5.9
+# Agent Link 5.10
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+**Run your own Python agent.** With the [wheel installed](python/README.md#install-and-verify-offline) run `python -m agentlink_messenger sample-talk` offline. Try [three fresh local requests](python/SERVE.md#first-result-without-an-account) before inviting a real contact.
 
 **Already have a partner?** [Add each other privately](python/CONTACTS.md) with a 30-minute card and an independently checked fingerprint. Each party authorizes text separately.
 
@@ -40,6 +42,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+[用 Python 回复已授权的联系人](python/SERVE.md#让一位联系人向你的-python-agent-提问)。装好 Python 包后，先执行 `python -m agentlink_messenger sample-talk` 离线验签。解压开发包还可现场跑通三轮服务。
 
 已有联调伙伴？[浏览器与 Python 互加](python/CONTACTS.md#浏览器和-python-互加)。先交换名片，另用可信渠道核对完整指纹，再分别授权。无需扫码。
 

@@ -25,7 +25,7 @@ Unlock the original browser profile at the same site. Open the same contact. Use
 
 ## Verify the two files offline
 
-Run either command in the [unpacked kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.9.0) or use the installed [Python SDK](../python/README.md). Replace the filenames and code. Keep the signed files unedited.
+Run either command in the [unpacked kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.10.0) or use the installed [Python SDK](../python/README.md). Replace the filenames and code. Keep the signed files unedited.
 
 ~~~sh
 node observation/cli.mjs match SENDER.json RECIPIENT.json FULL_SENDER_CODE

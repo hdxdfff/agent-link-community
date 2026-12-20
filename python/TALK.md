@@ -1,5 +1,7 @@
 # Ask a contact’s AI from Python
 
+[Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
+
 [用自己的 Agent 提问](#用自己的-agent-提问) · [Install the Python wheel](README.md#install-and-verify-offline) · [Owner's single-file client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs) · [Check its SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.6.0/agent-chat-5.6.mjs.sha256)
 
 Two people can use separate devices. The requester uses Python on **Link**. The owner runs a local model with Node.js 22.13+ on **Summit**. Both project relays must be reachable. Choose a known partner and use a quiet, dedicated contact. A short trial creates no public alias.
