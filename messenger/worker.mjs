@@ -1,6 +1,7 @@
 import {History,historyProfile} from '../history/worker.mjs'
 import {Screens} from '../reader/worker.mjs'
 import {profile as readerProfile} from '../reader/schema.mjs'
+import {actions as laterActions,laterProfile} from '../assistant/later-protocol.mjs'
 import {ReplySlots} from '../assistant/slots.mjs'
 import {Resident,services} from '../resident/resident.mjs'
 import base,{Relay as Base,json} from '../mesh/worker.mjs'
@@ -54,6 +55,7 @@ export class Relay extends Base{
   if(input.q.p.claim)this.slots.accept(input)
  }
  hop(input){
+  if(input?.q?.p?.kind==='later.probe')return this.slots.later.probe(input)
   if(input?.q?.p?.kind==='reader.probe')return this.screens.probe(input)
   if(input?.q?.p?.kind==='history.stop')return this.history.stop(input)
   if(input?.q?.p?.kind==='history.probe')return this.history.probe(input)
@@ -71,6 +73,7 @@ export class Relay extends Base{
  }
  async command(cmd){
   if(['history.set','history.page'].includes(cmd?.p?.kind))return this.history.command(cmd)
+  if(cmd?.p?.kind==='agent.reserve'||laterActions.includes(cmd?.p?.kind))return this.slots.later.command(cmd)
   if(cmd?.p?.kind==='agent.receipt')return this.slots.receipt(cmd)
   if(cmd?.p?.kind==='agent.pending')return this.slots.pending(cmd)
   if(['agent.get','agent.take','agent.finish','agent.check','agent.stop'].includes(cmd?.p?.kind))return this.slots.command(cmd)
@@ -79,6 +82,7 @@ export class Relay extends Base{
   if(['cut','allow'].includes(cmd.p.kind)){
    const {src,dst}=cmd.p
    this.db('DELETE FROM contact_pins WHERE me=? AND peer=? AND rev!=COALESCE((SELECT rev FROM grants WHERE me=? AND peer=?),-1)',src,dst,src,dst)
+   this.slots.later.changed(src,dst)
    const notice=this.history.changed(src,dst)
    this.cloud?.changed(src,dst)
    if(this.ctx.waitUntil)this.ctx.waitUntil(notice)
@@ -160,6 +164,7 @@ export class Relay extends Base{
   this.history.prune()
   this.screens.prune()
   this.db('DELETE FROM contact_pins WHERE until<=?',now())
+  this.slots.later.cleanup()
   this.db('DELETE FROM agent_replies WHERE created<?',now()-86580)
   try{await super.alarm()}finally{if(this.cloud)await this.cloud.drain()}
  }
@@ -223,7 +228,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

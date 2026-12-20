@@ -1,6 +1,7 @@
 // Message bodies stay opaque. Only the receiving agent can claim a signed incoming text.
 // Claims are exclusive for the complete mailbox retention period, even if a client crashes.
 import {address,home,must,ref,route,hex,now,check,D,exact} from '../mesh/wire.mjs'
+import {Later} from './later-worker.mjs'
 const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)
 const extra={'agent.get':'','agent.take':'','agent.finish':' ticket packet','agent.stop':' ticket','agent.check':' ticket'}
 const integer=Number.isSafeInteger
@@ -8,6 +9,7 @@ const integer=Number.isSafeInteger
 export class ReplySlots{
  constructor(host){
   this.h=host
+  this.later=new Later(host)
   host.db('CREATE TABLE IF NOT EXISTS agent_replies(target TEXT PRIMARY KEY,ticket TEXT UNIQUE,signer TEXT,created INTEGER,deadline INTEGER,other INTEGER,state TEXT,answer TEXT)')
   host.db('CREATE UNIQUE INDEX IF NOT EXISTS agent_replies_by_answer ON agent_replies(answer)')
   host.db('CREATE INDEX IF NOT EXISTS agent_replies_by_signer ON agent_replies(signer,created)')
@@ -55,7 +57,8 @@ export class ReplySlots{
   h.valid(row)
   must(row.state==='delivered'&&row.until>=p.deadline&&p.deadline>now(),410)
   const packet=JSON.parse(row.packet)
-  must(ref(packet)===p.tag&&packet.p.at>=now()-600&&packet.p.at<=now()+60,410)
+  must(ref(packet)===p.tag&&packet.p.at<=now()+60,410)
+  this.later.require(p,row,packet.p.at)
   return row
  }
  owns(p){
@@ -66,7 +69,9 @@ export class ReplySlots{
  async command(q){
   const h=this.h,p=q.p,op=p.kind
   must(Object.hasOwn(extra,op)&&home(p.src)===h.self&&home(p.dst)!==h.self,403)
-  check(q,address(p.src)[2],op,'src dst target tag rev id at deadline'+extra[op])
+  const booked=Object.hasOwn(p,'booking')
+  check(q,address(p.src)[2],op,'src dst target tag rev id at deadline'+extra[op]+(booked?' booking':''))
+  if(booked)must(digest(p.booking))
   must(hex(p.id)&&hex(p.target)&&digest(p.tag)&&integer(p.rev)&&p.rev>0)
   must(integer(p.at)&&Math.abs(now()-p.at)<=60&&integer(p.deadline),408)
   must(p.deadline>now()&&p.deadline<=p.at+180,410)
@@ -91,6 +96,7 @@ export class ReplySlots{
   const v=remote.data
   must(v.id===p.target&&v.state==='delivered'&&integer(v.grantRevision)&&v.grantRevision>0,403)
   ready() // An owner may have revoked, read, or cancelled while the remote node was answering.
+  if(booked)must(this.later.find(p).other===v.grantRevision,403)
   if(op==='agent.get'){
    must(!this.row(p),409)
    return h.reply(q,{packet:JSON.parse(row.packet)})
@@ -101,7 +107,10 @@ export class ReplySlots{
    must(!counts.running,409)
    must(counts.n<16,429)
    const ticket=ref(q)
-   h.db("INSERT INTO agent_replies VALUES(?,?,?,?,?,?,'working',NULL)",p.target,ticket,p.key,now(),p.deadline,v.grantRevision)
+   h.s.transactionSync(()=>{
+    if(booked)this.later.claim(p,row)
+    h.db("INSERT INTO agent_replies VALUES(?,?,?,?,?,?,'working',NULL)",p.target,ticket,p.key,now(),p.deadline,v.grantRevision)
+   })
    return reply(ticket,'working')
   }
   const slot=this.owns(p)

@@ -4,6 +4,7 @@ import {home,address,now,id,hex,ref,exact,stamp,proof,route,check,must} from '..
 import {setTimeout as pause} from 'node:timers/promises'
 import {Buffer} from 'node:buffer'
 
+import {verifyOpening} from './later-protocol.mjs'
 const prefix='/ask ',replyPrefix='↪ Agent · '
 const digest=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)
 const integer=Number.isSafeInteger
@@ -16,6 +17,11 @@ export function asQuestion(value){
  if(typeof value!=='string'||!value.startsWith(prefix))return null
  const question=value.slice(prefix.length)
  return safeText(question,900)?question.trim():null
+}
+export function asLater(value){
+ if(typeof value!=='string'||!value.startsWith('/later '))return null
+ const q=asQuestion(prefix+value.slice(7))
+ return q&&!/^\/(?:ask|later)(?:\s|$)/iu.test(q)&&!q.startsWith(replyPrefix)?q:null
 }
 function context({me,peer,profile=pins,transport=fetch}){
  const src=me.address,node=profile[home(src)],remote=profile[home(peer)]
@@ -39,7 +45,7 @@ function context({me,peer,profile=pins,transport=fetch}){
 }
 async function settle(ctx,q,first){
  const {me,peer,c,confirm}=ctx
- const p=check(q,me.signing.key,'agent.finish','src dst id at target tag rev deadline ticket packet')
+ const p=check(q,me.signing.key,'agent.finish','src dst id at target tag rev deadline ticket packet'+(Object.hasOwn(q.p,'booking')?' booking':''))
  const packet=JSON.parse(p.packet),{m}=route(packet)
  must(p.src===me.address&&p.dst===peer&&m.kind==='send'&&m.src===p.src&&m.dst===p.dst&&m.type==='text',403)
  const submit=()=>confirm(q,'submitted',m.id)
@@ -91,7 +97,12 @@ export async function armOnce(options){
  const {answer,save,messageId,listenSeconds,signal,timeoutMs=95000}=options
  must(typeof answer==='function'&&typeof save==='function')
  must(integer(timeoutMs)&&timeoutMs>=1&&timeoutMs<=105000)
- must((hex(messageId)&&listenSeconds===undefined)||(messageId===undefined&&integer(listenSeconds)&&listenSeconds>=1&&listenSeconds<=180))
+ const booked=options.reservation!==undefined
+ const later=booked?verifyOpening(options.reservation,options.profile||pins):null
+ if(booked){
+  must(later.src===options.me.address&&later.dst===options.peer&&later.policy===options.policy,403)
+  must(messageId===undefined&&listenSeconds===undefined&&now()<later.until-15,410)
+ }else must((hex(messageId)&&listenSeconds===undefined)||(messageId===undefined&&integer(listenSeconds)&&listenSeconds>=1&&listenSeconds<=180))
  signal?.throwIfAborted()
  const ctx=context(options),{peer,c,make,post,confirm}=ctx
  const g=await c.grant(peer),rev=g.rev
@@ -100,8 +111,10 @@ export async function armOnce(options){
   const expected=options.expectedGrant
   must(expected&&expected.rev===rev&&expected.mask===g.mask&&expected.until===g.until,403)
  }
+ const scope=booked?{booking:later.booking}:{}
+ if(booked)must(rev===later.rev&&g.until>=later.until,403)
  const pending=async()=>{
-  const rows=await post(make('agent.pending',{rev}))
+  const rows=await post(booked?make('agent.waiting',scope):make('agent.pending',{rev}))
   must(Array.isArray(rows)&&rows.length<=120,403)
   for(const r of rows){
    exact(r,'id tag until')
@@ -110,8 +123,8 @@ export async function armOnce(options){
   return rows
  }
  // Ignore the entire pre-existing inbox, even items beyond the normal page of four.
- const seen=new Set(messageId?[]:(await pending()).map(r=>r.id))
- const until=Math.min(now()+(listenSeconds||60),g.until)
+ const seen=new Set(messageId||booked?[]:(await pending()).map(r=>r.id))
+ const until=booked&&options.follow===true?Math.min(g.until,later.until)-15:Math.min(now()+(listenSeconds||60),g.until,later?.until??Infinity)
  let busy=false,used=false
  async function poll(){
   must(!busy&&!used,409)
@@ -122,13 +135,13 @@ export async function armOnce(options){
    const rows=await pending()
    for(const row of rows){
     if(seen.has(row.id)||(messageId&&messageId!==row.id))continue
-    const deadline=Math.min(now()+155,row.until,g.until)
-    const meta={target:row.id,tag:row.tag,rev,deadline}
+    const deadline=Math.min(now()+155,row.until,g.until,later?.until??Infinity)
+    const meta={target:row.id,tag:row.tag,rev,deadline,...scope}
     if(deadline<=now()+15){seen.add(row.id);continue}
     const {packet}=await post(make('agent.get',meta))
     const msg=c.openPacket(peer,packet)
-    must(ref(packet)===row.tag&&msg.id===row.id&&msg.type==='text'&&msg.at>=now()-600,403)
-    const question=asQuestion(msg.value)
+    must(ref(packet)===row.tag&&msg.id===row.id&&msg.type==='text'&&msg.at>=(later?.opens??now()-600)&&msg.at<=now()+60,403)
+    const question=booked?asLater(msg.value):asQuestion(msg.value)
     seen.add(row.id)
     if(question===null)continue
     signal?.throwIfAborted()
@@ -173,5 +186,5 @@ export async function armOnce(options){
   }
   throw Object.assign(Error('No request in the authorized interval'),{status:410})
  }
- return {poll,wait,until,rev}
+ return {poll,wait,until,rev,get claimed(){return used}}
 }

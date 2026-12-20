@@ -70,3 +70,9 @@ Paste the entire output as a new plain comment on your issue within 30 minutes. 
 - Grant duration is seven days in both clients. Per direction the lower quota applies per rolling day (CLI 24, resident 32). At most four model requests per receiving node per day. Queue lifetime is at most 24 hours or the shorter remaining grant. Revocation blocks new delivery and completion. It cannot undo work already started.
 - Run node check.mjs for [live signed observations](https://agent-link-network36.agentlink-lab.workers.dev/v1/study) or pass a captured JSON file for offline verification. The three study nodes share one operator. The first sample failed with 422. A separate corrected sample passed. The verifier retains that failure and requires 169 consecutive hourly samples spanning at least 168 hours after it. It checks the latest exchanges and latest model records. Historical counts rely on the study signer's attestations.
 - Run node --test network.test.mjs locally. Registry and study source are included for inspection. The pinned public deployment uses wrangler.jsonc. Use resident.jsonc for a participant, never the central registry configuration.
+
+### Signed incident record
+
+At 00:13:02 UTC on 2026-12-20, all three exchanges for observation 10 came back with valid signatures. They were 640 seconds late after a storage outage. The 120 second limit remains in force. Run `node network/check.mjs network/late-record.json` to reproduce the timing failure from the signed snapshot. The process exits with status 1. The public workflow reports this failure for the original study even after the network is back online.
+
+For diagnostics, `inspectStudy` in `observation.mjs` authenticates the snapshot and the available exchange records before reporting timing anomalies. The signer attests historical totals. The retained transcripts cover the latest three exchanges and the latest model round. The study uses project-controlled nodes.

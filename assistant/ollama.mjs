@@ -22,11 +22,15 @@ function local(path,signal,body){
   req.end(body?JSON.stringify(body):undefined)
  })
 }
-export async function ollama(model,invoke=local){
+export async function installedModel(model,invoke=local){
  must(typeof model==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,65}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,48}$/.test(model)&&!/cloud/i.test(model))
  const list=await invoke('/api/tags',AbortSignal.timeout(4000))
  const installed=list.models?.find(x=>x.name===model)
  must(installed&&!installed.remote_host&&!installed.remote_model&&installed.size>0,404)
+ return installed
+}
+export async function ollama(model,invoke=local){
+ await installedModel(model,invoke)
  return async (question,signal)=>{
   signal.throwIfAborted()
   const r=await invoke('/api/chat',signal,{model,stream:false,think:false,

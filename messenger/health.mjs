@@ -17,8 +17,10 @@ const probe=async ([name,{url,key}])=>{
  must(h?.version==='4.4'&&h.pageSize===8&&h.maxSeconds===86400&&h.defaultOn===false&&h.readOnly===true)
  const v=profile.reader
  must(v?.version==='4.5'&&v.offerSeconds===180&&v.seconds===900&&v.maxScreens===3&&v.maxItems===8&&v.refreshSeconds===20)
+ const b=profile.later
+ must(b?.version==='4.7'&&b.maxSeconds===3600&&b.daily===16&&b.maxOpen===3&&b.uses===1)
  const x=profile.exchange
  must(x?.version==='4.6'&&x.resultReadRecovery===true)
- return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version}
+ return {...c,cloud:profile.cloud.version,assistant:profile.assistant.version,history:h.version,viewer:v.version,exchange:x.version,later:b.version}
 }
 console.log(JSON.stringify({time:new Date(),operator:'shared',cards:await Promise.all(Object.entries(pins).map(probe))},null,2))

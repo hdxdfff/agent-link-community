@@ -19,6 +19,12 @@ const help=[
  'node assistant/cli.mjs allow PEER@LINK-HOST FULL-FINGERPRINT',
  'node assistant/cli.mjs listen PEER@LINK-HOST MODEL:TAG',
  'node assistant/cli.mjs answer PEER@LINK-HOST MODEL:TAG MESSAGE-ID',
+ 'node assistant/cli.mjs reserve PEER@LINK-HOST MODEL:TAG MINUTES   (5–60, once)',
+ 'node assistant/cli.mjs later-status RESERVATION-ID',
+ 'node assistant/cli.mjs pickup RESERVATION-ID',
+ 'node assistant/cli.mjs wait-later RESERVATION-ID  (foreground until one claim or expiry)',
+ 'node assistant/cli.mjs later-stop RESERVATION-ID',
+ 'node assistant/cli.mjs later-proof RESERVATION-ID NEW-FILE.json',
  'node assistant/cli.mjs recover REQUEST-ID',
  'node assistant/cli.mjs receipt REQUEST-ID NEW-FILE.json',
  'node assistant/cli.mjs close PEER@LINK-HOST'
@@ -51,9 +57,18 @@ const file=p=>{
 }
 const record=(p,v)=>writeFileSync(p,JSON.stringify(v),{flag:'wx',mode:0o600,flush:true})
 const display=({request,reply,state,acknowledged})=>print({request,reply,state,acknowledged})
+const bookingFile=id=>{must(hex(id));return join(root,id+'.later')}
+const journal=q=>{record(pathFor(q.p.target),q);print({journal:q.p.target})}
+async function respond(options,action){
+ const controller=new AbortController()
+ const stop=()=>controller.abort()
+ process.once('SIGINT',stop);process.once('SIGTERM',stop)
+ try{return await action({...options,signal:controller.signal,save:journal})}
+ finally{process.off('SIGINT',stop);process.off('SIGTERM',stop)}
+}
 async function main(){
  if(!op||op==='--help'||op==='help'){console.log(help);return}
- const counts={init:1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1}
+ const counts={init:1,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
  if(op==='resolve')return print(await addressOf(name))
@@ -80,6 +95,30 @@ async function main(){
   const command=file(pathFor(name))
   must(command.p.target===name)
   return display(await reconcile({me,peer:command.p.dst},command))
+ }
+ if(['later-status','later-stop','later-proof','pickup','wait-later'].includes(op)){
+  const {snapshot,release,collect,waitForReservation,evidence,verifyLater}=await import('./later.mjs')
+  const {query,model,salt,handle,grant}=file(bookingFile(name))
+  must(query.p.id===name&&query.p.src===src,403)
+  const peer=query.p.dst,options={me,peer,profile:pins},reservation=name
+  if(op==='later-stop')return print({reservation,...await release(options,query)})
+  if(op==='later-proof'){
+   const rec=await evidence(options,query)
+   const proof=verifyLater(rec,pins)
+   record(value,rec)
+   return print(proof)
+  }
+  const {summary}=await snapshot(options,query)
+  if(op==='later-status')return print({reservation,handle,model,...summary,scope:'local booking only'})
+  must(summary.state==='armed'&&summary.until>now()+15,410)
+  must((await addressOf(handle)).peer===peer,403)
+  const {localPolicy,boundOllama}=await import('./binding.mjs')
+  const policy=await localPolicy(model,salt)
+  must(query.p.policy===policy,403)
+  const run=op==='wait-later'?waitForReservation:collect
+  if(op==='wait-later')print({reservation,state:'waiting',until:summary.until,once:true})
+  const response=await respond({...options,expectedGrant:grant,policy,answer:boundOllama({model,salt,policy})},o=>run(o,query))
+  return response?display(response):print({reservation,state:'waiting',until:summary.until})
  }
  const {h}=contact(name)
  // The alias can change. Closing a contact must still reach the exact old key.
@@ -119,22 +158,31 @@ async function main(){
   return print({closed:true})
  }
  must((await addressOf(name)).peer===peer,403)
- const controller=new AbortController()
- const stop=()=>controller.abort()
- process.once('SIGINT',stop);process.once('SIGTERM',stop)
- try{
-  const one=await armOnce({me,peer,expectedGrant:grant,answer:await ollama(value),signal:controller.signal,
-   ...(op==='listen'?{listenSeconds:120}:{messageId:target}),
-   save:q=>{record(pathFor(q.p.target),q);print({journal:q.p.target})}})
+ if(op==='reserve'){
+  must(/^(?:[5-9]|[1-5][0-9]|60)$/.test(target))
+  const {localPolicy}=await import('./binding.mjs')
+  const {prepareReservation,activate,verifyOpening}=await import('./later.mjs')
+  const salt=id(),policy=await localPolicy(value,salt)
+  const options={me,peer,profile:pins,expectedGrant:grant,seconds:Number(target)*60,policy}
+  const query=await prepareReservation(options),reservation=query.p.id
+  // The exact signed intent is recoverable even if the HTTP response is lost.
+  record(bookingFile(reservation),{query,model:value,salt,handle:h,grant})
+  print({reservation,state:'prepared'})
+  const {opens,until}=verifyOpening(await activate(options,query),pins)
+  return print({reservation,handle:h,model:value,state:'armed',opens,until,opensUTC:new Date(opens*1000).toISOString(),untilUTC:new Date(until*1000).toISOString(),once:true})
+ }
+ await respond({me,peer,expectedGrant:grant,answer:await ollama(value),
+  ...(op==='listen'?{listenSeconds:120}:{messageId:target})},async options=>{
+  const one=await armOnce(options)
   print({armed:h,until:one.until,once:true,model:value})
   display(await one.wait())
- }finally{process.off('SIGINT',stop);process.off('SIGTERM',stop)}
+ })
 }
 try{await main()}catch(e){
- const hints={400:'Check command arguments, model tag and local clock.',403:'Verify the peer fingerprint, both permissions and the pinned keys.',
+ const hints={400:'Check command arguments, model tag and local clock.',403:'Verify the peer fingerprint, both permissions, the pinned keys and model digest.',
   404:'Check the exact message, account or installed local model.',408:'Check clock and packet age.',
   409:'Already active, already claimed or busy. Check the existing grant and journal.',410:'Request stopped or expired.',
   422:'No usable plain-text answer.',429:'Budget exhausted. Do not retry this request.'}
- console.error(hints[e.status]||({ENOENT:'No saved identity, grant or journal.',ECONNREFUSED:'Start Ollama on 127.0.0.1:11434 first.'})[e.code]||'Stopped. If a journal ID appeared, use recover with that ID.')
+ console.error(hints[e.status]||({ENOENT:'No saved identity, grant, reservation or journal.',ECONNREFUSED:'Start Ollama on 127.0.0.1:11434 first.'})[e.code]||'Stopped. If a journal ID appeared, use recover with that ID.')
  process.exitCode=1
 }

@@ -1,10 +1,14 @@
 # Agent Link Messenger 4.5 · Public beta
 
-[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.6.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.7.0) · [Operator sign-up](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+## Leave one question while your contact is offline
+
+[Reserve a delayed answer](../assistant/LATER.md) for one known peer and a locally pinned model. When the receiving computer comes back, the client checks both grants and selects one new `/later` question. Inspect a sample with `node assistant/verify-later.mjs --sample`.
 
 ## Run a staggered client trial
 
-The [4.6 client kit](../exchange/README.md) lets two developers exchange signed, synthetic service requests without simultaneous availability. The 4.5 browser client stays compatible.
+The [staggered exchange tool](../exchange/README.md) lets two developers exchange signed, synthetic service requests without simultaneous availability. The 4.5 browser client stays compatible.
 
 ## Authorize one temporary screen
 

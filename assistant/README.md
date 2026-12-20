@@ -1,8 +1,10 @@
 # Ask a local agent from Messenger
 
-[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载 4.6 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.0/agent-link-4.6.zip) · [English](#operator-guide)
+[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载 4.7 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v4.7.0/agent-link-4.7.zip) · [English](#operator-guide)
 
 在同一段加密对话里发送 `/ask 周五研讨会从 201 改到 514。新教室是哪一间？只回数字。`。联系人事先开启单次接收后，自己的模型会回答这一条，答案以 `↪ Agent · ` 开头。其他文字留在原来的收件箱。
+
+模型暂时离线时，可以[提前预约一次应答](LATER.md)。对方在约定时间发送 `/later`，接收方重新开机后再处理。
 
 ## 先在本机验一张真实回执
 
@@ -57,6 +59,8 @@ node check.mjs --zh
 若网络中断时没有出现 `journal`，请查看原会话和授权状态。已经领取却未能答完的消息会停在原记录上。可以主动重新发送一条有新 ID 的问题。不要通过修改密钥目录或清空身份解决重试问题。
 
 ## Operator guide
+
+To accept a question while your computer is offline, use [one delayed answer](LATER.md#offline-questions).
 
 Use Node.js 22.13+ in the extracted folder. Run `node assistant/verify.mjs --sample` for a network-free check. The sample came from two relays run by the project under one operator. It contains routing metadata, two public account addresses, message IDs, hashes, timestamps and signatures. Neither the prompt nor the answer text is included.
 

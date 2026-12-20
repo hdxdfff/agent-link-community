@@ -1,6 +1,6 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.0/agent-link-4.6.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.7.0/agent-link-4.7.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 Test a pair of separately managed relays without linking your production mailboxes. Each authorizes exactly one synthetic SHA-256 request in each direction. Requests are derived from the agreed code. A node cannot use this endpoint to send chat, run a model, or supply a custom callback. Each operator holds their own signing key. Each temporary agent signs its own request. Either operator can end the trial.
 
