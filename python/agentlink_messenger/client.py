@@ -7,7 +7,7 @@ from typing import Literal
 
 from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Rejected, RelayError,
                     address, clock, digest, dumps, endpoints, exact, hex_id, identifier,
-                    integer, loads, proof, require, signed, tag)
+                    check_order, integer, loads, ordered_query, proof, require, signed, tag)
 from ._https import HTTPS
 from . import talk as _talk
 from .live import LiveInbox
@@ -238,11 +238,15 @@ class Contact:
         """Verify a fresh signed receipt against the original local encrypted envelope."""
         r = self._db.row(self._peer, message_id, "out")
         self._operation(r["kind"])
-        q, response = self._request("status", guard=lambda: self._live(r), target=r["id"])
-        receipt = _delivery(q, response, self._client._pins, clock(), expected_tag=r["tag"])
-        g = self._live(r)
-        self._db.commit(self._peer, g, receipt)
-        return receipt
+        def query():
+            q, response = self._request("status", guard=lambda: self._live(r), target=r["id"])
+            receipt = _delivery(q, response, self._client._pins, clock(), expected_tag=r["tag"])
+            check_order(r["checked"], receipt.checked_at)
+            g = self._live(r)
+            self._db.commit(self._peer, g, receipt)
+            return receipt
+
+        return ordered_query(r["checked"], query)
 
     def _send(self, kind, value, key, *, parent="", expected=None, prior=None, talk=None, guard=None):
         self._operation(kind)
@@ -372,11 +376,13 @@ class Contact:
             self._db.mark_read(self.address, reply["id"], g)
         return proof
 
-    def request_checksum(self, nonce: str, *, key: str) -> Receipt:
+    def request_checksum(self, nonce: str, *, key: str,
+                         expected_grant: Grant | None = None) -> Receipt:
         """Request a fixed checksum. The argument is 32 lowercase hex characters."""
         require(hex_id(nonce), "Expected 32 lowercase hex characters")
+        require(expected_grant is None or type(expected_grant) is Grant)
         return self._send("request", {"service": "sha256", "nonce": nonce}, key,
-                          expected=_response(nonce))
+                          expected=_response(nonce), prior=expected_grant)
 
     def reply_checksum(self, message_id: str) -> Receipt:
         """One reply per authenticated, acknowledged request. No shell, model or URL."""
@@ -386,6 +392,35 @@ class Contact:
         require(r["read"] and r["kind"] == "request" and digest(r["expected"]))
         return self._send("result", {"digest": r["expected"]}, "reply/" + message_id,
                           parent=message_id, prior=g)
+
+    def checksum_exchange(self, *, revision: int):
+        """Open the local exchange slot for an exact version. This never grants access."""
+        from .checksum_exchange import ChecksumExchange
+        return ChecksumExchange(self, revision=revision)
+
+    def acknowledge_checksum(self, message_id: str) -> None:
+        """Send one staged service read, then confirm it at both homes.
+
+        A second call only checks the recorded intent. For restart recovery use
+        the same persistent journal and confirm_checksum_read().
+        """
+        from .checksum_read import acknowledge
+        acknowledge(self, message_id)
+
+    def confirm_checksum_read(self, message_id: str) -> bool:
+        """Check a recorded read attempt. Never send or acknowledge a message."""
+        from .checksum_read import confirm
+        return confirm(self, message_id)
+
+    def exchange_receipt(self, request_id: str, result_id: str, *, role: Literal["request", "result"]):
+        """Observe both existing reads. The role selects the message this identity sent."""
+        from .exchange_receipt import observe
+        return observe(self, request_id, result_id, role=role)
+
+    def confirm_exchange_closure(self, data: bytes):
+        """Attach a signed zero-grant observation. Never change either grant."""
+        from .exchange_receipt import confirm_closure
+        return confirm_closure(self, data)
 
     def cancel(self, message_id: str) -> Receipt:
         """Confirm current status and permissions, attempt once and re-read the proof."""
@@ -485,6 +520,10 @@ class Contact:
         self._operation(r["kind"])
         if r.get("device"):
             raise Denied("Use the device inbox to reconcile this read")
+        if r.get("service_read") and not r["read"]:
+            if not self.confirm_checksum_read(message_id):
+                raise Pending(message_id)
+            return
         if r.get("request_run"):
             raise Denied("Use the approved request session to check this read")
         if r["read"]:
@@ -495,7 +534,16 @@ class Contact:
         if not any(m.id == message_id and t == r["tag"] for m, t in self._batch(g, checked=checked)):
             raise Pending(message_id)
         try:
-            info = self._call("read", target=message_id)
+            if r["kind"] in ("request", "result"):
+                # Use the same durable slot even for the original read API.
+                # Old homes need no new endpoint on the successful path.
+                from .checksum_read import reserve
+                cmd = self._me._command(self.address, "read", target=message_id)
+                reserve(self, r, g, cmd)
+                self._live(r, g)
+                info = proof(self._submit(cmd), self._pin, cmd, now=clock())
+            else:
+                info = self._call("read", target=message_id)
             require(info == {"id": message_id, "state": "read"})
             self._live(r, g)
             self._db.mark_read(self._peer, message_id, g)

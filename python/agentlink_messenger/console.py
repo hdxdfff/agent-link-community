@@ -449,6 +449,10 @@ def execute(args):
     say(lang("对方地址 ", "Contact ") + args.peer)
     say(lang("对方指纹 ", "Contact fingerprint ") + args.fingerprint)
     with Messenger(who, journal=args.home / "journal.sqlite", query_retries=1) as api:
+        if args.action == "exchange":
+            from .exchange_console import manage
+            contact = api.contact(args.peer, expected_fingerprint=args.fingerprint, mode="checksum")
+            return manage(contact, args, lang, say, input)
         contact = api.contact(args.peer, expected_fingerprint=args.fingerprint)
         if args.action == "plan":
             from .request_console import manage

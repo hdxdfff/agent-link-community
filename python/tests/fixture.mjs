@@ -73,6 +73,21 @@ async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
   return {text:ws.frames.shift()||null,closed:ws.ended||null}
  }
  if(op==='end-listener'){streams[id].close(1000);return true}
+ if(op==='step-back'){
+  // Fixture-only, signed by the test mailbox. Regress the outer timestamp
+  // once, after a real hop, without touching the client's wall clock.
+  const h=Object.entries(w.pins).find(([,v])=>v.url===base)
+  if(!h||![0,1].includes(value))throw Error('unknown test')
+  const home=w.nodes[h[0]],reply=home.reply
+  home.reply=function(cmd,view){
+   if(cmd.p.kind!=='contact.service.readback'||cmd.p.repair!==value)return reply.call(home,cmd,view)
+   home.reply=reply
+   const save=Date.now
+   Date.now=()=>1000*(view.hop.p.at-1)
+   try{return reply.call(home,cmd,view)}finally{Date.now=save}
+  }
+  return true
+ }
  if(op==='post'){
   const entry=Object.entries(w.pins).find(([,h])=>h.url===base)
   if(!entry||!/^\/v1\/(cmd|alias(?:\?id=[a-z0-9-]+)?)$/.test(path))throw Error('unexpected route')

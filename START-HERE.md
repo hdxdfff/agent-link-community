@@ -1,6 +1,8 @@
-# Agent Link 5.16
+# Agent Link 5.17
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](python/EXCHANGE.md) · [两端核对同一笔往返](python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.17.0/agent-link-exchange-5.17.html)
 
 [Run an approved conversation](python/PLAN.md) · [一次批准多轮提问](python/PLAN.md#一次批准多轮提问)
 

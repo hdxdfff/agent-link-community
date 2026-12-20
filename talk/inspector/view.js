@@ -146,7 +146,7 @@ function comparison(c){
   input,action('比对完整核对码',compare),output)
  return s
 }
-function requester(v){
+function renderRequester(v){
  const all=v.checked===v.approved
  result.append(title(all?'提问方凭证已收齐':'提问方凭证有效'))
  const summary=make('p',undefined,'tally')
@@ -181,7 +181,7 @@ function show(v,demo,docs){
  stamp.append(make('b',v.kind==='answer'?'单轮问答':v.kind==='requester'?'提问方凭证':'整段会话'),make('span',demo?'公开样例 · 非你的记录':'本机核验'))
  result.replaceChildren(stamp)
  if(v.kind==='answer')single(v)
- else if(v.kind==='requester')requester(v)
+ else if(v.kind==='requester')renderRequester(v)
  else conversation(v)
  const {requester,owner}=v.answer||v
  result.append(facts('核对双方公开地址',[['提问方',requester],['服务方',owner]]),

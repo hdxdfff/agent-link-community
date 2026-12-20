@@ -27,6 +27,8 @@ _PHASES = {
     "result_read": ("发起方已核对摘要并签收", "Digest matched and result acknowledged"),
     "receipts": ("两份已读回执各 4 个签名均通过", "Both read receipts verified with four signatures each"),
     "closed": ("两份临时授权均已关闭", "Both temporary grants closed"),
+    "observed": ("双方均已确认请求与回复的对应关系", "Both homes confirmed the request and result link"),
+    "paired": ("两份凭证已保存，20 个签名全部通过", "Saved both records and verified all 20 signatures"),
 }
 
 
@@ -76,7 +78,7 @@ def _arrived(channel, mid):
     return received[0]
 
 
-def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent):
+def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent, checked=False):
     """A fresh, private pair only. Never service a stranger's requests."""
     nonce = identifier()
     req = a.request_checksum(nonce, key="self-check")
@@ -84,7 +86,7 @@ def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent):
     progress("request_sent")
     call = _claim(b, req.id) if inbox_b is None else _arrived(inbox_b, req.id)
     require(call.kind == "request" and call.value == {"service": "sha256", "nonce": nonce})
-    b.acknowledge(req.id)
+    (b.acknowledge_checksum if checked else b.acknowledge)(req.id)
     progress("request_read")
     result = b.reply_checksum(req.id)
     require(result.state in ("queued", "delivered"))
@@ -92,7 +94,7 @@ def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent):
     answer = _claim(a, result.id) if inbox_a is None else _arrived(inbox_a, result.id)
     require(answer.kind == "result" and answer.parent == req.id)
     require(answer.value == {"digest": sha(nonce.encode("ascii"))})
-    a.acknowledge(answer.id)
+    (a.acknowledge_checksum if checked else a.acknowledge)(answer.id)
     progress("result_read")
     left, right = a.status(req.id), b.status(answer.id)
     require(left.sender == right.recipient and right.sender == left.recipient)
@@ -103,30 +105,30 @@ def _exchange(a, b, *, inbox_a=None, inbox_b=None, progress=_silent):
 
 def _close(peer):
     """Only a fresh test grant can be closed, even after a lost allow reply."""
+    try:
+        # revoke already verifies the current signed grant and matches the
+        # exact mask and revision. Only a fresh trial uses revision one.
+        peer.revoke(revision=1)
+    except LinkError:
+        pass  # Check whether the operation arrived. Do not re-post.
     g = peer.grant()
-    if g.rev == 1 and g.mask == 12:
-        try:
-            peer.revoke(revision=g.rev)
-        except LinkError:
-            pass  # Check whether the operation arrived. Do not re-post.
-        g = peer.grant()
     require(g.rev in (0, 2) and not g.mask and not g.until)
     return g.rev
 
 
-def _realtime(a, b, *, progress=_silent):
+def _realtime(a, b, *, progress=_silent, checked=False):
     """Subscribe first, drain the empty inbox, then require two signed hints."""
     with a.listen(seconds=300, reconnects=0, checks=2) as client, \
             b.listen(seconds=300, reconnects=0, checks=2) as service:
         require(not client.receive() and not service.receive())
         progress("listening")
-        request, result = _exchange(a, b, inbox_a=client, inbox_b=service, progress=progress)
+        request, result = _exchange(a, b, inbox_a=client, inbox_b=service, progress=progress, checked=checked)
         require(all(channel.hints == 1 and channel.connections == 1 and channel.checks == 2
                     for channel in (client, service)))
         return request, result
 
 
-def _run(peers, *, realtime=False, progress=_silent):
+def _run(peers, *, realtime=False, progress=_silent, capture=None):
     closed = []
     progress("begin")
     try:
@@ -135,7 +137,10 @@ def _run(peers, *, realtime=False, progress=_silent):
             require(g.rev == 1 and g.mask == 12)
         progress("granted")
         exchange = _realtime if realtime else _exchange
-        receipts = exchange(*peers, progress=progress)
+        receipts = exchange(*peers, progress=progress, checked=capture is not None)
+        if capture is not None:
+            capture.observe(peers, receipts)
+            progress("observed")
     finally:
         for p in peers:
             try:
@@ -146,17 +151,22 @@ def _run(peers, *, realtime=False, progress=_silent):
             raise LinkError("Could not confirm both closures. Test grants expire after 10 minutes") from None
     require(closed == [2, 2])
     progress("closed")
+    if capture is not None:
+        capture.finish(peers)
+        progress("paired")
     return receipts
 
 
-def _trial(folder: Path, *, realtime=False, timing=False, zh=False):
+def _trial(folder: Path, *, realtime=False, timing=False, zh=False, with_exchange=False):
+    from .exchange_console import Capture
     folder.mkdir(mode=0o700, exist_ok=False)
+    capture = Capture(folder) if with_exchange else None
     show = _Progress(zh) if timing or zh else None
     with Messenger(Identity("link"), query_retries=1) as alpha, \
             Messenger(Identity("summit"), query_retries=1) as beta:
         request, result = _run([
             x.contact(y.address, expected_fingerprint=y.fingerprint, mode="checksum")
-            for x, y in ((alpha, beta), (beta, alpha))], realtime=realtime, progress=show or _silent)
+            for x, y in ((alpha, beta), (beta, alpha))], realtime=realtime, progress=show or _silent, capture=capture)
     summary = {"version": __version__, "self_test": True, "independent_operators": False,
                "service": "sha256", "matched_in_process": True, "model_invoked": False,
                "closed_grants": 2}
@@ -168,8 +178,13 @@ def _trial(folder: Path, *, realtime=False, timing=False, zh=False):
                                "initial_checks": 2, "inbox_checks_after_hints": 2}
     for name, item in (("request", request), ("result", result)):
         path = folder / (name + ".receipt.json")
-        item.save(path)
-        summary[name] = _summary(read_receipt(path, expected_code=item.code))
+        if capture is None:
+            item.save(path)
+        summary[name] = _summary(read_receipt(path, expected_code=item.code,
+                                 expected_sender_fingerprint=item.sender_fingerprint,
+                                 expected_recipient_fingerprint=item.recipient_fingerprint))
+    if capture is not None:
+        summary["exchange"] = capture.summary()
     _exclusive(folder / "summary.json", dumps(summary) + b"\n")
     return summary
 
@@ -181,8 +196,9 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="action", required=True)
     from .console import add_commands, execute
     add_commands(sub)
-    from . import operator_console
+    from . import exchange_console, operator_console
     operator_console.commands(sub)
+    exchange_console.commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
     sub.add_parser("sample-talk", help="offline • replay a bundled three-turn conversation receipt")
     verify = sub.add_parser("verify", help="offline • inspect a signed Messenger receipt")
@@ -191,6 +207,8 @@ def main(argv=None) -> int:
     trial = sub.add_parser("trial", allow_abbrev=False, help="online • one checksum between two project relays")
     trial.add_argument("--live", action="store_true", required=True,
                        help="contact Link and Summit with two ephemeral identities")
+    trial.add_argument("--with-exchange", action="store_true",
+                       help="ask both homes to attest the request, its result and both closures")
     trial.add_argument("--realtime", action="store_true",
                        help="subscribe first and require signed live hints on both relays")
     trial.add_argument("--timing", action="store_true", help="print local progress and record phase timings")
@@ -202,6 +220,8 @@ def main(argv=None) -> int:
         if args.action in ("sample-operators", "review-operators", "verify-operators",
                             "inspect-operator-slot", "verify-operator-stop"):
             output = operator_console.run(args)
+        elif args.action in ("sample-exchange", "inspect-exchange", "verify-exchange"):
+            output = exchange_console.run(args)
         elif args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
@@ -216,7 +236,8 @@ def main(argv=None) -> int:
         elif args.action == "verify":
             output = _summary(read_receipt(args.file, expected_code=args.code))
         elif args.action == "trial":
-            output = _trial(args.out, realtime=args.realtime, timing=args.timing, zh=args.zh)
+            output = _trial(args.out, realtime=args.realtime, timing=args.timing, zh=args.zh,
+                            with_exchange=args.with_exchange)
         else:
             output = execute(args)
         print(json.dumps(output, indent=2))

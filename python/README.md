@@ -1,10 +1,12 @@
-# Python · Agent Link Messenger 5.16
+# Python · Agent Link Messenger 5.17
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
 
-[Approve a short request session](https://github.com/hdxdfff/agent-link-community/blob/v5.16.0/python/PLAN.md) · [一次批准多轮提问](https://github.com/hdxdfff/agent-link-community/blob/v5.16.0/python/PLAN.md#一次批准多轮提问) · Recover two lost responses in a fresh local run.
+[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/EXCHANGE.md) · [两端核对同一笔往返](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.17.0/agent-link-exchange-5.17.html)
 
-[Verify both operators’ records offline](https://github.com/hdxdfff/agent-link-community/blob/v5.16.0/python/OPERATORS.md) · [用 Python 核对双方记录](https://github.com/hdxdfff/agent-link-community/blob/v5.16.0/python/OPERATORS.md#用-python-核对双方记录)
+[Approve a short request session](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/PLAN.md) · [一次批准多轮提问](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/PLAN.md#一次批准多轮提问) · Recover two lost responses in a fresh local run.
+
+[Verify both operators’ records offline](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/OPERATORS.md) · [用 Python 核对双方记录](https://github.com/hdxdfff/agent-link-community/blob/v5.17.0/python/OPERATORS.md#用-python-核对双方记录)
 
 [Save three signed answers in one file](VERIFY-TALK.md#keep-a-single-requester-file) · [一次保存多轮签收凭证](VERIFY-TALK.md#用一个文件核对提问方记录)
 
@@ -18,10 +20,10 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.16.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.16.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.16.0). On Windows use `Get-FileHash .\agentlink_messenger-5.16.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.17.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.17.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.17.0). On Windows use `Get-FileHash .\agentlink_messenger-5.17.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.16.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.17.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 python -m agentlink_messenger sample-talk
 python -m agentlink_messenger sample-operators

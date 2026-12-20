@@ -12,6 +12,8 @@ from .acceptance import Acceptance, Handoff, verify_acceptance, verify_handoff
 from .mailbox import Mailbox, MailItem, Delivery
 from .talk import Invitation, Answer, AnswerLink, verify_answer_link
 from .receipt import Receipt, read_receipt, verify_receipt
+from .checksum_exchange import ChecksumExchange, ExchangeStep
+from .exchange_receipt import ExchangeSide, ExchangeMatch, verify_exchange_side, verify_exchange
 from ._wire import Denied, LinkError, Pending, Rejected, RelayError
 
 from .operator_trial import (OperatorNode, OperatorReview, OperatorReceipt, operator_sample,
@@ -20,9 +22,10 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.16.0b1"
+__version__ = "5.17.0b1"
 __all__ = ["OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
            "review_operator_offers", "verify_operator_records", "verify_operator_receipt",
+           "ChecksumExchange", "ExchangeStep", "ExchangeSide", "ExchangeMatch", "verify_exchange_side", "verify_exchange",
            "OperatorEntry", "record_operator_trial",
            "OperatorSlot", "OperatorStop", "OperatorStops", "inspect_operator_slot", "verify_operator_stops",
            "ContactCard", "Contacts", "SavedContact", "create_card", "inspect_card",

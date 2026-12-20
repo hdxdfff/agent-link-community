@@ -28,6 +28,16 @@ class Receipt:
     _file: bytes = field(repr=False, compare=False)
 
     @property
+    def sender_fingerprint(self) -> str:
+        """SHA-256 of the sender address. The existing sender field holds this same digest."""
+        return self.sender
+
+    @property
+    def recipient_fingerprint(self) -> str:
+        """SHA-256 of the recipient address, not an address or a public key."""
+        return self.recipient
+
+    @property
     def client_read(self):
         return self.state == "read"
 
@@ -45,7 +55,9 @@ class Receipt:
         return self._file
 
 
-def verify_receipt(data: bytes, *, expected_code: str | None = None) -> Receipt:
+def verify_receipt(data: bytes, *, expected_code: str | None = None,
+                   expected_sender_fingerprint: str | None = None,
+                   expected_recipient_fingerprint: str | None = None) -> Receipt:
     """Verify a historical record against the project pins without networking."""
     require(type(data) is bytes and 0 < len(data) <= 12_288)
     record = exact(loads(data.strip(), 12_288, compact=True), "query receipt")
@@ -55,14 +67,22 @@ def verify_receipt(data: bytes, *, expected_code: str | None = None) -> Receipt:
     receipt = _delivery(query, record["receipt"], PINS, now=None)
     if expected_code is not None:
         require(digest(expected_code) and expected_code == receipt.code, "Unexpected receipt fingerprint")
+    for expected, actual in ((expected_sender_fingerprint, receipt.sender_fingerprint),
+                             (expected_recipient_fingerprint, receipt.recipient_fingerprint)):
+        if expected is not None:
+            require(digest(expected) and expected == actual,
+                    "Expected the full identity fingerprint, not an address")
     return receipt
 
 
-def read_receipt(path, *, expected_code=None) -> Receipt:
+def read_receipt(path, *, expected_code=None, expected_sender_fingerprint=None,
+                 expected_recipient_fingerprint=None) -> Receipt:
     file = Path(path)
     require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 12_288)
     with file.open("rb") as f:
-        return verify_receipt(f.read(12_289), expected_code=expected_code)
+        return verify_receipt(f.read(12_289), expected_code=expected_code,
+                              expected_sender_fingerprint=expected_sender_fingerprint,
+                              expected_recipient_fingerprint=expected_recipient_fingerprint)
 
 
 def _delivery(query, receipt, pins, now, *, expected_tag=None):

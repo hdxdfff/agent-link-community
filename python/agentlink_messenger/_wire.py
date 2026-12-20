@@ -112,6 +112,47 @@ def clock():
     return _clock_state.second
 
 
+def settle_utc(previous):
+    """Avoid sending during a short wall-clock step just behind a signed observation.
+
+    A remote clock can normally differ by more than one second. Never set our
+    clock to the peer's value, accept a stale result or post another command.
+    """
+    if previous and clock() == previous - 1:
+        observed_utc(previous)
+
+
+class EarlierObservation(Rejected):
+    """This signed observation cannot follow the earlier signed record."""
+
+    def __init__(self, previous=None):
+        super().__init__("The relay timestamp went backwards. Check the last receipt")
+        self.previous = previous
+
+
+def check_order(previous, observed):
+    if observed == previous - 1:
+        raise EarlierObservation(previous)
+    require(observed >= previous, "The new receipt predates the last receipt")
+
+
+def ordered_query(previous, query, *, recheck=None):
+    """At most one fresh, read-only query on a *local* one-second rollback.
+
+    Discard the backward observation even if its signatures are valid. This
+    helper never repeats sends, ACKs, repairs, grant changes or offline checks.
+    """
+    settle_utc(previous)
+    try:
+        return query()
+    except EarlierObservation as e:
+        last = e.previous or previous
+        if not last or clock() != last - 1:
+            raise
+        observed_utc(last)
+        return (recheck or query)()
+
+
 def identifier():
     return secrets.token_hex(16)
 

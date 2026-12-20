@@ -1,6 +1,6 @@
 # Verify a conversation in your browser
 
-[Open the inspector](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Offline HTML](https://github.com/hdxdfff/agent-link-community/releases/download/v5.16.0/agent-link-verify-5.14.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.16.0/agent-link-verify-5.14.html.sha256) · [中文](#在浏览器核对整段问答)
+[Open the inspector](https://agent-link-40.agentlink-lab.workers.dev/verify) · [Offline HTML](https://github.com/hdxdfff/agent-link-community/releases/download/v5.17.0/agent-link-verify-5.17.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.17.0/agent-link-verify-5.17.html.sha256) · [中文](#在浏览器核对整段问答)
 
 Try **用三轮问答样例试试**. The signed [sample](sample.json) has three acknowledged turns, 26 signatures and no separate requester files. The sample is a historical exchange between project-controlled identities. It never sends a message or runs a model. An [early stop](stopped.json) has one acknowledged turn out of three and ten signatures.
 
@@ -30,7 +30,7 @@ node talk/inspector/build.mjs output
 node --test talk/archive.test.mjs
 ~~~
 
-The output includes `agent-link-verify-5.14.html`. Open it offline. To run the same strict check in a Node application, pass the expected code from a separate channel. The strict check accepts the acknowledged prefix of a stopped conversation only when every turn of that prefix has a matching review. Require `state === "complete"` separately when a complete session is mandatory.
+The output includes `agent-link-verify-5.17.html`. Open it offline. To run the same strict check in a Node application, pass the expected code from a separate channel. The strict check accepts the acknowledged prefix of a stopped conversation only when every turn of that prefix has a matching review. Require `state === "complete"` separately when a complete session is mandatory.
 
 ~~~js
 import { readFileSync } from 'node:fs'

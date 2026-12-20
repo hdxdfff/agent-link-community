@@ -23,7 +23,7 @@ const serialized=p=>{
 const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),c=>c.toString(16).padStart(2,'0')).join('')
 export const fingerprint=address=>hash(encoder.encode(address))
 export const messageTag=packet=>hash(serialized(packet.p))
-function account(s,pins){
+export function deliveryAccount(s,pins){
  requireValue(typeof s==='string'&&s.length<=125)
  const [v,name,key,box,...more]=s.split(':')
  requireValue(v==='al38'&&!more.length&&/^[a-z][a-z0-9-]{1,23}$/.test(name)&&Object.hasOwn(pins,name))
@@ -45,21 +45,30 @@ export function encodeDelivery(record){
  exact(record,'query receipt')
  return JSON.stringify(record)+'\n'
 }
+// The browser-only reader has no signing library. Verify against the platform
+// Ed25519 implementation there. Existing clients may pass their pinned NaCl.
+export async function verifyStatement(s,key,kind,fields,nacl){
+ exact(s,'p sig');exact(s.p,'key kind '+fields)
+ requireValue(s.p.kind===kind&&s.p.key===key&&time(s.p.at))
+ const data=serialized(s.p),sig=encoded(s.sig,64),publicKey=encoded(key,32)
+ if(nacl===undefined){
+  const imported=await crypto.subtle.importKey('raw',publicKey,'Ed25519',false,['verify'])
+  requireValue(await crypto.subtle.verify('Ed25519',imported,sig,data))
+ }else{
+  requireValue(nacl.sign.detached.verify(data,sig,publicKey)===true)
+ }
+ return s.p
+}
 export async function verifyDelivery(record,{pins,nacl,expected}){
  exact(record,'query receipt')
  const {query,receipt}=record
  const {src,dst}=query.p
- const a=account(src,pins),b=account(dst,pins)
+ const a=deliveryAccount(src,pins),b=deliveryAccount(dst,pins)
  requireValue(a.name!==b.name&&a.key!==b.key&&a.node!==b.node&&a.key!==a.box&&b.key!==b.box)
- const verify=(s,key,kind,fields)=>{
-  exact(s,'p sig');exact(s.p,'key kind '+fields)
-  requireValue(s.p.kind===kind&&s.p.key===key&&time(s.p.at))
-  requireValue(nacl.sign.detached.verify(serialized(s.p),encoded(s.sig,64),encoded(key,32)))
-  return s.p
- }
- const p=verify(query,a.key,'status','id src dst target at')
+ const verify=(s,key,kind,fields)=>verifyStatement(s,key,kind,fields,nacl)
+ const p=await verify(query,a.key,'status','id src dst target at')
  requireValue(id(p.id)&&id(p.target))
- const r=verify(receipt,a.node,'proof','at for body')
+ const r=await verify(receipt,a.node,'proof','at for body')
  requireValue(r.for===await messageTag(query)&&Math.abs(r.at-p.at)<=95)
  const d=readJSON(r.body,6800)
  exact(d,'id tag state expires attempts notice')
@@ -74,24 +83,24 @@ export async function verifyDelivery(record,{pins,nacl,expected}){
  }
  let signatures=2,deliveredAt=null,readAt=null
  if(state==='read'){
-  const h=verify(notice,b.node,'hop','op from to nonce at tag version claim')
+  const h=await verify(notice,b.node,'hop','op from to nonce at tag version claim')
   requireValue(h.op==='ack'&&h.from===b.name&&h.to===a.name&&id(h.nonce)&&h.tag===tag&&int(h.version)&&h.version>0)
   requireValue(h.at<=r.at+90&&h.at<=d.expires+90)
-  const read=verify(readJSON(h.claim,1550),b.key,'read','src dst id target at')
+  const read=await verify(readJSON(h.claim,1550),b.key,'read','src dst id target at')
   requireValue(read.src===dst&&read.dst===src&&read.target===d.id&&id(read.id)&&Math.abs(h.at-read.at)<120)
   readAt=h.at
   signatures+=2
  }else if(notice!==null){
   requireValue(['delivered','cancelled','expired','revoked'].includes(state))
   exact(notice,'q receipt data')
-  const h=verify(notice.q,a.node,'hop','op from to nonce at tag version claim')
+  const h=await verify(notice.q,a.node,'hop','op from to nonce at tag version claim')
   requireValue(h.op==='put'&&h.from===a.name&&h.to===b.name&&id(h.nonce)&&h.tag===tag&&int(h.version)&&h.version>0)
   requireValue(h.at<=r.at&&h.at<=d.expires)
   if(h.claim!==''){
    const link=readJSON(h.claim,200)
    exact(link,'reply tag');requireValue(id(link.reply)&&digest(link.tag))
   }
-  const accepted=verify(notice.receipt,b.node,'proof','at for body')
+  const accepted=await verify(notice.receipt,b.node,'proof','at for body')
   requireValue(accepted.for===await messageTag(notice.q)&&Math.abs(accepted.at-h.at)<=95&&accepted.at<=r.at+90)
   const body=readJSON(accepted.body,200)
   exact(body,'id state');exact(notice.data,'id state')

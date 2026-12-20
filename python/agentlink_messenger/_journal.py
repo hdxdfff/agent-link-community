@@ -9,7 +9,7 @@ import sqlite3
 from nacl.exceptions import CryptoError
 from nacl.secret import SecretBox
 
-from ._wire import (TYPE, Denied, Pending, Rejected, clock, digest, dumps, hex_id,
+from ._wire import (TYPE, Denied, Pending, Rejected, clock, digest, dumps, exact, hex_id, integer,
                     loads, require, sha, stamp_time)
 from .receipt import TERMINAL
 
@@ -57,6 +57,9 @@ class Journal:
                 self.db.execute("""CREATE TABLE IF NOT EXISTS request_runs (
                     slot TEXT PRIMARY KEY, scope TEXT NOT NULL, record BLOB NOT NULL)""")
                 self.db.execute("""CREATE INDEX IF NOT EXISTS request_scope ON request_runs(scope)""")
+                # Only the latest, encrypted one-shot approval per contact.
+                self.db.execute("""CREATE TABLE IF NOT EXISTS checksum_runs (
+                    scope TEXT PRIMARY KEY, record BLOB NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS device_mail (
                     slot TEXT PRIMARY KEY, envelope BLOB NOT NULL)""")
         except BaseException:
@@ -91,6 +94,21 @@ class Journal:
         require(type(r) is dict and r.get("owner") == self.owner and r.get("slot") == slot)
         require(r.get("scope") == scope and hex_id(r.get("id")) and digest(r.get("tag")))
         require(self.identity._index("msg", r["id"]) == key)
+        return r
+
+    def checksum_record(self, scope, data):
+        require(digest(scope))
+        try:
+            require(type(data) is bytes and len(data) <= 1024)
+            r = exact(loads(self.key.decrypt(data), 1024),
+                      "format owner scope role rev until nonce incoming")
+        except (ValueError, CryptoError, TypeError):
+            raise Rejected("Damaged local exchange") from None
+        require(r["format"] == "checksum.1" and r["owner"] == self.owner
+                and r["scope"] == scope and r["role"] in ("request", "result")
+                and integer(r["rev"], 1) and stamp_time(r["until"])
+                and (hex_id(r["nonce"]) if r["role"] == "request" else r["nonce"] == "")
+                and (r["incoming"] == "" or hex_id(r["incoming"])))
         return r
 
     def _by_slot(self, slot):
@@ -169,6 +187,8 @@ class Journal:
             r = self._base(peer, slot, data["id"], tag, data["type"], grant, "out", data["at"])
             r.update(input=fingerprint, expected=expected, state="pending", waiting=True,
                      cancellation=False, checked=0, attempts=0, expires=None, code=None)
+            if data["type"] == "result":
+                r["parent"] = data["parent"]
             if talk is not None:
                 r["talk"] = talk
             self._store(r, new=True)
@@ -221,6 +241,8 @@ class Journal:
                 r = self._base(peer, slot, m.id, tag, m.kind, grant, "in", m.at)
                 r.update(read=False, expected=None if m.kind != "request" else
                          _response(m.value["nonce"]))
+                if m.kind == "result":
+                    r["parent"] = m.parent
                 if m.kind == "text":
                     r["text_binding"] = self.identity._index("received", m.id, m.value)
                 if stage is not None:
@@ -285,7 +307,12 @@ class Journal:
                 if plan["until"] < now - 30 * 86400:
                     expired.append((slot,))
             self.db.executemany("DELETE FROM request_runs WHERE slot=?", expired)
-        return len(old) + len(done) + len(expired)
+            inactive = []
+            for scope, data in self.db.execute("SELECT scope,record FROM checksum_runs"):
+                if self.checksum_record(scope, data)["until"] < now - 30 * 86400:
+                    inactive.append((scope,))
+            self.db.executemany("DELETE FROM checksum_runs WHERE scope=?", inactive)
+        return len(old) + len(done) + len(expired) + len(inactive)
 
 
 def _response(nonce):

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ._wire import (PINS, clock, digest, dumps, endpoints, exact, hex_id,
+from ._wire import (PINS, check_order, clock, digest, dumps, endpoints, exact, hex_id,
                     integer, loads, proof, require, signed, stamp_time, tag)
 from .identity import _exclusive
 
@@ -42,11 +42,18 @@ class Acceptance:
 _FIELDS = "src dst id at relay rev until target tag intent repair"
 
 
-def _check(query, receipt, pins, current):
+def _check(query, receipt, pins, current, *, service_part=None):
     p = query.get("p") if type(query) is dict else None
     require(type(p) is dict)
     (here, reader, _), (there, _, _) = endpoints(p.get("src"), p.get("dst"), pins)
-    p = signed(query, reader, "contact.readback", _FIELDS)
+    if service_part is None:
+        op = "readback"
+        p = signed(query, reader, "contact.readback", _FIELDS)
+    else:
+        require(service_part in ("request", "result"))
+        op = "service.readback"
+        p = signed(query, reader, "contact.service.readback", _FIELDS + " part")
+        require(p["part"] == service_part)
     local, remote = pins[here][1], pins[there][1]
     require(p["relay"] == local and integer(p["rev"], 1) and stamp_time(p["until"]))
     require(hex_id(p["id"]) and hex_id(p["target"]) and p["id"] != p["target"])
@@ -55,7 +62,7 @@ def _check(query, receipt, pins, current):
     require(integer(response["recorded"], 0, 1))
     hop, witness = response["hop"], response["witness"]
     h = signed(hop, local, "hop", "op from to at nonce tag version claim")
-    require(h["op"] == "readback" and h["from"] == here and h["to"] == there)
+    require(h["op"] == op and h["from"] == here and h["to"] == there)
     require(h["tag"] == tag(query) and hex_id(h["nonce"]) and h["claim"] == "")
     require(integer(h["version"], 1) and h["version"] == p["rev"])
     d = exact(proof(witness, remote, hop, now=current), "target tag match expires")
@@ -66,12 +73,13 @@ def _check(query, receipt, pins, current):
     require(not (p["repair"] and match == "confirmed" and not recorded))
     at, other, end = receipt["p"]["at"], witness["p"]["at"], d["expires"]
     require(stamp_time(end) and max(at, other, h["at"]) < end <= p["until"])
-    require(h["at"] <= at and abs(at-other) < 60 and abs(h["at"]-other) < 60)
+    require(abs(at-other) < 60 and abs(h["at"]-other) < 60)
     require(all(abs(t-p["at"]) < 60 for t in (h["at"], other, at)))
     if current is not None:
         require(current < end and abs(current-at) < 60 and abs(current-other) < 60)
     data = b"" if p["repair"] else dumps({"query": query, "receipt": receipt}) + b"\n"
     require(len(data) <= 6400)
+    check_order(h["at"], at)
     return Acceptance(p["target"], p["tag"], p["intent"], p["src"], p["dst"],
                       at, end, match, recorded, data)
 
