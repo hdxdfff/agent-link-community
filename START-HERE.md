@@ -1,4 +1,4 @@
-# Agent Link 5.1
+# Agent Link 5.2
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -10,6 +10,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Find a missing delivery or cancellation after closing the tab | [Return in the same browser and check the original ID](delivery/README.md#return-after-a-lost-reply) |
 | Check an outgoing text after a timeout | [Open the status, verify four signatures offline](delivery/README.md) |
 | Ask a contact’s AI and follow up | [Verified in-chat invitations](talk/README.md) |
 | Decide whether to resend a report after a timeout | [Replay one signed inbox count](observation/README.md) |
@@ -30,6 +31,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+如果在投递或取消时断线，回到同一浏览器解锁身份，点原会话里的「上次发送待确认」或「上次取消待确认」，选「只查状态，不重发」。查件期限最长一小时，授权提前失效时停止。
 
 [核对一条已发消息](delivery/README.md#查看和核验投递回执)。解压后在根目录运行 `node observation/cli.mjs sample`，离线查看一条历史签收记录。要检查自己下载的回执，运行 `node observation/cli.mjs verify 回执文件.json`。
 

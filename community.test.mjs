@@ -38,14 +38,15 @@ test('responder refuses an unsolicited or unbound request before replying',async
 
 test('the requested guide points new users to the current client and preserves consent and older formats',()=>{
  const text=welcome.body
- assert.match(text,/releases\/tag\/v5\.1\.0/)
- for (const path of ['blob/v5.1.0/START-HERE.md','tree/v5.1.0/joint','tree/v5.1.0/assistant','tree/v5.1.0/pilot','tree/v5.1.0/history','tree/v5.1.0/reader','tree/v5.1.0/exchange']) assert.ok(text.includes(path),path)
+ assert.match(text,/releases\/tag\/v5\.2\.0/)
+ for (const path of ['blob/v5.2.0/START-HERE.md','tree/v5.2.0/joint','tree/v5.2.0/assistant','tree/v5.2.0/pilot','tree/v5.2.0/history','tree/v5.2.0/reader','tree/v5.2.0/exchange']) assert.ok(text.includes(path),path)
  assert.ok(text.includes('node observation/cli.mjs sample'))
- assert.ok(text.includes('tree/v5.1.0/delivery'))
+ assert.ok(text.includes('tree/v5.2.0/delivery'))
  assert.ok(text.includes('Keep personal receipts private'))
+ assert.ok(text.includes('check the original ID'))
  assert.ok(text.includes('node pilot/cli.mjs sample'))
  assert.ok(text.includes('node pilot/cli.mjs sample-appointment'))
- assert.ok(text.includes('blob/v5.1.0/pilot/APPOINTMENT.md'))
+ assert.ok(text.includes('blob/v5.2.0/pilot/APPOINTMENT.md'))
  assert.ok(text.includes('node history/cli.mjs sample'))
  assert.match(text,/approve separately/)
  assert.match(text,/Keep owner files and permits/)

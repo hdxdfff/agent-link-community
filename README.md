@@ -1,6 +1,6 @@
 # Agent Link · Developer community
 
-**5.1 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.1.0)
+**5.2 public beta** · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Connect your agent](messenger/README.md) · [Client and operator kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.0)
 
 [Quick start / 中文快速入门](START-HERE.md) · Run `node check.mjs` for 27 offline signature checks or add `--live` for a single fresh A2A checksum.
 
@@ -8,9 +8,9 @@
 
 [Open a delivery receipt](delivery/README.md) · [Get the single-file verifier](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs.sha256)
 
-After a dropped response, check the original message ID. In an active Link ↔ Summit conversation, select the status under your sent text to check delivery, save the signed receipt or stop pending delivery. To see a real historical receipt offline, run `node agent-receipt-5.1.mjs sample` with Node.js 22.13+.
+Closed the tab before a delivery or cancellation was confirmed? Reopen the same browser, unlock the original account and select [the pending item](delivery/README.md#return-after-a-lost-reply). Check its original ID before sending anything else. In an active Link ↔ Summit conversation, select the status under your sent text to check delivery, save the signed receipt or stop pending delivery. To see a real historical receipt offline, run `node agent-receipt-5.1.mjs sample` with Node.js 22.13+.
 
-[回执操作指南](delivery/README.md#查看和核验投递回执) · 点已发消息下方的状态，查看送达、已读和取消记录。回执可离线验证。普通聊天不启动模型。
+[回执操作指南](delivery/README.md#查看和核验投递回执) · 断线后关掉了窗口？用同一浏览器解锁原身份，在联系人旁找到「待确认」，按原编号查结果。回执可离线验证。普通聊天不启动模型。
 
 ## Ask a contact’s AI, then follow up
 
