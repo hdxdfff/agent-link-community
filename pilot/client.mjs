@@ -1,5 +1,5 @@
 import {check,exact,must,now,id,proof,stamp,ref} from '../mesh/wire.mjs'
-import {validOrigin,cardIdentity,agreement,verifyBundle,positive} from './protocol.mjs'
+import {validOrigin,cardIdentity,agreement,verifyBundle,verifyClosed,positive,checkSlot,appointment} from './protocol.mjs'
 export async function getCard(origin,expected,transport=fetch){
  const r=await transport(validOrigin(origin)+'/v1/pilot/card',{redirect:'error',signal:AbortSignal.timeout(12000)})
  must(r.ok,r.status)
@@ -11,7 +11,7 @@ export async function getCard(origin,expected,transport=fetch){
  return card
 }
 export function signedControl(deal,i,owner,op,vote){
- must(owner.key===deal.nodes[i].owner&&['open','step','close','status'].includes(op),403)
+ must(owner.key===deal.nodes[i].owner&&['open','step','close','status','collect'].includes(op),403)
  must(op==='open'?!!vote:vote===undefined)
  return stamp(owner,'trial.admin',{code:deal.code,side:i,at:now(),op,id:id(),body:JSON.stringify(vote?{offers:deal.entries,vote}:{})})
 }
@@ -19,15 +19,23 @@ export function checkView(view,deal,i){
  const {code,side,until,phase}=view
  must(code===deal.code&&i===side&&positive(until),403)
  if(phase==='active'){
-  exact(view,'code side until phase paired received sent')
+  const waiting=deal.protocol===appointment&&i===deal.host&&!view.paired
+  exact(view,'code side until phase paired received sent'+(waiting?' invitation':''))
   must(['sent','paired','received'].every(k=>typeof view[k]==='boolean'))
-  must(until>now()-5&&until<=now()+660,410)
+  if(waiting){
+   exact(view.invitation,'slot reservation')
+   const marker=checkSlot(deal,view.invitation.slot,view.invitation.reservation)
+   must(!view.sent&&!view.received&&until===marker.until&&marker.at<=now()+45&&until>now()-5,410)
+  }else must(until>now()-5&&until<=now()+660,410)
  }else{
-  exact(view,'code side until phase closed'+(phase==='complete'?' bundle':''))
+  const shared=Object.hasOwn(view,'remote')
+  if(shared)must(phase==='complete'&&deal.protocol===appointment,403)
+  exact(view,'code side until phase closed'+(phase==='complete'?' bundle':'')+(shared?' remote':''))
   const v=check(view.closed,deal.nodes[i].key,'trial.closed','at code side until state summary')
   must(['complete','closed','expired'].includes(phase)&&v.code===code&&v.side===i&&v.until===until&&v.state===phase&&positive(v.at),403)
   if(phase==='complete'){
    const x=verifyBundle(view.bundle,code)
+   if(shared)verifyClosed(view.bundle,code,i===0?[view.closed,view.remote]:[view.remote,view.closed])
    must(until===x.until&&x.summary===v.summary&&v.at<x.until&&v.at>=x.from,403)
   }else must(v.summary===''&&(phase!=='expired'||v.at>=until))
  }

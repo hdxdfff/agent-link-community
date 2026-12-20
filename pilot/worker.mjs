@@ -1,6 +1,6 @@
 // Dedicated disposable test nodes. No Messenger database, arbitrary mail or AI binding.
 import {check,exact,hash,hex,id,keypair,must,now,raw,ref,stamp,proof,D} from '../mesh/wire.mjs'
-import {version,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
+import {appointment,slotFor,verifyClosed,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 const fail=status=>json({error:'refused'},status)
@@ -8,7 +8,7 @@ const fresh=p=>must(hex(p.id)&&positive(p.at)&&Math.abs(now()-p.at)<=45,408)
 const same=(a,b)=>must(a&&b&&ref(a)===ref(b),409)
 const seal=(k,related,data)=>stamp(k,'proof',{for:ref(related),at:now(),body:JSON.stringify(data)})
 const parse=JSON.parse,encode=JSON.stringify
-const sessions=['open','status','step','close']
+const sessions=['open','status','step','close','collect']
 
 export class Trial{
  constructor(ctx,env){
@@ -80,18 +80,60 @@ export class Trial{
   must(!this.db("SELECT 1 FROM cases WHERE phase='active' LIMIT 1").length,409)
   must(this.db('SELECT count(*) n FROM cases')[0].n<48,429)
   const votes=[null,null];votes[i]=body.vote
-  this.write({code:deal.code,offers:deal.entries,votes,legs:[null,null],side:i,until:p.until,retain:now()+2*D,phase:'active',sent:false})
+  const standby=deal.protocol===appointment&&i===deal.host
+  const slot=standby?slotFor(deal,this.key,body.vote):null
+  this.write({code:deal.code,protocol:deal.protocol,...(slot?{slot}:{}),offers:deal.entries,votes,legs:[null,null],side:i,until:p.until,retain:now()+2*D,phase:'active',sent:false})
  }
  view(r){
   const publicState={code:r.code,side:r.side,until:r.until,phase:r.phase}
   if(r.phase!=='active')publicState.closed=r.closed
   if(r.phase==='active'){
+   if(r.slot&&!r.votes[1-r.side])publicState.invitation={reservation:r.votes[r.side],slot:r.slot}
    publicState.paired=Boolean(r.votes[1-r.side])
    publicState.sent=r.sent
    publicState.received=Boolean(r.legs[1-r.side]?.ack)
   }
-  if(r.phase==='complete')publicState.bundle={version,offers:r.offers,votes:r.votes,legs:r.legs}
+  if(r.phase==='complete'){
+   publicState.bundle=this.bundle(r)
+   if(r.remote)publicState.remote=r.remote
+  }
   return publicState
+ }
+ bundle(r){
+  return {version:r.protocol??agreement(r.offers).protocol,offers:r.offers,votes:r.votes,legs:r.legs}
+ }
+ // Only a matching terminal receipt may cross the closed boundary. It cannot
+ // reopen a trial, issue a challenge or create another computation.
+ acceptClosed(r,deal,remote){
+  must(deal.protocol===appointment,403)
+  if(r.remote)same(r.remote,remote)
+  let closed=r.closed
+  if(r.phase==='active'){
+   // The return path for the last ack was lost. The peer's signed closure
+   // proves it already has that exact ack. Do not finalize after expiration.
+   must(r.side===deal.host&&r.legs.every(l=>l?.ack)&&!r.sent&&now()<r.until,409)
+   const v=transcript(deal,r.votes,r.legs)
+   closed=stamp(this.key,'trial.closed',{code:r.code,side:r.side,at:now(),until:r.until,state:'complete',summary:v.summary})
+  }else must(r.phase==='complete',410)
+  const records=r.side===0?[closed,remote]:[remote,closed]
+  verifyClosed(this.bundle(r),r.code,records)
+  if(r.remote)return
+  if(r.phase==='active'){
+   must(now()<r.until,410)
+   r.sent=true;r.closed=closed;r.phase='complete'
+  }
+  r.remote=remote
+  this.write(r)
+ }
+ async collect(r,origin){
+  must(r.phase==='complete',409)
+  const deal=this.match(r,origin)
+  must(deal.protocol===appointment,403)
+  if(r.remote)return
+  const d=await this.contact(r,deal,'closed',{closed:r.closed})
+  exact(d,'closed')
+  const current=this.load(r.code,true)
+  this.acceptClosed(current,deal,d.closed)
  }
  attach(r,deal,vote){
   const j=1-r.side
@@ -120,8 +162,14 @@ export class Trial{
   const deal=this.match(r,origin),i=1-r.side
   const h=check(message,deal.nodes[i].key,'trial.hop','code side mode at id body')
   fresh(h)
-  must(h.side===i&&typeof h.body==='string'&&h.body.length<5800&&now()<r.until,403)
+  must(h.side===i&&typeof h.body==='string'&&h.body.length<5800,403)
   const data=parse(h.body)
+  if(h.mode==='closed'){
+   exact(data,'closed')
+   this.acceptClosed(r,deal,data.closed)
+   return seal(this.key,message,{closed:r.closed})
+  }
+  must(now()<r.until,403)
   // Only a lost acknowledgement can be reconciled after both directions close.
   if(r.phase==='complete'){
    exact(data,'ack')
@@ -170,7 +218,8 @@ export class Trial{
  }
  async contact(r,deal,mode,body){
   const i=r.side,node=deal.nodes[1-i]
-  must(now()<r.until&&r.phase==='active',410)
+  if(mode==='closed')must(r.phase==='complete'&&deal.protocol===appointment&&now()<r.retain,410)
+  else must(now()<r.until&&r.phase==='active',410)
   // Both approved public profiles are pinned. Neither query strings nor arbitrary paths are accepted.
   const request=stamp(this.key,'trial.hop',{code:r.code,side:i,id:id(),at:now(),mode,body:encode(body)})
   const path=validOrigin(node.url)+'/v1/pilot/hop'
@@ -193,6 +242,7 @@ export class Trial{
    let r=this.load(code,true)
    if(r.phase!=='active')return
    const deal=this.match(r,origin),i=r.side
+   if(i===deal.host)must(r.votes[1-i]&&r.legs[1-i]?.ack,403)
    if(!r.votes[1-i]){
     const reply=await this.contact(r,deal,'ready',{vote:r.votes[i]})
     r=this.load(code)
@@ -236,6 +286,7 @@ export class Trial{
    const r=this.load(p.code,true)
    must(p.side===r.side,403)
    if(p.op==='close'&&r.phase==='active')this.finish(r,'closed')
+   if(p.op==='collect')await this.collect(r,origin)
    if(p.op==='step'){
     await this.step(p.code,origin)
     const current=this.load(p.code,true),j=1-p.side

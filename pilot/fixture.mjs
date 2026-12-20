@@ -31,9 +31,9 @@ export async function pair(t,options={}){
  }
  reboot()
  const cards=await Promise.all(hosts.map((name,i)=>getCard(endpoints[i],{name,owner:owners[i].key},transport)))
- const offers=cards.map((c,i)=>issueOffer(c,owners[i],agents[i].address))
+ const offers=cards.map((c,i)=>issueOffer(c,owners[i],agents[i].address,options.wait?.[i]))
  const deal=agreement(offers)
- const votes=hosts.map((_,i)=>permit(deal,i,owners[i],agents[i].signing,options.seconds?.[i]||600))
+ const votes=options.wait?[null,null]:hosts.map((_,i)=>permit(deal,i,owners[i],agents[i].signing,options.seconds?.[i]||600))
  const build=(i,op,vote=op==='open'?votes[i]:undefined)=>signedControl(deal,i,owners[i],op,vote)
  const run=(i,op,vote)=>sendControl(deal,i,build(i,op,vote),transport)
  const open=()=>Promise.all([run(0,'open'),run(1,'open')])

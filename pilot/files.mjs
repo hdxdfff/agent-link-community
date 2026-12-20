@@ -70,7 +70,7 @@ function operator(folder){
  check(q,node.owner,'trial.self','id')
  return {owner,node}
 }
-export async function offer(folder,origin,transport=fetch){
+export async function offer(folder,origin,transport=fetch,wait){
  const root=dirname(resolve(folder)),{owner,node}=operator(root)
  validOrigin(origin)
  must(new URL(origin).hostname.split('.')[0]===node.script,403)
@@ -80,7 +80,7 @@ export async function offer(folder,origin,transport=fetch){
  const card=await getCard(origin,{...node,key:previous?.key},transport)
  if(!previous)save(pinned,{url:origin,key:card.p.key,owner:node.owner})
  const agent=identity(node.name)
- const data=issueOffer(card,owner,agent.address)
+ const data=issueOffer(card,owner,agent.address,wait)
  init(folder)
  save(join(folder,'agent.key'),agent.signing)
  save(join(folder,'offer.json'),data)
