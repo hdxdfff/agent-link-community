@@ -48,3 +48,23 @@ test('public record offline, corrupted and ambiguous inputs fail closed',t=>{
  writeFileSync(p('invalid'),JSON.stringify(e))
  assert.equal(run([...args,p('invalid')],2).revealed.outcome,'unknown')
 })
+test('Messenger export, offline sample, comparison code and invalid data',t=>{
+ const p=trial(t),f=p('delivery.json')
+ const sample=run(['sample'])
+ assert.ok(sample.sample&&sample.verified&&sample.offline&&sample.clientRead)
+ assert.equal(sample.signatures,4)
+ assert.equal(sample.executionConfirmed,false)
+ const {q:query,receipt}=file(path('sample/read.json'))
+ const raw=JSON.stringify({query,receipt})
+ writeFileSync(f,raw+'\n')
+ const v=run(['verify',f])
+ assert.ok(v.verified&&v.offline&&!v.expectedCodeMatched)
+ assert.equal(v.code,sample.code)
+ assert.equal(run(['verify',f,v.code]).expectedCodeMatched,true)
+ const invalid=['0'.repeat(64),'x',v.code.slice(1),'']
+ for(const code of invalid)assert.equal(run(['verify',f,code],1).verified,false)
+ for(const bytes of [raw.replace('"query":','"query":null,"query":'),raw.replace(query.p.target,'0'.repeat(32)),'x'.repeat(12289)]){
+  writeFileSync(f,bytes)
+  assert.equal(run(['verify',f],1).verified,false)
+ }
+})

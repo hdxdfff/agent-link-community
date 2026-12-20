@@ -5,11 +5,14 @@ import {isUtf8} from 'node:buffer'
 import {must,id,hash} from '../mesh/wire.mjs'
 import {assess,validate} from './protocol.mjs'
 import {session} from './session.mjs'
+import {checkReceipt,checkFile} from '../delivery/node.mjs'
 process.umask(0o077)
 const args=process.argv.slice(2),[op,dir,value]=args
 const help=[
- 'Agent Link · review inbox · Node.js 22.13+',
+ 'Agent Link · receipt 5.1 · Node.js 22.13+',
  'Offline commands',
+ ' node observation/cli.mjs sample',
+ ' node observation/cli.mjs verify RECEIPT.json [EXPECTED_64_HEX_CODE]',
  ' node observation/cli.mjs init NEW_PRIVATE_DIR sender|observer',
  ' node observation/cli.mjs describe PUBLIC_REPORT.txt',
  ' node observation/cli.mjs plan SOURCE DESTINATION ID BYTES SHA256 START_UTC END_UTC NEW_PLAN.json',
@@ -30,6 +33,19 @@ function file(path,max){
 }
 async function main(){
  if(!op||op==='help')return console.log(help)
+ if(op==='sample'){
+  must(args.length===1)
+  const {q:query,receipt}=typeof AGENTLINK_SAMPLE==='string'?JSON.parse(AGENTLINK_SAMPLE):readJson(fileURLToPath(new URL('./sample/read.json',import.meta.url)))
+  const result=await checkReceipt({query,receipt})
+  must(result.state==='read'&&result.clientRead&&result.signatures===4&&!result.executionConfirmed)
+  return say({offline:true,sample:true,verified:true,scope:'historical-delivery',...result})
+ }
+ if(op==='verify'){
+  must(args.length===2||args.length===3)
+  const result=await checkFile(dir)
+  if(value!==undefined)must(/^[0-9a-f]{64}$/.test(value)&&result.code===value)
+  return say({offline:true,sample:false,verified:true,scope:'historical-delivery',expectedCodeMatched:value!==undefined,...result})
+ }
  if(op==='describe'){
   must(args.length===2)
   const b=file(dir,1024)
@@ -76,7 +92,8 @@ async function main(){
 }
 main().catch(e=>{
  const code=Number.isInteger(e.status)?e.status:'unknown'
- if(op==='compare')say({verified:false,outcome:'unknown',action:'check-status',autoResend:false})
+ if(op==='verify'||op==='sample')say({offline:true,verified:false,outcome:'unknown',action:'check-original-and-code',executionConfirmed:false})
+ else if(op==='compare')say({verified:false,outcome:'unknown',action:'check-status',autoResend:false})
  else if(['plan','init','describe','review'].includes(op))console.error('Offline check failed. Verify the arguments, private folder, report bytes and agreement. No request was sent.')
  else console.error('Action did not finish ('+code+'). Keep this directory. If a send was attempted, check status and coordinate before any further action. No automatic resend.')
  process.exitCode=1

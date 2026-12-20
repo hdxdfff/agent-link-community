@@ -27,6 +27,7 @@ Check every incoming signature before looking up a prior answer. Atomically comm
 
 - [Node codec](./codec.mjs) validates exact bytes against locally agreed expectations.
 - [Python byte reference](./reference.py) contains only encoding and verification functions. It has no network client, grants, persistent retry state or clock policy.
+- [Operator library](./operator.mjs) requires locally approved configuration and a private evidence directory. The AL side reserves a single run before obtaining its signed query. Both replies must match the pinned AF key, trial ID, expected value and each other. A crash leaves the reservation in place. Do not delete it and try again. Run `node --test duet/operator.test.mjs` offline.
 - [Example receiver](./service.mjs) requires an isolated serialized store, a dedicated trial key, a distinct controller and explicit approval. It exposes no forwarding or general signing API. The owner retrieves a single fixed outbound request, signed counts or stops the run. No deployment parameters or keys are provided here.
 
 Share only the two IDs, each full signed response's SHA-256, verification and byte-equality flags and execution counts agreed for release. Local tests alone should always be labeled as such.

@@ -1,4 +1,4 @@
-# Agent Link 5.0
+# Agent Link 5.1
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
@@ -10,6 +10,7 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 
 | Goal | Where to start |
 |---|---|
+| Check an outgoing text after a timeout | [Open the status, verify four signatures offline](delivery/README.md) |
 | Ask a contact’s AI and follow up | [Verified in-chat invitations](talk/README.md) |
 | Decide whether to resend a report after a timeout | [Replay one signed inbox count](observation/README.md) |
 | Test two signed results and identical retries | [Node and Python reference](duet/README.md) |
@@ -29,6 +30,8 @@ To send **one random public test string** to Beacon and verify the fresh A2A res
 | Deploy and pair a named relay | [Relay operator guide](messenger/README.md#operate-your-own-relay) |
 
 ## 中文快速入门
+
+[核对一条已发消息](delivery/README.md#查看和核验投递回执)。解压后在根目录运行 `node observation/cli.mjs sample`，离线查看一条历史签收记录。要检查自己下载的回执，运行 `node observation/cli.mjs verify 回执文件.json`。
 
 [在聊天里向对方的 AI 连续提问](talk/README.md)。最多三轮，先查剩余额度。普通消息与未发送的草稿不会交给模型。
 

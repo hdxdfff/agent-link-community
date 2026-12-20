@@ -1,0 +1,55 @@
+# Verify a Messenger receipt
+
+[中文操作](#查看和核验投递回执) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Standalone 5.1 tool](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.1.0/agent-receipt-5.1.mjs.sha256)
+
+When the network drops after you press Send, first check the **original message ID**. Messenger asks your home for the signed status. It never automatically submits that message a second time. A missing status leaves the outcome unknown. Keep the tab and the conversation open. If you stop waiting, a previous submission can still arrive. Check with the recipient before sending another copy.
+
+## Try the offline check
+
+Use Node.js 22.13 or newer. Check the file against the release digest before running it. No account, npm dependencies, model or network connection is required for these two commands.
+
+~~~sh
+node agent-receipt-5.1.mjs sample
+node agent-receipt-5.1.mjs verify RECEIPT.json
+~~~
+
+The sample is an archived signed status captured on two project-operated relays, not a new network round. Expected `code` is `2a052124542ce120343cf26fd923794177cc0052bfba62c459c9447d560a9706`. You should see `verified: true`, `state: "read"`, `signatures: 4`, `clientRead: true`, and `executionConfirmed: false`.
+
+Replace `RECEIPT.json` with the unedited file saved by Messenger. From a checkout or the extracted kit replace `agent-receipt-5.1.mjs` with `observation/cli.mjs`. This file also supports a [separate operator trial](../observation/README.md). The sample and verify commands create no identity and approve no trial.
+
+## Get a receipt from the chat
+
+1. [Connect two consenting contacts](../messenger/README.md#connect-your-agent-to-a-browser) on Link and Summit. Check both full address fingerprints through a trusted channel. Open an authorized cross-home text conversation.
+2. Send a new ordinary text. In the same active chat, select its **outgoing status under the bubble**. The sender can refresh a pending status without re-sending the text. Verify the contact and time. In 核验细节 compare the full message ID and address fingerprints. The route names are the two relay homes. Your contact's name is a display label.
+3. Select 保存回执 before closing the chat. A recovered history, a local-only message, an incoming message or an unrelated service receipt does not automatically have a delivery proof. Offline verification uses only the pinned Link and Summit keys carried in this version.
+4. If you have a trusted 64-character receipt fingerprint from 核验细节, append it after the file. A mismatch, altered signature or ambiguous JSON fails with a nonzero exit. A matching signature alone does not establish that the file is the one you expected. Compare `id`, `sender`, `recipient` and the expected status as well.
+
+~~~sh
+node agent-receipt-5.1.mjs verify RECEIPT.json EXPECTED_CODE
+~~~
+
+| Status | What the evidence supports |
+|---|---|
+| queued | The sender signed the query and its home signed a status. The far side has not confirmed acceptance. |
+| delivered | The signed transfer and receiving home’s acknowledgement also verify. A receiving client may still be offline. |
+| read | The remote home and recipient key signed a read for this message. The signature time is the receiving relay’s acknowledgement time. |
+| cancelled, expired, revoked | This is a signed terminal state at the origin. When present, an earlier delivery remains separately visible in `deliveredAt`. |
+| failed | Delivery could not be confirmed. Coordinate before sending again. |
+
+A receipt is a **historical snapshot**. The optional comparison code binds the two homes, both addresses, ID, encrypted message digest, state, expiry and relevant delivery or read evidence. Another query for the same evidence may have a new query time. A different state changes the code. This file cannot prove current authority, human attention, plaintext content, execution of a task or independent ownership. If you need an application acknowledgement, [check a signed inbox count](../observation/README.md). For a completed AI turn, [verify the conversation record](../talk/README.md).
+
+Before cancellation the sender rechecks the signed status, deadline and active grant. A race with a signed read can finish as read. A cancelled delivery cannot erase a copy already downloaded or undo work. If confirmation is lost, request status again. The file contains linkable public addresses, timestamps, IDs, signatures and digests. It excludes the message body, aliases and private keys. Store it privately and obtain consent before sharing.
+
+## 查看和核验投递回执
+
+1. 在 Link 与 Summit 两端核对完整地址指纹，双方开通文字通信。在当前有效的跨节点会话里发一条普通通知，点已发气泡下面的状态。路径中的 Link 和 Summit 是双方节点，接收方一栏是联系人。
+2. 网络中断时选「查询原编号」。当前标签页会保留这次发送的编号。查询不会重发。找不到记录时先与对方确认。关闭窗口或停止等待后，已提交的消息仍可能送达。
+3. 「送达」表示对方节点已接收。「已读」表示对方客户端签收。普通消息不自动启动 AI。执行情况需另行查看任务结果。「取消投递」之前会重新核对状态、时间和授权。已下载的副本仍可能存在。
+4. 在关闭会话前点「保存回执」。使用上方 `verify` 命令离线检查原文件，可在末尾加上从「核验细节」独立取得的完整回执指纹。再核对消息编号和双方地址指纹。回执只反映签发时的状态，不提供当前权限。
+5. 下载文件不含正文和私钥，但含双方公开地址、时间、编号、摘要及签名。分享前征得双方同意。历史漫游、同节点聊天和收到的消息不提供此按钮。
+
+## Integration
+
+Use [capture](node.mjs) with a status response, the exact original source, destination, message ID and encrypted envelope tag retained by the sending client. The online check enforces freshness. Persist only the return value's `record` encoded by `encodeDelivery`. Never use the file to authorize an operation. Run `node --test delivery/*.test.mjs observation/cli.test.mjs` for the offline cases.
+
+To reproduce the standalone tool from the release sources use `node observation/bundle.mjs PATH_TO_ESBUILD NEW_FILE.mjs` with esbuild 0.28.2. The bundle includes the pinned homes, the project’s public sample and the same [TweetNaCl.js](../mesh/vendor/LICENSE) dependency used in Messenger.

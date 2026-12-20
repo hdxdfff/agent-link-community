@@ -152,6 +152,8 @@ export class Relay{
   if(op==='cancel'){
    const row=own(m.target)
    must(['queued','delivered'].includes(row.state),409)
+   // Alarms may run late. The signed expiry is authoritative even before cleanup.
+   must(row.until>now(),410)
    this.db("UPDATE mail SET state='cancelled' WHERE id=?",m.target)
    return finish(status(own(m.target)))
   }
