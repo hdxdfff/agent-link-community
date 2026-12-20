@@ -89,6 +89,22 @@ The single-file verifier also accepts `node agent-link-4.9.mjs verify-appointmen
 - If a response was lost during an approved round, run `node pilot/cli.mjs status ./operator/round2` first. Use `resume` with the same folder only while that approval still applies. Nothing can extend its deadline. After expiry, use a fresh round with new offers and approval.
 - A partial, cancelled or expired exchange is not a completed trial. Closing the round leaves the cloud infrastructure in place. Retire it from your own account at the end of testing.
 
+## Check an earlier exchange after the host cancelled
+
+An active host missing the final acknowledgement response can accept the matching signed completion from the visitor. If both operators still agree, the visitor can run `collect` and the host can check `status`. This reconciles the evidence without repeating either check or sending another acknowledgement. Repeating `collect` after the proof has been stored adds no hop.
+
+After a cancellation **leave the round closed**. Do not use `resume` or `collect` on that cancelled exchange. If both operators separately agree to examine existing evidence, the host can compare the visitor’s already saved `record.json` with the host’s own stop. Share only the agreed record in private. It includes addresses, public keys, signed approvals, timing and synthetic results. Keep the round folder and keys private.
+
+~~~sh
+node pilot/cli.mjs history ./operator/round2 VISITOR_RECORD.json APPROVED_CODE
+~~~
+
+Use the original code kept independently. This command runs locally without opening either key file, writing state or contacting a relay. It needs the host’s original `offer.json`, `approval.json`, `slot.json`, `closing.json` and signed `closure.json`. Keep the exact exported JSON. Missing, expired, altered or mixed terminal evidence fails closed.
+
+- `phase: closed` and `status: cancelled` remain the primary outcome. `history: peer-confirmed` means the visitor signed a summary of two checks and two acknowledgements for this appointment. `action: none`.
+- There are 15 transcript signatures, one visitor completion and one host stop. The host discards the working transcript on cancellation and its stop contains no summary. This evidence cannot stand in for a second completion, establish when the host learned the result, or prove independent ownership. The two signed times describe each relay’s statement.
+- Read the same files again for the same result. A new task always requires fresh approval. For a local reproduction with short-lived keys, run `node --test pilot/after-close.test.mjs pilot/appointment-cli.test.mjs`. The crash tests terminate a client after the visitor stores the last acknowledgement, then start fresh clients from disk.
+
 ## 中文步骤
 
 先解压开发包，在根目录运行 `node pilot/cli.mjs sample-appointment`。可离线查验项目方两台节点的一次真实记录，含 17 个签名和两份关闭证明。样本等待 67 秒，执行授权上限 180 秒。独立运营身份需要另外确认。
@@ -99,3 +115,11 @@ The single-file verifier also accepts `node agent-link-4.9.mjs verify-appointmen
 4. 来访方将预约文件保存为 `SLOT.json`，按第 4 步执行 `inspect` 离线验签。已撤销的旧文件也可能验签通过。双方仍同意时才执行 `visit`。授权 30 至 600 秒，到预约截止时间即结束。仅允许每个方向一道固定摘要题，模型调用为零。
 5. 双方按第 5 步执行 `status`。如有提示，用 `collect` 补取关闭证明。请在各自开通后的 48 小时内取回。用最初另存的联调码执行 `receipt` 离线验签，核对两边完整的 `summary`。只统计一次。披露回执前先征得同意。
 6. 要撤回时执行 `node pilot/cli.mjs close ./operator/round2`，确认本端关闭，并通知对方。断线后先查 `status`，原授权有效时可用 `resume` 继续。过期后要重新申请。未配对的来访方收到确定的撤销回复后会尝试自动关闭，需核实关闭状态。试验结束后可在各自账号停用测试节点。
+
+### 取消后的历史核对
+
+预约仍有效、双方仍同意时，来访方可用 `collect` 补交签名证明，等待方用 `status` 查收。已存好双方证明后，重复查询不会再次跨节点发送。若任一方已经取消，请停止联络该轮，勿执行 `resume` 或 `collect`。
+
+若另行同意核对已有记录，等待方可对照自己单独保存的完整联调码，按上方 `history` 命令离线检查来访方原先保存且同意分享的 `record.json`。仅在双方同意的私密渠道分享这个文件，内含签名授权、公开地址和时间等。目录和密钥留在本机。
+
+主状态仍为「已取消」。附注表明来访方签过涵盖两道题和两份确认的摘要。等待方的关闭凭证没有结果摘要，不能当作双方完成。签署时刻不等于接收或获知时刻。该命令不联网，不打开密钥，不改状态，也不签发新回执。缺少原始文件或核对不通过时，保留取消状态。

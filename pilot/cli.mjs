@@ -2,7 +2,9 @@
 import {setTimeout as sleep} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
 import {isDeepStrictEqual} from 'node:util'
-import {read,save,station,createNode,offer,withTrial} from './files.mjs'
+import {join} from 'node:path'
+import {read,save,station,createNode,offer,withTrial,directory} from './files.mjs'
+import {verifyAfterClose} from './after-close.mjs'
 import {exact,must,now} from '../mesh/wire.mjs'
 import {permit,verifyClosed,appointment,reserve,visit,checkSlot} from './protocol.mjs'
 import {signedControl,sendControl} from './client.mjs'
@@ -20,6 +22,7 @@ const help=[
  'node pilot/cli.mjs inspect OPERATOR/ROUND SLOT.json',
  'node pilot/cli.mjs visit OPERATOR/ROUND APPROVED_CODE SLOT.json [30..600 seconds]',
  'node pilot/cli.mjs collect OPERATOR/ROUND',
+ 'node pilot/cli.mjs history HOST/ROUND VISITOR_RECORD.json APPROVED_CODE',
  'node pilot/cli.mjs receipt RECEIPT.json APPROVED_CODE',
  'node pilot/cli.mjs review OPERATOR/ROUND PARTNER_OFFER.json',
  'node pilot/cli.mjs run OPERATOR/ROUND APPROVED_CODE [30..600 seconds]',
@@ -46,6 +49,13 @@ async function main(){
   args(1)
   const sample=read(fileURLToPath(new URL('./sample.json',import.meta.url)))
   return say(verifyClosed(sample.bundle,sample.code,sample.closures))
+ }
+ if(op==='history'){
+  args(4)
+  // This path must never open an operator key, lock, database or connection.
+  const dir=directory(path),local={}
+  for(const name of ['offer','approval','slot','closing','closure'])local[name]=read(join(dir,name+'.json'),true,true)
+  return say(verifyAfterClose(local,read(arg,false,true),extra))
  }
  if(op==='receipt'){
   args(3)
@@ -222,7 +232,9 @@ async function main(){
  })
 }
 try{await main()}catch(e){
- console.error('Operator trial not confirmed.',({400:'Check the command and the public files.',403:'Check identities, signatures and the original comparison code.',404:'Record not found.',408:'Check clock.',409:'Trial conflict. Inspect status.',410:'Approval window closed.',429:'Trial limit reached.'})[e.status]||
+ if(op==='history'){
+  console.error('Offline evidence mismatch or incomplete files. Keep the local stop in force.')
+ }else console.error('Operator trial not confirmed.',({400:'Check the command and the public files.',403:'Check identities, signatures and the original comparison code.',404:'Record not found.',408:'Check clock.',409:'Trial conflict. Inspect status.',410:'Approval window closed.',429:'Trial limit reached.'})[e.status]||
   ({ENOENT:'File not found.',EEXIST:'Choose a fresh directory or output file.',ERR_SQLITE_ERROR:'Close the other local client first.'})[e.code]||'Check the directory and node connection.')
  if(['run','host','resume','reserve','visit'].includes(op))console.error('Use status to verify current state. Resume reuses the original signed approval. Close to end it.')
  process.exitCode=1

@@ -27,7 +27,11 @@ function offline(t){
   " const i=origins.indexOf(new URL(url).origin)",
   " assert(i===0||i===1)",
   " if(url.endsWith('/hop'))appendFileSync('hops.log',parse(init.body).p.mode+'\\n')",
-  " return nodes[i].fetch(new Request(url,init))",
+  " const response=nodes[i].fetch(new Request(url,init))",
+  " if(i===1&&url.endsWith('/hop')&&parse(init.body).p.mode==='ack'&&existsSync('crash.in')){",
+  "  return response.then(r=>{assert(r.ok);process.exit(72)})",
+  " }",
+  " return response",
   "}",
   "for(const [i,n] of pair.entries()){",
   " const db=new DatabaseSync(phases[i]+'.sqlite')",
@@ -39,7 +43,7 @@ function offline(t){
  ].join('\n')
  writeFileSync(boot,source,{flag:'wx',mode:0o600})
  function call(args,expected=0){
-  const options=args[0]==='init'?[]:['--import',pathToFileURL(boot).href]
+  const options=['init','history'].includes(args[0])?[]:['--import',pathToFileURL(boot).href]
   const p=spawnSync(process.execPath,[...options,cli,...args],{cwd:root,encoding:'utf8',timeout:15000})
   assert.equal(p.status,expected,args[0]+' '+p.stderr)
   if(p.status===0)return JSON.parse(p.stdout)
@@ -159,4 +163,44 @@ test('a late visitor is clipped to exactly the last 30 seconds and archived veri
  assert.equal(verified.signatures,17)
  assert.equal(verified.independentOperatorConfirmed,false)
  assert.equal(w.count(),2)
+})
+
+for(const stop of [false,true])test('CLI crash after visitor stores final ack, host '+(stop?'cancels':'stays active'),t=>{
+ const w=offline(t),{l,r,code,slot}=arrange(w),{call,root,read}=w
+ writeFileSync(join(root,'crash.in'),'drop-after-store')
+ call(['visit',r,code,slot,'180'],72)
+ const hops=()=>readFileSync(join(root,'hops.log'),'utf8').trim().split('\n')
+ const exchanges=()=>hops().filter(x=>x==='ask'||x==='ack')
+ assert.deepEqual(exchanges(),['ask','ack','ask','ack'])
+ assert.equal(call(['status',l]).phase,'active')
+ if(stop)assert.equal(call(['close',l]).phase,'closed')
+ const b=call(['status',r])
+ assert.equal(b.phase,'complete')
+ assert.equal(b.bothClosuresVerified,false)
+ const record=r+'/record.json'
+ assert.equal(read(record).closed.p.summary,b.transcript)
+ if(!stop){
+  call(['history',l,record,code],1)
+  const c=call(['collect',r])
+  assert.equal(c.bothClosuresVerified,true)
+  assert.equal(call(['status',l]).bothClosuresVerified,true)
+  assert.equal(call(['collect',r]).transcript,c.transcript)
+  assert.equal(hops().filter(x=>x==='closed').length,1)
+  call(['history',l,record,code],1)
+ }else{
+  const before=hops()
+  const note=call(['history',l,record,code])
+  assert.equal(note.peerTranscript,b.transcript)
+  assert.equal(note.phase,'closed')
+  assert.equal(note.status,'cancelled')
+  assert.equal(note.history,'peer-confirmed')
+  assert.equal(note.workAuthorized,false)
+  assert.deepEqual(call(['history',l,record,code]),note)
+  assert.equal(call(['status',l]).phase,'closed')
+  assert.deepEqual(hops(),before)
+  assert(!existsSync(join(root,l,'record.json')))
+  assert(!existsSync(join(root,l,'receipt.json')))
+  call(['resume',l],1)
+ }
+ assert.deepEqual(exchanges(),['ask','ack','ask','ack'])
 })
