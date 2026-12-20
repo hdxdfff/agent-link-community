@@ -9,7 +9,7 @@ import sys
 import time
 import warnings
 
-from ._wire import Denied, LinkError, RelayError, clock, dumps, integer, require
+from ._wire import Denied, LinkError, RelayError, clock, dumps, hex_id, integer, require
 from .client import Messenger
 from .identity import Identity, _exclusive, fingerprint
 from .talk import verify_answer_link
@@ -27,6 +27,7 @@ def add_commands(sub):
                             ("discard", "offline • remove one retained envelope after confirmation"),
                             ("questions", "offline • list unexpired questions in the original journal"),
                             ("talk", "online • ask an invited contact one question at a time"),
+                            ("export-answer", "online • save a post-read record for one verified question"),
                             ("state", "online • inspect the current grant, without changing it"),
                             ("revoke", "online • withdraw one exact text grant")):
         p = sub.add_parser(name, help=help_text)
@@ -42,9 +43,9 @@ def add_commands(sub):
             group = p.add_mutually_exclusive_group(required=True)
             group.add_argument("--seconds", type=int, help="open one new text grant for 120 to 86400 seconds")
             group.add_argument("--reuse", type=int, help="resume exactly this text grant")
-        if name in ("talk", "revoke", "state", "mail", "forget"):
+        if name in ("talk", "revoke", "state", "mail", "forget", "export-answer"):
             p.add_argument("--live", action="store_true", required=True)
-        if name in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
+        if name in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--with", dest="saved_label", help="previously verified local label")
             target.add_argument("--peer", help="full address on the other relay (requires --fingerprint)")
@@ -56,16 +57,44 @@ def add_commands(sub):
             p.add_argument("--reuse", type=int, help="explicitly reuse an active grant revision, without changing it")
         if name == "discard":
             p.add_argument("--id", required=True)
-        if name in ("revoke", "stored", "discard"):
+        if name == "export-answer":
+            p.add_argument("--question", required=True, help="full original question ID")
+            p.add_argument("--out", required=True, type=Path, help="new private proof file")
+        if name in ("revoke", "stored", "discard", "export-answer"):
             p.add_argument("--revision", required=True, type=int)
     m = sub.add_parser("verify-mail", help="offline • match sender and recipient read evidence")
     m.add_argument("sender", type=Path)
     m.add_argument("recipient", type=Path)
     m.add_argument("--code", required=True, help="independent sender read receipt code")
+    t = sub.add_parser("verify-talk", help="offline • verify one signed conversation, optionally with each post-read answer")
+    t.add_argument("file", type=Path, help="owner's completed or stopped conversation record")
+    t.add_argument("--code", help="independently confirmed conversation code")
+    t.add_argument("--answers", type=Path, nargs="+", help="requester post-read files in turn order (needs --code)")
     v = sub.add_parser("verify-answer", help="offline • check an answer against the expected booking and IDs")
     v.add_argument("file", type=Path)
     for name in ("booking", "question", "reply"):
         v.add_argument("--"+name, required=True)
+
+
+def _check_talk(args):
+    from .conversation import match_conversation, verify_conversation
+
+    def read(path, limit):
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size <= limit,
+                "Expected a regular conversation proof file")
+        with path.open("rb") as f:
+            return f.read(limit+1)
+
+    body = read(args.file, 76000)
+    if args.answers is not None:
+        require(args.code and 1 <= len(args.answers) <= 3,
+                "To match both sides, confirm the conversation code and supply 1–3 post-read records")
+        r = match_conversation(body, [read(f, 8000) for f in args.answers], expected_code=args.code)
+    else:
+        r = verify_conversation(body, expected_code=args.code)
+    return dict(state=r.state, approved=r.approved, confirmed=r.confirmed,
+                session=r.session, operator_id=r.operator_id, code=r.code, paired=r.paired,
+                signatures=r.signatures, model_verified=r.model_verified)
 
 
 def _password(prompt):
@@ -123,7 +152,27 @@ def _consume(c, out, turn, booking, request_id, message, lang, say):
     require(c._db.row(c.address, request_id, "out")["talk"]["until"] > clock(),
             "The booking window closed before acknowledgement")
     c.acknowledge(message.id)
-    return dict(**item, binding=name, signatures=link.signatures, model_verified=False)
+    # Keep the pre-read binding. A fresh dual-relay observation can additionally
+    # be matched offline to the owner's conversation without exposing either text.
+    confirmed = None
+    try:
+        proof = c.confirm_answer_read(request_id)
+        if proof:
+            verified = verify_answer_link(proof, expected_booking=booking, request_id=request_id,
+                                          reply_id=message.id, _pins=c._client._pins)
+            require(verified.read_code and verified.question_tag == link.question_tag and
+                    verified.answer_tag == link.answer_tag)
+            confirmed = f"turn-{turn}.read.json"
+            _exclusive(out / confirmed, proof)
+    except RelayError as error:
+        if error.status not in (None, 408, 502, 503, 504):
+            raise
+        # A network problem after a signed read must never lead to a second read or question.
+        pass
+    if confirmed is None:
+        say(lang("已签收，未取得双方签收凭证。请勿重发问题。",
+                 "Read confirmed locally. No joint record yet. Do not repeat the question."))
+    return dict(**item, binding=name, post_read=confirmed, signatures=link.signatures, model_verified=False)
 
 
 def _recover(c, args, lang, say, grant, seconds):
@@ -145,7 +194,7 @@ def _recover(c, args, lang, say, grant, seconds):
             _exclusive(args.out / f"turn-{ctx['turn']}.ids.json", dumps(item)+b"\n")
             say(lang("双方已确认读取，已补存凭证。正文不再投递。",
                      "Both reads confirmed. Saved the proof without re-delivering content."))
-            item.update(binding=name, signatures=4, model_verified=False)
+            item.update(binding=name, post_read=name, signatures=4, model_verified=False)
             return dict(session=ctx["session"], answers=[item], count=1, recovered=True, proof_only=True)
     remaining = min(ctx["until"] - clock(), seconds)
     if remaining < 10:
@@ -196,6 +245,20 @@ def _run(c, args, lang, say, ask):
     g = c.grant()
     if args.action == "state":
         return dict(revision=g.rev, mask=g.mask, until=g.until, active=bool(g.mask and g.until > clock()))
+    if args.action == "export-answer":
+        g.require(1)
+        require(g.rev == args.revision and hex_id(args.question), "Select the original revision and question")
+        row = c._db.row(c.address, args.question, "out")
+        c._db.require_grant(row, g)
+        require(row.get("talk") and row.get("matched"), "Expected a previously verified answer")
+        proof = c.confirm_answer_read(args.question)
+        require(proof is not None, "Both reads have not been confirmed. No messages were sent")
+        link = verify_answer_link(proof, expected_booking=row["talk"]["booking"], request_id=args.question,
+                                  reply_id=row["matched"], _pins=c._client._pins)
+        require(link.read_code)
+        _exclusive(args.out, proof)
+        return dict(question=args.question, reply=row["matched"], post_read=True,
+                    signatures=link.signatures, model_verified=False)
     if args.action == "revoke":
         if g.rev != args.revision or g.mask != 1:
             raise Denied("Select the exact current text grant")
@@ -249,6 +312,8 @@ def _run(c, args, lang, say, ask):
 
 
 def execute(args):
+    if args.action == "verify-talk":
+        return _check_talk(args)
     if args.action == "verify-mail":
         from .mail_console import offline
         return offline(args)
@@ -268,7 +333,7 @@ def execute(args):
         print(s, flush=True)
     create = args.action == "init"
     saved = getattr(args, "saved_label", None)
-    if args.action in ("talk", "revoke", "questions", "state", "mail", "stored", "discard"):
+    if args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard"):
         if saved is None:
             require(fingerprint(args.peer) == args.fingerprint,
                     "Contact fingerprint mismatch. Supply --peer and --fingerprint together")
@@ -294,7 +359,7 @@ def execute(args):
                 pin = api.contacts.get(saved)
             args.peer, args.fingerprint = pin.address, pin.fingerprint
             say(lang("本机联系人 ", "Local contact ") + pin.label)
-        if args.action in ("talk", "questions"):
+        if args.action in ("talk", "export-answer", "questions"):
             require(who.home == "link" and args.peer.startswith("al38:summit:"),
                     "Talk requires a Link requester and a Summit owner")
     if args.action in ("questions", "stored", "discard"):

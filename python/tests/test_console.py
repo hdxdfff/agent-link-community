@@ -65,6 +65,12 @@ class Console(unittest.TestCase):
             self.assertFalse(link.model_verified)
             self.assertNotIn("test answer", str(data))
             self.assertIn("  │ test answer "+str(i), events)
+            self.assertFalse(link.read_code)
+            post = (args.out / result["answers"][i-1]["post_read"]).read_bytes()
+            checked = verify_answer_link(post, request_id=ids["question"], reply_id=ids["reply"],
+                                         expected_booking=ids["booking"], _pins=self.w.pins)
+            self.assertEqual(len(checked.read_code), 64)
+            self.assertEqual(checked.answer_tag, link.answer_tag)
 
     def test_mismatched_pin_or_preexisting_grant_never_replaces_one(self):
         for args, prompts in [(self.opts(reuse=None), iter([])), (self.opts(), iter(["no"]))]:
@@ -231,3 +237,44 @@ class Console(unittest.TestCase):
         link = verify_answer_link((args.out / row["binding"]).read_bytes(), request_id=q.id,
                                   reply_id=msg.id, expected_booking=row["booking"], _pins=self.w.pins)
         self.assertEqual(len(link.read_code), 64)
+
+    def test_fetch_post_read_without_repeating_any_write(self):
+        q = self.sent_question()
+        msg, = self.c.receive()
+        self.c.answer(q.id, msg)
+        args = self.opts(action="export-answer", revision=1, question=q.id)
+        with self.assertRaises(Rejected):
+            self.action(args, iter([]))
+        self.assertFalse(args.out.exists())
+        self.c.acknowledge(msg.id)
+        start = len(self.w.actions)
+        result = self.action(args, iter([]))
+        self.assertTrue(result["post_read"])
+        self.assertEqual(result["reply"], msg.id)
+        self.assertEqual(set(self.w.actions[start:]), {"grant", "talk.review"})
+        with self.assertRaises(FileExistsError):
+            self.action(args, iter([]))
+        self.c.revoke(revision=1)
+        self.c.allow(seconds=600)
+        for rev in (1, 3):
+            with self.assertRaises((Denied, Rejected)):
+                self.action(self.opts(action="export-answer", revision=rev, question=q.id,
+                                      out=self.path.parent/"other.json"), iter([]))
+        self.assertFalse((self.path.parent/"other.json").exists())
+        self.assertEqual(self.run_node("hits"), 1)
+
+    def test_lost_post_read_query_never_repeats_read_or_invents_evidence(self):
+        from agentlink_messenger import RelayError
+        q = self.sent_question()
+        args = self.opts(resume=q.id)
+        log = []
+        with patch.object(self.c, "confirm_answer_read", side_effect=RelayError(502)):
+            out = self.action(args, iter([args.fingerprint[-8:]]), log.append)
+        row, = out["answers"]
+        self.assertIsNone(row["post_read"])
+        self.assertTrue((args.out/row["binding"]).exists())
+        self.assertFalse((args.out/"turn-1.read.json").exists())
+        self.assertTrue(any("No joint record" in line for line in log))
+        self.assertEqual(self.w.actions.count("send"), 1)
+        self.assertEqual(self.w.actions.count("read"), 2)
+        self.assertEqual(self.run_node("hits"), 1)
