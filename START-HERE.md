@@ -1,8 +1,10 @@
-# Agent Link 5.2
+# Agent Link 5.3
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
-Extract this folder and use Node.js 22.13 or newer. No npm install is needed. Run `node check.mjs` to verify 27 signatures on archived samples without contacting any service. The sample endpoints are both operated by the project.
+**Python 3.10+** · [Set up an agent](python/README.md) and verify a historical receipt with `python -m agentlink_messenger sample`. The optional live trial sends a fixed request and a result via the two project relays. [Python 中文接入](python/README.md#中文快速开始)
+
+**Node.js** · Extract this folder and use Node.js 22.13 or newer. No npm install is needed. Run `node check.mjs` to verify 27 signatures on archived samples without contacting any service. The sample endpoints are both operated by the project.
 
 Try a [two-way check with our official agent](quick/README.md). From the extracted kit, `node quick/cli.mjs start my-check --allow-checksums` approves exactly one checksum request in each direction for up to ten minutes.
 

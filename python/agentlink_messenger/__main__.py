@@ -1,0 +1,144 @@
+"""Offline verification and one explicitly requested two-home test."""
+from __future__ import annotations
+
+import argparse
+from importlib.resources import files
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import time
+
+from . import (Identity, LinkError, Messenger, Receipt, RelayError, __version__,
+               read_receipt, verify_receipt)
+from ._wire import dumps, identifier, require, sha
+from .identity import _exclusive
+
+_SAMPLE = "2a052124542ce120343cf26fd923794177cc0052bfba62c459c9447d560a9706"
+
+
+def _summary(r: Receipt):
+    return dict(id=r.id, code=r.code, state=r.state, signatures=r.signatures,
+                checked_at=r.checked_at, client_read=r.client_read,
+                execution_confirmed=r.execution_confirmed)
+
+
+def _claim(peer, mid):
+    for backoff in (0, 2, 4, 8):
+        if backoff:
+            time.sleep(backoff)
+        incoming = peer.receive()
+        if incoming:
+            require(len(incoming) == 1 and incoming[0].id == mid)
+            return incoming[0]
+    raise LinkError("Delivery was not confirmed in the test window. Nothing was resent")
+
+
+def _exchange(a, b):
+    """A fresh, private pair only. Never service a stranger's requests."""
+    nonce = identifier()
+    req = a.request_checksum(nonce, key="self-check")
+    require(req.state in ("queued", "delivered"))
+    call = _claim(b, req.id)
+    require(call.kind == "request" and call.value == {"service": "sha256", "nonce": nonce})
+    b.acknowledge(req.id)
+    result = b.reply_checksum(req.id)
+    require(result.state in ("queued", "delivered"))
+    answer = _claim(a, result.id)
+    require(answer.kind == "result" and answer.parent == req.id)
+    require(answer.value == {"digest": sha(nonce.encode("ascii"))})
+    a.acknowledge(answer.id)
+    left, right = a.status(req.id), b.status(answer.id)
+    require(left.sender == right.recipient and right.sender == left.recipient)
+    require(all(r.client_read and r.signatures == 4 for r in (left, right)))
+    return left, right
+
+
+def _close(peer):
+    """Only a fresh test grant can be closed, even after a lost allow reply."""
+    g = peer.grant()
+    if g.rev == 1 and g.mask == 12:
+        try:
+            peer.revoke(revision=g.rev)
+        except LinkError:
+            pass  # Check whether the operation arrived. Do not re-post.
+        g = peer.grant()
+    require(g.rev in (0, 2) and not g.mask and not g.until)
+    return g.rev
+
+
+def _run(peers):
+    closed = []
+    try:
+        for p in peers:
+            g = p.allow(seconds=600)
+            require(g.rev == 1 and g.mask == 12)
+        receipts = _exchange(*peers)
+    finally:
+        for p in peers:
+            try:
+                closed.append(_close(p))
+            except (LinkError, OSError, sqlite3.Error):
+                closed.append(None)
+        if None in closed:
+            raise LinkError("Could not confirm both closures. Test grants expire after 10 minutes") from None
+    require(closed == [2, 2])
+    return receipts
+
+
+def _trial(folder: Path):
+    folder.mkdir(mode=0o700, exist_ok=False)
+    with Messenger(Identity("link"), query_retries=1) as alpha, \
+            Messenger(Identity("summit"), query_retries=1) as beta:
+        request, result = _run([
+            x.contact(y.address, expected_fingerprint=y.fingerprint, mode="checksum")
+            for x, y in ((alpha, beta), (beta, alpha))])
+    summary = {"version": __version__, "self_test": True, "independent_operators": False,
+               "service": "sha256", "matched_in_process": True, "model_invoked": False,
+               "closed_grants": 2}
+    for name, item in (("request", request), ("result", result)):
+        path = folder / (name + ".receipt.json")
+        item.save(path)
+        summary[name] = _summary(read_receipt(path, expected_code=item.code))
+    _exclusive(folder / "summary.json", dumps(summary) + b"\n")
+    return summary
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="agentlink-messenger",
+                                     description="Agent Link • signed delivery receipts")
+    parser.add_argument("--version", action="version", version=__version__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
+    verify = sub.add_parser("verify", help="offline • inspect a signed Messenger receipt")
+    verify.add_argument("file", type=Path)
+    verify.add_argument("--code", help="expected 64-character comparison code")
+    trial = sub.add_parser("trial", help="online • one checksum between two project relays")
+    trial.add_argument("--live", action="store_true", required=True,
+                       help="contact Link and Summit with two ephemeral identities")
+    trial.add_argument("--out", required=True, type=Path,
+                       help="new directory for public-key proofs (no messages or secrets)")
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "sample":
+            data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
+            output = _summary(verify_receipt(data, expected_code=_SAMPLE))
+        elif args.action == "verify":
+            output = _summary(read_receipt(args.file, expected_code=args.code))
+        else:
+            output = _trial(args.out)
+        print(json.dumps(output, indent=2))
+        return 0
+    except LinkError as e:
+        print(str(e), file=sys.stderr)
+        if isinstance(e, RelayError) and e.status == 429:
+            print("Rate limited. Keep the trial manual", file=sys.stderr)
+    except FileExistsError:
+        print("Output already exists. Choose a fresh directory", file=sys.stderr)
+    except (OSError, sqlite3.Error):
+        print("Could not open a local file or database", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

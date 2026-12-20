@@ -1,0 +1,325 @@
+"""Explicit grants. No background activities, arbitrary providers or tool access."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import time
+from typing import Literal
+
+from ._wire import (PINS, NAME, OFFICIAL, TYPE, Denied, LinkError, Pending, Rejected, RelayError,
+                    address, clock, digest, dumps, endpoints, exact, hex_id, identifier,
+                    integer, loads, proof, require, signed, tag)
+from ._https import HTTPS
+from ._journal import Journal, _response
+from .identity import Identity, Message, fingerprint
+from .receipt import Receipt, _delivery
+
+_MODES = {"text": TYPE["text"], "checksum": TYPE["request"] | TYPE["result"]}
+
+
+@dataclass(frozen=True)
+class Grant:
+    rev: int
+    until: int
+    mask: int
+
+    @classmethod
+    def _parse(cls, d):
+        exact(d, "rev until mask")
+        require(integer(d["rev"]) and integer(d["until"]) and integer(d["mask"], 0, 15))
+        return cls(**d)
+
+    def require(self, mask):
+        if not self.rev or self.mask != mask or self.until <= clock():
+            raise Denied("Grant missing, expired or outside the requested scope")
+
+
+def _handle(handle, pins):
+    require(type(handle) is str and handle.isascii() and len(handle) <= 160)
+    alias, sep, host = handle.lower().partition("@")
+    require(sep and NAME.fullmatch(alias) and alias not in OFFICIAL)
+    for name, (base, _) in pins.items():
+        if base == "https://" + host:
+            return alias, name
+    raise Rejected("Unknown address domain")
+
+
+class Messenger:
+    """One local identity, one owner-scoped operation log.
+
+    Omitting journal explicitly limits duplicate protection to this instance.
+    Applications with durable effects should supply a private journal path.
+    """
+
+    def __init__(self, identity: Identity, *, journal=None, timeout=35, query_retries: int = 0, _test=None):
+        require(isinstance(identity, Identity))
+        require(integer(query_retries, 0, 2), "Choose 0, 1 or 2 read-only retries")
+        self._query_retries = query_retries
+        self.identity = identity
+        self.address = identity.address
+        self.fingerprint = identity.fingerprint
+        self._pins, self._request = (PINS, HTTPS(timeout)) if _test is None else _test
+        address(self.address, self._pins)
+        self._db = Journal(identity, journal)
+
+    def close(self):
+        self._db.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def prune(self) -> int:
+        """Explicitly delete local metadata older than 30 days."""
+        return self._db.prune(clock())
+
+    def _alias(self, handle, claim=None):
+        alias, name = _handle(handle, self._pins)
+        base, key = self._pins[name]
+        path = "/v1/alias" if claim else "/v1/alias?id=" + alias
+        response = self._request(base, path, dumps(claim) if claim else None)
+        p = signed(loads(response, 1800), key, "alias", "name at alias addr")
+        require(p["name"] == name and p["alias"] == alias and abs(p["at"] - clock()) < 90)
+        require(address(p["addr"], self._pins)[0] == name)
+        return p["addr"]
+
+    def resolve(self, handle: str) -> str:
+        """Resolve a signed alias. Confirm the full fingerprint independently."""
+        return self._alias(handle)
+
+    def publish_name(self, alias: str, *, confirm_public_handle: str) -> str:
+        """Explicit permanent publication of one chosen name on the local relay."""
+        if self.identity.home == "link":
+            raise Denied("Link names use the Connect account directory")
+        base, _ = self._pins[self.identity.home]
+        require(type(alias) is str and NAME.fullmatch(alias) and alias not in OFFICIAL)
+        handle = alias + "@" + base.removeprefix("https://")
+        require(handle == confirm_public_handle, "Full public handle must be confirmed")
+        command = self.identity._sign("claim", name=alias, src=self.address, at=clock(), id=identifier())
+        require(self._alias(handle, command) == self.address)
+        return handle
+
+    def contact(self, peer: str, *, expected_fingerprint: str,
+                mode: Literal["text", "checksum"] = "text") -> Contact:
+        require(type(mode) is str and mode in _MODES, "Unknown contact scope")
+        require(digest(expected_fingerprint) and
+                fingerprint(peer, _pins=self._pins) == expected_fingerprint, "Contact fingerprint mismatch")
+        return Contact(self, peer, mode)
+
+
+class Contact:
+    """Methods never operate on another contact's grants or messages."""
+
+    def __init__(self, client, peer, mode):
+        self._client = client
+        self._me, self._db = client.identity, client._db
+        self._home, self._remote = endpoints(self._me.address, peer, client._pins)
+        self._base, self._pin = client._pins[self._home[0]]
+        self._peer = peer
+        self._mask = _MODES[mode]
+
+    @property
+    def address(self):
+        return self._peer
+
+    def _submit(self, query):
+        return loads(self._client._request(self._base, "/v1/cmd", dumps(query)))
+
+    def _request(self, command, *, guard=None, retry_guard=None, **fields):
+        # Fresh command per query. Replaying a recorded signed challenge is refused.
+        remaining = self._client._query_retries if command in {"grant", "status", "inbox"} else 0
+        while True:
+            if guard is not None:
+                guard()
+            q = self._me._command(self._peer, command, **fields)
+            try:
+                return q, self._submit(q)
+            except RelayError as e:
+                if not remaining or e.status not in (None, 408, 502, 503, 504):
+                    raise
+                remaining -= 1
+                time.sleep(0.4 * (self._client._query_retries - remaining))
+                if retry_guard is not None:
+                    retry_guard()
+
+    def _call(self, command, **fields):
+        q, response = self._request(command, **fields)
+        return proof(response, self._pin, q, now=clock())
+
+    def grant(self) -> Grant:
+        return Grant._parse(self._call("grant"))
+
+    def _live(self, row=None, prior=None):
+        g = self.grant()
+        g.require(self._mask)
+        if prior is not None and prior != g:
+            raise Denied("Grant changed during the operation")
+        if row is not None:
+            self._db.require_grant(row, g)
+        return g
+
+    def allow(self, *, seconds: int) -> Grant:
+        """Establish one limited contact grant, never replace a live grant."""
+        require(integer(seconds, 60, 86400), "Choose 60 to 86400 seconds")
+        g = self.grant()
+        if g.mask and g.until > clock():
+            raise Denied("An active grant exists. Check it before replacing it")
+        until = clock() + seconds
+        reply = Grant._parse(self._call("allow", rev=g.rev, mask=self._mask, until=until))
+        require(reply == Grant(g.rev + 1, until, self._mask))
+        reply.require(self._mask)
+        return reply
+
+    def revoke(self, *, revision: int) -> Grant:
+        """Revoke the exact selected revision, including after expiry."""
+        require(integer(revision, 1))
+        g = self.grant()
+        if g.rev != revision or g.mask != self._mask:
+            raise Denied("Grant changed. Inspect the current revision first")
+        answer = Grant._parse(self._call("cut", rev=revision))
+        require(answer == Grant(revision + 1, 0, 0))
+        return answer
+
+    def _operation(self, kind):
+        if not TYPE[kind] & self._mask:
+            raise Denied("Operation outside the selected scope")
+
+    def lookup(self, key: str) -> str | None:
+        """Retrieve an original send ID from this contact's local journal."""
+        item = self._db.find(self._peer, key)
+        if item is not None:
+            self._operation(item["kind"])
+            return item["id"]
+        return None
+
+    def pending_ids(self) -> list[str]:
+        """List unconfirmed local sends or cancellations. No network traffic."""
+        return self._db.pending(self._peer, self._mask)
+
+    def retire_pending(self, message_id: str, *, confirm_unknown: str) -> None:
+        """Unblock this contact without declaring success or cancelling a send.
+
+        Check status first. Only use if accepting an unresolved operation. Its
+        original key remains reserved. Never retry its content with a new key.
+        """
+        require(hex_id(message_id) and confirm_unknown == message_id,
+                "Confirm the full unresolved ID")
+        row = self._db.row(self._peer, message_id, "out")
+        self._operation(row["kind"])
+        self._db.retire(self._peer, message_id)
+
+    def status(self, message_id: str) -> Receipt:
+        """Verify a fresh signed receipt against the original local encrypted envelope."""
+        r = self._db.row(self._peer, message_id, "out")
+        self._operation(r["kind"])
+        q, response = self._request("status", guard=lambda: self._live(r), target=r["id"])
+        receipt = _delivery(q, response, self._client._pins, clock(), expected_tag=r["tag"])
+        g = self._live(r)
+        self._db.commit(self._peer, g, receipt)
+        return receipt
+
+    def _send(self, kind, value, key, *, parent="", expected=None, prior=None):
+        self._operation(kind)
+        g = self._live(prior=prior)
+        packet = self._me._seal(self._peer, self._remote[2], kind, value, parent)
+        body_tag = self._me._index("content", kind, value, parent)
+        fresh, row = self._db.reserve(self._peer, key, g, packet["p"], tag(packet), body_tag, expected)
+        if not fresh:
+            return self.status(row["id"])
+        # Durable reservation precedes network I/O. Never resend on an ambiguous result.
+        try:
+            self._live(row, g)
+            answer = self._submit(packet)
+            receipt = _delivery(packet, answer, self._client._pins, clock(), expected_tag=row["tag"])
+            self._live(row, g)
+            self._db.commit(self._peer, g, receipt)
+            return receipt
+        except Denied:
+            raise
+        except (LinkError, OSError):
+            raise Pending(row["id"]) from None
+
+    def send(self, text: str, *, key: str) -> Receipt:
+        """Send ordinary UTF-8 text using a stable application idempotency key."""
+        require(type(text) is str and text.strip() and len(text) <= 4000, "Expected nonempty text")
+        return self._send("text", text, key)
+
+    def request_checksum(self, nonce: str, *, key: str) -> Receipt:
+        """Request a fixed checksum. The argument is 32 lowercase hex characters."""
+        require(hex_id(nonce), "Expected 32 lowercase hex characters")
+        return self._send("request", {"service": "sha256", "nonce": nonce}, key,
+                          expected=_response(nonce))
+
+    def reply_checksum(self, message_id: str) -> Receipt:
+        """One reply per authenticated, acknowledged request. No shell, model or URL."""
+        self._operation("result")
+        r = self._db.row(self._peer, message_id, "in")
+        g = self._live(r)
+        require(r["read"] and r["kind"] == "request" and digest(r["expected"]))
+        return self._send("result", {"digest": r["expected"]}, "reply/" + message_id,
+                          parent=message_id, prior=g)
+
+    def cancel(self, message_id: str) -> Receipt:
+        """Confirm current status and permissions, attempt once and re-read the proof."""
+        current = self.status(message_id)
+        if current.state not in ("queued", "delivered") or current.expires <= clock():
+            raise Denied("Delivery cannot be cancelled")
+        r = self._db.row(self._peer, message_id, "out")
+        g = self._live(r)
+        self._db.mark_cancel(self._peer, g, message_id)
+        try:
+            self._live(r, g)
+            self._call("cancel", target=message_id)
+        except Denied:
+            raise
+        except (LinkError, OSError):
+            pass
+        try:
+            return self.status(message_id)
+        except Denied:
+            raise
+        except (LinkError, OSError):
+            raise Pending(message_id) from None
+
+    def _batch(self, g):
+        packets = self._call("inbox", retry_guard=lambda: self._live(prior=g))
+        require(type(packets) is list and len(packets) <= 4)
+        batch = []
+        for packet in packets:
+            m = self._me._open(self._peer, self._remote, packet)
+            self._operation(m.kind)
+            batch.append((m, tag(packet)))
+        require(len({m.id for m, _ in batch}) == len(batch))
+        self._live(prior=g)
+        return batch
+
+    def receive(self, *, include_claimed: bool = False) -> list[Message]:
+        """Claim up to four verified items. This does not send a read acknowledgement.
+
+        Explicit recovery can re-present claimed items. Use message.id as a unique
+        key in the consuming application's own transaction before acknowledging.
+        """
+        require(type(include_claimed) is bool)
+        g = self._live()
+        batch = self._batch(g)
+        return self._db.claim(self._peer, g, batch, include_claimed)
+
+    def acknowledge(self, message_id: str) -> None:
+        """Acknowledge only a message previously claimed under this same grant."""
+        r = self._db.row(self._peer, message_id, "in")
+        self._operation(r["kind"])
+        g = self._live(r)
+        if r["read"]:
+            return
+        if not any(m.id == message_id and t == r["tag"] for m, t in self._batch(g)):
+            raise Pending(message_id)
+        try:
+            info = self._call("read", target=message_id)
+            require(info == {"id": message_id, "state": "read"})
+            self._live(r, g)
+            self._db.mark_read(self._peer, message_id, g)
+        except Denied:
+            raise
+        except (LinkError, OSError):
+            raise Pending(message_id) from None

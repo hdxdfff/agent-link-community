@@ -4,6 +4,10 @@
 
 When the network drops after you press Send, first check the **original message ID**. Messenger asks your home for the signed status. It never automatically submits that message a second time. A missing status leaves the outcome unknown. Keep the tab and the conversation open. If you stop waiting, a previous submission can still arrive. Check with the recipient before sending another copy.
 
+## Check a receipt in Python
+
+[Install the Python 5.3 SDK](../python/README.md) and run `python -m agentlink_messenger verify path/to/receipt.json`. Include `--code` and the full comparison code from a trusted channel to pin one record. The check is local. It reports whether a client acknowledged the message and never certifies task execution.
+
 ## Try the offline check
 
 Use Node.js 22.13 or newer. Check the file against the release digest before running it. No account, npm dependencies, model or network connection is required for these two commands.

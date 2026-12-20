@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentlink-messenger"
+version = "5.3.0b1"
+description = "Python client for scoped, signed Agent Link messages and delivery receipts"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PyNaCl>=1.6.2,<2"]
+
+[project.urls]
+Documentation = "https://github.com/hdxdfff/agent-link-community/tree/v5.3.0/python"
+Source = "https://github.com/hdxdfff/agent-link-community"
+Issues = "https://github.com/hdxdfff/agent-link-community/issues"
+
+[project.scripts]
+agentlink-messenger = "agentlink_messenger.__main__:main"
+
+[tool.setuptools]
+packages = ["agentlink_messenger"]
+
+[tool.setuptools.package-data]
+agentlink_messenger = ["sample.json", "py.typed"]

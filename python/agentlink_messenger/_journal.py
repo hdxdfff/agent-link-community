@@ -1,0 +1,230 @@
+"""Encrypted, per-identity operation log. No payloads or reusable requests."""
+from __future__ import annotations
+
+import contextlib
+import os
+from pathlib import Path
+import sqlite3
+
+from nacl.exceptions import CryptoError
+from nacl.secret import SecretBox
+
+from ._wire import (TYPE, Denied, Pending, Rejected, clock, digest, dumps, hex_id,
+                    loads, require, sha, stamp_time)
+from .receipt import TERMINAL
+
+
+class Journal:
+    """Short transactions only. Never hold a write lock during transport."""
+
+    def __init__(self, identity, path):
+        self.identity = identity
+        self.key = SecretBox(bytes.fromhex(identity._index("journal-encryption")))
+        self.owner = identity._index("owner", identity.address)
+        if path is None:
+            path = ":memory:"
+        else:
+            path = Path(path).expanduser().absolute()
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            require(not path.is_symlink(), "Refusing linked journal")
+            try:
+                os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            except FileExistsError:
+                pass
+            require(path.is_file(), "Expected a regular journal file")
+            if os.name == "posix":
+                stat = path.stat()
+                require(stat.st_uid == os.getuid() and stat.st_mode & 0o077 == 0,
+                        "Use a journal owned by this user with mode 0600")
+        self.db = sqlite3.connect(path, isolation_level=None, timeout=4)
+        try:
+            self.db.execute("PRAGMA trusted_schema=OFF")
+            self.db.execute("PRAGMA synchronous=FULL")
+            with self._write():
+                self.db.execute("CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY CHECK(id=1), tag TEXT)")
+                self.db.execute("INSERT OR IGNORE INTO owner VALUES(1,?)", (self.owner,))
+                require(self.db.execute("SELECT tag FROM owner WHERE id=1").fetchone() == (self.owner,),
+                        "This journal belongs to a different identity")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS operations (
+                    slot TEXT PRIMARY KEY, scope TEXT NOT NULL, msg TEXT NOT NULL UNIQUE, record BLOB NOT NULL)""")
+                self.db.execute("CREATE INDEX IF NOT EXISTS by_scope ON operations(scope)")
+        except BaseException:
+            self.db.close()
+            raise
+
+    @contextlib.contextmanager
+    def _write(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self.db.execute("COMMIT")
+        except BaseException:
+            if self.db.in_transaction:
+                self.db.execute("ROLLBACK")
+            raise
+
+    def close(self):
+        self.db.close()
+
+    def scope(self, peer):
+        return self.identity._index("scope", self.identity.address, peer)
+
+    def _decode(self, row):
+        require(row is not None, "No local record for this operation")
+        slot, scope, key, data = row
+        try:
+            require(type(data) is bytes and len(data) <= 2048)
+            r = loads(self.key.decrypt(data), 2048)
+        except (ValueError, CryptoError, TypeError):
+            raise Rejected("Damaged local journal") from None
+        require(type(r) is dict and r.get("owner") == self.owner and r.get("slot") == slot)
+        require(r.get("scope") == scope and hex_id(r.get("id")) and digest(r.get("tag")))
+        require(self.identity._index("msg", r["id"]) == key)
+        return r
+
+    def _by_slot(self, slot):
+        row = self.db.execute("SELECT * FROM operations WHERE slot=?", (slot,)).fetchone()
+        return None if row is None else self._decode(row)
+
+    def row(self, peer, mid, direction):
+        require(hex_id(mid))
+        r = self._decode(self.db.execute("SELECT * FROM operations WHERE msg=?",
+                                        (self.identity._index("msg", mid),)).fetchone())
+        require(r["scope"] == self.scope(peer) and r["dir"] == direction and r["id"] == mid,
+                "Wrong contact or message direction")
+        return r
+
+    def _rows(self, peer):
+        return (self._decode(row) for row in self.db.execute(
+            "SELECT * FROM operations WHERE scope=?", (self.scope(peer),)))
+
+    def _store(self, row, *, new=False):
+        cipher = bytes(self.key.encrypt(dumps(row)))
+        require(len(cipher) <= 2048)
+        if new:
+            require(self.db.execute("SELECT count(*) FROM operations").fetchone()[0] < 8192,
+                    "Journal is full. Review and prune old records first")
+            self.db.execute("INSERT INTO operations VALUES(?,?,?,?)",
+                            (row["slot"], row["scope"], self.identity._index("msg", row["id"]), cipher))
+        else:
+            self.db.execute("UPDATE operations SET record=? WHERE slot=?", (cipher, row["slot"]))
+
+    def _base(self, peer, slot, mid, tag, kind, grant, direction, at):
+        return dict(owner=self.owner, scope=self.scope(peer), slot=slot, dir=direction,
+                    id=mid, tag=tag, kind=kind, rev=grant.rev, until=grant.until, at=at)
+
+    @staticmethod
+    def require_grant(row, grant):
+        grant.require(TYPE[row["kind"]] if row["kind"] == "text" else TYPE["request"] | TYPE["result"])
+        if (row["rev"], row["until"]) != (grant.rev, grant.until):
+            raise Denied("The contact grant changed. Do not resend")
+
+    def _slot(self, peer, key):
+        require(type(key) is str and 1 <= len(key) <= 160 and key.strip(),
+                "Use a nonempty, stable operation key")
+        return self.identity._index("out", self.scope(peer), key)
+
+    def find(self, peer, key):
+        entry = self._by_slot(self._slot(peer, key))
+        if entry is not None:
+            require(entry["dir"] == "out" and entry["scope"] == self.scope(peer))
+        return entry
+
+    def pending(self, peer, mask):
+        return [r["id"] for r in self._rows(peer) if r["dir"] == "out"
+                and r["waiting"] and TYPE[r["kind"]] & mask]
+
+    def retire(self, peer, mid):
+        with self._write():
+            r = self.row(peer, mid, "out")
+            require(r["waiting"], "Not awaiting confirmation")
+            r.update(waiting=False, retired=True)
+            self._store(r)
+
+    def reserve(self, peer, key, grant, data, tag, fingerprint, expected):
+        with self._write():
+            grant.require(grant.mask)
+            slot = self._slot(peer, key)
+            saved = self._by_slot(slot)
+            if saved is not None:
+                self.require_grant(saved, grant)
+                require(saved["input"] == fingerprint, "Operation key has different content")
+                return False, saved
+            for r in self._rows(peer):
+                if r["dir"] == "out" and r["rev"] == grant.rev and r["waiting"]:
+                    raise Pending(r["id"])
+            r = self._base(peer, slot, data["id"], tag, data["type"], grant, "out", data["at"])
+            r.update(input=fingerprint, expected=expected, state="pending", waiting=True,
+                     cancellation=False, checked=0, attempts=0, expires=None, code=None)
+            self._store(r, new=True)
+            return True, r
+
+    def mark_cancel(self, peer, grant, mid):
+        with self._write():
+            r = self.row(peer, mid, "out")
+            self.require_grant(r, grant)
+            if r["cancellation"] or r["waiting"]:
+                raise Pending(mid)
+            require(r["state"] in ("queued", "delivered"), "Already stopped")
+            r.update(waiting=True, cancellation=True)
+            self._store(r)
+
+    def commit(self, peer, grant, status):
+        with self._write():
+            r = self.row(peer, status.id, "out")
+            self.require_grant(r, grant)
+            require(r["tag"] == status.tag and r["checked"] <= status.checked_at)
+            require(r["attempts"] <= status.attempts and r["expires"] in (None, status.expires))
+            require(r["state"] != "delivered" or status.state != "queued")
+            if r["state"] in TERMINAL:
+                require(r["state"] == status.state and r["code"] == status.code)
+            r.update(state=status.state, checked=status.checked_at, code=status.code,
+                     attempts=status.attempts, expires=status.expires, waiting=False)
+            self._store(r)
+
+    def claim(self, peer, grant, batch, recover):
+        answer = []
+        with self._write():
+            grant.require(grant.mask)
+            for m, tag in batch:
+                if not (TYPE[m.kind] & grant.mask) or m.at <= clock() - 86400:
+                    raise Denied("Expired message or incompatible scope")
+                slot = self.identity._index("in", self.scope(peer), m.id)
+                r = self._by_slot(slot)
+                if r is not None:
+                    self.require_grant(r, grant)
+                    require(r["id"] == m.id and r["tag"] == tag and r["dir"] == "in")
+                    if recover and not r["read"]:
+                        answer.append(m)
+                    continue
+                if m.kind == "result":
+                    req = self.row(peer, m.parent, "out")
+                    self.require_grant(req, grant)
+                    require(req["kind"] == "request" and m.value["digest"] == req["expected"])
+                r = self._base(peer, slot, m.id, tag, m.kind, grant, "in", m.at)
+                r.update(read=False, expected=None if m.kind != "request" else
+                         _response(m.value["nonce"]))
+                self._store(r, new=True)
+                answer.append(m)
+            grant.require(grant.mask)
+        return answer
+
+    def mark_read(self, peer, mid, grant):
+        with self._write():
+            r = self.row(peer, mid, "in")
+            self.require_grant(r, grant)
+            r["read"] = True
+            self._store(r)
+
+    def prune(self, now):
+        """Delete only records beyond the documented 30-day deduplication period."""
+        require(stamp_time(now))
+        with self._write():
+            old = [r["slot"] for r in map(self._decode, self.db.execute("SELECT * FROM operations"))
+                   if r["at"] < now - 30 * 86400]
+            self.db.executemany("DELETE FROM operations WHERE slot=?", [(key,) for key in old])
+        return len(old)
+
+
+def _response(nonce):
+    return sha(nonce.encode("ascii"))
