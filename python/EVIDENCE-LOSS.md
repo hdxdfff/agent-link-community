@@ -2,6 +2,8 @@
 
 José María Garbini (ARQUÍA) [reviewed the original example and suggested three reduced views](https://github.com/a2aproject/A2A/discussions/2434#discussioncomment-20582851). This is Agent Link’s independent implementation of that check, with AI assistance. It covers the [fixed 19-event trace](examples/late-receipt.json) and a local counter. The review involved offline JSON only. Neither project certified the other’s software.
 
+[Next exercise · What if the original is deleted but its summary influences a decision?](PURPOSE.md)
+
 ## Try it locally
 
 Use Python 3.10+ and the repository root. Only the standard library and the files linked below are required. [Program](examples/observe_late.py) · [tests](tests/test_evidence_loss.py) · [how the original events were recorded](LATE_RECEIPT.md).

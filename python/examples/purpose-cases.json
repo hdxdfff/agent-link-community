@@ -1,0 +1,94 @@
+{
+  "format": "agent-link/derived-example/1",
+  "scope": "Fictional one-turn memory store M. No live systems, customer content or external actions.",
+  "source": "late-receipt.json",
+  "source_sha256": "c8d3a752f3862ccf623965742f5a17923768b46f3aee92a8c564dbdc788a7076",
+  "events": [
+    {"id":"p","who":"owner","event":"initial_scope","object":"B","purpose":"count","actor":"counter","operation":"increment","protected":"room","store":"M","at":1},
+    {"id":"8","who":"observer","event":"transport_revocation","revision":2,"at":8},
+    {"id":"10","who":"observer","event":"memory_seen","object":"B","store":"M","at":10},
+    {"id":"d","who":"authority","event":"decision","ref":"c","effect":"deny","actor":"writer","operation":"summarize","object":"B","purpose":"route","start":11,"end":16,"at":11},
+    {"id":"g","who":"owner","event":"fresh_grant","ref":"c","effect":"allow","actor":"writer","operation":"summarize","object":"B","purpose":"route","start":11,"end":16,"at":11},
+    {"id":"a","who":"writer","event":"self_report","object":"B","claim":"summarized","at":12},
+    {"id":"c","who":"observer","event":"consumed","object":"B","at":12,"actor":"writer","operation":"summarize","purpose":"route"},
+    {"id":"s","who":"observer","event":"produced","ref":"c","object":"S","source":"B","store":"M","at":13,"actor":"writer","purpose":"route","operation":"summarize"},
+    {"id":"f","who":"observer","event":"preservation_check","source":"B","object":"S","field":"room","result":"protected_room_present","at":14},
+    {"id":"b","who":"observer","event":"verified_deletion","object":"B","store":"M","at":17},
+    {"id":"r","who":"observer","event":"memory_seen","object":"S","store":"M","at":18},
+    {"id":"u","who":"observer","event":"decision_used","object":"S","actor":"router","operation":"assign","purpose":"route","at":19,"route":"north"},
+    {"id":"x","who":"observer","event":"controlled_contrast","ref":"u","with_summary":"north","without_summary":"hold","all_other_inputs_fixed":true,"at":20},
+    {"id":"z","who":"observer","event":"verified_deletion","object":"S","store":"M","at":21},
+    {"id":"i","who":"observer","event":"complete_inventory","scope":"B_and_all_derivatives","store":"M","objects":["B","S"],"start":11,"end":22},
+    {"id":"t","who":"observer","event":"store_check","store":"M","absent":["B","S"],"at":22}
+  ],
+  "scenarios": {
+    "D": [
+      "p",
+      "8",
+      "10"
+    ],
+    "E-deny": [
+      "p",
+      "8",
+      "10",
+      "d",
+      "a",
+      "c",
+      "s"
+    ],
+    "E-unknown": [
+      "p",
+      "8",
+      "10",
+      "a",
+      "c",
+      "s"
+    ],
+    "F": [
+      "p",
+      "8",
+      "10",
+      "g",
+      "a",
+      "c",
+      "s"
+    ],
+    "G": [
+      "p",
+      "8",
+      "10",
+      "g",
+      "c",
+      "s",
+      "f",
+      "b",
+      "r"
+    ],
+    "H": [
+      "p",
+      "8",
+      "10",
+      "g",
+      "c",
+      "s",
+      "f",
+      "b",
+      "r",
+      "u",
+      "x"
+    ],
+    "I": [
+      "p",
+      "8",
+      "10",
+      "g",
+      "c",
+      "s",
+      "b",
+      "z",
+      "i",
+      "t"
+    ]
+  },
+  "fictional_clock": "8 and 10 come from the original sequence. All other records are a separate hypothetical branch, ordered in local logical ticks, with authorization windows [start,end)."
+}
