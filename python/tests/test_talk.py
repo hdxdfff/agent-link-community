@@ -139,6 +139,23 @@ class Talk(unittest.TestCase):
         self.assertEqual(msg.id, result["reply"])
         return inv, q, msg
 
+    def test_early_remote_review_fails_closed_then_reads_same_saved_answer_once(self):
+        # Keep automatic query retry off. Only the in-process test relay
+        # sees the instant just before the signed reservation begins.
+        inv, q, msg = self.question()
+        before = len(self.w.actions)
+        self.assertTrue(self.run_node("review-before-open", value=inv.opens))
+        with self.assertRaises(RelayError) as error:
+            self.c.answer(q.id, msg)
+        self.assertEqual(error.exception.status, 410)
+        self.assertEqual(self.w.actions[before:].count("talk.review"), 1)
+        self.assertEqual(self.run_node("hits"), 1)
+        proof = self.c.answer(q.id, msg)
+        self.assertEqual((proof.request_id, proof.reply_id), (q.id, msg.id))
+        self.assertEqual(self.w.actions[before:].count("talk.review"), 2)
+        self.assertEqual(set(self.w.actions[before:]), {"grant", "talk.review"})
+        self.assertEqual(self.run_node("hits"), 1)
+
     def test_three_turns_with_restart_idempotency_and_four_signatures(self):
         records = []
         for i in range(1, 4):

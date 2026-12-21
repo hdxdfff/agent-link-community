@@ -33,6 +33,7 @@ function startListener(h,base,data){
 }
 const node=w.mailbox[1]
 const talks=new Map()
+let earlyReview=null
 async function offer(peer, change) {
  const me=w.agents[1], opts={me,peer,profile:w.pins,transport:w.transport,
   expectedGrant:await node.grant(peer)}
@@ -55,7 +56,10 @@ async function offer(peer, change) {
  s.open=q
  s.release=()=>release(ctx,q)
  // Early timer wakeups must never move a signed card outside its authorized interval.
- while(now()<a.opens)await pause(Math.max(5,a.opens*1000-Date.now())+35)
+ // A test of sustained conversation can run inside the interval rather
+ // than on its first tick. Boundary tests retain the normal opening time.
+ const ready=a.opens+(change==='settled'?1:0)
+ while(now()<ready)await pause(Math.max(5,ready*1000-Date.now())+35)
  s.once=await armOnce({...ctx,reservation:approval,dialogue,follow:true,save:async()=>{},
   answer:async text=>{s.hits+=1;return 'test answer '+s.index}})
  const value=encodeCard(a,dialogue,approval)
@@ -88,11 +92,26 @@ async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
   }
   return true
  }
+ if(op==='review-before-open'){
+  if(earlyReview||!Number.isSafeInteger(value)||Math.abs(now()-value)>30)throw Error('local test clock')
+  earlyReview={peer,opens:value}
+  return true
+ }
  if(op==='post'){
   const entry=Object.entries(w.pins).find(([,h])=>h.url===base)
   if(!entry||!/^\/v1\/(cmd|alias(?:\?id=[a-z0-9-]+)?)$/.test(path))throw Error('unexpected route')
-  const res=await w.nodes[entry[0]].fetch(new Request(base+path,data===null?{}:{
+  const submit=()=>w.nodes[entry[0]].fetch(new Request(base+path,data===null?{}:{
    method:'POST',body:data,headers:{'content-type':'application/json','content-length':String(Buffer.byteLength(data))}}))
+  const q=earlyReview&&data&&JSON.parse(data).p
+  let res
+  if(q&&q.kind==='talk.review'&&q.src===earlyReview.peer&&q.target&&q.reply){
+   // The fixture processes one local line at a time. Regress its UTC only
+   // during this observation and let the real relay check the lease.
+   const real=Date.now,stamp=1000*earlyReview.opens-1
+   earlyReview=null
+   Date.now=()=>stamp
+   try{res=await submit()}finally{Date.now=real}
+  }else res=await submit()
   return {status:res.status,response:await res.text()}
  }
  if(op==='node-name')return w.nodes.pine.claim(claim(w.agents[1],value))

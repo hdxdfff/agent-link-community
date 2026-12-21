@@ -42,14 +42,14 @@ class Console(unittest.TestCase):
             nonlocal total
             events.append(line)
             if line.startswith("Waiting"):
-                self.run_node("offer")
+                self.run_node("offer", value="settled")
             if line.startswith("Question ID"):
                 total += 1
                 self.run_node("perform")
         # Have the owner issue each new card only after both reads.
         def owner(op, query, result):
             if op == "read" and self.w.actions.count("read") in (2, 4):
-                self.run_node("offer")
+                self.run_node("offer", value="settled")
             return result
         self.w.hook = owner
         result = self.action(args, iter([args.fingerprint[-8:], "turn one", "turn two", "turn three"]), on_print)
