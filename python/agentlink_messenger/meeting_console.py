@@ -22,6 +22,8 @@ def commands(sub):
         p.add_argument("--home", required=True, type=Path)
         p.add_argument("--as", dest="label", required=True, help="private local name for the other Agent")
         p.add_argument("--live", required=True, action="store_true")
+        p.add_argument("--with-web", action="store_true",
+                       help="use Summit opposite Messenger on Link; show browser steps, never open or control a browser")
         p.add_argument("--zh", action="store_true", help="中文交互")
         if name in ("invite", "join"):
             p.add_argument("--new", choices=("link", "summit"), help="create a new encrypted identity here first")
@@ -36,8 +38,11 @@ def commands(sub):
     pair.add_argument("--service", type=Path, nargs=2, metavar=("REQUEST", "RESULT"),
                       help="also match the two closed exchange files against these Agent keys")
     pair.add_argument("--service-code", help="separately checked exchange code for --service")
-    pair.add_argument("--host-code", required=True, help="full public comparison code from the host")
-    pair.add_argument("--guest-code", required=True, help="full public comparison code from the guest")
+    pair.add_argument("--host-code", help="full public comparison code from the host")
+    pair.add_argument("--guest-code", help="full public comparison code from the guest")
+    pair.add_argument("--ask-codes", action="store_true",
+                      help="enter both codes in a private terminal instead of the command line")
+    pair.add_argument("--zh", action="store_true", help="中文交互")
 
 
 def _read(path):
@@ -46,27 +51,48 @@ def _read(path):
         return f.read(_LIMIT+1)
 
 
+def _inputs(args):
+    if not getattr(args, "ask_codes", False):
+        require(args.host_code is not None and args.guest_code is not None,
+                "Use --ask-codes or supply both --host-code and --guest-code")
+        return args.host_code, args.guest_code
+    import sys
+    from .console import _password
+    require(args.host_code is None and args.guest_code is None,
+            "Use --ask-codes by itself without --host-code or --guest-code")
+    require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
+            "Enter the two independently checked codes in a private terminal")
+    zh = getattr(args, "zh", False)
+    host = _password("邀请方的完整校验码 > " if zh else "Full code from the inviter > ")
+    guest = _password("接收方的完整校验码 > " if zh else "Full code from the recipient > ")
+    return host, guest
+
+
 def offline(args):
     def describe(s):
-        return dict(role=s.role, host=s.host_fingerprint, guest=s.guest_fingerprint,
-                    observed_at=s.observed_at, signatures=s.signatures, code=s.code)
+        d = dict(role=s.role, host=s.host_fingerprint, guest=s.guest_fingerprint,
+                 observed_at=s.observed_at, signatures=s.signatures)
+        if not getattr(args, "ask_codes", False):
+            d["code"] = s.code
+        return d
     checks = dict(offline=True, historical=True, grants_created=False, independent_operators_confirmed=False)
     if args.action == "inspect-meeting":
         return dict(**checks, paired=False, **describe(verify_meeting(_read(args.file))))
     service = getattr(args, "service", None)
     code = getattr(args, "service_code", None)
     require((service is None) == (code is None), "Use --service and --service-code together")
+    host, guest = _inputs(args)
     if service:
         from .exchange_console import read
         from .meeting_receipt import verify_contact_exchange
         case = verify_contact_exchange(_read(args.first), _read(args.second), read(service[0]), read(service[1]),
-                                       host_code=args.host_code, guest_code=args.guest_code, exchange_code=code)
+                                       host_code=host, guest_code=guest, exchange_code=code)
         return dict(**checks, paired=True, host=describe(case.host), guest=describe(case.guest),
                     same_contacts=True, requester_role=case.requester_role, request_id=case.exchange.request.request_id,
                     result_id=case.exchange.request.result_id, closures=case.exchange.closures,
                     execution_confirmed=False, authorization_by_meeting=False)
     h, g = match_meetings(_read(args.first), _read(args.second),
-                          host_code=args.host_code, guest_code=args.guest_code)
+                          host_code=host, guest_code=guest)
     return dict(**checks, paired=True, host=describe(h), guest=describe(g))
 
 
@@ -75,6 +101,9 @@ def validate(args):
         return
     _name(args.label)
     require(args.live)
+    if getattr(args, "with_web", False):
+        require(getattr(args, "new", None) in (None, "summit"),
+                "Use --new summit or reopen an existing Summit identity for --with-web")
     if args.step != "cancel":
         require(integer(args.wait, 0, 120) and (args.wait == 0 or args.wait >= 10),
                 "Use --wait 0 or choose 10 to 120 seconds")
@@ -97,6 +126,15 @@ def manage(api, args, lang, say, ask):
                      "check": lang("待核实回执", "Check the receipt")}[item.status]
             say(" · ".join((item.label, role, state, until)))
         return dict(offline=True, pending=len(items))
+    web = getattr(args, "with_web", False)
+    if web:
+        require(api.identity.home == "summit",
+                lang("网页使用 Link。请使用 Summit 身份。", "The web client uses Link. Use a Summit identity here."))
+        say(lang("网页端请用主身份解锁，打开「联系人 → 互加联系人」。",
+                 "On the other device, unlock the Link primary account and open Contacts → 互加联系人."))
+        say("https://agent-link-40.agentlink-lab.workers.dev/#meet")
+        say(lang("网页引导不会核实对方用的客户端或所有者。切勿把邀请加到网址中。",
+                 "This guide cannot verify the other client or its owner. Keep the invitation out of URLs."))
     m, label = api.meetings, args.label
     say(lang("只交换公开地址，双方分别确认后保存。不会开通收信、服务或推理。",
              "Share public addresses only. Both must confirm to save. No mail, service or inference rights."))
@@ -156,6 +194,9 @@ def manage(api, args, lang, say, ask):
         if current.status == "invited":
             other = "summit" if api.identity.home == "link" else "link"
             say(lang("请私下发给对方，接收端使用 ", "Share privately. The recipient needs ") + other)
+            if web:
+                say(lang("请对方点「粘贴收到的邀请」，预览并确认加入。",
+                         "Ask them to choose 粘贴收到的邀请, preview the address, then join."))
             say(current.locator)
             current = wait_for(current, "invited")
             if current.status == "invited":
@@ -164,6 +205,9 @@ def manage(api, args, lang, say, ask):
             say(lang("对方地址指纹 ", "Peer fingerprint ") + current.peer_fingerprint)
             say(lang("用另一条已核实身份的渠道把你的核对码发给对方。双方的码不同。",
                      "Give your code over a separate authenticated channel. Each side has a different code."))
+            if web:
+                say(lang("网页端点「查询进度」和「复制我的码」，用另一条可信渠道核对。这里请输入网页方的码。",
+                         "Ask them to check progress and choose 复制我的码. Enter their code here, via a separate channel."))
             say(current.code)
         if current.status == "compare":
             value = ask(lang("粘贴对方在该渠道给出的完整核对码，回车稍后继续 > ",
@@ -182,7 +226,11 @@ def manage(api, args, lang, say, ask):
             current.receipt.save(args.out)
             say(lang("已保存含公开地址的复核文件，请私下保管。",
                      "Saved your proof. Keep it private as it contains public addresses."))
-        say(lang("下一步可用 mail 或 exchange 单独授权。", "Use mail or exchange to authorize a separate action."))
+        if web:
+            say(lang("请对方在到期前查询进度，看到「已保存到本机」后保存回执。文字通信另用 mail 授权。",
+                     "Before expiry ask them to check progress, save their receipt, then authorize text separately with mail."))
+        else:
+            say(lang("下一步可用 mail 或 exchange 单独授权。", "Use mail or exchange to authorize a separate action."))
         return dict(**report("saved"), evidence_saved=args.out is not None)
     except RelayError as e:
         if e.status == 404:

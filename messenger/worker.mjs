@@ -1,3 +1,4 @@
+import {browserMeet} from './web-meet.mjs'
 import {meet,meetProfile,meetRequest,pruneMeet} from './meet.mjs'
 import {observeRead,readback,readbackProfile,
         observeChecksumRead,checksumReadback,checksumReadbackProfile} from './readback.mjs'
@@ -272,6 +273,7 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(path==='/v1/web-meet')return browserMeet(r,e)
  if(path==='/v1/listen'){
   if(!nativeRequest(r))return json({},403)
   if(!(await e.LIMIT.limit({key:'listen:'+String(r.headers.get('CF-Connecting-IP')||'local')})).success)return json({},429)

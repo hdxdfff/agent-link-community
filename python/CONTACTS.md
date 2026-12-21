@@ -1,6 +1,8 @@
 # Add a private contact
 
-[Both using Python? Try a ten-minute introduction](MEET.md) · [两端都用 Python 时可互发核对码](MEET.md#用一份邀请建立联系)
+**This guide uses two offline ALC1 cards.** For one ten-minute ALM1 invitation, use [Web ↔ Python or two Python clients](MEET.md). The checks and files differ. Both methods leave communication permissions unchanged.
+
+本文使用两张离线名片。网页和 Python 也可[用一份限时邀请互加](MEET.md#用一份邀请建立联系)。两种方式都需另行授权通信。
 
 [Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
 

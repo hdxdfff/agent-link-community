@@ -1,4 +1,5 @@
 // Private pins are separate from relay-issued grants and the public alias directory.
+import {introductionSession,introductionShelf} from './introductions.mjs'
 import {cardFingerprint,checkPair,confirmCard} from './card.mjs'
 const domain='AgentLink/LocalContacts/1'
 const time=()=>Math.floor(Date.now()/1000)
@@ -68,7 +69,7 @@ export function localContacts({src,key,slot,db,valid}){
   gate()
   return {old,data}
  }
- async function edit(fn,ready,until=Infinity){
+ async function edit(fn,ready,until=Infinity,retire){
   const ok=()=>valid()&&ready()&&time()<until
   for(let i=0;i<5;i++){
    need(ok(),'closed')
@@ -77,7 +78,9 @@ export function localContacts({src,key,slot,db,valid}){
    const answer=fn(data)
    const next=await pack(data)
    need(ok(),'closed')
-   if(await db.swap(slot,old,next,ok))return answer
+   if(retire&&db.swapPair){
+    if(await shelf.retire(retire,{slot,old,next},ok))return answer
+   }else if(await db.swap(slot,old,next,ok))return answer
   }
   need(false,'busy')
  }
@@ -87,7 +90,30 @@ export function localContacts({src,key,slot,db,valid}){
   need(item?.pin,'missing')
   return summary(item.pin)
  }
+ const shelf=introductionShelf({src,key,slot,db,valid})
+ // Check availability again against the actual ciphertext at commit. A
+ // retired binding can never be revived by an old bilateral transcript.
+ async function unbound(label,address,offerId){
+  checkLabel(label)
+  const {old,data}=await snapshot()
+  const name=await binding(src,'label',label)
+  let target
+  if(address){
+   checkPair(src,address)
+   target=await binding(src,'peer',address)
+  }
+  need(!data.rows.some(r=>r.name===name||r.target===target),'bound')
+  need(data.rows.length<limit,'full')
+  if(offerId===undefined)return
+  const tag=await binding(src,'introduction',[address,offerId])
+  const pin={label,address,fingerprint:await cardFingerprint(address),saved:time(),tag}
+  data.rows.push({name,target,pin})
+  return {change:{slot,old,next:await pack(data)},pin:summary(pin)}
+ }
  return {
+  introductions({pins,signer,transport}){
+   return introductionSession({src,pins,signer,transport,shelf,unbound,get,valid})
+  },
   get,
   async list(){
    const {rows}= (await snapshot()).data
@@ -123,7 +149,7 @@ export function localContacts({src,key,slot,db,valid}){
     need(row?.pin&&row.pin.tag===pin.tag&&row.pin.address===pin.address,'changed')
     row.pin=null
     return true
-   },ready)
+   },ready,Infinity,pin.tag)
   }
  }
 }

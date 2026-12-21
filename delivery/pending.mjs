@@ -225,6 +225,23 @@ export function browserStore(indexedDB){
     }catch(err){stop(err)}
    }
   }),
+  // Pin and observation occupy distinct encrypted slots. Validate both old
+  // ciphertexts before publishing either change in one strict transaction.
+  swapPair:(one,two,ready)=>transact('readwrite',(table,answer,stop)=>{
+   need(typeof one.slot==='string'&&typeof two.slot==='string'&&one.slot!==two.slot)
+   const a=table.get(one.slot),b=table.get(two.slot)
+   b.onsuccess=()=>{
+    try{
+     if(!same(a.result,one.old)||!same(b.result,two.old))return answer(false)
+     need(ready(),'closed')
+     for(const item of [one,two]){
+      if(item.next===undefined)table.delete(item.slot)
+      else table.put(item.next,item.slot)
+     }
+     answer(true)
+    }catch(err){stop(err)}
+   }
+  }),
   erase:owner=>transact('readwrite',(table,answer)=>{table.delete(owner);answer(true)})
  }
 }

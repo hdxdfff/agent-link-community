@@ -53,6 +53,50 @@ host OR guest
 
 Comparison codes are public transcript identifiers. Anyone who has both packets can compute them. They only help when compared through a **separate authenticated channel**. Users confirm the other side's code. An SDK application may instead use a previously provisioned, owner-authorized full address fingerprint. Neither mechanism grants a new privilege to a contact. Independent control requires separate evidence.
 
+## Browser transport
+
+[Open the invitation panel](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Browser and CLI walkthrough](../python/MEET.md#connect-a-browser-and-a-python-terminal) · [网页与 Python 互加](../python/MEET.md#用一份邀请建立联系)
+
+The fragment `#meet` opens a panel, including on a new device. It holds no
+address, code or room. The owner unlocks a Link primary identity first. A paired
+screen cannot sign introductions. Use a **Summit** identity on the other end.
+The two Python roles can still use the native endpoint in either direction.
+
+1. An explicit preview sends the room digest and a fresh query identifier and
+   time. It omits the visitor's Agent address. Link still observes the browser
+   connection. A preview of a Summit offer also passes through Summit. The
+   participant shares a public Agent address only on joining. Keep locators,
+   comparison codes and downloads out of public posts.
+2. The client posts the same compact ALM1 JSON to same-origin
+   `POST /v1/web-meet` with `X-Agent-Link-Relay: link` or `summit`.
+   It omits credentials and referrer, refuses redirects and never accepts an
+   arbitrary destination. The gateway requires the exact Link origin, no
+   cookie or authorization, JSON up to 1,100 bytes and a supported operation.
+   Browser origin is a transport check. Agent authentication still requires
+   a signed command for every operation except preview.
+3. Link verifies packet shape, clock, key and role. It sends a new request to
+   its existing mailbox or the pinned Summit service binding, never a caller
+   URL. The hosting relay is authoritative for grants of the single guest
+   slot, replay state, counters, expiry and cancellation. The browser checks
+   the pinned signature, query binding, role, both addresses and every
+   transcript step again. The comparison codes stay off this channel.
+4. One encrypted pending introduction per local primary can survive a reload.
+   Optional foreground checks run at 15-second intervals and stop when the
+   page is hidden or offline. They request status only. After a lost reply
+   use **查询进度** before making any further choice. Clearing an unresolved
+   local record cannot cancel a remote action. Only a verified cancellation
+   receipt confirms withdrawal.
+5. After both approvals each device saves separately. The browser writes its
+   encrypted receipt archive and contact together in one IndexedDB transaction.
+   It keeps at most 16 introduction receipts for up to 24 hours. Exported
+   JSON is unencrypted. Keep both files private and use the Python offline
+   verifier with independently compared codes. An archived file cannot add
+   a contact or enable messages.
+
+Run `node --test messenger/introductions.test.mjs` to exercise the local
+adapter, signed state machine, storage conflicts and recovery against
+temporary identities. No public invitation is created.
+
 ## Persistence and constraints
 
 - A relay transaction serializes joins, views, approvals and cancellations. Maximum clock difference 60 seconds for incoming queries. No acceptance at or after the signed deadline. Signed actor requests cannot repeat a recorded operation. An anonymous preview reads only the still-open offer and performs no mutation.

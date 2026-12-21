@@ -25,7 +25,7 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.18.0b1"
+__version__ = "5.19.0b1"
 __all__ = ["Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",
            "ContactExchange", "verify_contact_exchange",
            "OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",

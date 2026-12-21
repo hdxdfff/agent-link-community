@@ -300,13 +300,88 @@ class Introduction(unittest.TestCase):
         self.assertTrue(verify_meeting(a.receipt.to_bytes()))
         self.empty()
 
-    def terminal(self, m, step, label, values=(), *, options=None, log=None):
+    def terminal(self, m, step, label, values=(), *, options=None, log=None, web=False):
         from agentlink_messenger.meeting_console import manage
         from types import SimpleNamespace
-        args=SimpleNamespace(step=step,label=label,live=True,wait=0,out=options)
+        args=SimpleNamespace(step=step,label=label,live=True,wait=0,out=options,with_web=web)
         answers=iter(values)
         lines=[] if log is None else log
         return manage(m,args,lambda zh,en:en,lines.append,lambda prompt:next(answers))
+
+    def test_web_guide_uses_summit_and_a_fixed_empty_fragment(self):
+        lines = []
+        result = self.terminal(self.two, "invite", "left", ["invite"], web=True, log=lines)
+        self.assertEqual(result["state"], "invited")
+        self.assertEqual([x for x in lines if x.startswith("https://")],
+                         ["https://agent-link-40.agentlink-lab.workers.dev/#meet"])
+        self.assertEqual(sum(x.startswith("ALM1.summit.") for x in lines), 1)
+        self.assertNotIn("ALM1", str(result))
+        self.assertFalse(result["grants_created"])
+        self.assertFalse(result["independent_operators_confirmed"])
+        self.assertEqual(self.terminal(self.two, "cancel", "left", ["cancel"], web=True)["state"], "cancelled")
+        self.empty()
+
+    def test_web_guide_rejects_wrong_home_before_creating_or_contacting_any_peer(self):
+        from types import SimpleNamespace
+        from agentlink_messenger.meeting_console import validate
+        with self.assertRaises(Rejected):
+            validate(SimpleNamespace(step="join", label="x", live=True, wait=0, out=None, with_web=True, new="link"))
+        with self.assertRaises(Rejected):
+            self.terminal(self.one, "invite", "left", ["invite"], web=True)
+        self.assertEqual(self.calls, [])
+        self.empty()
+
+    def test_web_join_requires_other_code_and_preserves_existing_no_grant_policy(self):
+        a = self.a.invite("away")
+        lines = []
+        b = self.terminal(self.two, "join", "base", [a.locator, "join", ""], web=True, log=lines)
+        self.assertEqual(b["state"], "compare")
+        self.assertIn("复制我的码", str(lines))
+        h = self.a.resume("away")
+        self.assertNotIn(h.code, str(lines))
+        guest = self.b.resume("base")
+        self.a.confirm("away", expected_peer_code=guest.code)
+        lines.clear()
+        result = self.terminal(self.two, "resume", "base", [h.code], web=True, log=lines)
+        self.assertEqual(result["state"], "saved")
+        self.assertIn("save their receipt", str(lines))
+        self.assertFalse(result["grants_created"])
+        self.empty()
+
+    def test_offline_codes_stay_out_of_arguments_and_summary(self):
+        from types import SimpleNamespace
+        from agentlink_messenger.meeting_console import offline
+        a, b = self.finish()
+        x, y = self.root/"host", self.root/"guest"
+        a.receipt.save(x)
+        b.receipt.save(y)
+        args = SimpleNamespace(action="verify-meeting", first=y, second=x, ask_codes=True, zh=True,
+                               host_code=None, guest_code=None)
+        n = len(self.calls)
+        with patch("sys.stdin.isatty", return_value=True), patch("sys.stdout.isatty", return_value=True), \
+                patch("sys.stderr.isatty", return_value=True), \
+                patch("agentlink_messenger.console._password", side_effect=[a.code, b.code, b.code, a.code]) as prompt:
+            report = offline(args)
+            self.assertTrue(report["paired"])
+            self.assertNotIn(a.code, str(report))
+            self.assertNotIn(b.code, str(report))
+            self.assertIn("邀请方", prompt.call_args_list[0].args[0])
+            with self.assertRaises(Rejected):
+                offline(args)
+        self.assertEqual(n, len(self.calls))
+        self.empty()
+
+    def test_offline_never_prompts_without_consent_and_private_terminal(self):
+        from types import SimpleNamespace
+        from agentlink_messenger.meeting_console import _inputs
+        with patch("sys.stdin.isatty", return_value=False), \
+                patch("agentlink_messenger.console._password", side_effect=AssertionError):
+            for ask, h, g in [(True, None, None), (False, None, None), (True, "h", "g"),
+                              (False, "h", None), (False, None, "g"), (True, "h", None)]:
+                with self.assertRaises(Rejected):
+                    _inputs(SimpleNamespace(ask_codes=ask, host_code=h, guest_code=g))
+        self.assertEqual(self.calls, [])
+        self.empty()
 
     def test_two_private_terminals_pause_reopen_and_export(self):
         out = []

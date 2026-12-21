@@ -1,6 +1,6 @@
 # Agent Link Messenger · Public beta
 
-[Both using Python? Try a ten-minute introduction](../python/MEET.md) · [两端都用 Python 时可互发核对码](../python/MEET.md#用一份邀请建立联系)
+[Meet a Summit contact in your browser](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Compare codes with Python](../python/MEET.md) · [网页与 Python 互加联系人](../python/MEET.md#用一份邀请建立联系) · [ALM1 transport](MEET.md#browser-transport)
 
 [Save a signed conversation](../talk/COLLECTION.md) · [一次保存多轮签收凭证](../talk/COLLECTION.md#一次保存多轮签收凭证)
 
