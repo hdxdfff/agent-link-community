@@ -76,10 +76,12 @@ def _pair_fields(offer, join, host):
         require(a["at"] - 120 <= b["at"] < a["until"])
 
 
-def _inspect(record, home, *, current, preview=False):
+def _inspect(record, home, *, current, preview=False, _archive_pins=None):
+    require(_archive_pins is None or (current is None and not preview))
+    pins = PINS if _archive_pins is None else _archive_pins
     # Pin the relay independently of any address supplied in its body.
     d = exact(loads(record, _LIMIT), "format query receipt")
-    require(d["format"] == _FORMAT and type(home) is str and home in PINS)
+    require(d["format"] == _FORMAT and type(home) is str and home in pins)
     q = d["query"]
     if preview:
         p = exact(exact(q, "p")["p"], "at id room kind")
@@ -88,7 +90,7 @@ def _inspect(record, home, *, current, preview=False):
         p = exact(q, "p sig")["p"]
         require(type(p) is dict and type(p.get("kind")) is str and p["kind"] in _FIELDS)
         p = _checked(q, p["kind"])
-    body = proof(d["receipt"], PINS[home][1], q, now=current)
+    body = proof(d["receipt"], pins[home][1], q, now=current)
     t = d["receipt"]["p"]["at"]
     require(abs(t - p["at"]) <= 60)
     if p["kind"] == "meet.cancel":
@@ -155,11 +157,15 @@ class MeetingReceipt:
 
 def verify_meeting(record: bytes) -> MeetingReceipt:
     """Verify historical evidence offline. This API cannot import a contact."""
+    return _verify_meeting(record, PINS)
+
+
+def _verify_meeting(record, pins):
     require(type(record) is bytes)
     d = exact(loads(record, _LIMIT), "format query receipt")
     p = exact(exact(d["receipt"], "p sig")["p"], "key kind for at body")
-    home = next((k for k, (_, key) in PINS.items() if p["key"] == key), None)
-    state = _inspect(record, home, current=None)
+    home = next((k for k, (_, key) in pins.items() if p["key"] == key), None)
+    state = _inspect(record, home, current=None, _archive_pins=pins)
     require(state.get("host") and state.get("guest"), "Both signatures are required")
     query = d["query"]["p"]
     require(query["kind"] in ("meet.view", "meet.confirm"))
@@ -172,7 +178,11 @@ def verify_meeting(record: bytes) -> MeetingReceipt:
 
 def match_meetings(first: bytes, second: bytes, *, host_code: str, guest_code: str):
     """Require opposite observations of the same transcript and independent comparison inputs."""
-    a, b = verify_meeting(first), verify_meeting(second)
+    return _match_meetings(first, second, host_code, guest_code, PINS)
+
+
+def _match_meetings(first, second, host_code, guest_code, pins):
+    a, b = _verify_meeting(first, pins), _verify_meeting(second, pins)
     require({a.role, b.role} == {"host", "guest"}, "Two opposite observations are required")
     host, guest = (a, b) if a.role == "host" else (b, a)
     _matches(host_code, host.code)

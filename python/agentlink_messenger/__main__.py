@@ -198,6 +198,8 @@ def main(argv=None) -> int:
     add_commands(sub)
     from . import exchange_console, operator_console, meeting_console
     meeting_console.commands(sub)
+    sub.add_parser("sample-contact-talk", allow_abbrev=False,
+                   help="offline • check the fixed six-file introduction and revocation example")
     operator_console.commands(sub)
     exchange_console.commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
@@ -223,11 +225,14 @@ def main(argv=None) -> int:
             output = operator_console.run(args)
         elif args.action in ("sample-exchange", "inspect-exchange", "verify-exchange"):
             output = exchange_console.run(args)
-        elif args.action in ("inspect-meeting", "verify-meeting"):
+        elif args.action in ("inspect-meeting", "verify-meeting", "verify-contact-talk"):
             output = meeting_console.offline(args)
         elif args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
+        elif args.action == "sample-contact-talk":
+            from .contact_example import sample
+            output = sample()
         elif args.action == "sample-talk":
             from .conversation import verify_conversation
             data = files("agentlink_messenger").joinpath("sample-talk.json").read_bytes()

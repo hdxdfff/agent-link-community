@@ -50,6 +50,19 @@ export function client(me,transport=fetch,profile){
    return call('allow',peer,{rev,mask:scopes.reduce((m,k)=>m|(1<<types.indexOf(k)),0),until:now()+hours*3600})
   },
   async cut(peer){return call('cut',peer,{rev:(await call('grant',peer)).rev})},
+  async cutWithReceipt(peer,expected){
+   // Snapshot the caller's explicit choice before waiting on any I/O.
+   const {rev,mask,until}=expected??{}
+   must(Number.isSafeInteger(rev)&&rev>0&&rev<Number.MAX_SAFE_INTEGER&&
+    Number.isSafeInteger(mask)&&mask>0&&mask<=15&&Number.isSafeInteger(until)&&until>0,403)
+   const prior=await call('grant',peer)
+   must(prior.rev===rev&&prior.mask===mask&&prior.until===until,403)
+   const {q:query,receipt,data}=await submit(make('cut',peer,{rev}))
+   must(data.rev===rev+1&&data.mask===0&&data.until===0&&
+    Object.keys(data).length===3&&receipt.p.body===JSON.stringify(data)&&
+    Math.abs(receipt.p.at-query.p.at)<=95,403)
+   return {format:'agentlink.revoke.1',query,receipt}
+  },
   prepare(peer,type,value,parent='',messageId=id()){
    // Retrying a delayed, pre-approved exchange keeps the same logical message ID.
    must(hex(messageId))

@@ -5,7 +5,7 @@ from contextlib import ExitStack
 import logging
 import time
 
-from ._wire import (PINS, Denied, RelayError, Rejected, clock, dumps, integer,
+from ._wire import (PINS, Denied, RelayError, Rejected, clock, dumps, identifier, integer,
                     loads, require, signed, tag)
 
 _PROTOCOL = "agentlink.inbox.v1"
@@ -171,12 +171,17 @@ class LiveInbox:
     def _open(self):
         self._guard()
         c, g = self._contact, self._grant
-        span = self._end - clock()
+        # One UTC sample binds the requested span to the signed issue time.
+        # A second tick between two samples must never extend the ticket.
+        issued = clock()
+        span = self._end - issued
+        if span > self._span:
+            raise Denied("UTC moved backwards before the subscription opened")
         if span < 10:
             raise Denied("Fewer than ten seconds remain in this subscription")
         self._requested = span
-        q = c._me._command(c.address, "listen.open", mask=g.mask, rev=g.rev,
-                           until=g.until, span=span, relay=c._pin)
+        q = c._me._sign("listen.open", id=identifier(), src=c._me.address, dst=c.address,
+                        at=issued, mask=g.mask, rev=g.rev, until=g.until, span=span, relay=c._pin)
         self._issued, self._ticket = q["p"]["at"], tag(q)
         self._ws = _connect(c._base, q)
         hello = _read(self._ws, 10)

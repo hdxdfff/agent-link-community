@@ -6,7 +6,7 @@ import {claim} from '../../messenger/names.mjs'
 import {checkHandoff} from '../../delivery/handoff.mjs'
 import {checkReceipt} from '../../delivery/node.mjs'
 import {setTimeout as pause} from 'node:timers/promises'
-import {id,hash,now} from '../../mesh/wire.mjs'
+import {id,hash,now,stamp as signTestFrame} from '../../mesh/wire.mjs'
 import {armOnce} from '../../assistant/sdk.mjs'
 import {prepareReservation,activate,evidence,verifyLater,release} from '../../assistant/later.mjs'
 import {authorize,turnPolicy,binding} from '../../talk/protocol.mjs'
@@ -24,7 +24,7 @@ function startListener(h,base,data){
  const request=new Request(base+'/v1/listen',{headers:{'Upgrade':'websocket',
   'Sec-WebSocket-Protocol':listenProfile.protocol,'X-Agent-Link-Listen':data}})
  const sub=authorizeListener(h,request)
- const ws={h,attachment:sub.attachment,frames:[sub.ready],
+ const ws={h,attachment:sub.attachment,frames:[sub.ready],readyAt:JSON.parse(sub.ready).p.at,
   deserializeAttachment(){return structuredClone(this.attachment)},
   serializeAttachment(a){this.attachment=structuredClone(a)},
   send(text){this.frames.push(text)},close(code){this.ended=code}}
@@ -68,6 +68,21 @@ async function offer(peer, change) {
 }
 output({pins:w.pins,peer:w.addresses[1]})
 async function run({op,base,path,data,peer,id,value,scopes,kind,parent}){
+ if(op==='steady-test-relay'){
+  // This isolated fixture simulates a relay with a stable UTC source,
+  // distinct from a guest clock that can step backwards during WSL sync.
+  const wall=Date.now
+  let last=wall()
+  Date.now=()=>last=Math.max(last,wall())
+  return true
+ }
+ if(op==='regress-listener-hint'){
+  const ws=streams[id],m=JSON.parse(ws.frames[0]).p
+  if(!ws||m.kind!=='listen.hint'||m.seq!==1)throw Error('expected first hint')
+  ws.frames[0]=JSON.stringify(signTestFrame(ws.h.key,'listen.hint',{
+   for:m.for,seq:m.seq,until:m.until,at:ws.readyAt-1}))
+  return true
+ }
  if(op==='start-listener'){
   const name=Object.keys(w.pins).find(name=>w.pins[name].url===base)
   return startListener(w.nodes[name],base,data)

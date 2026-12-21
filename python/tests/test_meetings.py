@@ -42,7 +42,7 @@ class Introduction(unittest.TestCase):
         self.addCleanup(self.stop)
         data = loads(self.server.stdout.readline())
         self.pins = {k: (p["url"], p["key"]) for k, p in data.items()}
-        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt"):
+        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt", "contact_conversation"):
             context = patch("agentlink_messenger." + module + ".PINS", self.pins)
             context.start()
             self.addCleanup(context.stop)
@@ -116,6 +116,98 @@ class Introduction(unittest.TestCase):
         self.assertEqual(one.contact.address, self.j.address)
         self.empty()
         return one, two
+
+    def conversation_case(self, requester, other=False, turns=1):
+        from agentlink_messenger import Handler
+        from test_service import bounded_answer
+        a, b = self.finish()
+        self.allow_delivery = True
+        if other:
+            visitor = self.client(Identity("link"), "foreign")
+            client = visitor.contact(self.j.address, expected_fingerprint=self.j.fingerprint)
+            server = self.two.contact(visitor.address, expected_fingerprint=visitor.fingerprint)
+        else:
+            client, server = self.one.contacts.open("away"), self.two.contacts.open("base")
+        if requester == "guest":
+            client, server = server, client
+        start = client.allow(seconds=600)
+        prior = server.allow(seconds=3600)
+        server.revoke(revision=prior.rev)
+        grant = server.allow(seconds=3600)
+        self.assertNotEqual(start.rev, grant.rev)
+        owner = server.responder(key="test-operator")
+        sequence = []
+
+        def respond(event):
+            if event.phase == "listening" and not sequence:
+                m, = client.receive()
+                inv = client.invitation(m)
+                req = client.request_session(inv.session)
+                sequence.append(req.authorize(inv, questions=["Test utterance #"+str(i+1) for i in range(turns)],
+                                              expected_grant=start, confirm_booking=inv.booking, until=inv.until))
+            if event.phase in ("listening", "submitted"):
+                req = client.request_session(sequence[0].session)
+                req.advance(confirm_code=sequence[0].code)
+
+        report = owner.run(Handler(bounded_answer, revision="unit-test"), expected_grant=grant,
+                           turns=turns, seconds=300, notify=respond, realtime=False)
+        packet = client.request_session(sequence[0].session).export()
+        proof = owner.export()
+        first = client.revoke_with_receipt(expected_grant=start)
+        second = server.revoke_with_receipt(expected_grant=grant)
+        codes = dict(host_code=a.code, guest_code=b.code, conversation_code=report.code)
+        return [a.receipt.to_bytes(), b.receipt.to_bytes(), proof, packet, first.to_bytes(),
+                second.to_bytes()], codes, client
+
+    def check_conversation(self, role, turns):
+        from agentlink_messenger import verify_contact_conversation as verify
+        from agentlink_messenger.meeting_console import offline
+        from types import SimpleNamespace
+        files, codes, contact = self.conversation_case(role, turns=turns)
+        rotated = contact.revoke_with_receipt(expected_grant=contact.allow(seconds=900))
+        before = len(self.calls)
+        accepted = verify(*files, **codes)
+        self.assertEqual((accepted.requester_role, accepted.conversation.confirmed), (role, turns))
+        self.assertEqual((accepted.requester_revocation.revision, accepted.owner_revocation.revision), (1, 3))
+        self.assertEqual(accepted.conversation.signatures, 2+12*turns)
+        self.assertFalse(accepted.model_verified or accepted.independent_operators_verified)
+        self.assertEqual(accepted, verify(files[1],files[0],*files[2:4],files[5],files[4],**codes))
+        for i, part in enumerate(files):
+            for bad in (part[:-4], files[i^1], b"{}", b"[]", b"null", b"unknown"):
+                with self.assertRaises(Rejected):
+                    verify(*files[:i], bad, *files[i+1:], **codes)
+        with self.assertRaises(Rejected):
+            verify(*files[:4], rotated.to_bytes(), files[-1], **codes)
+        for name in codes:
+            with self.assertRaises(Rejected):
+                verify(*files, **{**codes, name:"a"*64})
+        paths = [self.root/("record-"+str(i)) for i in range(6)]
+        for path, record in zip(paths, files):
+            path.write_bytes(record)
+        args = SimpleNamespace(action="verify-contact-talk", ask_codes=False, first=paths[0], second=paths[1],
+                               talk=paths[2:4], revoked=paths[4:], **codes)
+        summary = offline(args)
+        self.assertEqual((summary["signed_revocations"],summary["code"]), (2,accepted.code))
+        self.assertFalse(summary["authorization_by_meeting"] or summary["current_grants_checked"])
+        self.assertEqual(before, len(self.calls))
+        sample = dict(pins={k:dict(url=p[0], key=p[1]) for k,p in self.pins.items()}, codes=codes,
+                      rotated=rotated.to_bytes().decode(), files=[f.decode() for f in files])
+        run = subprocess.run(["node", "--no-warnings", str(HERE/"closed_check.mjs")],
+                             input=dumps(sample), capture_output=True, timeout=25, check=True)
+        js = loads(run.stdout)
+        self.assertEqual((js["code"],js["requesterRole"],js["confirmed"]), (accepted.code,role,turns))
+
+    def test_either_role_can_request_without_implicitly_granting_talk(self):
+        self.check_conversation("guest",1)
+
+    def test_three_rounds_with_two_distinct_revocations(self):
+        self.check_conversation("host",3)
+
+    def test_complete_signed_dialogue_for_different_contact_rejected(self):
+        from agentlink_messenger import verify_contact_conversation as verify
+        files, codes, _ = self.conversation_case("host", other=True)
+        with self.assertRaisesRegex(Rejected,"different addresses"):
+            verify(*files,**codes)
 
     def test_verified_match_and_offline_file(self):
         a, b = self.finish()

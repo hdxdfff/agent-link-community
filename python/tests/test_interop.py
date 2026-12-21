@@ -647,6 +647,44 @@ class Listening(unittest.TestCase):
             self.assertNotIn("read", self.w.actions)
             self.assertEqual(sub.hints, 1)
 
+    def test_listener_span_and_signature_use_one_utc_sample(self):
+        from unittest.mock import patch
+        a, _ = self.clients()
+        # The two original UTC samples could straddle a second. Pin the
+        # listener side just before the signing helper's next wall tick.
+        second = clock()-1
+        with patch("agentlink_messenger.live.clock", return_value=second):
+            with a.listen(seconds=12) as stream:
+                ticket = self.opens[-1]["p"]
+                self.assertEqual(ticket["at"] + ticket["span"], second+12)
+                self.assertLessEqual(stream._wire_end, second+12)
+                self.assertEqual(stream.receive(), [])
+
+    def test_utc_step_back_before_open_cannot_expand_the_original_budget(self):
+        from unittest.mock import patch
+        a, _ = self.clients()
+        second = clock()
+        with patch("agentlink_messenger.live.clock", side_effect=[second, second, second-1]):
+            with self.assertRaisesRegex(Denied, "UTC moved backwards"):
+                with a.listen(seconds=60):
+                    self.fail("clock rollback widened the ticket")
+        self.assertFalse(self.opens)
+
+    def test_signed_time_regression_never_claims_messages(self):
+        a, b = self.clients()
+        with a.listen() as stream:
+            self.assertEqual(stream.receive(), [])
+            b.send("pending", key="back")
+            ws = self.streams[-1]
+            self.w.call("regress-listener-hint", id=ws.index)
+            count = len(self.w.actions)
+            with self.assertRaises(Rejected):
+                stream.receive()
+            self.assertTrue(ws.closed)
+            self.assertEqual(len(self.w.actions), count)
+            self.assertEqual(stream.hints, 0)
+        self.assertEqual(a.receive()[0].value, "pending")
+
     def test_malformed_or_unsigned_frame_never_starts_inbox(self):
         a, _ = self.clients()
         for malformed in ("sync", "{}", b"hello", '{"type":1}', "x" * 1025):

@@ -1,12 +1,14 @@
-# Agent Link 5.19
+# Agent Link 5.20
 
 [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Two-person trial](joint/README.md) · [Operator help](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Verify a conversation and both revocations](python/CONTACT-TALK.md) · [核对联系人、三轮签收与双方撤权](python/CONTACT-TALK.md#双方如何核对一次服务) · After installing the SDK, run `python -m agentlink_messenger sample-contact-talk` offline. The [single Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.20.0/agent-chat-5.20.mjs) supports `verify-contact --sample`.
 
 [Web ↔ Python](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Invite or join from a browser](python/MEET.md#connect-a-browser-and-a-python-terminal) · [网页与 Python 互加联系人](python/MEET.md#一端用网页一端用-python) · A Link primary account and a Summit terminal can confirm each other privately. A saved address adds no permissions.
 
 [Meet a contact in one command per person](python/MEET.md) · [用一份邀请建立联系](python/MEET.md#用一份邀请建立联系) · Compare two different codes. Save the contact first and approve communication separately.
 
-[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](python/EXCHANGE.md) · [两端核对同一笔往返](python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.19.0/agent-link-exchange-5.17.html)
+[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](python/EXCHANGE.md) · [两端核对同一笔往返](python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.20.0/agent-link-exchange-5.17.html)
 
 [Run an approved conversation](python/PLAN.md) · [一次批准多轮提问](python/PLAN.md#一次批准多轮提问)
 

@@ -157,6 +157,26 @@ class Console(unittest.TestCase):
         self.assertTrue(result["closed"])
         self.assertEqual(self.c.grant().mask, 0)
 
+    def test_revoke_receipt_is_written_once_and_contains_no_input(self):
+        from agentlink_messenger import verify_revocation
+        path = self.path.parent/"revoke-proof.json"
+        args = self.opts(action="revoke", revision=1, receipt=path)
+        result = self.action(args, iter(["revoke"]), lambda x: None)
+        self.assertTrue(result["closed"] and result["receipt_saved"])
+        self.assertEqual(verify_revocation(path.read_bytes(), _pins=self.w.pins).revision, 1)
+        self.assertEqual(self.w.actions.count("cut"), 1)
+
+    def test_revoke_refuses_to_overwrite_an_existing_receipt(self):
+        from agentlink_messenger import LinkError
+        path = self.path.parent/"existing-proof.json"
+        path.write_bytes(b"keep")
+        args = self.opts(action="revoke", revision=1, receipt=path)
+        with self.assertRaisesRegex(LinkError, "grant was revoked"):
+            self.action(args, iter(["revoke"]), lambda x: None)
+        self.assertEqual(path.read_bytes(), b"keep")
+        self.assertEqual(self.c.grant().mask, 0)
+        self.assertEqual(self.w.actions.count("cut"), 1)
+
     def test_credentials_never_accepted_on_a_pipe(self):
         with tempfile.TemporaryDirectory() as path:
             f = Path(path) / "never"

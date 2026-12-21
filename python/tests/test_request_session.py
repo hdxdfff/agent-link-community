@@ -439,6 +439,7 @@ class Requester(unittest.TestCase):
         from concurrent.futures import ThreadPoolExecutor
         from test_interop import LocalStream
         import time
+        self.w.call('steady-test-relay')
         # The only shared path is the fixture's line-delimited transport.
         # There is no callback from either client into its peer.
         lock = threading.RLock()

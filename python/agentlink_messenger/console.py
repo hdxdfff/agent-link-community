@@ -65,6 +65,8 @@ def add_commands(sub):
             p.add_argument("--reuse", type=int, help="explicitly reuse an active grant revision, without changing it")
         if name == "discard":
             p.add_argument("--id", required=True)
+        if name == "revoke":
+            p.add_argument("--receipt", type=Path, help="save the signed cut to a new private file")
         if name == "export-answer":
             p.add_argument("--question", required=True, help="full original question ID")
             p.add_argument("--out", required=True, type=Path, help="new private proof file")
@@ -318,6 +320,14 @@ def _run(c, args, lang, say, ask):
             raise Denied("Select the exact current text grant")
         if ask(lang("输入 revoke 撤销该版授权 > ", "Type revoke to withdraw this grant > ")) != "revoke":
             raise Denied("Cancelled")
+        if getattr(args, "receipt", None) is not None:
+            result = c.revoke_with_receipt(expected_grant=g)
+            try:
+                result.save(args.receipt)
+            except (OSError, ValueError):
+                raise LinkError(lang("已撤销所选授权，但回执文件未能写入。请检查文件路径与当前权限。",
+                                     "The grant was revoked but the receipt file could not be saved.")) from None
+            return dict(closed=True, withdrawn=g.rev, receipt_saved=True, signatures=result.signatures)
         return dict(closed=c.revoke(revision=g.rev).mask == 0, withdrawn=g.rev)
     require(integer(args.seconds, 180, 900), "Choose 180 to 900 seconds")
     reuse = args.reuse is not None

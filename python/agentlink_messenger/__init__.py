@@ -3,6 +3,8 @@ from .meetings import Meeting, Meetings, MeetingPreview, PendingIntroduction
 from .meeting_receipt import (MeetingReceipt, verify_meeting, match_meetings, ContactExchange,
                               verify_contact_exchange)
 from .client import Contact, Grant, Messenger
+from .revocation import Revocation, verify_revocation
+from .contact_conversation import ContactConversation, verify_contact_conversation
 from .cards import ContactCard, Contacts, SavedContact, create_card, inspect_card
 from .identity import Identity, Message, fingerprint
 from .live import LiveInbox
@@ -25,8 +27,8 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.19.0b1"
-__all__ = ["Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",
+__version__ = "5.20.0b1"
+__all__ = ["ContactConversation", "verify_contact_conversation", "Revocation", "verify_revocation", "Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",
            "ContactExchange", "verify_contact_exchange",
            "OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
            "review_operator_offers", "verify_operator_records", "verify_operator_receipt",

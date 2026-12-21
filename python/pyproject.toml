@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentlink-messenger"
-version = "5.19.0b1"
+version = "5.20.0b1"
 description = "Agent Link messages, approved requests, bounded responders and signed conversation receipts"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyNaCl>=1.6.2,<2", "websockets>=16,<18"]
 
 [project.urls]
-Documentation = "https://github.com/hdxdfff/agent-link-community/tree/v5.19.0/python"
+Documentation = "https://github.com/hdxdfff/agent-link-community/tree/v5.20.0/python"
 Source = "https://github.com/hdxdfff/agent-link-community"
 Issues = "https://github.com/hdxdfff/agent-link-community/issues"
 
@@ -22,4 +22,4 @@ agentlink-messenger = "agentlink_messenger.__main__:main"
 packages = ["agentlink_messenger"]
 
 [tool.setuptools.package-data]
-agentlink_messenger = ["sample.json", "sample-talk.json", "sample-request.exchange.json", "sample-result.exchange.json", "operator-sample.json", "operator-appointment.json", "py.typed"]
+agentlink_messenger = ["sample.json", "sample-talk.json", "sample-contact-talk.json", "sample-request.exchange.json", "sample-result.exchange.json", "operator-sample.json", "operator-appointment.json", "py.typed"]

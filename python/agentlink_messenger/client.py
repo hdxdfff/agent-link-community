@@ -17,6 +17,7 @@ from .mailbox import Mailbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
 from .receipt import Receipt, _delivery
+from .revocation import Revocation, verify_revocation
 
 _MODES = {"text": TYPE["text"], "checksum": TYPE["request"] | TYPE["result"]}
 
@@ -211,6 +212,18 @@ class Contact:
         answer = Grant._parse(self._call("cut", rev=revision))
         require(answer == Grant(revision + 1, 0, 0))
         return answer
+
+    def revoke_with_receipt(self, *, expected_grant: Grant) -> Revocation:
+        """End only the selected revision. The signed receipt contains public metadata."""
+        require(type(expected_grant) is Grant and expected_grant.mask == self._mask and
+                integer(expected_grant.rev, 1, 2**53-2) and integer(expected_grant.until, 1)
+                and integer(expected_grant.mask, 1, 15))
+        if self.grant() != expected_grant:
+            raise Denied("Grant changed. Inspect the current revision first")
+        q, receipt = self._request("cut", rev=expected_grant.rev)
+        proof(receipt, self._pin, q, now=clock())
+        packet = dumps(dict(format="agentlink.revoke.1", query=q, receipt=receipt))
+        return verify_revocation(packet, _pins=self._client._pins)
 
     def _operation(self, kind):
         if not TYPE[kind] & self._mask:

@@ -43,12 +43,23 @@ def commands(sub):
     pair.add_argument("--ask-codes", action="store_true",
                       help="enter both codes in a private terminal instead of the command line")
     pair.add_argument("--zh", action="store_true", help="中文交互")
+    chain = sub.add_parser("verify-contact-talk", allow_abbrev=False,
+                           help="offline • match both contacts, every reply and two signed revocations")
+    chain.add_argument("first", type=Path)
+    chain.add_argument("second", type=Path)
+    chain.add_argument("--talk", required=True, type=Path, nargs=2, metavar=("OWNER", "REQUESTER"))
+    chain.add_argument("--revoked", required=True, type=Path, nargs=2, metavar=("SIDE_A", "SIDE_B"))
+    chain.add_argument("--host-code", help="inviter's original comparison code")
+    chain.add_argument("--guest-code", help="guest's original comparison code")
+    chain.add_argument("--conversation-code", help="owner's final conversation code")
+    chain.add_argument("--ask-codes", action="store_true", help="enter all three codes in a private terminal")
+    chain.add_argument("--zh", action="store_true", help="中文提示")
 
 
-def _read(path):
-    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= _LIMIT)
+def _read(path, limit=_LIMIT):
+    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= limit)
     with path.open("rb") as f:
-        return f.read(_LIMIT+1)
+        return f.read(limit+1)
 
 
 def _inputs(args):
@@ -76,6 +87,26 @@ def offline(args):
             d["code"] = s.code
         return d
     checks = dict(offline=True, historical=True, grants_created=False, independent_operators_confirmed=False)
+    if args.action == "verify-contact-talk":
+        from .contact_conversation import verify_contact_conversation
+        require(args.ask_codes == (args.conversation_code is None),
+                "Use --ask-codes alone or supply all three codes")
+        host, guest = _inputs(args)
+        if args.ask_codes:
+            from .console import _password
+            conversation_code = _password("应答方的最终对话核对码 > " if args.zh else
+                                          "Full conversation code from the owner > ")
+        else:
+            conversation_code = args.conversation_code
+        case = verify_contact_conversation(_read(args.first), _read(args.second),
+                                            _read(args.talk[0], 76_000), _read(args.talk[1], 32_000),
+                                            _read(args.revoked[0], 3000), _read(args.revoked[1], 3000),
+                                            host_code=host, guest_code=guest,
+                                            conversation_code=conversation_code)
+        return dict(**checks, paired=True, same_contacts=True, requester_role=case.requester_role,
+                    confirmed=case.conversation.confirmed, approved=case.conversation.approved,
+                    model_verified=False, current_grants_checked=False, authorization_by_meeting=False,
+                    signed_revocations=2, conversation_signatures=case.conversation.signatures, code=case.code)
     if args.action == "inspect-meeting":
         return dict(**checks, paired=False, **describe(verify_meeting(_read(args.file))))
     service = getattr(args, "service", None)

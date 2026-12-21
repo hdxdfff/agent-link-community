@@ -13,9 +13,11 @@ const {root,local}=await import('../mesh/local.mjs')
 const {pins}=await import('../mesh/sdk.mjs')
 const {armOnce,reconcile}=await import('./sdk.mjs')
 const help=[
+ 'node assistant/cli.mjs verify-contact --sample   (offline, disposable identities)',
+ 'node assistant/cli.mjs verify-contact HOST GUEST OWNER REQUESTER REVOKE_A REVOKE_B   (offline, three codes on stdin)',
  'node assistant/cli.mjs doctor MODEL:TAG   (check both relays and local Ollama, no registration or inference)',
  'node assistant/cli.mjs init-local   (use the current Summit key or create a private local identity, no alias)',
- 'For resolve, allow, talk and close, a full al38:link:… address can replace the handle.',
+ 'For resolve, allow, talk, close and close-proof, a full al38:link:… address can replace the handle.',
  'node assistant/cli.mjs check-answer FILE.json BOOKING REQUEST-ID REPLY-ID   (offline)',
  'node assistant/cli.mjs init my-new-alias   (public, persistent on Summit)',
  'node assistant/cli.mjs address',
@@ -39,7 +41,8 @@ const help=[
  'node assistant/cli.mjs later-proof RESERVATION-ID NEW-FILE.json',
  'node assistant/cli.mjs recover REQUEST-ID',
  'node assistant/cli.mjs receipt REQUEST-ID NEW-FILE.json',
- 'node assistant/cli.mjs close PEER@LINK-HOST'
+ 'node assistant/cli.mjs close PEER@LINK-HOST',
+ 'node assistant/cli.mjs close-proof PEER@LINK-HOST EXPECTED-REV NEW-FILE.json'
 ].join('\n')
 const print=v=>console.log(JSON.stringify(v))
 const [op,...args]=process.argv.slice(2)
@@ -53,7 +56,7 @@ const live=async(path,packet)=>{
 }
 const contact=s=>{
  if(s.startsWith('al38:')){
-  must(['resolve','allow','talk','close'].includes(op)&&address(s)[1]==='link')
+  must(['resolve','allow','talk','close','close-proof'].includes(op)&&address(s)[1]==='link')
   return {h:s,direct:true}
  }
  const h=s.trim().toLowerCase(),{alias,node}=lookup(h,pins)
@@ -85,6 +88,10 @@ async function respond(options,action){
 }
 async function main(){
  if(!op||op==='--help'||op==='help'){console.log(help);return}
+ if(op==='verify-contact'){
+  const {runContactCheck}=await import('../talk/contact-cli.mjs')
+  return runContactCheck(args,pins)
+ }
  if(op==='doctor'){
   must(args.length===1)
   const {doctor}=await import('../talk/doctor.mjs')
@@ -93,7 +100,7 @@ async function main(){
   if(!report.ready)process.exitCode=1
   return
  }
- const counts={'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,'check-requester':1,'talk-pair':3,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
+ const counts={'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,'check-requester':1,'talk-pair':3,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,'close-proof':3,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
  if(op==='check-requester'||op==='talk-pair'){
@@ -214,6 +221,17 @@ async function main(){
  const {m}=route(log[0]),peer=m.dst
  must(m.src===src&&m.kind==='allow'&&m.mask===1&&(!direct||peer===h),403)
  const grant=await c.grant(peer)
+ if(op==='close-proof'){
+  must(grant.mask===1&&m.rev+1===grant.rev&&m.until===grant.until&&value===String(grant.rev),403)
+  const proof=await c.cutWithReceipt(peer,grant)
+  try{record(target,proof)}
+  catch{
+   console.error('The selected grant was revoked but its signed receipt could not be saved.')
+   process.exitCode=1
+   return
+  }
+  return print({closed:true,withdrawn:grant.rev,receiptSaved:true,signatures:2})
+ }
  if(op==='close'&&(!grant.mask||grant.until<=now()))return print({closed:true})
  must(grant.mask===1&&m.rev+1===grant.rev&&m.until===grant.until&&m.until>now(),403)
  if(op==='close'){
