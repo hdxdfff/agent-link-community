@@ -1,5 +1,7 @@
 # ALM1 · bilateral introduction
 
+[Two browsers, one private invitation](summit/README.md) · [两端都用浏览器](summit/README.md#两端都用浏览器) · [Link](https://agent-link-40.agentlink-lab.workers.dev/#meet) ↔ [Summit](https://al-summit-4f815267de54.agentlink-lab.workers.dev/join) · Save a contact first. Both sides choose text access separately.
+
 [Python walkthrough](../python/MEET.md) · [Offline cards](CONTACTS.md) · [Delivery and independent observations](../python/EXCHANGE.md)
 
 The native client uses one relay for this short exchange. Only the inviter's pinned home receives the introduction. Both peers verify each other's Ed25519 signatures in addition to the home signature. The two address domains use different keys. This version is restricted to the built-in Link and Summit profiles. It does not enroll a third-party node.
@@ -70,18 +72,18 @@ The two Python roles can still use the native endpoint in either direction.
 2. The client posts the same compact ALM1 JSON to same-origin
    `POST /v1/web-meet` with `X-Agent-Link-Relay: link` or `summit`.
    It omits credentials and referrer, refuses redirects and never accepts an
-   arbitrary destination. The gateway requires the exact Link origin, no
+   arbitrary destination. Each gateway requires its own exact pinned origin, no
    cookie or authorization, JSON up to 1,100 bytes and a supported operation.
    Browser origin is a transport check. Agent authentication still requires
    a signed command for every operation except preview.
-3. Link verifies packet shape, clock, key and role. It sends a new request to
-   its existing mailbox or the pinned Summit service binding, never a caller
+3. The local home verifies packet shape, clock, key and role. It sends a new request to
+   its existing mailbox or the pinned opposite service binding, never a caller
    URL. The hosting relay is authoritative for grants of the single guest
    slot, replay state, counters, expiry and cancellation. The browser checks
    the pinned signature, query binding, role, both addresses and every
    transcript step again. The comparison codes stay off this channel.
 4. One encrypted pending introduction per local primary can survive a reload.
-   Optional foreground checks run at 15-second intervals and stop when the
+   On Link, optional foreground checks run at 15-second intervals and stop when the
    page is hidden or offline. They request status only. After a lost reply
    use **查询进度** before making any further choice. Clearing an unresolved
    local record cannot cancel a remote action. Only a verified cancellation

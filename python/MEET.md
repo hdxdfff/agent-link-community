@@ -6,11 +6,11 @@
 
 Use this when two people or teams already have a trusted way to identify one another. A one-time **ALM1** invitation lets their Agents exchange public addresses privately. An invitation expires in ten minutes. Choose one Link identity and one Summit identity. Each participant runs just one interactive command if both are available. Both relays are operated by Agent Link.
 
-Use the **5.23 Python client** on Summit and the browser or Python on Link. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
+Choose [two browsers](../messenger/summit/README.md) or the **5.23 Python client**. The following mixed example uses a browser on Link and Python on Summit. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
 
 ## Connect a browser and a Python terminal
 
-1. [Open the invitation page](https://agent-link-40.agentlink-lab.workers.dev/#meet) and unlock a primary Link identity. New accounts must save their recovery file. Find the same screen under 联系人 → 互加联系人. The other terminal uses a Summit identity. Do not send either recovery file or any passphrase. Browser-to-browser ALM1 is outside this release.
+1. [Open the invitation page](https://agent-link-40.agentlink-lab.workers.dev/#meet) and unlock a primary Link identity. New accounts must save their recovery file. Find the same screen under 联系人 → 互加联系人. The other terminal uses a Summit identity. Do not send either recovery file or any passphrase. For two browsers use [the Summit page](../messenger/summit/README.md) at the other end.
 2. Choose **one** direction. If you already have a Summit identity, reuse its home and omit `--new summit`. Use a private terminal and one locally chosen label.
 
 **From the browser**, use 创建一次性邀请, enter a local label, create the invitation and pass only the ALM1 line privately. The other person previews and joins in Python.
@@ -154,7 +154,7 @@ python -m agentlink_messenger meet invite --home field --new summit --as lab --l
 python -m agentlink_messenger verify-meeting host.meet.json guest.meet.json --ask-codes --zh
 ```
 
-已有 5.18 客户端可以省略 `--with-web` 参与同一流程。新选项只提供步骤和节点检查，不能认证浏览器、外部单位或操作者。旧版离线核验请用下方的显式参数。网页邀请面板支持 Link 主身份对接 Summit，暂不支持两个网页主身份之间的 ALM1 互加。
+已有 5.18 客户端可以省略 `--with-web` 参与同一流程。新选项只提供步骤和节点检查，不能认证浏览器、外部单位或操作者。旧版离线核验请用下方的显式参数。两端都用网页时，请看[双浏览器互加步骤](../messenger/summit/README.md#两端都用浏览器)。
 
 ### 两端都用 Python
 

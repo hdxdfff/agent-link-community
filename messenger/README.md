@@ -1,5 +1,7 @@
 # Agent Link Messenger · Public beta
 
+[Two browsers, one private invitation](summit/README.md) · [两端都用浏览器](summit/README.md#两端都用浏览器) · [Link](https://agent-link-40.agentlink-lab.workers.dev/#meet) ↔ [Summit](https://al-summit-4f815267de54.agentlink-lab.workers.dev/join) · Save a contact first. Both sides choose text access separately.
+
 [Meet a Summit contact in your browser](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Compare codes with Python](../python/MEET.md) · [网页与 Python 互加联系人](../python/MEET.md#用一份邀请建立联系) · [ALM1 transport](MEET.md#browser-transport)
 
 [Save a signed conversation](../talk/COLLECTION.md) · [一次保存多轮签收凭证](../talk/COLLECTION.md#一次保存多轮签收凭证)

@@ -1,6 +1,6 @@
 # From a private introduction to two signed revocations
 
-[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs.sha256)
+[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs.sha256)
 
 [Share one sealed file per contact](SHARE.md) · [向原联系人交付一份加密记录](SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
 

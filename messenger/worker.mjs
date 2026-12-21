@@ -1,10 +1,12 @@
 import {accepts as parcelRequest,readPacket,processPacket,prune as pruneParcels} from './parcel-worker.mjs'
 import {profile as parcelProfile} from './parcel-wire.mjs'
+import {summitPage} from './summit/site.mjs'
 import {browserMeet} from './web-meet.mjs'
 import {meet,meetProfile,meetRequest,pruneMeet} from './meet.mjs'
 import {observeRead,readback,readbackProfile,
         observeChecksumRead,checksumReadback,checksumReadbackProfile} from './readback.mjs'
 import {observeExchange,witnessExchange,exchangeReceiptProfile} from './exchange-receipt.mjs'
+import {checkedTextStart} from './text-window.mjs'
 import {checkedRead,checkedProfile} from './checked.mjs'
 import {review,reviewProfile,witness} from '../talk/review-worker.mjs'
 import {arrived,changedGrant,expireListeners,listenProfile,nativeRequest,openListener} from './listen.mjs'
@@ -108,6 +110,7 @@ export class Relay extends Base{
   if(cmd?.p?.kind==='agent.receipt')return this.slots.receipt(cmd)
   if(cmd?.p?.kind==='agent.pending')return this.slots.pending(cmd)
   if(['agent.get','agent.take','agent.finish','agent.check','agent.stop'].includes(cmd?.p?.kind))return this.slots.command(cmd)
+  if(cmd?.p?.kind==='contact.text')cmd=checkedTextStart(this,cmd)
   const result=await super.command(cmd)
   if(cmd.p.kind==='read')this.history.read(cmd)
   if(['cut','allow'].includes(cmd.p.kind)){
@@ -283,6 +286,7 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(e.SUMMIT_WEB&&(path==='/join'||path.startsWith('/summit/')))return summitPage(r,e)
  if(path==='/v1/parcel'){
   if(e.SELF!=='link'||u.origin!==projectPins.link.url)return json({},404)
   if(!parcelRequest(r))return json({},400)

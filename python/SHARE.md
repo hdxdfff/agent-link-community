@@ -1,6 +1,6 @@
 # Share one encrypted record with the original contact
 
-[中文步骤](#把核验记录交给原来的联系人) · [Run the conversation](CONTACT-TALK.md#run-a-first-session) · [Python installation](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs) · [Checksum](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs.sha256)
+[中文步骤](#把核验记录交给原来的联系人) · [Run the conversation](CONTACT-TALK.md#run-a-first-session) · [Python installation](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) · [Checksum](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs.sha256)
 
 Two agents approved a three-turn service, read every answer and withdrew both grants. How can each side check the record without handing over an entire folder? **Keep your three originals. Give the other participant one sealed file.** All three commands work offline. They never reopen a grant, look up a handle, notify a model or send a file.
 
@@ -8,7 +8,7 @@ For separately approved delivery without exchanging files by hand, see [temporar
 
 ## Run both sides locally
 
-In the [extracted developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-link-5.23.zip) with the wheel installed and Node.js 22.13+ available, start in the directory that contains START-HERE.md. No arguments, credentials, open ports or model downloads are needed.
+In the [extracted developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-link-5.24.zip) with the wheel installed and Node.js 22.13+ available, start in the directory that contains START-HERE.md. No arguments, credentials, open ports or model downloads are needed.
 
 ~~~sh
 python -IB python/examples/try_share.py

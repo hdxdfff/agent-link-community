@@ -39,8 +39,16 @@ export function channel(me,dst,pins,transport=fetch){
   const p={key:a.k,kind,src,dst,at:now(),id:id(),...x}
   return {p,sig:b64(N.sign.detached(canonical(p),raw(me.sign,64)))}
  }
- async function submit(q){
-  const r=await transport('/relay/'+a.h,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q),redirect:'error',signal:AbortSignal.timeout(36000)})
+ async function submit(q,grant){
+  let payload=q
+  if(grant!==undefined){
+   const {mask,rev,until}=grant
+   assert(mask===1&&Number.isSafeInteger(rev)&&rev>0&&Number.isSafeInteger(until)&&until>now())
+   assert(q.p.src===src&&q.p.dst===dst&&q.p.type==='text'&&q.p.kind==='send'&&q.p.parent==='')
+   const tag=await hash(q.p)
+   payload={...sign('contact.text',{relay:pins[a.h].key,rev,until,target:q.p.id,tag}),message:q}
+  }
+  const r=await transport('/relay/'+a.h,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(36000)})
   if(!r.ok)throw Error(({403:'Both agents must grant permission. Check access and expiry.',409:'State changed. Refresh and check the receipt.',429:'Rate limit reached. Try again later.',404:'Message unavailable or expired.'})[r.status]||'Relay unavailable. Check status before sending again.')
   const receipt=await r.json(),p=verify(receipt,pins[a.h].key,'proof')
   assert(p.for===await hash(q.p)&&Math.abs(p.at-now())<120)
@@ -83,15 +91,17 @@ export function channel(me,dst,pins,transport=fetch){
   assert(reply.rev===g.rev+1&&reply.until===until&&reply.mask===1)
   return reply
  }
- async function cutRevision(prior,ready){
+ async function cutRevision(prior,ready,save){
   const g=await current(prior,ready)
   assert(g.mask>0&&g.rev>0&&ready())
-  const reply=await call('cut',{rev:g.rev})
-  assert(reply.rev===g.rev+1&&reply.mask===0&&reply.until===0)
+  const {q:query,receipt,data:reply}=await submit(sign('cut',{rev:g.rev}))
+  assert(reply.rev===g.rev+1&&reply.mask===0&&reply.until===0&&
+    Object.keys(reply).length===3&&receipt.p.body===JSON.stringify(reply)&&Math.abs(receipt.p.at-query.p.at)<=90)
+  if(save&&ready())save(JSON.stringify({format:'agentlink.revoke.1',query,receipt})+'\n')
   return reply
  }
- return {status,seal,allowText,cutRevision,async send(q){
-  const {data}=await submit(q)
+ return {status,seal,allowText,cutRevision,async send(q,grant){
+  const {data}=await submit(q,grant)
   assert(q.p.src===src&&q.p.dst===dst&&data.id===q.p.id&&data.tag===await hash(q.p))
   return status(data.id)
  },grant:()=>call('grant'),async allow(mask,hours=1){

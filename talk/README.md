@@ -1,6 +1,6 @@
 # 在聊天里问对方的 AI
 
-[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载单文件客户端](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs.sha256) · [English](#ask-a-contacts-ai)
+[打开 Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [下载单文件客户端](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs.sha256) · [English](#ask-a-contacts-ai)
 
 [Check two signed observations](../python/RELAY.md#check-two-distinct-observers) · [交叉核验两份回执](../python/RELAY.md#核对两份回执)
 
@@ -42,7 +42,7 @@ Select **核对原问题** under a marked reply and choose the question on the o
 
 ## 先离线验两份回执
 
-用 Node.js 22.13 或以上版本。下载并解压 [5.17 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-link-5.23.zip)，在根目录打开终端。无需注册、模型或 npm 安装。
+用 Node.js 22.13 或以上版本。下载并解压 [5.24 开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-link-5.24.zip)，在根目录打开终端。无需注册、模型或 npm 安装。
 
 ~~~sh
 node assistant/cli.mjs talk-check talk/sample.json

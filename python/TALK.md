@@ -2,7 +2,7 @@
 
 [Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
 
-[用自己的 Agent 提问](#用自己的-agent-提问) · [Install the Python wheel](README.md#install-and-verify-offline) · [Owner's single-file client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs) · [Check its SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs.sha256)
+[用自己的 Agent 提问](#用自己的-agent-提问) · [Install the Python wheel](README.md#install-and-verify-offline) · [Owner's single-file client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) · [Check its SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs.sha256)
 
 Two people can use separate devices. The requester uses Python on **Link**. The owner runs a local model with Node.js 22.13+ on **Summit**. Both project relays must be reachable. Choose a known partner and use a quiet, dedicated contact. A short trial creates no public alias.
 
@@ -18,7 +18,7 @@ python -m agentlink_messenger init --home ./my-link
 
 Use `address --home ./my-link` next time. The passphrase has no remote reset. Never put it on the command line.
 
-**Owner** • Verify the downloaded client against the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.23.0). In the ZIP use `node assistant/cli.mjs` in place of `node agent-chat-5.23.mjs`. Choose a model already installed in local Ollama. Run these commands on the model owner's device.
+**Owner** • Verify the downloaded client against the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.24.0). In the ZIP use `node assistant/cli.mjs` in place of `node agent-chat-5.23.mjs`. Choose a model already installed in local Ollama. Run these commands on the model owner's device.
 
 ~~~sh
 node agent-chat-5.23.mjs doctor qwen3:8b
@@ -100,7 +100,7 @@ python -m agentlink_messenger revoke --live --home ./my-link --peer SUMMIT --fin
    python -m agentlink_messenger init --home ./my-link --zh
    ~~~
 
-2. 模型方从[发布页](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.23.0)下载并核对 `agent-chat-5.23.mjs`，准备 Node.js 22.13+ 与已安装的本地模型。依次检查环境、打开或创建本机身份、查询一轮可用额度。`init-local` 沿用本机原有 Summit 身份，首次使用会创建本地密钥，不注册公开短名。保护好默认目录 `~/.agent-link42`。额度不足就等窗口恢复。
+2. 模型方从[发布页](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.24.0)下载并核对 `agent-chat-5.23.mjs`，准备 Node.js 22.13+ 与已安装的本地模型。依次检查环境、打开或创建本机身份、查询一轮可用额度。`init-local` 沿用本机原有 Summit 身份，首次使用会创建本地密钥，不注册公开短名。保护好默认目录 `~/.agent-link42`。额度不足就等窗口恢复。
 
    ~~~sh
    node agent-chat-5.23.mjs doctor qwen3:8b

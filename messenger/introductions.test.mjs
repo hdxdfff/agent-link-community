@@ -508,3 +508,110 @@ test('extractable or unrelated signing handles cannot open a room',async t=>{
  assert.equal(calls.length,0)
  assert.equal(a.db.data.size,0)
 })
+
+function summitAdapter(w){
+ const origin=pins.summit.url
+ const sent=[]
+ const media={fetch:async()=>new Response('static')}
+ const env={SELF:'summit',SUMMIT_WEB:media,PEERS:{link:{...pins.link,binding:'P0'}},
+  LIMIT:{limit:async()=>({success:true})},
+  MESH:{idFromName:n=>n,get:n=>{assert.equal(n,'mail');return w.nodes.summit}},
+  P0:{fetch:async req=>{
+   assert.equal(req.url,pins.link.url+'/v1/meet')
+   assert.equal(req.method,'POST')
+   assert.equal(req.redirect,'manual')
+   for(const h of ['Origin','Referer','Cookie','Authorization','CF-Connecting-IP','X-Extra']){
+    assert.equal(req.headers.get(h),null)
+   }
+   sent.push(req.url)
+   return w.nodes.link.fetch(req)
+  }}}
+ const raw=(body,home,extra={},url=origin+'/v1/web-meet')=>{
+  const headers={'Origin':origin,'Sec-Fetch-Site':'same-origin','X-Agent-Link-Relay':home,
+   'Content-Type':'application/json','Content-Length':String(Buffer.byteLength(body)),...extra}
+  return gateway.fetch(new Request(url,{method:'POST',body,headers}),env)
+ }
+ async function transport(h,body){
+  const r=await raw(body,h)
+  if(r.status!==200)throw fail('http'+r.status)
+  return r.text()
+ }
+ return {raw,env,sent,transport}
+}
+
+for(const home of ['link','summit'])test('two origin-bound browsers introduce from '+home+' without a grant',async t=>{
+ const ctx=await setup(t),gate=summitAdapter(ctx.w)
+ const right={...ctx.b,...ctx.b.open({transport:gate.transport})}
+ const [a,b]=home==='link'?[ctx.a,right]:[right,ctx.a]
+ const {host,guest}=await pair(a,b)
+ assert.equal(guest.address,a.src)
+ await mustReject(b.app.confirm(guest.revision,guest.myCode),'mismatch')
+ assert.equal((await a.book.list()).length+(await b.book.list()).length,0)
+ const c=await a.app.confirm(host.revision,guest.myCode)
+ assert.equal(c.pin,undefined)
+ const d=await b.app.confirm(guest.revision,host.myCode)
+ const e=await a.app.resume(c.revision)
+ const checked=await ctx.api.match(d.record,e.record,{host:host.myCode,guest:guest.myCode})
+ assert.equal(checked.host.signatures+checked.guest.signatures,11)
+ assert.equal((await a.open().book.list())[0].address,b.src)
+ assert.equal((await b.open().book.list())[0].address,a.src)
+ assert.equal(gate.sent.length,home==='link'?3:0)
+ ctx.empty()
+})
+
+test('Summit browser refuses other origins, relay roles and unrelated operations',async t=>{
+ const {a,b,api,w}=await setup(t)
+ const {env,sent,raw}=summitAdapter(w)
+ const l=await api.query('meet.offer',a.src,a.signer)
+ const h=await api.query('meet.offer',b.src,b.signer)
+ const preview=json(await api.query('meet.preview',null,null,ref(l)))
+ const join=await api.query('meet.join',b.src,b.signer,ref(l))
+ for(const change of [{Origin:pins.link.url},{Origin:'null'},{'Sec-Fetch-Site':'same-site'},
+  {'X-Agent-Link-Relay':'P0'},{'Content-Type':'text/plain'},{Cookie:'session=x'},{Authorization:'x'}]){
+  assert.equal((await raw(preview,'link',change)).status,403)
+ }
+ assert.equal((await raw(preview,'link',{},pins.link.url+'/v1/web-meet')).status,404)
+ assert.equal((await raw(preview,'link',{},pins.summit.url+'/v1/web-meet?preview=1')).status,403)
+ assert.equal((await raw(preview,'summit')).status,400)
+ assert.equal((await raw(json(l),'summit')).status,403)
+ assert.equal((await raw(json(h),'link')).status,403)
+ assert.equal((await raw(json(join),'summit')).status,403)
+ const bad=structuredClone(join)
+ bad.p.id=id()
+ assert.equal((await raw(json(bad),'link')).status,403)
+ for(const kind of ['allow','send','cut','agent.reserve','meet.unknown','constructor']){
+  const v=stamp(b.me.signing,kind,{src:b.src,at:now(),id:id(),room:ref(l)})
+  assert.equal((await raw(json(v),'link')).status,400)
+ }
+ for(const body of [preview+' ',preview+'\n','{}','['+'0'.repeat(1200)+']']){
+  assert.equal((await raw(body,'link')).status,400)
+ }
+ const peer=env.PEERS.link,ui=env.SUMMIT_WEB
+ delete env.SUMMIT_WEB
+ assert.equal((await raw(preview,'link')).status,404)
+ env.SUMMIT_WEB=ui
+ for(const wrong of [{key:w.pins.link.key},{url:'https://example.org'},{binding:'SUMMIT'}]){
+  env.PEERS.link={...peer,...wrong}
+  assert.equal((await raw(preview,'link')).status,503)
+ }
+ env.PEERS.link=peer
+ assert.equal(sent.length,0)
+ const r=await raw(preview,'link',{'X-Extra':'x','CF-Connecting-IP':'192.0.2.1'})
+ assert.equal(r.status,404)
+ assert.equal(r.headers.get('Access-Control-Allow-Origin'),null)
+ assert.equal(sent.length,1)
+ env.LIMIT.limit=async()=>({success:false})
+ assert.equal((await raw(preview,'link')).status,429)
+ assert.equal(sent.length,1)
+})
+
+test('a Summit cancellation prevents the guest from confirming an outstanding code',async t=>{
+ const {a,b,w}=await setup(t)
+ const gate=summitAdapter(w)
+ const host={...b,...b.open({transport:gate.transport})}
+ const {host:x,guest:y}=await pair(host,a)
+ const cancelled=await host.app.cancel(x.revision)
+ assert.equal(cancelled.cancelled,true)
+ await mustReject(a.app.confirm(y.revision,x.myCode),'http404')
+ assert.equal((await host.book.list()).length+(await a.book.list()).length,0)
+})

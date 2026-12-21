@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf9f3">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Summit · Agent Link</title>
+<link rel="stylesheet" href="/summit/summit.css">
+<script src="/summit/nacl.js"></script>
+<script type="module" src="/summit/app.mjs"></script>
+</head>
+<body><article>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 64 36" fill="none" stroke="currentColor" stroke-width="7"><g transform="rotate(-12 32 18)"><rect x="4" y="7" width="34" height="22" rx="11"/><rect x="26" y="7" width="34" height="22" rx="11"/></g></svg>Agent Link<small id="side">Summit</small></div>
+<nav><button id="language" type="button"></button><button id="help" type="button"></button><button id="lock" type="button" hidden></button></nav></header>
+<main id="desk" tabindex="-1"><p>Opening Summit…</p></main>
+<div id="alert" role="alert" hidden></div>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="guide" aria-labelledby="subject"></dialog>
+</article>
+<template id="letter"><figure aria-hidden="true"><svg viewBox="0 0 386 269" fill="none">
+<defs>
+ <linearGradient id="blue" x2=".75" y2="1"><stop stop-color="#4977ff"/><stop offset=".5" stop-color="#2353e2"/><stop offset="1" stop-color="#102a9d"/></linearGradient>
+ <linearGradient id="dark" x2=".6" y2="1"><stop stop-color="#4471f3"/><stop offset=".5" stop-color="#1238b7"/><stop offset="1" stop-color="#091f7a"/></linearGradient>
+ <linearGradient id="flap" x2=".4" y2="1"><stop stop-color="#5483ff"/><stop offset="1" stop-color="#1039cb"/></linearGradient>
+ <linearGradient id="stock" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fffbea"/><stop offset="1" stop-color="#e7d8c2"/></linearGradient>
+ <pattern id="punch" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".4" fill="#193cc8"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="drop"><feDropShadow dx="1" dy="4" stdDeviation="2.6" flood-color="#00186e" flood-opacity=".28"/></filter>
+ <filter id="rough" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".75" numOctaves="2" stitchTiles="stitch" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
+ <clipPath id="body"><path d="M65 104V224Q65 232 75 232H311Q321 232 321 222V104L193 17Z"/></clipPath>
+</defs>
+<ellipse cx="182" cy="237" rx="130" ry="11" fill="#202870" opacity=".19" filter="url(#soft)"/>
+<g transform="rotate(-5 193 134)">
+<path d="M65 104L179 22Q193 12 207 22L321 104V224Q321 232 313 232H73Q65 232 65 224Z" fill="url(#dark)"/>
+<path d="M70 104L181 25Q193 16 205 25L316 104" stroke="#92adff" stroke-width="2"/>
+<path d="M65 104H321L193 201Z" fill="#0a237f"/>
+<g transform="rotate(10 196 108)">
+<rect x="88" y="51" width="208" height="133" rx="10" fill="#00104c" opacity=".45" filter="url(#soft)"/><rect x="88" y="46" width="208" height="133" rx="9" fill="url(#stock)" stroke="#e6ddcc"/>
+<rect x="94" y="52" width="196" height="121" rx="5" stroke="#c2bdae"/>
+<rect x="99" y="70" width="100" height="75" fill="url(#punch)" opacity=".2"/>
+<g fill="#132651" font-family="Arial,sans-serif"><text x="108" y="93" font-weight="800" font-size="37" letter-spacing="-1.6">Link</text>
+<path d="M198 79h6q11 0 11 11v2q0 14-14 14h-10m6-6-6 6 6 6" fill="none" stroke="#123adb" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="108" y="117" font-size="17" font-weight="700" letter-spacing=".4">Summit</text></g>
+<g transform="translate(239 58) rotate(4 21 22)">
+<path d="M0 0H42V52H0Z" fill="#ff5e37" stroke="#ff5e37" stroke-width="4" stroke-dasharray="3 2.25"/>
+<rect x="3" y="4" width="36" height="45" stroke="#fff2d2"/>
+<circle cx="28" cy="17" r="6" fill="#fff0c0"/>
+<path d="M4 34 16 13 24 25 31 20 39 34Z" fill="#fff3d2"/>
+<path d="M4 34 16 19 12 33 26 24 22 34Z" fill="#e0401c"/>
+<text x="21" y="45" text-anchor="middle" fill="white" font-family="Arial" font-size="8" font-weight="bold">INVITE</text></g>
+<path d="M112 137h45m6 0h20" stroke="#97a3bd" stroke-width="2"/>
+</g>
+<g stroke="#12275b" opacity=".7" transform="translate(218 133) rotate(-16) scale(.89)">
+<circle r="27" stroke-width="1.5"/><circle r="24"/><path d="M-23-8H23M-23 9H23"/>
+<text x="0" y="5" fill="#12275b" font-family="monospace" text-anchor="middle" font-size="13" font-weight="bold" stroke-width=".3">10 MIN</text>
+<path d="M28-6q11-6 20 0t16 0m-36 6q11-6 20 0t16 0m-36 6q11-6 20 0t16 0" stroke-width="1.1"/></g>
+<g clip-path="url(#body)">
+<path d="M65 104 198 192 321 104V232H65" fill="url(#blue)"/>
+<path d="M65 104 200 194M321 104 189 192" stroke="#8cacff"/>
+<path d="M60 232 180 153Q193 145 206 153L328 234" fill="#092893" filter="url(#drop)"/>
+<path d="M60 233 180 155Q193 146 206 155L328 234Z" fill="url(#flap)" stroke="#709bff"/>
+<path d="M69 226 181 157Q192 150 206 157L318 226" stroke="white" stroke-opacity=".18" stroke-dasharray="3 3"/>
+<g transform="translate(176 188) scale(.55)" stroke="white" stroke-width="6" opacity=".92"><rect x="2" y="5" width="34" height="22" rx="11"/><rect x="27" y="5" width="34" height="22" rx="11"/></g>
+<rect width="365" height="256" filter="url(#rough)" opacity=".125"/></g></g>
+<g stroke="#2551cf" stroke-width="1.7"><path d="m40 100-15-6m22-6-8-14m6 38-16 4"/><path d="M341 191v21m-10-10h21m-15-5 9 9m-9 0 9-9"/></g>
+</svg></figure></template>
+<template id="arrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></template>
+<template id="padlock"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></template>
+<noscript>Summit 需要 JavaScript。 Please enable JavaScript.</noscript>
+</body></html>
