@@ -75,6 +75,33 @@ def inspect_card(text: str) -> ContactCard:
     return ContactCard(src, fingerprint(src), home, uid, issued, until)
 
 
+def _create_pair_card(identity, pair):
+    home, key, box = address(identity.address, pair.pins)
+    now, uid = clock(), identifier()
+    packet = identity._sign("contact.pair", v=2, network=pair.code, src=identity.address, at=now,
+                            id=uid, until=now + _DURATION)
+    text = ".".join(("ALC2", pair.code, home, key, box, str(now), uid, packet["sig"]))
+    require(_inspect_pair_card(text, pair).address == identity.address)
+    return text
+
+
+def _inspect_pair_card(text, pair):
+    require(type(text) is str and 0 < len(text) <= 340 and text.isascii(), "Expected an ALC2 card")
+    parts = text.split(".")
+    require(len(parts) == 8 and parts[0] == "ALC2" and parts[1] == pair.code,
+            "Use a card from this exact relay pair")
+    _, network, home, key, box, timestamp, uid, signature = parts
+    src = ":".join(("al38", home, key, box))
+    address(src, pair.pins)
+    require(re.fullmatch("[1-9][0-9]{9}", timestamp) and hex_id(uid))
+    issued = int(timestamp)
+    until = issued + _DURATION
+    p = dict(key=key, kind="contact.pair", src=src, v=2, network=network, at=issued, id=uid, until=until)
+    signed({"p": p, "sig": signature}, key, "contact.pair", "src v at id until network")
+    require(issued - 60 <= clock() < until, "Card expired or device clock differs. Request a new card")
+    return ContactCard(src, fingerprint(src, _pins=pair.pins), home, uid, issued, until)
+
+
 @dataclass(frozen=True)
 class SavedContact:
     """Local pin. The private label has no meaning on another device."""
@@ -94,7 +121,11 @@ class Contacts:
         self._api = api
         self._db = db = api._db
         require(db.persistent, "Choose a persistent journal for your address book")
-        require(dict(api._pins) == dict(PINS), "Cards require the pinned Link and Summit network")
+        if api._pair is None:
+            require(dict(api._pins) == dict(PINS), "Cards require the pinned Link and Summit network")
+        else:
+            api._pair._owns(api.identity)
+            require(api._pair.pins == api._pins)
         self._tag = db.identity._index
         self._key = SecretBox(bytes.fromhex(self._tag("contact-encryption-v1")))
         with db._write():
@@ -120,8 +151,8 @@ class Contacts:
         data = exact(loads(clear, 1024, compact=True), "v label address saved card")
         require(data["v"] == 1 and stamp_time(data["saved"]) and hex_id(data["card"]))
         require(self._label(data["label"]) == label_id and self._peer(data["address"]) == peer_id)
-        endpoints(self._api.address, data["address"])
-        return SavedContact(data["label"], data["address"], fingerprint(data["address"]), data["saved"])
+        endpoints(self._api.address, data["address"], self._api._pins)
+        return SavedContact(data["label"], data["address"], fingerprint(data["address"], _pins=self._api._pins), data["saved"])
 
     def get(self, label: str) -> SavedContact:
         """Return exactly one active local binding, never a result from directory search."""
@@ -140,8 +171,8 @@ class Contacts:
     def add(self, label: str, text: str, *, expected_fingerprint: str) -> SavedContact:
         """Pin a live card once. Obtain the full fingerprint independently of the card."""
         slot = self._label(label)
-        card = inspect_card(text)
-        endpoints(self._api.address, card.address)
+        card = inspect_card(text) if self._api._pair is None else self._api._pair.inspect_card(text)
+        endpoints(self._api.address, card.address, self._api._pins)
         _confirmed(expected_fingerprint, card.fingerprint)
         with self._db._write():
             return self._pin(label, slot, card.address, card.id, card.issued, card.expires)
@@ -151,7 +182,7 @@ class Contacts:
         # introduction journal so no crash can apply one without the other.
         db = self._db.db
         require(db.in_transaction and self._label(label) == slot)
-        endpoints(self._api.address, addr)
+        endpoints(self._api.address, addr, self._api._pins)
         peer = self._peer(addr)
         use = self._tag("contact-use-v1", addr, uid)
         now = clock()

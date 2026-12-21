@@ -53,12 +53,14 @@ class Message:
 
 
 class Identity:
-    __slots__ = ("_home", "_signing", "_box", "_store")
+    __slots__ = ("_home", "_signing", "_box", "_store", "_network")
 
-    def __init__(self, home: str, *, _secret=None, _pins=PINS):
+    def __init__(self, home: str, *, _secret=None, _pins=PINS, _network=None):
         require(type(home) is str and home in _pins, "Choose a pinned home")
         material = utils.random(96) if _secret is None else _secret
         require(type(material) is bytes and len(material) == 96)
+        require(_network is None or digest(_network))
+        self._network = _network
         self._home = home
         self._signing = SigningKey(material[:32])
         self._box = PrivateKey(material[32:64])
@@ -85,29 +87,40 @@ class Identity:
         salt = utils.random(pwhash.argon2id.SALTBYTES)
         key = _derive(password, salt)
         material = bytes(self._signing) + bytes(self._box) + self._store
-        payload = dumps({"format": "agentlink.identity.1", "home": self.home, "keys": b64(material)})
-        _exclusive(path, dumps({"format": "agentlink.identity.1", "salt": b64(salt),
+        fmt = "agentlink.identity.1" if self._network is None else "agentlink.identity.pair.1"
+        binding = {} if self._network is None else {"pair": self._network}
+        payload = dumps({"format": fmt, "home": self.home, "keys": b64(material), **binding})
+        _exclusive(path, dumps({"format": fmt, "salt": b64(salt),
                                 "box": b64(key.encrypt(payload))}) + b"\n")
 
     @classmethod
     def load(cls, path, password: str):
+        return cls._open_vault(path, password, None)
+
+    @classmethod
+    def _open_vault(cls, path, password: str, pair):
         file = Path(path)
         require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 2048)
         with file.open("rb") as f:
             raw_file = f.read(2049)
         entry = exact(loads(raw_file, 2048), "format salt box")
-        require(entry["format"] == "agentlink.identity.1")
+        expected = "agentlink.identity.1" if pair is None else "agentlink.identity.pair.1"
+        require(entry["format"] == expected, "Use the network for which this identity was created")
         ciphertext = raw(entry["box"], None, limit=1800)
         key = _derive(password, raw(entry["salt"], pwhash.argon2id.SALTBYTES))
         try:
-            data = exact(loads(key.decrypt(ciphertext), 1024), "format home keys")
+            data = exact(loads(key.decrypt(ciphertext), 1024), "format home keys" + (" pair" if pair else ""))
         except (ValueError, CryptoError, Rejected):
             raise Rejected("Wrong passphrase or damaged identity file") from None
         require(data["format"] == entry["format"])
+        if pair is not None:
+            require(data["pair"] == pair.code, "This vault belongs to a different relay pair")
+            return cls(data["home"], _secret=raw(data["keys"], 96), _pins=pair.pins, _network=pair.code)
         return cls(data["home"], _secret=raw(data["keys"], 96))
 
     def _index(self, domain, *items):
-        return hmac.digest(self._store, dumps(["AgentLink/Python/1", domain, *items]), "sha256").hex()
+        context = ["AgentLink/Python/1"] if self._network is None else ["AgentLink/Python/Pair/1", self._network]
+        return hmac.digest(self._store, dumps([*context, domain, *items]), "sha256").hex()
 
     def _sign(self, kind, **fields):
         p = {**fields, "kind": kind, "key": b64(bytes(self._signing.verify_key))}

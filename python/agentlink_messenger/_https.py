@@ -90,7 +90,17 @@ def _payload(response, limit=_MAX):
 class HTTPS:
     """Single-threaded, short-lived, per-client connection reuse. Never retries."""
 
-    def __init__(self, timeout=35, *, reuse=True):
+    def __init__(self, timeout=35, *, reuse=True, _pair=None, _home=None):
+        self._pair = _pair
+        self._home_origin = None
+        if _pair is not None:
+            from .peers import RelayPair
+            require(type(_pair) is RelayPair)
+            if _home is not None:
+                require(type(_home) is str and _home in _pair.pins)
+                self._home_origin = _pair.pins[_home][0]
+        else:
+            require(_home is None)
         require(type(timeout) in (int, float) and 0 < timeout <= 60)
         require(type(reuse) is bool)
         self.timeout = timeout
@@ -124,19 +134,27 @@ class HTTPS:
     def __call__(self, base, path, data):
         require(not self._closed and self._owner == (os.getpid(), threading.current_thread()),
                 "Open a new Messenger client in this thread")
-        require(type(base) is str and base in {x[0] for x in PINS.values()}, "Untrusted relay")
+        trusted = PINS if self._pair is None else self._pair.pins
+        require(type(base) is str and base in {x[0] for x in trusted.values()}, "Untrusted relay")
         require(type(path) is str)
-        parcel = path == "/v1/parcel" and base == PINS["link"][0]
+        card = self._pair is not None and self._home_origin is None
+        if card:
+            require(data is None and re.fullmatch(r"/v1/station\?pair=" + self._pair.code +
+                                                   r"&nonce=[0-9a-f]{32}(?:&proof=[0-9a-f]{64})?", path), "Station check only")
+        elif self._pair is not None:
+            require(data is not None and base == self._home_origin and path == "/v1/cmd",
+                    "This operation is outside the approved relay scope")
+        parcel = self._pair is None and path == "/v1/parcel" and base == PINS["link"][0]
         if data is not None:
             require(type(data) is bytes and 1 <= len(data) <= (128000 if parcel else 11000))
             require(parcel or path in ("/v1/cmd", "/v1/alias", "/v1/meet"))
             if path == "/v1/meet":
                 require(len(data) <= 1100)
-        else:
+        elif not card:
             require(re.fullmatch(r"/v1/alias\?id=[a-z][a-z0-9-]{2,30}", path))
         host = urlsplit(base).hostname
         headers = {"Host": host, "Content-Type": "application/json", "Accept": "application/json",
-                   "Accept-Encoding": "identity", "User-Agent": "AgentLink-Messenger/5.27 Python"}
+                   "Accept-Encoding": "identity", "User-Agent": "AgentLink-Messenger/5.29 Python"}
         if not self._reuse:
             headers["Connection"] = "close"
         conn = None
@@ -145,7 +163,8 @@ class HTTPS:
             conn, created, count = self._checkout(host, route)
             conn.request("POST" if data is not None else "GET", path, body=data, headers=headers)
             with conn.getresponse() as response:
-                payload = _payload(response, 128000) if parcel else _payload(response)
+                payload = (_payload(response, 128000) if parcel else
+                           _payload(response, 2048) if card else _payload(response))
                 keep = self._reuse and not response.will_close and response.isclosed()
             if keep and count + 1 < _USES and conn.sock is not None:
                 self._idle[host] = (route, conn, created, monotonic(), count + 1)

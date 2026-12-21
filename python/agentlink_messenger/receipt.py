@@ -59,12 +59,16 @@ def verify_receipt(data: bytes, *, expected_code: str | None = None,
                    expected_sender_fingerprint: str | None = None,
                    expected_recipient_fingerprint: str | None = None) -> Receipt:
     """Verify a historical record against the project pins without networking."""
+    return _verify_receipt(data, PINS, expected_code, expected_sender_fingerprint, expected_recipient_fingerprint)
+
+
+def _verify_receipt(data, pins, expected_code, expected_sender_fingerprint, expected_recipient_fingerprint):
     require(type(data) is bytes and 0 < len(data) <= 12_288)
     record = exact(loads(data.strip(), 12_288, compact=True), "query receipt")
     query = record["query"]
     exact(query, "p sig")
     exact(query["p"], "key kind id src dst target at")
-    receipt = _delivery(query, record["receipt"], PINS, now=None)
+    receipt = _delivery(query, record["receipt"], pins, now=None)
     if expected_code is not None:
         require(digest(expected_code) and expected_code == receipt.code, "Unexpected receipt fingerprint")
     for expected, actual in ((expected_sender_fingerprint, receipt.sender_fingerprint),

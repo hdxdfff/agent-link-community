@@ -33,8 +33,11 @@ from .folio import FolioReview, verify_folio, review_folio, verify_folio_pair, m
 from .folio_session import FolioSession
 from .folio_collect import collect_folio
 
-__version__ = "5.27.0b1"
-__all__ = ["FolioReview", "FolioSession", "collect_folio", "review_folio", "verify_folio", "verify_folio_pair",
+from .peers import PairReview, RelayInfo, RelayPair, review_pair
+
+__version__ = "5.29.0b1"
+__all__ = ["PairReview", "RelayInfo", "RelayPair", "review_pair",
+           "FolioReview", "FolioSession", "collect_folio", "review_folio", "verify_folio", "verify_folio_pair",
            "match_folio_pairs", "RelayReview", "review_relay", "prepare_relay", "exchange_relay", "stop_relay", "check_relay", "pair_relay",
            "ShareReview", "ShareMatch", "review_share", "seal_share", "match_share",
            "ContactConversation", "verify_contact_conversation", "Revocation", "verify_revocation", "Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",

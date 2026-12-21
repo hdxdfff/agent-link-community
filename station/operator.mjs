@@ -4,6 +4,7 @@ import {homedir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {spawnSync} from 'node:child_process'
+import {access,checkAccess} from './access.mjs'
 import {check,raw,must,now} from '../mesh/wire.mjs'
 
 const main=fileURLToPath(new URL('../mesh/worker.mjs',import.meta.url))
@@ -34,6 +35,9 @@ export function config(s){
  const mode=process.env.AL41_RESIDENT||s.resident
  must(!mode||s.names&&['llama','digest','off'].includes(mode))
  const enabled=mode&&mode!=='off'
+ must(!Object.hasOwn(s,'private')||s.private===true)
+ must(!Object.hasOwn(s,'access')||s.private===true)
+ if(s.private)must(s.names===true&&!enabled&&Object.keys(s.peers).length<=1&&!s.tests?.length)
  for(const [n,t] of Object.entries(s.peers)){
   name(n);origin(t.url);raw(t.key)
   must(n!==s.name&&t.key!==s.key&&t.url!==s.url)
@@ -45,11 +49,12 @@ export function config(s){
    peers[n].binding=binding
   }
  }
- return {name:s.worker,main:s.names?fileURLToPath(new URL('../messenger/worker.mjs',import.meta.url)):main,compatibility_date:'2026-12-08',compatibility_flags:['nodejs_compat'],
+ if(s.access)checkAccess({[s.name]:{url:s.url,key:s.key},...Object.fromEntries(Object.entries(peers).map(([n,{url,key}])=>[n,{url,key}]))},s.access)
+ return {name:s.worker,main:s.names?fileURLToPath(new URL('./worker.mjs',import.meta.url)):main,compatibility_date:'2026-12-08',compatibility_flags:['nodejs_compat'],
   workers_dev:true,preview_urls:false,durable_objects:{bindings:[{name:'MESH',class_name:'Relay'}]},
   migrations:[{tag:'mesh1',new_sqlite_classes:['Relay']}],
   ratelimits:[{name:'LIMIT',namespace_id:s.limit,simple:{limit:90,period:60}}],
-  services,...(mode==='llama'?{ai:{binding:'AI'}}:{}),vars:{...(enabled?{RESIDENT:mode}:{}),SELF:s.name,PEERS:peers,TEST:s.tests||[]}}
+  services,...(mode==='llama'?{ai:{binding:'AI'}}:{}),vars:{...(s.private?{PRIVATE_STATION:'1',ACCESS:s.access||{}}:{}),...(enabled?{RESIDENT:mode}:{}),SELF:s.name,PEERS:peers,TEST:s.tests||[]}}
 }
 function cli(args){
  const w=process.env.AL39_WRANGLER||(process.platform==='win32'?join(process.env.APPDATA,'npm','node_modules','wrangler','bin','wrangler.js'):null)
@@ -59,20 +64,42 @@ function cli(args){
  return r.stdout
 }
 async function change([op,n,url,key,option]){
- if(!op){console.log('node station/operator.mjs launch NAME | link NAME HTTPS_ORIGIN EXPECTED_KEY [same-account] | unlink NAME PEER_NAME | inspect NAME | apply NAME');return}
+ if(!op){console.log('node station/operator.mjs launch NAME [private] | admit NAME REQUEST.json CONFIRMED_CODE | block NAME | link NAME HTTPS_ORIGIN EXPECTED_KEY [same-account] | unlink NAME PEER_NAME | inspect NAME | apply NAME');return}
  name(n)
  const dir=join(root,n),state=join(dir,'station.json'),cfg=join(dir,'wrangler.json')
  mkdirSync(dir,{recursive:true,mode:0o700})
  if(op==='launch'&&!existsSync(state)){
-  const s={name:n,names:process.env.AL40_NAMES==='1',worker:'al-'+n+'-'+randomBytes(6).toString('hex'),limit:String(randomInt(1000000,2000000000)),peers:{},removed:[]}
+  must(!key&&!option&&(!url||url==='private'))
+  const s={name:n,...(url==='private'?{private:true}:{}),names:url==='private'||process.env.AL40_NAMES==='1',worker:'al-'+n+'-'+randomBytes(6).toString('hex'),limit:String(randomInt(1000000,2000000000)),peers:{},removed:[]}
   writeFileSync(state,JSON.stringify(s),{flag:'wx',mode:0o600})
  }
  const s=read(state)
- must(s.name===n&&['launch','link','unlink','inspect','apply'].includes(op))
+ must(s.name===n&&['launch','link','unlink','inspect','apply','admit','block'].includes(op))
+ if(op==='launch')must(!key&&!option&&(url==='private'?s.private===true:!url&&!s.private))
+ // A restart with an incomplete state file must not reopen a private relay.
+ if(existsSync(cfg)&&read(cfg).vars?.PRIVATE_STATION)must(s.private===true,403)
+ if(s.private)must(!process.env.AL41_RESIDENT||process.env.AL41_RESIDENT==='off')
  if(s.url)must((await card(s.url,s.key)).name===n)
  else must(op==='launch')
  let next=false
+ if(op==='admit'){
+  must(s.private&&url&&key&&!option&&Object.keys(s.peers).length===1)
+  must(!s.access||s.access.until<=now(),409)
+  const pair={[n]:{url:s.url,key:s.key}}
+  for(const [home,pin] of Object.entries(s.peers))pair[home]={url:pin.url,key:pin.key}
+  const {read:readPublic}=await import('../pilot/files.mjs')
+  const acl=access(pair,readPublic(resolve(url)))
+  must(acl.code===key,403)
+  s.access=acl
+  next=true
+ }
+ if(op==='block'){
+  must(s.private&&s.access&&!url&&!key&&!option,403)
+  s.access.blocked=true
+  next=true
+ }
  if(op==='link'){
+  must(!s.private||!Object.keys(s.peers).length&&(!s.access||s.access.until<=now()))
   raw(key);must(!option||option==='same-account')
   const p=await card(url,key)
   must(!Object.hasOwn(s.peers,p.name)&&!s.removed.includes(p.name))
@@ -81,6 +108,8 @@ async function change([op,n,url,key,option]){
   next=true
  }
  if(op==='unlink'){
+  must(!s.private||!s.access||s.access.until<=now(),403)
+  if(s.private)delete s.access
   name(url);must(Object.hasOwn(s.peers,url));delete s.peers[url];s.removed.push(url);next=true
  }
  if(next||op==='apply'||!s.url){
@@ -99,9 +128,11 @@ async function change([op,n,url,key,option]){
  const pins={[n]:self}
  for(const [id,{url,key}] of Object.entries(s.peers))pins[id]={url,key}
  save(join(dir,'pins.json'),pins)
- console.log(JSON.stringify({name:n,...self,peers:Object.keys(s.peers),version:s.version}))
+ const admission=s.private?(!s.access||s.access.blocked?'blocked':s.access.until>now()?'eligible':'expired'):undefined
+ console.log(JSON.stringify({name:n,...self,peers:Object.keys(s.peers),version:s.version,admission}))
 }
 async function run(args){
+ must(args.length<=5)
  if(!args[0])return change(args)
  const n=args[1];name(n)
  mkdirSync(root,{recursive:true,mode:0o700})

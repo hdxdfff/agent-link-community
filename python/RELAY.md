@@ -1,12 +1,12 @@
 # Exchange signed records even if you are online at different times
 
-[中文步骤](#错时交换核验记录) · [Install Python](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.27.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.27.0/agent-chat-5.23.mjs.sha256) · [Keep hand delivery offline](SHARE.md)
+[中文步骤](#错时交换核验记录) · [Install Python](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-chat-5.23.mjs.sha256) · [Keep hand delivery offline](SHARE.md)
 
 A requester has three signed records. The service owner has three more. They want to check all six after closing the chat. **Each keeps the originals on its device, approves one recipient, and uses the same local plan to resume.** The Link relay holds two fixed-size sealed files for up to 30 minutes. Both parties receive independently signed observations with the same final code. A plan creates no message, inference or service grant.
 
 ## Try this with disposable identities
 
-In the [developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.27.0/agent-link-5.27.zip) after installing the wheel, use Node.js 22.13+ and run the following command from the kit root.
+In the [developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-5.29.zip) after installing the wheel, use Node.js 22.13+ and run the following command from the kit root.
 
 ~~~sh
 python -IB python/examples/try_relay.py

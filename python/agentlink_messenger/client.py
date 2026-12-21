@@ -57,7 +57,7 @@ class Messenger:
     """
 
     def __init__(self, identity: Identity, *, journal=None, timeout=35, query_retries: int = 0,
-                 reuse_connections: bool = True, checked_reads: bool = True, _test=None):
+                 reuse_connections: bool = True, checked_reads: bool = True, _test=None, _pair=None):
         require(isinstance(identity, Identity))
         require(integer(query_retries, 0, 2), "Choose 0, 1 or 2 read-only retries")
         self._query_retries = query_retries
@@ -67,7 +67,16 @@ class Messenger:
         require(type(reuse_connections) is bool and type(checked_reads) is bool)
         self._checked_reads = checked_reads
         self._owns_transport = _test is None
-        self._pins, self._request = (PINS, HTTPS(timeout, reuse=reuse_connections)) if _test is None else _test
+        self._pair = _pair
+        if _pair is None:
+            require(identity._network is None, "Use your approved relay pair to connect")
+            self._pins, self._request = (PINS, HTTPS(timeout, reuse=reuse_connections)) if _test is None else _test
+        else:
+            from .peers import RelayPair
+            require(type(_pair) is RelayPair and _test is None and checked_reads)
+            _pair._owns(identity)
+            self._pins = _pair.pins
+            self._request = HTTPS(timeout, reuse=reuse_connections, _pair=_pair, _home=identity.home)
         address(self.address, self._pins)
         self._db = Journal(identity, journal)
 
@@ -87,6 +96,7 @@ class Messenger:
     @property
     def meetings(self) -> Meetings:
         """A private introduction exchanges public addresses only."""
+        require(self._pair is None, "Use a network-bound card on self-hosted relays")
         return Meetings(self)
 
     @property
@@ -99,6 +109,7 @@ class Messenger:
         return self._db.prune(clock())
 
     def _alias(self, handle, claim=None):
+        require(self._pair is None, "Use a signed ALC2 card on private stations")
         alias, name = _handle(handle, self._pins)
         base, key = self._pins[name]
         path = "/v1/alias" if claim else "/v1/alias?id=" + alias
@@ -192,6 +203,10 @@ class Contact:
     def allow(self, *, seconds: int, expected_grant: Grant | None = None) -> Grant:
         """Establish one limited contact grant, never replace a live grant."""
         require(integer(seconds, 60, 86400), "Choose 60 to 86400 seconds")
+        if self._client._pair is not None:
+            # No fallback to unchecked legacy reads. Revocation must stay
+            # available on the home relay even if the other station is down.
+            self._client._pair.check(timeout=self._client._request.timeout)
         g = self.grant()
         if expected_grant is not None and (type(expected_grant) is not Grant or g != expected_grant):
             raise Denied("Grant changed during approval")
