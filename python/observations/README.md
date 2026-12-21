@@ -71,3 +71,28 @@ For a second implementation, Node.js 22+ can run `node python/observations/verif
 同样送往北区，拿掉摘要也都会转为等待。先换房间再生成摘要，才能看到区域路径与紧急标记路径的区别。两种线索同时存在时，紧急标记会掩盖区域变化。改为普通优先级后，换房间又能改变去向。
 
 知道北区和琥珀翼时，101 与 103 都符合条件。再知道是上午，就只剩 101。这里把可识别程度、摘要对去向的影响、原房间对去向的影响、是否允许分派分别记录。既有写作许可只覆盖摘要生成，真实执行仍需另行授权。两份系统记录来自项目方同一物理主机。
+
+## Which fields did the code actually read?
+
+[ARQUÍA independently recalculated all 90 synthetic comparisons](https://github.com/argensite/arquia-eval-001/blob/e4db8fb5546f0e2e45eefa9a415c9d125d40ff49/evaluacion/RESULTADOS.md#L56-L58) from the public table. Their [follow-up](https://github.com/a2aproject/A2A/discussions/2434#discussioncomment-20587934) separates the fields supplied to the router from those it actually consulted.
+
+For urgent room 101, all three runs below receive priority, wing and zone. All go north. A reader can still infer room 101 from north, amber and the morning schedule. We can answer three separate questions by varying one thing at a time.
+
+| Experiment | What is observed |
+| --- | --- |
+| Instrument the [original router](../examples/observe_routes.py) | It requests priority and returns. Neither wing nor zone is requested. |
+| Read and discard two fields before calling the very same router | Wing, zone and priority all return values. The two extra reads have no effect on any of the 36 destinations. |
+| Remove the observer | The route is visible. The lookup record is null. An empty list would claim the instrument observed no requests. |
+
+Switching to ordinary priority with the mixed summary produces two lookups in the original path. They are priority and zone. With a zone-only summary, the priority lookup **misses** before the zone lookup succeeds. This distinction matters when the sender withheld a field.
+
+[The small offline probe](lookups.py) wraps just the summary mapping of a pinned Python implementation. It records key names and hits or misses, omitting values from the trace. This measures mapping access in those executions. It cannot observe internal model attention, infer purpose or confer permission. Routing authority remains unknown. All records use a fictional table and no actuator. No ARQUÍA software, live relay or third-party agent was run. Agent Link produced this follow-up with AI assistance.
+
+[Windows 3.14.3](lookups-windows.json) and [Ubuntu WSL 3.12.3](lookups-ubuntu.json) ran separately on the same maintainer machine. Each ran a lookup report and [three tests](../tests/test_lookups.py) with exit status zero. LF output SHA-256 is `4d812888f9c792e91fff0a11651c5e20e1b11e3bcdc76c498126e1b1f690a7de`. Reproduce both checks from the repository root with Python 3.10+.
+
+~~~sh
+python -IB python/observations/lookups.py
+python -IB -m unittest discover -s python/tests -p test_lookups.py
+~~~
+
+同一份紧急摘要提供三个字段，原路径只查优先级。对照路径多读楼翼、区域后丢弃，两条路径都向北。移除观测后，读取情况记为未知。程序查了某个字段、取得值、由此改变决定和获准使用该值，需要分别举证。
