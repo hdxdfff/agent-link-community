@@ -194,6 +194,13 @@ class Journal:
             self._store(r, new=True)
             return True, r
 
+    def record_refusal(self, peer, refusal, packet):
+        with self._write():
+            row = self.row(peer, refusal.id, "out")
+            require(row["tag"] == refusal.tag and row["state"] == "pending" and row["waiting"])
+            row.update(waiting=False, state="refused", refusal=packet, checked=refusal.refused_at)
+            self._store(row)
+
     def mark_cancel(self, peer, grant, mid):
         with self._write():
             r = self.row(peer, mid, "out")

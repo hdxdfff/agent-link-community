@@ -4,6 +4,7 @@ import messenger,{Relay as MessengerRelay} from '../messenger/worker.mjs'
 import {json} from '../mesh/worker.mjs'
 import {must,now,stamp} from '../mesh/wire.mjs'
 import {active,commandAllowed,admissionState} from './access.mjs'
+import {refuse,lookup,initRefusals,checkProbe,DestinationRefused,saveRefusal} from './records.mjs'
 import {features,reviewPair} from './pair-wire.mjs'
 
 function challenge(request,u){
@@ -14,16 +15,39 @@ function challenge(request,u){
 }
 
 export class Relay extends MessengerRelay{
+ constructor(ctx,env){
+  super(ctx,env)
+  if(env.PRIVATE_STATION)initRefusals(this)
+ }
+ async alarm(){
+  if(this.env.PRIVATE_STATION)this.db('DELETE FROM station_refusals WHERE until<?',now())
+  return super.alarm()
+ }
  permit(me,peer,kind,rev){
   if(this.env.PRIVATE_STATION)active(this.env.ACCESS,me,peer)
   return super.permit(me,peer,kind,rev)
  }
  command(cmd){
-  if(this.env.PRIVATE_STATION)commandAllowed(this.env.ACCESS,cmd)
-  return super.command(cmd)
+  if(this.env.PRIVATE_STATION){
+   if(cmd?.p?.kind==='station.lookup')return lookup(this,cmd)
+   if(cmd?.p?.kind==='send'){
+    const rejected=refuse(this,cmd)
+    if(rejected)return rejected
+   }
+   commandAllowed(this.env.ACCESS,cmd)
+  }
+  return super.command(cmd).catch(e=>{
+   if(this.env.PRIVATE_STATION&&cmd?.p?.kind==='send'&&e instanceof DestinationRefused)
+    return saveRefusal(this,cmd,e.record)
+   throw e
+  })
  }
  hop(input){
   if(this.env.PRIVATE_STATION){
+   if(['probe','put'].includes(input?.q?.p?.op)){
+    const refusal=refuse(this,input.msg,input)
+    if(refusal)return this.reply(input.q,{refusal})
+   }
    const p=input?.msg?.p
    active(this.env.ACCESS,p?.src,p?.dst)
    must(input.q?.p?.kind==='hop'&&['probe','put','live','ack','readback','service.readback','exchange'].includes(input.q.p.op),403)
@@ -32,7 +56,10 @@ export class Relay extends MessengerRelay{
  }
  async cross(peer,op,msg,...rest){
   if(this.env.PRIVATE_STATION)active(this.env.ACCESS,msg?.p?.src,msg?.p?.dst)
-  return super.cross(peer,op,msg,...rest)
+  const res=await super.cross(peer,op,msg,...rest)
+  if(this.env.PRIVATE_STATION&&op==='probe'&&res.data?.refusal)
+   checkProbe(this,peer,msg,res.data.refusal)
+  return res
  }
  async fetch(request){
   const u=new URL(request.url)

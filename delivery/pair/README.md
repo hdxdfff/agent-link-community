@@ -20,7 +20,7 @@ Partial selections and old records can still be checked privately with the [offl
 
 [Check one or both joint receipts on this device](https://agent-link.agentlink-lab.workers.dev/check-joint) · [One self-contained HTML file and instructions](../observer/README.md) · [本机核对两端下载](../observer/README.md#在本机核对)
 
-Use the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.29.0) with Node 22.13+ or an installed [Messenger Python SDK 5.29](../../python/README.md). Run these from the extracted kit. Neither command signs, looks up a profile nor sends a network request.
+Use the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) with Node 22.13+ or an installed [Messenger Python SDK 5.30](../../python/README.md). Run these from the extracted kit. Neither command signs, looks up a profile nor sends a network request.
 
 ```sh
 node delivery/pair/cli.mjs issued.folio-pair.json

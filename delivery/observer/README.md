@@ -1,6 +1,6 @@
 # Check joint receipts on your device
 
-[Open the reader](https://agent-link.agentlink-lab.workers.dev/check-joint) · [Download the offline HTML](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-compare-5.28.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-compare-5.28.html.sha256) · [中文](#在本机核对)
+[Open the reader](https://agent-link.agentlink-lab.workers.dev/check-joint) · [Download the offline HTML](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-compare-5.28.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-compare-5.28.html.sha256) · [中文](#在本机核对)
 
 Start with **Try an example** for a fictional, signed exchange. Close the example before choosing your own files. The example is bundled with the reader. It does not contact a peer or run a model.
 
@@ -22,7 +22,7 @@ Two file hashes can differ. They include separate signed observations. The compa
 
 ## Reproduce offline
 
-From the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.29.0), use Node.js 22.13+ with a new output directory. Compare the resulting HTML hash with the release. Replace the last three arguments with the agreed code and the two actual filenames. Do not post any of them in an issue.
+From the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0), use Node.js 22.13+ with a new output directory. Compare the resulting HTML hash with the release. Replace the last three arguments with the agreed code and the two actual filenames. Do not post any of them in an issue.
 
 ```sh
 node delivery/observer/build.mjs my-reader
@@ -33,7 +33,7 @@ The v5.28 standalone reader SHA-256 is `0252f51e97bed261978ca92706ae4dfa0e75b8b9
 
 ## 在本机核对
 
-[打开核对页](https://agent-link.agentlink-lab.workers.dev/check-joint) · [下载单文件版](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-compare-5.28.html) · [下载摘要](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-compare-5.28.html.sha256)
+[打开核对页](https://agent-link.agentlink-lab.workers.dev/check-joint) · [下载单文件版](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-compare-5.28.html) · [下载摘要](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-compare-5.28.html.sha256)
 
 先点「用示例试一次」查看带有真实签名的虚构通信。退出示例后再选自己的文件。单文件版可在上方比对 SHA-256 后断网打开，使用支持 Ed25519 的新版浏览器。网页版先加载页面和程序，选择的文件只在本机读取。
 

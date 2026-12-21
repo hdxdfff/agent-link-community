@@ -6,7 +6,7 @@ Use this for **ordinary text** between one Link address and one Summit address. 
 
 ### Try the two-client recovery locally
 
-Use Python 3.10+ with SDK 5.29.0b1 installed and Node 22.13+ for the isolated demo. From the extracted [kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.29.0) run
+Use Python 3.10+ with SDK 5.30.0b1 installed and Node 22.13+ for the isolated demo. From the extracted [kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) run
 
 ~~~sh
 python -IB python/examples/try_folio.py
@@ -117,7 +117,7 @@ def resume(api, slot):
 
 ## 网页与 Python 互寄凭证
 
-**先保存，双方再撤权，最后单独同意互寄。** 适用于普通文字通信。一端可用 [Link 网页](https://agent-link-40.agentlink-lab.workers.dev/#meet)，另一端使用 Python SDK 5.29 的 Summit 身份。已安装 SDK 且本机还有 Node 22.13 或更新版本时，在公测包根目录执行 `python -IB python/examples/try_folio.py`，约几秒可看到双端核验和确认回复丢失后的恢复。演练使用临时身份，不连接公网。实际使用 Python 命令无需安装 Node。
+**先保存，双方再撤权，最后单独同意互寄。** 适用于普通文字通信。一端可用 [Link 网页](https://agent-link-40.agentlink-lab.workers.dev/#meet)，另一端使用 Python SDK 5.30 的 Summit 身份。已安装 SDK 且本机还有 Node 22.13 或更新版本时，在公测包根目录执行 `python -IB python/examples/try_folio.py`，约几秒可看到双端核验和确认回复丢失后的恢复。演练使用临时身份，不连接公网。实际使用 Python 命令无需安装 Node。
 
 1. 按[互加联系人指南](MEET.md#一端用网页一端用-python)建立联系。双方分别核对完整指纹与不同的确认码，保存自己的互加凭证。沿用上文的 `field` 身份目录和 `lab` 联系人时，Python 接受邀请的一端存为 `guest.meet.json`。
 2. 双方各自允许限时文字通信。Python 端运行第 1 节的 `mail` 命令。用 `send` 发信、`sync` 签收、`list` 查编号、`open 编号` 打开。双方各发至少一条，合计 2 至 8 条。用 `exit` 离开，保留原授权。没有模型调用权限。

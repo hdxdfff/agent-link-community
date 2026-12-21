@@ -26,12 +26,19 @@ globalThis.fetch=async()=>{throw Error('No network')}
 for await(const row of createInterface({input:process.stdin})){
  const q=JSON.parse(row)
  try{
-  if(q.action==='admit'){
+  if(q.action==='clock'){
+   const original=Date.now
+   Date.now=()=>original()+q.seconds*1000
+   emit({ok:true})
+  }else if(q.action==='admit'){
    const scope=access(pins,q.request)
    nodes[q.name].env.ACCESS=scope
    emit({code:scope.code})
   }else if(q.action==='stop'){
    nodes[q.name].env.ACCESS.blocked=true
+   emit({ok:true})
+  }else if(q.action==='resume_fixture'){
+   nodes[q.name].env.ACCESS.blocked=false
    emit({ok:true})
   }else if(q.action==='unpin'){
    delete nodes.port.peers.lake

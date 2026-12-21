@@ -150,6 +150,24 @@ class RelayPair:
         from .cards import _inspect_pair_card
         return _inspect_pair_card(text, self)
 
+    def verify_refusal(self, data: bytes, *, expected_code: str):
+        """A signed refusal is evidence about one attempted submission."""
+        from .station_records import refusal
+        require(digest(expected_code))
+        return refusal(self, data, expected_code)
+
+    def verify_storage(self, data: bytes, *, expected_code: str):
+        from .station_records import storage
+        require(digest(expected_code))
+        return storage(self, data, expected_code)
+
+    def compare_storage(self, sender: bytes, recipient: bytes, *, sender_code: str, recipient_code: str,
+                        refusal_record: bytes | None = None, refusal_code: str | None = None):
+        """No claim about past delivery or control of the operators."""
+        from .station_records import compare
+        return compare(self, sender, recipient, sender_code=sender_code, recipient_code=recipient_code,
+                       refusal_record=refusal_record, refusal_code=refusal_code)
+
     def verify_receipt(self, data: bytes, *, expected_code=None, expected_sender_fingerprint=None,
                        expected_recipient_fingerprint=None):
         from .receipt import _verify_receipt

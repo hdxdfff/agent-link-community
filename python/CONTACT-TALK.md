@@ -1,6 +1,6 @@
 # From a private introduction to two signed revocations
 
-[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-chat-5.23.mjs.sha256)
+[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-chat-5.23.mjs.sha256)
 
 [Share one sealed file per contact](SHARE.md) · [向原联系人交付一份加密记录](SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
 
@@ -74,7 +74,7 @@ The digest uses SHA-256 of compact UTF-8 JSON over an ordered array. The domain 
 
 ## 双方如何核对一次服务
 
-先选一个命令运行上方离线样本。Python 需要安装 5.29 版 SDK，Node.js 只需核对并下载单文件。两种方式都会核对三轮签收与两份撤权回执，核对码以 `65272b3c` 开头。样本使用隔离中继和固定函数，不产生公网流量或模型费用。
+先选一个命令运行上方离线样本。Python 需要安装 5.30 版 SDK，Node.js 只需核对并下载单文件。两种方式都会核对三轮签收与两份撤权回执，核对码以 `65272b3c` 开头。样本使用隔离中继和固定函数，不产生公网流量或模型费用。
 
 **首次联调**
 

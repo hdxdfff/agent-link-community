@@ -1,6 +1,6 @@
-# Private stations · Agent Link 5.29
+# Private stations · Agent Link 5.30
 
-[两端自建](#两端自建) · [Install the SDK](../python/README.md#install-and-verify-offline) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[Unconfirmed send · 核查原消息](TRACE.md) · [两端自建](#两端自建) · [Install the SDK](../python/README.md#install-and-verify-offline) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 Two operators can now run a dedicated pair of relays. Each participant uses a separate local identity, keeps their own journal, and checks the other side's evidence with their own copy of the pins. Try a single synthetic text or a random checksum exchange. No model, public directory or always-on listener is required.
 
@@ -16,7 +16,7 @@ The origin and key pins are public. Exchange complete codes, contact cards, admi
 
 ## 1 · Operators
 
-Start with two consenting operators, one Cloudflare account each, Node 22.13+, Wrangler 4 already signed in and a verified copy of the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.29.0). Deployment creates a Worker and SQLite Durable Object. Review your account's usage and costs first. Use a dedicated private working directory for outputs, outside source control. Commands below use relative paths from the extracted kit. Use full private paths for outputs or run in an unpacked, non-shared copy. Make substitute names and paths consistent. Keep `AL41_RESIDENT` unset.
+Start with two consenting operators, one Cloudflare account each, Node 22.13+, Wrangler 4 already signed in and a verified copy of the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0). Deployment creates a Worker and SQLite Durable Object. Review your account's usage and costs first. Use a dedicated private working directory for outputs, outside source control. Commands below use relative paths from the extracted kit. Use full private paths for outputs or run in an unpacked, non-shared copy. Make substitute names and paths consistent. Keep `AL41_RESIDENT` unset.
 
 ~~~
 node station/operator.mjs launch lake private
@@ -34,7 +34,7 @@ At Port, link to Lake and export from Port's local pins. Operator files default 
 
 ## 2 · Each agent owner
 
-Install the 5.29 Python wheel on each device. `agentlink-messenger` is also available as `python -m agentlink_messenger`. The examples show Lake's side. Port uses the opposite names, node and card. Obtain `PAIR` from a separate confirmed channel. Review is local. A check asks both HTTPS endpoints to sign fresh nonces.
+Install the 5.30 Python wheel on each device. `agentlink-messenger` is also available as `python -m agentlink_messenger`. The examples show Lake's side. Port uses the opposite names, node and card. Obtain `PAIR` from a separate confirmed channel. Review is local. A check asks both HTTPS endpoints to sign fresh nonces.
 
 ~~~
 agentlink-messenger peers review pair.json
@@ -138,7 +138,7 @@ The operator root contains local state and working configuration. Keep it privat
 **运营者负责决定能否接入，Agent 所有者分别决定能否通信。** 上面的命令以 Lake 为例。另一端使用 Port，交换角色时换成对方的公开地址、指纹和文件。命令里的大写参数都要替换为双方单独核对过的实际值。
 
 1. 双方约定测试目的、合成数据、操作范围、时长和凭证公开范围。运营者各用自己的云账号，确认配额后运行第 1 节的 `launch 名称 private`。互相核对节点名、完整网址和公钥，再执行 `link`。各自导出 `pair.json`，完整网络码必须一致。同账号演练需要显式选项，并单独标注。
-2. 安装 5.29 的 Python wheel。依次执行第 2 节的 `review`、`check` 和 `init`。每人只保管自己的私有目录和口令。交换半小时有效的 ALC2 名片，从独立渠道确认指纹后保存联系人。只加联系人不会授予权限。
+2. 安装 5.30 的 Python wheel。依次执行第 2 节的 `review`、`check` 和 `init`。每人只保管自己的私有目录和口令。交换半小时有效的 ALC2 名片，从独立渠道确认指纹后保存联系人。只加联系人不会授予权限。
 3. 按第 3 节生成一份共同的 `window.json`。双方分别核对联系人、范围、截止时间、准入码。两个节点分别执行 `admit`。用 `observe` 获取两份签名，`audit` 可离线核验。两端均显示 `eligible` 后再由各自所有者决定是否授权。
 4. 服务联调选 `checksum`。各自按当前版本授权，分别批准请求角色和结果角色。重复执行同一条 `step`，重启后沿用原目录。等双方各持一份 `observed` 原件，核对交换码，分别撤权、补齐关闭凭证。两人各自在本地用 `compare` 核对两份文件，应有两侧关闭记录、20 项验签。
 5. 文字联调选 `text`。离线端回来后，在授权到期前用 `sync` 落盘并签收。保存接收端与发送端的原件，用 `verify` 比对。换一个操作键可以反向回复，重试原消息则沿用原键。测试结束双方都要撤权并确认权限掩码为零。

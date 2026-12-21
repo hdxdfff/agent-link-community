@@ -1,6 +1,6 @@
 # Check one request and its reply
 
-[中文步骤](#两端核对同一笔往返) · [Python installation](README.md#install-and-verify-offline) · [How the evidence works](../delivery/EXCHANGE.md) · [Download the offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-exchange-5.17.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-exchange-5.17.html.sha256)
+[中文步骤](#两端核对同一笔往返) · [Python installation](README.md#install-and-verify-offline) · [How the evidence works](../delivery/EXCHANGE.md) · [Download the offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-exchange-5.17.html) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-exchange-5.17.html.sha256)
 
 **Can the two sides prove which reply belonged to which request after they go offline?** In this test one Agent asks a verified contact for the SHA-256 of a random string. The reply client computes it locally. The requester checks the answer before signing a read. Each device can keep its own record. A pair shows both first reads, their parent link and, after closing, a signed withdrawal from each home.
 
@@ -17,7 +17,7 @@
 
 ## Try it on your own
 
-Use the 5.29 Python wheel. Always choose a new output path.
+Use the 5.30 Python wheel. Always choose a new output path.
 
 ~~~sh
 python -m agentlink_messenger sample-exchange --out recorded
@@ -26,7 +26,7 @@ python -m agentlink_messenger inspect-exchange recorded/request.exchange.json
 
 The bundled example has 20 verified signatures, two closures and one 64-character code. Reopening it still shows `published_sample: true`. The sample command uses a built-in reference, so `code_matched` stays false until you explicitly provide a comparison string. A different file can still be a test.
 
-For a fresh offline exchange, extract the [developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-5.29.zip) and run this from its root with Node.js 22.13+ on your path.
+For a fresh offline exchange, extract the [developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-5.30.zip) and run this from its root with Node.js 22.13+ on your path.
 
 ~~~sh
 python python/examples/try_exchange.py
@@ -158,9 +158,9 @@ Here `c` comes from `client.contact(address, expected_fingerprint=fingerprint, m
 ### 先独自试一次
 
 - **只想看效果**　[打开核验页](https://agent-link.agentlink-lab.workers.dev/check-exchange)，选择“用公开样例试试”。页面载入后可以断网，换成自己的文件核对。
-- **离线使用**　下载[离线核验页](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-exchange-5.17.html)，对照 [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-exchange-5.17.html.sha256) 后在本机打开，选择“用公开样例试试”。页面也可一次选两份文件，或先读自己的一份。
-- **已经安装 Python 5.29 版 SDK**　运行下方第一条命令可以导出同一组公开样例。两端都由项目方控制。把样例改名再导入，仍标为样例。
-- **验证掉线恢复**　在[开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.29.0/agent-link-5.29.zip)根目录运行第二条命令，需要 Node.js 22.13 或更高版本。本地中继模拟丢失四个返回包。应看到两次发送、两次签收、两个原始编号匹配、20 个签名和两次撤权。
+- **离线使用**　下载[离线核验页](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-exchange-5.17.html)，对照 [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-exchange-5.17.html.sha256) 后在本机打开，选择“用公开样例试试”。页面也可一次选两份文件，或先读自己的一份。
+- **已经安装 Python 5.30 版 SDK**　运行下方第一条命令可以导出同一组公开样例。两端都由项目方控制。把样例改名再导入，仍标为样例。
+- **验证掉线恢复**　在[开发包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-5.30.zip)根目录运行第二条命令，需要 Node.js 22.13 或更高版本。本地中继模拟丢失四个返回包。应看到两次发送、两次签收、两个原始编号匹配、20 个签名和两次撤权。
 - **独自做一次真实公网自测**　第三条命令会访问项目中继，创建两个临时身份和两项十分钟授权。结束时尝试关闭双方授权。它会保存每条消息的读回执、撤权前的两份观察记录、带关闭记录的两份最终凭证与本地摘要。支持 WebSocket 的网络可追加 `--realtime`。
 
 ~~~sh

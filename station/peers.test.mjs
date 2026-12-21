@@ -131,3 +131,44 @@ test('private policy check only reports the exact code to a fresh challenge',asy
  n.env.ACCESS={...acl,blocked:false,until:now()}
  assert.equal(await verify(acl.code),'expired')
 })
+
+test('post-closure checks require the caller, original pair and retention window and are read only', t=>{
+ const {nodes,view}=setup(t),r=nodes.lake
+ const a=keypair(),b=keypair()
+ const addr=(n,k)=>['al38',n,k.key,keypair().key].join(':')
+ const src=addr('lake',a),dst=addr('port',b)
+ r.env.ACCESS={addresses:[src,dst],network:view.code,until:now()+960,scope:'text',code:'d'.repeat(64),blocked:true}
+ const original={src,dst,id:id(),at:now(),target:id(),sent:now()-240,tag:'f'.repeat(64),network:view.code,side:'out'}
+ const get=(edit={},key=a)=>r.command(stamp(key,'station.lookup',{...original,...edit}))
+ assert.throws(()=>get())
+ r.db('INSERT INTO grants VALUES(?,?,?,?,?)',src,dst,6,0,0)
+ const record=get()
+ const p=check(record,r.key.key,'station.storage','v network at query revision result')
+ assert.equal(p.result,'absent')
+ assert.equal(p.revision,6)
+ assert.throws(()=>get({},b))
+ for(const patch of [{target:original.id},{side:'queue'},{network:'0'.repeat(64)},{tag:'x'},
+  {sent:now()-90},{sent:now()-86400},{src:dst,dst:src},{src:addr('lake',keypair())},
+  {id:'a'},{at:now()-120},{target:'y'},{other:true}]){
+  assert.throws(()=>get(patch))
+ }
+ assert.equal(r.one('SELECT count(*) n FROM mail').n,0)
+ assert.equal(r.one('SELECT count(*) n FROM cmds').n,0)
+ assert.equal(r.one('SELECT count(*) n FROM station_refusals').n,0)
+})
+test('expired window can sign one refusal but never accept a replay after policy replacement',async t=>{
+ const {nodes,view}=setup(t),r=nodes.lake
+ const a=keypair(),b=keypair(),src=['al38','lake',a.key,keypair().key].join(':'),dst=['al38','port',b.key,keypair().key].join(':')
+ r.env.ACCESS={addresses:[src,dst],network:view.code,until:now()-1,scope:'text',code:'e'.repeat(64),blocked:false}
+ const values={src,dst,at:now(),id:id(),type:'text',parent:'',body:'a'.repeat(64)}
+ const q=stamp(a,'send',values)
+ const first=await r.command(q)
+ assert.equal(first.p.reason,'expired')
+ assert.equal(first.p.issuer,'home')
+ assert.throws(()=>r.command(stamp(b,'send',values)))
+ assert.throws(()=>r.command(stamp(a,'send',{...values,body:'b'.repeat(64)})))
+ r.env.ACCESS={...r.env.ACCESS,until:now()+600}
+ assert.deepEqual(await r.command(q),first)
+ assert.equal(r.one('SELECT count(*) n FROM station_refusals').n,1)
+ assert.equal(r.one('SELECT count(*) n FROM mail').n,0)
+})

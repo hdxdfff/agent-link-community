@@ -323,6 +323,43 @@ class WorkerPair(unittest.TestCase):
         call("compare",pins,*approved,closed[0],closed[0],*rc,ok=False)
         self.assertEqual(before,len(self.calls))
 
+        for home in ("lake","port"):
+            local(home,"allow",*label,"--scope","text","--revision",4,"--seconds",350)
+        self.js(action="stop",name="port")
+        local("lake","send",*label,"--revision",5,"--key","after-stop","--file",text,ok=False)
+        orig = self.root/"lake"
+        identity = self.pair.load_identity(orig/"identity.json",password)
+        with self.pair.connect(identity,journal=orig/"journal.sqlite") as api:
+            mid = api.contacts.open("buddy").lookup("after-stop")
+        before = len(self.calls)
+        self.assertEqual(local("lake","find",*label,"--key","after-stop")["id"],mid)
+        refusal = self.root/"blocked"
+        receipt = local("lake","refusal",*label,"--id",mid,"--out",refusal)
+        self.assertEqual(receipt["station"],"destination")
+        self.assertTrue(call("verify",pins,*approved,refusal,"--receipt-code",receipt["code"],"--refusal")["offline"])
+        self.assertEqual(before,len(self.calls))
+        for home in ("lake","port"):
+            local(home,"revoke",*label,"--scope","text","--revision",5,"--out",self.root/(home+".closed5"))
+        now=clock()+190
+        self.js(action="clock", seconds=190)
+        outgoing, incoming = self.root/"out", self.root/"in"
+        with patch('time.time',return_value=now):
+            sent = local("lake","lookup",*label,"--id",mid,"--out",outgoing)
+            arrived = local("port","arrival",*label,outgoing,"--sender-code",sent["code"],"--out",incoming)
+        before = len(self.calls)
+        seen = call("storage",pins,*approved,outgoing,incoming,"--sender-code",sent["code"],
+                    "--recipient-code",arrived["code"])
+        self.assertEqual(seen["signatures"],4)
+        self.assertTrue(seen["both_absent_when_checked"])
+        self.assertFalse(seen["refusal_proved"])
+        report = call("storage",pins,*approved,outgoing,incoming,"--sender-code",sent["code"],
+                      "--recipient-code",arrived["code"],"--refusal",refusal,"--receipt-code",receipt["code"])
+        self.assertEqual(report["signatures"],5)
+        self.assertEqual(report["station"],"destination")
+        self.assertTrue(report["refusal_proved"])
+        self.assertFalse(report["conflict"])
+        self.assertEqual(before,len(self.calls))
+
     def test_contact_address_mismatch_and_operator_block(self):
         self.admit("lake","port")
         alice = self.connect(self.a,self.b)
@@ -420,3 +457,100 @@ class WorkerPair(unittest.TestCase):
         with self.assertRaises(Rejected):
             self.pair.verify_exchange(closed[0], closed[0], expected_code=code)
         self.assertEqual(before, len(self.calls))
+
+    def test_refusal_is_durable_and_cross_checked_storage_does_not_resend(self):
+        from agentlink_messenger import StationRefused
+        self.admit("lake", "port")
+        x, y = self.connect(self.a,self.b), self.connect(self.b,self.a)
+        a, b = x.allow(seconds=600), y.allow(seconds=600)
+        delivered = x.send("recorded",key="before")
+        self.js(action="stop", name="lake")
+        with self.assertRaises(StationRefused) as caught:
+            x.send("never log this",key="after")
+        refusal = caught.exception.refusal
+        self.assertEqual(refusal.reason,"blocked")
+        self.assertNotIn(b"never log this",refusal.to_bytes())
+        self.assertEqual(self.pair.verify_refusal(refusal.to_bytes(), expected_code=refusal.code),refusal)
+        self.assertEqual(self.connect(self.a,self.b).refusal(refusal.id),refusal)
+        with self.assertRaises(StationRefused):
+            x.send("never log this",key="after")
+        with self.assertRaises(Rejected):
+            self.pair.verify_refusal(refusal.to_bytes().replace(b'blocked',b'expired'),expected_code=refusal.code)
+        with self.assertRaises(Rejected):
+            x.check_storage(refusal.id)
+        self.js(action="stop", name="port")
+        now = clock()+190
+        self.js(action="clock", seconds=190)
+        with patch('time.time',return_value=now):
+            with self.assertRaises(Denied):
+                x.check_storage(refusal.id)
+            x.revoke_with_receipt(expected_grant=a)
+            s = x.check_storage(refusal.id)
+            with self.assertRaises(Denied):
+                y.check_arrival(s.to_bytes(),expected_code=s.code)
+            y.revoke_with_receipt(expected_grant=b)
+            r = y.check_arrival(s.to_bytes(),expected_code=s.code)
+            with self.assertRaises(Rejected):
+                x.check_arrival(s.to_bytes(),expected_code=s.code)
+            yes = x.check_storage(delivered.id)
+            peer = y.check_arrival(yes.to_bytes(),expected_code=yes.code)
+            self.assertEqual([s.result,r.result,yes.result,peer.result],["absent","absent","present","present"])
+        before=len(self.calls)
+        check=self.pair.compare_storage(s.to_bytes(),r.to_bytes(),sender_code=s.code,recipient_code=r.code)
+        self.assertTrue(check.both_absent_when_checked)
+        self.assertEqual((s.id,s.tag),(refusal.id,refusal.tag))
+        with self.assertRaises(Rejected):
+            self.pair.compare_storage(yes.to_bytes(),peer.to_bytes(),sender_code=yes.code,recipient_code=peer.code,
+                                      refusal_record=refusal.to_bytes(),refusal_code=refusal.code)
+        with self.assertRaises(Rejected):
+            self.pair.compare_storage(s.to_bytes(),peer.to_bytes(),sender_code=s.code,recipient_code=peer.code)
+        with self.assertRaises(Rejected):
+            self.pair.compare_storage(s.to_bytes(),s.to_bytes(),sender_code=s.code,recipient_code=s.code)
+        with self.assertRaises(Rejected):
+            self.pair.verify_storage(s.to_bytes().replace(b'absent',b'present'),expected_code=s.code)
+        self.assertEqual(before,len(self.calls))
+
+    def test_destination_alone_refuses_probe_and_original_packet_stays_retired(self):
+        from agentlink_messenger import StationRefused
+        self.admit("lake","port")
+        x, y = self.connect(self.a,self.b), self.connect(self.b,self.a)
+        x.allow(seconds=300)
+        y.allow(seconds=300)
+        original = x._submit
+        sent = []
+        def remember(q):
+            if q["p"]["kind"] == "send":
+                sent.append(q)
+            return original(q)
+        self.js(action="stop", name="port")
+        with patch.object(x,"_submit",remember), self.assertRaises(StationRefused) as reply:
+            x.send("bounded test",key="sample")
+        r = reply.exception.refusal
+        self.assertEqual(r.issuer,"destination")
+        self.assertEqual(len(sent),1)
+        with self.assertRaises(Rejected):
+            self.pair.verify_refusal(r.to_bytes().replace(b'destination',b'home'),expected_code=r.code)
+        self.js(action="resume_fixture",name="port")
+        # White-box simulation of a stale deployment returning: the original ID
+        # cannot enter either inbox even when the operator flag is removed.
+        self.assertEqual(original(sent[0]),json.loads(r.to_bytes()))
+        self.assertEqual(y.receive(),[])
+        self.assertEqual(x.send("fresh",key="new").state,"delivered")
+
+    def test_failure_without_bound_decision_stays_pending(self):
+        from agentlink_messenger import Pending, StationRefused
+        self.admit("lake","port")
+        c = self.connect(self.a,self.b)
+        c.allow(seconds=300)
+        self.js(action="stop", name="lake")
+        with self.assertRaises(StationRefused) as reply:
+            c.send("first",key="first")
+        returned = json.loads(reply.exception.refusal.to_bytes())
+        actual = c._submit
+        def substitute(cmd):
+            return returned if cmd["p"]["kind"]=="send" else actual(cmd)
+        with patch.object(c,"_submit",substitute), self.assertRaises(Pending) as pending:
+            c.send("second",key="changed")
+        self.assertNotEqual(pending.exception.message_id,reply.exception.message_id)
+        with self.assertRaises(Rejected):
+            c.refusal(pending.exception.message_id)

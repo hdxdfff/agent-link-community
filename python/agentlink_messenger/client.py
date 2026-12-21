@@ -268,10 +268,35 @@ class Contact:
         self._operation(row["kind"])
         self._db.retire(self._peer, message_id)
 
+    def check_storage(self, message_id: str):
+        """Query a closed private station about my original local reservation."""
+        from .station_records import lookup
+        require(hex_id(message_id))
+        return lookup(self, original_id=message_id)
+
+    def check_arrival(self, sender_record: bytes, *, expected_code: str):
+        """Query only this local station for the other owner's signed envelope tag."""
+        from .station_records import lookup
+        return lookup(self, sender_record=sender_record, expected_code=expected_code)
+
+    def refusal(self, message_id: str):
+        """Recover the exact signed refusal locally, including after grant closure."""
+        from .station_records import refusal
+        pair = self._client._pair
+        require(pair is not None and hex_id(message_id))
+        row = self._db.row(self._peer, message_id, "out")
+        require(row.get("refusal"), "No signed refusal recorded for this ID")
+        result = refusal(pair, dumps(row["refusal"]))
+        require((result.id, result.tag) == (message_id, row["tag"]))
+        return result
+
     def status(self, message_id: str) -> Receipt:
         """Verify a fresh signed receipt against the original local encrypted envelope."""
         r = self._db.row(self._peer, message_id, "out")
         self._operation(r["kind"])
+        if r.get("refusal"):
+            from .station_records import StationRefused
+            raise StationRefused(self.refusal(message_id))
         def query():
             q, response = self._request("status", guard=lambda: self._live(r), target=r["id"])
             receipt = _delivery(q, response, self._client._pins, clock(), expected_tag=r["tag"])
@@ -301,6 +326,12 @@ class Contact:
                 guard()
             attempted = True
             answer = self._submit(packet)
+            if (self._client._pair is not None and type(answer) is dict and
+                    type(answer.get("p")) is dict and answer["p"].get("kind") == "station.refused"):
+                from .station_records import StationRefused, refusal
+                result = refusal(self._client._pair, dumps(answer), sent=packet)
+                self._db.record_refusal(self.address, result, answer)
+                raise StationRefused(result)
             receipt = _delivery(packet, answer, self._client._pins, clock(), expected_tag=row["tag"])
             self._live(row, g)
             self._db.commit(self._peer, g, receipt)

@@ -26,6 +26,11 @@ def commands(sub):
         ("step", "advance that checksum with no background listener"),
         ("close", "append a signed closure to your saved exchange observation after revoking"),
         ("compare", "compare two closed service files offline"),
+        ("find", "find the original message ID locally from an operation key"),
+        ("refusal", "save your home or destination refusal for one original ID locally"),
+        ("lookup", "after closure, sign one local outgoing storage check"),
+        ("arrival", "after closure, check an incoming tag from the sender's signed file"),
+        ("storage", "compare two original storage observations offline"),
         ("card", "create a private contact card, valid for 30 minutes"),
         ("inspect", "inspect a signed contact card offline"),
         ("add", "save a trusted local label without authorizing mail"),
@@ -44,7 +49,7 @@ def commands(sub):
         ("finish", "release one processed item from the local device"),
     ]:
         cmd = actions.add_parser(op, allow_abbrev=False, help=desc)
-        if op in ("review", "check", "init", "verify", "policy", "observe", "audit", "compare"):
+        if op in ("review", "check", "init", "verify", "policy", "observe", "audit", "compare", "storage"):
             cmd.add_argument("pins", type=Path)
             if op != "review":
                 cmd.add_argument("--expect", required=True, help="full pair code confirmed separately")
@@ -60,6 +65,14 @@ def commands(sub):
             else:
                 cmd.add_argument("file", type=Path)
             continue
+        if op == "storage":
+            cmd.add_argument("outgoing", type=Path)
+            cmd.add_argument("incoming", type=Path)
+            cmd.add_argument("--sender-code", required=True)
+            cmd.add_argument("--recipient-code", required=True)
+            cmd.add_argument("--refusal", type=Path)
+            cmd.add_argument("--receipt-code")
+            continue
         if op == "compare":
             cmd.add_argument("one", type=Path)
             cmd.add_argument("two", type=Path)
@@ -71,6 +84,7 @@ def commands(sub):
             proof = cmd.add_mutually_exclusive_group()
             proof.add_argument("--acceptance", type=Path)
             proof.add_argument("--revocation", action="store_true")
+            proof.add_argument("--refusal", action="store_true")
             continue
         cmd.add_argument("--home", type=Path, required=True)
         if op == "init":
@@ -84,6 +98,17 @@ def commands(sub):
                 cmd.add_argument("--out", type=Path, required=True)
             continue
         cmd.add_argument("--label", required=True)
+        if op == "find":
+            cmd.add_argument("--key", required=True)
+            continue
+        if op in ("lookup", "arrival", "refusal"):
+            if op == "arrival":
+                cmd.add_argument("file", type=Path)
+                cmd.add_argument("--sender-code", required=True)
+            else:
+                cmd.add_argument("--id", required=True)
+            cmd.add_argument("--out", type=Path, required=True)
+            continue
         if op in ("approve", "step", "close"):
             cmd.set_defaults(scope="checksum")
             if op == "approve":
@@ -133,8 +158,15 @@ def _revocation(r):
                 signatures=r.signatures, code=r.code, current_access_checked=False)
 
 
+def _refusal(r):
+    return dict(id=r.id, code=r.code, decision=r.reason, station=r.issuer,
+                at=r.refused_at, signatures=1, submitted_at=r.sent_at)
+
+
 def _verify(pair, a):
     data = _read(a.file, 12288)
+    if a.refusal:
+        return _refusal(pair.verify_refusal(data, expected_code=a.receipt_code))
     if a.revocation:
         r = pair.verify_revocation(data)
         require(digest(a.receipt_code) and a.receipt_code == r.code, "Revocation code mismatch")
@@ -164,6 +196,22 @@ def _local(pair, api, a):
         return dict(forgotten=True)
     pin = api.contacts.get(a.label)
     c = api.contact(pin.address, expected_fingerprint=pin.fingerprint, mode=getattr(a, "scope", "text"))
+    if op == "find":
+        message_id = c.lookup(a.key)
+        require(message_id, "No matching operation for this contact")
+        return dict(offline=True, id=message_id)
+    if op == "refusal":
+        proof = c.refusal(a.id)
+        proof.save(a.out)
+        return dict(offline=True, **_refusal(proof))
+    if op in ("lookup", "arrival"):
+        if op == "lookup":
+            item = c.check_storage(a.id)
+        else:
+            item = c.check_arrival(_read(a.file, 6144), expected_code=a.sender_code)
+        item.save(a.out)
+        return dict(id=item.id, side=item.side, closed_revision=item.closed_revision, result=item.result,
+                    code=item.code, checked_at=item.checked_at, signatures=2, refusal_proved=False)
     if op == "close":
         raw = _read(a.file, 32000)
         side = pair.verify_exchange_side(raw, expected_code=a.receipt_code)
@@ -254,6 +302,18 @@ def run(a):
         if op == "audit":
             receipt = pair.verify_policy(_read(a.file, 6144), expected_code=a.policy_code)
             return dict(offline=True, **receipt.summary())
+        if op == "storage":
+            views = pair.compare_storage(_read(a.outgoing,6144), _read(a.incoming,6144),
+                                         sender_code=a.sender_code, recipient_code=a.recipient_code,
+                                         refusal_record=_read(a.refusal,3072) if a.refusal else None,
+                                         refusal_code=a.receipt_code)
+            return dict(offline=True, id=views.outgoing.id, signatures=5 if views.refusal else 4,
+                        refusal_proved=views.refusal is not None,
+                        station=views.refusal.issuer if views.refusal else None,
+                        conflict=bool(views.refusal and not views.both_absent_when_checked),
+                        both_absent_when_checked=views.both_absent_when_checked,
+                        outgoing=views.outgoing.result, incoming=views.incoming.result,
+                        times=[views.outgoing.checked_at, views.incoming.checked_at])
         if op == "compare":
             match = pair.verify_exchange(_read(a.one, 32000), _read(a.two, 32000),
                                          expected_code=a.receipt_code)
