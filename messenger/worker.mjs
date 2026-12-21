@@ -86,8 +86,9 @@ export class Relay extends Base{
   const result=super.hop(input)
   if(input.q.p.op==='live'){
    const data=JSON.parse(result.p.body)
-   const row=this.one("SELECT local FROM mail WHERE id=? AND dir='out'",data.id)
-   return this.reply(input.q,{...data,grantRevision:row.local})
+   // The original outgoing deadline already intersects both grants and packet TTL.
+   const row=this.one("SELECT local,until FROM mail WHERE id=? AND dir='out'",data.id)
+   return this.reply(input.q,{...data,grantRevision:row.local,expires:row.until})
   }
   if(input.q.p.op==='put')this.signal(input.msg.p.dst)
   if(input.q.p.op==='ack'&&!repeated)this.signal(input.msg.p.src)

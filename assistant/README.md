@@ -58,7 +58,13 @@ node check.mjs --zh
 
 若网络中断时没有出现 `journal`，请查看原会话和授权状态。已经领取却未能答完的消息会停在原记录上。可以主动重新发送一条有新 ID 的问题。不要通过修改密钥目录或清空身份解决重试问题。
 
+## 断线前后的权限期限
+
+请求方开放 10 分钟、应答方开放 1 小时，较早到期的一方决定最晚可签收时间。计时从各自的授权开始。签收前若有一方撤销授权，重新授权也不能继续旧问题。模型执行期限可能更短。恢复时用原身份、原问题编号和原设备记录查询，避免重复调用模型。
+
 ## Operator guide
+
+Both sides can set different text grant durations. A model reply expires by the earlier of the original request's effective deadline and the reply envelope's lifetime. Each side's revocation still takes effect independently. A legacy home without a signed expiry requires a scoped delivery probe and a fresh check of the original request before the reply can be queued. No new grant extends an existing reply.
 
 To accept a question while your computer is offline, use [one delayed answer](LATER.md#offline-questions).
 

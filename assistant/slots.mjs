@@ -93,11 +93,20 @@ export class ReplySlots{
    must(slot.state==='working',409)
   }
   if(op==='agent.finish')await h.arm(1500)
-  const remote=await h.cross(home(p.dst),'live',JSON.parse(row.packet),p.rev)
-  const v=remote.data
-  must(v.id===p.target&&v.state==='delivered'&&integer(v.grantRevision)&&v.grantRevision>0,403)
-  ready() // An owner may have revoked, read, or cancelled while the remote node was answering.
-  if(booked)must(this.later.find(p).other===v.grantRevision,403)
+  const live=async()=>{
+   const {data:v}=await h.cross(home(p.dst),'live',JSON.parse(row.packet),p.rev)
+   must(v.id===p.target&&v.state==='delivered'&&integer(v.grantRevision)&&v.grantRevision>0,403)
+   // An inbound copy only knows its own grant. The sending relay has the
+   // original effective expiry. Only an absent field denotes a legacy peer.
+   if(Object.hasOwn(v,'expires')){
+    exact(v,'id state grantRevision expires')
+    must(integer(v.expires)&&v.expires>now()&&v.expires<=row.until,403)
+   }else exact(v,'id state grantRevision')
+   ready()
+   if(booked)must(this.later.find(p).other===v.grantRevision,403)
+   return v
+  }
+  const v=await live()
   if(op==='agent.get'){
    must(!this.row(p),409)
    return h.reply(q,{packet:JSON.parse(row.packet)})
@@ -122,12 +131,25 @@ export class ReplySlots{
   must(m.src===p.src&&m.dst===p.dst&&m.type==='text'&&m.kind==='send'&&
        m.at>=slot.created-60&&Math.abs(m.at-now())<=60&&m.id!==p.target,403)
   must(!h.one('SELECT 1 FROM mail WHERE id=?',m.id),409)
+  let expires=v.expires
+  if(expires===undefined){
+   // Older homes support the ordinary signed pre-delivery probe. It stores
+   // nothing. Recheck the original question after the additional round trip.
+   const {data:scope}=await h.cross(home(p.dst),'probe',packet)
+   exact(scope,'rev until')
+   must(scope.rev===slot.other&&integer(scope.until)&&scope.until>now(),403)
+   const latest=await live()
+   must(latest.grantRevision===slot.other,403)
+   expires=Math.min(scope.until,latest.expires??row.until)
+  }
+  const until=Math.min(row.until,expires,m.at+D)
   // Keep the sender's verified grant version on the hop. A later replacement grant
   // cannot revive a stale answer. The prepared envelope is the only possible retry.
   h.s.transactionSync(()=>{
    ready()
    must(this.owns(p).state==='working',409)
-   h.insert(packet,'out',p.rev,slot.other,row.until)
+   must(until>now()&&Math.abs(m.at-now())<=60,410)
+   h.insert(packet,'out',p.rev,slot.other,until)
    h.db("UPDATE agent_replies SET state='sent',answer=? WHERE ticket=?",m.id,p.ticket)
   })
   await h.deliver(h.one('SELECT * FROM mail WHERE id=?',m.id))

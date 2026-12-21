@@ -100,6 +100,37 @@ class Requester(unittest.TestCase):
                 self.assertNotIn(b"Test utterance", payload)
                 self.assertNotIn(b"Synthetic reply", payload)
 
+    def test_shorter_requester_grant_survives_reopen_without_resending(self):
+        self.requester.revoke(revision=self.grant.rev)
+        self.grant = self.requester.allow(seconds=600)
+        self.assertLess(self.grant.until, self.host.until)
+        before = self.grant
+        steps = []
+
+        def device(_):
+            if not steps:
+                request = self.start(1)
+            else:
+                contact = self.connect()
+                request = contact.request_session(self.session)
+                self.assertEqual(request.status().question_id, steps[0].question_id)
+            steps.append(request.advance(confirm_code=self.code))
+
+        completed = self.run_owner(device, turns=1)
+        self.assertEqual([s.phase for s in steps], ["awaiting_reply", "complete"])
+        self.assertEqual(self.requester.grant(), before)
+        self.assertEqual(self.w.actions.count("send"), 2)
+        self.assertEqual(self.w.actions.count("agent.finish"), 1)
+        self.assertEqual(self.calls, 1)
+        packet = self.request.export()
+        self.requester.revoke(revision=before.rev)
+        self.owner.revoke(revision=self.host.rev)
+        checked = match_requester(self.job.export(), packet, expected_code=completed.code,
+                                  _pins=self.w.pins)
+        self.assertEqual(checked.rounds[0].request_id, steps[0].question_id)
+        self.assertEqual(checked.rounds[0].requester_revision, before.rev)
+        self.assertEqual(checked.signatures, 14)
+
     def test_approval_requires_exact_turns_grant_scope_and_clean_inputs(self):
         def reject(s):
             message, = self.requester.receive()
