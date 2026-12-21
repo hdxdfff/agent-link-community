@@ -4,6 +4,8 @@
 
 Use two dedicated text contacts on Link and Summit. Send before the recipient opens the app, collect from another process, then match the original read from **both** sides. The recipient can recover an interrupted read without submitting a second one.
 
+[Three signed reads, one local effect](LATE_RECEIPT.md) shows what revocation can still prevent after the client has signed. Run it offline with two temporary relays and a local counter.
+
 ## Try this with a consenting peer
 
 1. Use a private terminal and an owner-only directory outside your repository. One person initializes a Link client. The other initializes Summit. Keep each vault, journal and passphrase on its original device. Each side runs only its own line.

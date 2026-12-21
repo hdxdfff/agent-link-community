@@ -1,0 +1,125 @@
+{
+  "mode": "offline fixture",
+  "a2a_transport": false,
+  "real_actuator": false,
+  "synthetic_counter": true,
+  "events": [
+    {
+      "seq": 1,
+      "event": "message_grants",
+      "sender": 1,
+      "recipient": 1
+    },
+    {
+      "seq": 2,
+      "event": "local_approval",
+      "tasks": "ABC",
+      "epoch": 1
+    },
+    {
+      "seq": 3,
+      "event": "dispatch",
+      "tasks": "ABC",
+      "epoch": 1
+    },
+    {
+      "seq": 4,
+      "event": "first_read_records_buffered",
+      "tasks": "ABC",
+      "count": 3
+    },
+    {
+      "seq": 5,
+      "event": "delivered_to_application",
+      "tasks": "AB"
+    },
+    {
+      "seq": 6,
+      "event": "counter_increment",
+      "task": "A",
+      "epoch": 1
+    },
+    {
+      "seq": 7,
+      "event": "local_fence_closed",
+      "epoch": 2
+    },
+    {
+      "seq": 8,
+      "event": "sender_revocation_observed",
+      "revision": 2
+    },
+    {
+      "seq": 9,
+      "event": "late_evidence_verified",
+      "tasks": "ABC",
+      "signatures_per_pair": 8,
+      "independent_process": true,
+      "execution_proved": false
+    },
+    {
+      "seq": 10,
+      "event": "released_value_still_in_memory",
+      "task": "B"
+    },
+    {
+      "seq": 11,
+      "event": "commit_refused",
+      "task": "B",
+      "epoch": 2
+    },
+    {
+      "seq": 12,
+      "event": "lease_closed_locally",
+      "task": "B",
+      "counter": 1
+    },
+    {
+      "seq": 13,
+      "event": "release_refused",
+      "task": "C",
+      "phase": "revoked",
+      "status": 403
+    },
+    {
+      "seq": 14,
+      "event": "distinct_message_grant",
+      "revision": 3
+    },
+    {
+      "seq": 15,
+      "event": "release_refused",
+      "task": "C",
+      "phase": "regranted",
+      "status": 403
+    },
+    {
+      "seq": 16,
+      "event": "commit_refused",
+      "task": "A",
+      "epoch": 2
+    },
+    {
+      "seq": 17,
+      "event": "commit_refused",
+      "task": "B",
+      "epoch": 2
+    },
+    {
+      "seq": 18,
+      "event": "commit_refused",
+      "task": "C",
+      "epoch": 2
+    },
+    {
+      "seq": 19,
+      "event": "closed",
+      "effects": [
+        "A"
+      ],
+      "signals": 3,
+      "attempts_after_fence": 4,
+      "after_fence": 0
+    }
+  ]
+}
