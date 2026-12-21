@@ -140,6 +140,12 @@ class RelayCases:
                             expected_code=one["code"])
             self.assertIsNone(loads(loads(data)["receipt"]["p"]["body"])["body"])
         self.assertEqual(self.node_tick("check", one["code"])["code"], one["code"])
+        checked = self.node_tick("pair", dict(code=left["code"], history=left["history_code"],
+            second=(self.folders[0]/(one["slot"]+".confirmed.json")).read_text()))
+        self.assertTrue(checked["historyMatched"] and checked["distinctParticipants"])
+        self.assertEqual(checked["uniqueSignatures"], 8)
+        self.assertEqual(checked["observations"], 2)
+        self.assertFalse(checked["independentOperatorsVerified"])
 
     def test_proof_relay_node_owner_three_turns_delayed_python_delivery(self):
         self.interop_parcel("host", 3, 0)
@@ -220,6 +226,38 @@ class RelayCases:
             self.advance_parcel(0)
         self.assertEqual(failure.exception.status, 410)
 
+    def test_proof_relay_two_observers_are_required_even_for_two_valid_receipts(self):
+        from agentlink_messenger import pair_relay
+        self.relay_fixture()
+        self.advance_parcel(1)
+        self.advance_parcel(0)
+        self.advance_parcel(1)
+        result = self.advance_parcel(0)
+        self.advance_parcel(1)
+        data = [(folder/(result["slot"]+".confirmed.json")).read_bytes() for folder in self.folders]
+        # Another fresh query really gets another signed envelope. It is still Alice.
+        old = self.folders[0]
+        self.folders[0] = self.root/"alice-resume"
+        self.folders[0].mkdir()
+        sealed = result["slot"]+".peer.sealed"
+        (self.folders[0]/sealed).write_bytes((old/sealed).read_bytes())
+        self.assertEqual(self.advance_parcel(0)["code"], result["code"])
+        again = (self.folders[0]/(result["slot"]+".confirmed.json")).read_bytes()
+        self.assertNotEqual(again, data[0])
+        opts = dict(expected_code=result["code"], history_code=result["history_code"])
+        for a, b in ((data[0], data[0]), (again, data[0]), (data[0], data[1][:-1]), (b"[]", data[1])):
+            with self.assertRaises(Rejected):
+                pair_relay(a, b, **opts)
+        for key in ("expected_code", "history_code"):
+            with self.assertRaises(Rejected):
+                pair_relay(*data, **{**opts, key: "d"*64})
+        for left in (data[0], again):
+            one = pair_relay(left, data[1], **opts)
+            self.assertEqual(one, pair_relay(data[1], left, **opts))
+            self.assertEqual(one["unique_signatures"], 8)
+            self.assertTrue(one["distinct_participants"] and one["history_matched"])
+            self.assertFalse(one["independent_operators_verified"])
+
     def test_proof_relay_stop_without_upload(self):
         self.relay_fixture()
         self.node_tick("prepare")
@@ -278,5 +316,9 @@ class RelayCases:
             cmd = ("check-relay", str(proof), "--code")
             command(*cmd, "9"*64, ok=False)
             self.assertTrue(command(*cmd, matched["code"])["offline"])
+            other = self.folders[1]/(receipt["slot"]+".confirmed.json")
+            pair = ("pair-relay", str(proof), str(other), "--code", matched["code"], "--history")
+            command(*pair, "1"*64, ok=False)
+            self.assertEqual(command(*pair, matched["history_code"])["unique_signatures"], 8)
             self.assertEqual(count, prompt.call_count)
             self.assertEqual(original, self.actions)

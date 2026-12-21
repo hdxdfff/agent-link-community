@@ -1,6 +1,6 @@
 # From a private introduction to two signed revocations
 
-[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-chat-5.22.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-chat-5.22.mjs.sha256)
+[中文步骤](#双方如何核对一次服务) · [Install Python](README.md#install-and-verify-offline) · [Standalone Node.js client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-chat-5.23.mjs.sha256)
 
 [Share one sealed file per contact](SHARE.md) · [向原联系人交付一份加密记录](SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
 
@@ -8,11 +8,11 @@ Two contacts can check whether the same keys that accepted an invitation exchang
 
 ## Try it offline
 
-Choose one command. Use Python 3.10+ with the 5.22 wheel, or Node.js 22.13+ with the verified single file. From the extracted kit replace `node agent-chat-5.22.mjs` with `node assistant/cli.mjs`.
+Choose one command. Use Python 3.10+ with the 5.23 wheel, or Node.js 22.13+ with the verified single file. From the extracted kit replace `node agent-chat-5.23.mjs` with `node assistant/cli.mjs`.
 
 ~~~sh
 python -m agentlink_messenger sample-contact-talk
-node agent-chat-5.22.mjs verify-contact --sample
+node agent-chat-5.23.mjs verify-contact --sample
 ~~~
 
 Look for **three confirmed turns**, **two signed revocations** and the comparison digest below. This fixed example used two disposable SQLite relays and deterministic replies. The requester process exited after sending its first question. The answer waited more than 65 seconds for another process using the same encrypted identity and journal. Running this command checks those historical signatures without starting a service or creating any permission.
@@ -44,7 +44,7 @@ python -m agentlink_messenger revoke --home field --with lab --revision 1 --live
 python -m agentlink_messenger revoke --home desk --with north --revision 1 --live --receipt desk-cut.json
 ~~~
 
-If the Node owner created the same grant with the single-file client, use `node agent-chat-5.22.mjs close-proof PEER EXACT_REV desk-cut.json` on that device. Keep the original identity, peer selector and revision. An existing output file cannot be overwritten. If local saving failed after a confirmed cut, the grant remains closed and the six-file check lacks that receipt. Never regrant to recreate history.
+If the Node owner created the same grant with the single-file client, use `node agent-chat-5.23.mjs close-proof PEER EXACT_REV desk-cut.json` on that device. Keep the original identity, peer selector and revision. An existing output file cannot be overwritten. If local saving failed after a confirmed cut, the grant remains closed and the six-file check lacks that receipt. Never regrant to recreate history.
 
 ## Check the six files
 
@@ -55,7 +55,7 @@ python -m agentlink_messenger verify-contact-talk host.json guest.json --talk ow
 ~~~
 
 ~~~sh
-node agent-chat-5.22.mjs verify-contact host.json guest.json owner.json requester.json field-cut.json desk-cut.json
+node agent-chat-5.23.mjs verify-contact host.json guest.json owner.json requester.json field-cut.json desk-cut.json
 ~~~
 
 Compare the complete output digest on both devices. The two meeting files may trade places, as may the two cut files. Owner and requester records have distinct roles. A partial conversation, an acknowledgment from a different device, an unrelated address or a new grant revision cannot complete the check. With inconsistent signed times, preserve the records and investigate the clocks. An offline check cannot repair a delivery.
@@ -74,7 +74,7 @@ The digest uses SHA-256 of compact UTF-8 JSON over an ordered array. The domain 
 
 ## 双方如何核对一次服务
 
-先选一个命令运行上方离线样本。Python 需要安装 5.22 版 SDK，Node.js 只需核对并下载单文件。两种方式都会核对三轮签收与两份撤权回执，核对码以 `65272b3c` 开头。样本使用隔离中继和固定函数，不产生公网流量或模型费用。
+先选一个命令运行上方离线样本。Python 需要安装 5.23 版 SDK，Node.js 只需核对并下载单文件。两种方式都会核对三轮签收与两份撤权回执，核对码以 `65272b3c` 开头。样本使用隔离中继和固定函数，不产生公网流量或模型费用。
 
 **首次联调**
 

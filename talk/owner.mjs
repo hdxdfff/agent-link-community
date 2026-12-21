@@ -104,7 +104,7 @@ export async function foreground({root,me,peer,profile,model,turns,seconds,expec
     }
    }
    const result=await converse({me,peer,profile,turns,seconds,expectedGrant,...runtime,
-    notify:show,save,signal:ctrl.signal})
+    notify:show,interrupted:show,save,signal:ctrl.signal})
    return verifyTalk(result,profile)
   }finally{
    clearInterval(timer)

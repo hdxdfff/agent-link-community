@@ -194,3 +194,26 @@ export async function exchangeRelay(me,files,bytes,{pins,expectedPeerFingerprint
  const verified=checkRelay(saved,{pins:trust,expectedCode:code})
  return {...output,code,signatures:verified.signatures}
 }
+
+// A local copy or a second fetch by the same participant cannot stand in for
+// the opposite participant's signed observation. The conversation code is
+// derived independently by checking the six originals (or match-share).
+export function pairRelay(first,second,{pins,expectedCode,historyCode}){
+ const trust=pin(pins)
+ must(digest(historyCode))
+ function readSide(bytes){
+  const doc=parseProofFile(bytes,16000)
+  const result=checkRelay(json(doc),{pins:trust,expectedCode})
+  const h=address(doc.query.p.src)[1]
+  const state=JSON.parse(doc.receipt.p.body).state
+  must(result.match===commitment(result.slot,historyCode))
+  return {h,result,parts:['link','summit','linkMatch','summitMatch'].map(k=>ref(state[k])),query:ref(doc.query)}
+ }
+ const a=readSide(first),b=readSide(second)
+ must(a.h!==b.h&&a.query!==b.query&&a.parts.every((part,i)=>part===b.parts[i]))
+ const link=a.h==='link'?a:b,summit=a.h==='summit'?a:b
+ const {slot,linkFingerprint,summitFingerprint,match}=link.result
+ return Object.freeze({...metadata,slot,code:expectedCode,match,linkFingerprint,summitFingerprint,
+  linkObservedAt:link.result.observedAt,summitObservedAt:summit.result.observedAt,
+  historyMatched:true,distinctParticipants:true,observations:2,uniqueSignatures:8})
+}

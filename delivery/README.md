@@ -1,6 +1,6 @@
 # Verify a Messenger receipt
 
-[Compare a request with its reply](../python/EXCHANGE.md) · [两端核对同一笔往返](../python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-link-exchange-5.17.html)
+[Compare a request with its reply](../python/EXCHANGE.md) · [两端核对同一笔往返](../python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.23.0/agent-link-exchange-5.17.html)
 
 [Recover a receipt in Messenger](RECEIVE.md) · [浏览器签收恢复](RECEIVE.md#浏览器签收中断后怎么办)
 

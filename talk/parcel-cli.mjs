@@ -1,13 +1,18 @@
 import {writeFileSync} from 'node:fs'
 import {must} from '../mesh/wire.mjs'
 import {read} from './contact-cli.mjs'
-import {reviewRelay,prepareRelay,exchangeRelay,stopRelay,checkRelay} from './parcel.mjs'
+import {reviewRelay,prepareRelay,exchangeRelay,stopRelay,checkRelay,pairRelay} from './parcel.mjs'
 import {transferLimit} from '../messenger/parcel-wire.mjs'
 
 export async function runRelay(op,args,pins,me){
  const live=['stop-relay','relay-share'].includes(op)
  try{
   const print=v=>console.log(JSON.stringify({offline:!live,...v},null,2))
+  if(op==='pair-relay'){
+   must(args.length===6&&args[2]==='--code'&&args[4]==='--history')
+   return print(pairRelay(read(args[0],16000),read(args[1],16000),
+    {pins,expectedCode:args[3],historyCode:args[5]}))
+  }
   if(op==='check-relay'){
    must(args.length===3&&args[1]==='--code')
    return print(checkRelay(read(args[0],16000),{pins,expectedCode:args[2]}))

@@ -336,3 +336,27 @@ def exchange_relay(identity: Identity, introduction: bytes, conversation: bytes,
         return dict(**result, code=code, signatures=verified["signatures"])
     finally:
         conn.close()
+
+
+def pair_relay(first: bytes, second: bytes, *, expected_code: str, history_code: str) -> dict:
+    """Match two different observers and the independently checked full history offline."""
+    require(digest(history_code))
+
+    def one(data):
+        result = check_relay(data, expected_code=expected_code)
+        doc = load_exact_bytes(data, 16000)
+        home = address(doc["query"]["p"]["src"], PINS)[0]
+        state = loads(doc["receipt"]["p"]["body"])["state"]
+        parts = tuple(tag(state[k]) for k in ("link", "summit", "linkMatch", "summitMatch"))
+        require(result["match"] == _hash("match", result["slot"], history_code),
+                "The verified history does not match this exchange")
+        return home, tag(doc["query"]), result, parts
+
+    a, b = one(first), one(second)
+    require(a[0] != b[0] and a[1] != b[1] and a[3] == b[3],
+            "Two different participants must have observed the same exchange")
+    left, right = (a[2], b[2]) if a[0] == "link" else (b[2], a[2])
+    return dict(**_STATEMENT, slot=left["slot"], code=expected_code, match=left["match"],
+                link_fingerprint=left["link_fingerprint"], summit_fingerprint=left["summit_fingerprint"],
+                link_observed_at=left["observed_at"], summit_observed_at=right["observed_at"],
+                history_matched=True, distinct_participants=True, observations=2, unique_signatures=8)

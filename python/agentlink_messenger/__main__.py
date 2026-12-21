@@ -231,7 +231,7 @@ def main(argv=None) -> int:
             output = exchange_console.run(args)
         elif args.action in ("inspect-meeting", "verify-meeting", "verify-contact-talk"):
             output = meeting_console.offline(args)
-        elif args.action in ("review-relay", "prepare-relay", "relay-share", "stop-relay", "check-relay"):
+        elif args.action in ("review-relay", "prepare-relay", "relay-share", "stop-relay", "check-relay", "pair-relay"):
             output = parcel_console.run(args)
         elif args.action in ("review-share", "seal-share", "match-share"):
             output = share_console.run(args)

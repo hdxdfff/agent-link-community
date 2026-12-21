@@ -18,6 +18,7 @@ const help=[
  'node assistant/cli.mjs relay-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --plan PLAN --evidence DIR --live',
  'node assistant/cli.mjs stop-relay --plan PLAN --live',
  'node assistant/cli.mjs check-relay RECEIPT --code CODE   (offline)',
+ 'node assistant/cli.mjs pair-relay FIRST SECOND --code CODE --history HISTORY_CODE   (offline)',
  'node assistant/cli.mjs review-share MEETING TALK WITHDRAWAL   (offline, local originals only)',
  'node assistant/cli.mjs seal-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --approve APPROVAL --out NEW-FILE',
  'node assistant/cli.mjs match-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --in SEALED-FILE',
@@ -96,7 +97,7 @@ async function respond(options,action){
 }
 async function main(){
  if(!op||op==='--help'||op==='help'){console.log(help);return}
- if(['review-relay','check-relay'].includes(op))return (await import('../talk/parcel-cli.mjs')).runRelay(op,args,pins)
+ if(['review-relay','check-relay','pair-relay'].includes(op))return (await import('../talk/parcel-cli.mjs')).runRelay(op,args,pins)
  if(op==='review-share')return (await import('../talk/share-cli.mjs')).runShare(op,args,pins)
  if(op==='verify-contact'){
   const {runContactCheck}=await import('../talk/contact-cli.mjs')

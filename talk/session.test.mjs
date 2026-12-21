@@ -610,3 +610,89 @@ test('offline conversation inspector binds shuffled post-read reviews, never jus
  }
  assert.equal(w.calls.length,3)
 })
+
+// Regression for a wall-clock step while armOnce is awaiting a grant.
+// The invitation must still satisfy the original signed opening second.
+async function rollback(t,{jump=493,after,freeze=false}={}){
+ const w=await setup(t)
+ let opens,stepped=0,waits=0,checked=0
+ const controller=new AbortController()
+ const opts={turns:1,signal:controller.signal,
+  save:async item=>{
+   await w.ctx.save(item)
+   if(item.event==='opening')opens=JSON.parse(item.data.receipt.p.body).opens
+  },
+  transport:async(url,init)=>{
+   const q=JSON.parse(init.body)
+   const response=await w.ctx.transport(url,init)
+   if(opens&&q.p.kind==='grant'){
+    checked++
+    if(!stepped){
+     assert.ok(now()>=opens)
+     t.mock.timers.setTime(Date.now()-jump)
+     stepped++
+    }
+   }
+   return response
+  },
+  sleep:async ms=>{
+   if(stepped&&now()<opens){
+    waits++
+    if(after)await after(w,controller)
+    if(freeze)return
+   }
+   await w.ctx.sleep(ms)
+  }}
+ const stats=()=>({opens,stepped,waits,checked,sends:w.sent.filter(x=>x.p?.kind==='send'&&x.p.src===w.dst),
+  take:w.sent.filter(x=>x.p?.kind==='agent.take'),books:w.sent.filter(x=>x.p?.kind==='agent.reserve')})
+ return {w,stats,run:()=>w.run(opts)}
+}
+test('a 493ms UTC backstep during the last grant read recovers exactly one invitation',async t=>{
+ const {w,run,stats}=await rollback(t)
+ const proof=await run()
+ const {opens,stepped,waits,checked,sends,take,books}=stats()
+ assert.equal(verifyTalk(proof,w.pins).confirmed,1)
+ assert.equal(stepped,1)
+ assert.equal(waits,1)
+ assert.ok(checked>=2)
+ assert.equal(sends.length,1)
+ assert.ok(sends[0].p.at>=opens)
+ assert.equal(books.length,1)
+ assert.equal(take.length,1)
+ assert.equal(w.calls.length,1)
+})
+for(const cause of ['abort','revoke','freeze','large-backstep','expiry'])test('no send after late UTC correction and '+cause,async t=>{
+ const {w,stats,run}=await rollback(t,{jump:cause==='large-backstep'?3020:493,freeze:cause==='freeze',
+  after:async(w,controller)=>{
+   if(cause==='abort')controller.abort()
+   if(cause==='revoke')await w.b.cut(w.src)
+   if(cause==='expiry')w.advance(305)
+  }})
+ await assert.rejects(run(),e=>cause==='abort'?e.name==='AbortError':e.status===(cause==='revoke'?403:410))
+ const {stepped,waits,sends,take,books}=stats()
+ assert.equal(stepped,1)
+ assert.ok(waits<=12)
+ assert.equal(sends.length+take.length+w.calls.length,0)
+ assert.equal(books.length,1)
+ assert.equal(w.events.length,0)
+})
+
+test('interruption reports a fixed stage without propagating private error text',async t=>{
+ const w=await setup(t)
+ const diagnostics=[]
+ const error=Object.assign(Error('private runtime input'),{status:599})
+ await assert.rejects(w.run({turns:1,interrupted:d=>{diagnostics.push(d);throw Error('ignored observer')},
+  transport:async(url,init)=>{
+   if(JSON.parse(init.body).p.kind==='send')throw error
+   return w.ctx.transport(url,init)
+  }}),e=>e===error)
+ assert.deepEqual(diagnostics,[{state:'stopped',stage:'delivery',status:null,confirmed:0,cancelled:false,localProofSaved:true}])
+ assert.equal(w.calls.length,0)
+})
+test('time regression and revocation are distinguishable even with zero turns',async t=>{
+ const {w,run}=await rollback(t,{after:async w=>w.b.cut(w.src)})
+ const reports=[]
+ w.ctx.interrupted=d=>reports.push(d)
+ await assert.rejects(run(),e=>e.status===403)
+ assert.deepEqual(reports,[{state:'stopped',stage:'recheck',status:403,confirmed:0,cancelled:false,localProofSaved:true}])
+})

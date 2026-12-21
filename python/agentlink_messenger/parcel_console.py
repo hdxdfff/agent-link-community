@@ -7,10 +7,15 @@ from pathlib import Path
 from ._wire import PINS, digest, loads, require
 from .identity import Identity, _exclusive
 from .parcel import (_LIMIT, _read, review_relay, prepare_relay,
-                     exchange_relay, stop_relay, check_relay)
+                     exchange_relay, stop_relay, check_relay, pair_relay)
 
 
 def commands(sub):
+    pair = sub.add_parser("pair-relay", allow_abbrev=False, help="offline • match two observers to one history")
+    pair.add_argument("first", type=Path)
+    pair.add_argument("second", type=Path)
+    pair.add_argument("--code", required=True, help="trusted relay receipt code")
+    pair.add_argument("--history", required=True, help="independently checked history digest")
     check = sub.add_parser("check-relay", allow_abbrev=False, help="offline • check six signatures")
     check.add_argument("receipt", type=Path)
     check.add_argument("--code", required=True, help="receipt code confirmed separately")
@@ -40,6 +45,9 @@ def commands(sub):
 
 def run(args):
     op = args.action
+    if op == "pair-relay":
+        return dict(offline=True, **pair_relay(_read(args.first, 16000), _read(args.second, 16000),
+                                             expected_code=args.code, history_code=args.history))
     if op == "check-relay":
         return dict(offline=True, **check_relay(_read(args.receipt, 16000), expected_code=args.code))
     if op != "stop-relay":

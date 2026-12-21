@@ -24,7 +24,7 @@ export async function converse(options){
  active.add(src)
  const rounds=[],history=[]
  const persist=(event,index,data)=>save({event,index,data:structuredClone(data)})
- let previous='',other,until=plan.p.until,open,started=false
+ let previous='',other,until=plan.p.until,open,started=false,stage='authorization'
  function live(margin=0){
   signal?.throwIfAborted()
   must(now()<until-margin,410)
@@ -34,16 +34,19 @@ export async function converse(options){
   await sleep(Math.min(seconds,until-now())*1000,undefined,{signal})
   live()
  }
- async function waitForOpening(opens){
+ async function waitForOpening(opens,maxMs=Infinity){
   // Timers use elapsed time. The signed envelope and the recipient use UTC.
   // Re-read UTC even when a wait resolved successfully. A clock that stalls
   // or jumps must not produce an early card or hold the reservation forever.
-  const cutoff=performance.now()+Math.max(0,opens*1000-Date.now())+3000
+  const cutoff=performance.now()+Math.min(maxMs,Math.max(0,opens*1000-Date.now())+3000)
   for(let woke=0;;woke++){
    live(15)
    const remaining=opens*1000-Date.now()
-   if(remaining<=0&&now()>=opens)return
    const budget=cutoff-performance.now()
+   if(remaining<=0&&now()>=opens){
+    must(maxMs===Infinity||budget>=0,410)
+    return
+   }
    must(woke<12&&budget>0,410)
    await sleep(Math.max(1,Math.min(budget,remaining+20)),undefined,{signal})
   }
@@ -84,6 +87,7 @@ export async function converse(options){
    live(59)
    const dialogue={plan,index,previous}
    const ctx={...base,policy:turnPolicy(plan,index,previous),endBy:until,seconds:until-now()}
+   stage='reservation'
    const query=await prepareReservation(ctx)
    await persist('intent',index,query)
    live(15)
@@ -94,9 +98,11 @@ export async function converse(options){
    must(a.other===other&&a.until<=until&&(index===1||a.opens>rounds.at(-1).read.receipt.p.at),403)
    until=a.until
    await persist('opening',index,reservation)
+   stage='opening'
    await waitForOpening(a.opens)
    live(15)
    let question,reply
+   stage='grant'
    const turn=await armOnce({...ctx,reservation,dialogue,follow:true,signal,
     save:finish=>persist('finish',index,finish),
     answer:async(text,abort)=>{
@@ -108,19 +114,36 @@ export async function converse(options){
      return reply
     }})
    live(15)
+   // The clock may have stepped back during the final grant round trip.
+   // Before signing anything, allow one bounded wait for the real clock.
+   // Recheck the exact grant after waiting. Never resubmit a card or claim.
+   stage='clock'
+   if(now()<a.opens){
+    must(a.opens*1000-Date.now()<=1000,410)
+    await waitForOpening(a.opens,1500)
+    live(15)
+    stage='recheck'
+    await checkGrant()
+    live(15)
+    must(now()>=a.opens,410)
+   }
+   stage='invitation'
    const message=encodeCard(a,dialogue,reservation)
    const invitation=c.prepare(peer,'text',message)
    live(15)
    must(invitation.p.at>=a.opens&&invitation.p.at<a.until-15,410)
+   stage='delivery'
    const {data}=await c.submit(invitation)
    must(['delivered','read'].includes(data.state),409)
    await notify({state:'ready',index,until,id:data.id})
+   stage='exchange'
    const result=await poll(()=>turn.poll(),()=>turn.claimed)
    open=null
    live()
    must(['queued','delivered','read'].includes(result.state),410)
    await notify({state:'sent',index,request:result.request,reply:result.reply})
    // agent.receipt is available only when BOTH directions have a confirmed read.
+   stage='readback'
    const r=await poll(async()=>{
     live()
     const {data:d}=await c.status(peer,result.reply)
@@ -145,14 +168,28 @@ export async function converse(options){
    history.push({role:'user',content:question},{role:'assistant',content:reply.trim()})
    await notify({state:'read',index,code:previous})
   }
+  stage='closure'
   const proof=seal(me,plan,rounds,profile)
   await persist('closed',rounds.length,proof)
   return proof
  }catch(e){
   // The durable intent can be inspected and stopped, never resumed for inference.
   if(open)await release(base,open).catch(()=>{})
-  if(started&&rounds.length<plan.p.turns){
-   try{await persist('closed',rounds.length,seal(me,plan,rounds,profile))}catch{}
+  if(started){
+   let localProofSaved=false
+   if(rounds.length<plan.p.turns){
+    try{
+     await persist('closed',rounds.length,seal(me,plan,rounds,profile))
+     localProofSaved=true
+    }catch{}
+   }
+   // A diagnostic is not a receipt. Only a fixed stage, a bounded status and
+   // local counters can reach this channel. Never copy provider error text.
+   try{
+    const status=[400,403,404,408,409,410,422,429,500,502,503,504].includes(e?.status)?e.status:null
+    await options.interrupted?.({state:'stopped',stage,status,confirmed:rounds.length,
+     cancelled:signal?.aborted===true,localProofSaved})
+   }catch{}
   }
   throw e
  }finally{

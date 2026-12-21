@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from time import monotonic
 
-from agentlink_messenger import check_relay, RelayError
+from agentlink_messenger import check_relay, pair_relay, RelayError
 
 
 def exercise():
@@ -48,6 +48,10 @@ def exercise():
             result = check_relay(proof.read_bytes(), expected_code=local["code"])
             if result["signatures"] != 6 or sealed.stat().st_size != 120318:
                 raise RuntimeError("Evidence missing")
+        pair = pair_relay(*[(f/(local["slot"]+".confirmed.json")).read_bytes() for f in lab.folders],
+                          expected_code=local["code"], history_code=local["history_code"])
+        if pair["unique_signatures"] != 8 or not pair["history_matched"]:
+            raise RuntimeError("Missing a separate observation")
         counts = {op:lab.actions.count(op) for op in ("put", "get", "confirm")}
         if set(counts.values()) != {2} or requests != len(lab.actions):
             raise RuntimeError("Unexpected transfer count")
@@ -55,6 +59,7 @@ def exercise():
         return dict(isolated=True, public_network=False, independent_operators=False, model_used=False,
                     confirmed_turns=3, recovered_after_lost_confirmation=True, requests=requests,
                     actions=counts, bytes_each=120318, signatures_per_receipt=6,
+                    signed_observations=pair["observations"], unique_signatures=pair["unique_signatures"],
                     code=local["code"], elapsed_ms=round(1000*(monotonic()-started)))
     finally:
         lab.doCleanups()

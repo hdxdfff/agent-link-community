@@ -6,7 +6,7 @@ import {writeFileSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import {address} from '../../mesh/wire.mjs'
-import {reviewRelay,prepareRelay,exchangeRelay,stopRelay,checkRelay} from '../../talk/parcel.mjs'
+import {reviewRelay,prepareRelay,exchangeRelay,stopRelay,checkRelay,pairRelay} from '../../talk/parcel.mjs'
 import {reviewShare} from '../../talk/share.mjs'
 const reader=createInterface({input:process.stdin})
 const lines=reader[Symbol.asyncIterator]()
@@ -50,6 +50,15 @@ try{
   result={phase:'prepared'}
  }else if(op==='stop'){
   result=await stopRelay(me,readFileSync(plan),live)
+ }else if(op==='pair'){
+  const data=readFileSync(join(dir,review.slot+'.confirmed.json'))
+  const args={pins,expectedCode:code.code,historyCode:code.history}
+  result=pairRelay(data,code.second,args)
+  assert.deepEqual(result,pairRelay(code.second,data,args))
+  assert.throws(()=>pairRelay(data,data,args))
+  assert.throws(()=>pairRelay(data,code.second,{...args,historyCode:'1'.repeat(64)}))
+  assert.throws(()=>pairRelay(data,code.second,{...args,expectedCode:'2'.repeat(64)}))
+  assert.equal(messages.length,0)
  }else if(op==='check'){
   const saved=readFileSync(join(dir,review.slot+'.confirmed.json'))
   result=checkRelay(saved,{pins,expectedCode:code})

@@ -31,7 +31,7 @@ python -m agentlink_messenger verify-requester requester.json
 python -m agentlink_messenger verify-talk owner.json --requester requester.json --code CONFIRMED_CODE
 ~~~
 
-The same commands work with `node agent-chat-5.22.mjs` in place of `node assistant/cli.mjs`. Strict pairing requires a read code for every confirmed turn and the independently supplied session code. A caller requiring three completed turns must also require `state` equal to `complete` and `confirmed` equal to 3. The inspector can show a partial comparison before all files or the code are available.
+The same commands work with `node agent-chat-5.23.mjs` in place of `node assistant/cli.mjs`. Strict pairing requires a read code for every confirmed turn and the independently supplied session code. A caller requiring three completed turns must also require `state` equal to `complete` and `confirmed` equal to 3. The inspector can show a partial comparison before all files or the code are available.
 
 ## What the numbers mean
 
