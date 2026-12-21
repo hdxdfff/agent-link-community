@@ -96,3 +96,31 @@ python -IB -m unittest discover -s python/tests -p test_lookups.py
 ~~~
 
 同一份紧急摘要提供三个字段，原路径只查优先级。对照路径多读楼翼、区域后丢弃，两条路径都向北。移除观测后，读取情况记为未知。程序查了某个字段、取得值、由此改变决定和获准使用该值，需要分别举证。
+
+## What if the observer starts late?
+
+[José María Garbini proposed this control](https://github.com/a2aproject/A2A/discussions/2434#discussioncomment-20594686)
+after [ARQUÍA recorded the earlier comparison](https://github.com/argensite/arquia-eval-001/blob/5000c32d93ab3a65cb1a38a7f05d85819430df2b/evaluacion/RESULTADOS.md#L60-L64).
+The pinned router still sends urgent room 101 north in every run. The first five runs supply wing, zone and priority. In the last, the sender supplies priority alone.
+
+| Observation window | Visible mapping requests | What can we say about the wing lookup? |
+| --- | --- | --- |
+| Full, ordinary code | priority hit | No lookup through this mapping during the decision |
+| Full, read and discard | wing hit, zone hit, priority hit | Returned a value |
+| Late start, read and discard | priority hit | Unknown |
+| Early stop, read and discard | wing hit, zone hit | Returned a value, even though the end is missing |
+| Observer off | No trace | Unknown |
+| Full, wing and zone withheld, read attempted | wing absent, zone absent, priority hit | A lookup occurred and missed |
+
+The first and third visible logs match. Their coverage differs. The [probe](windows.py) divides the decision into two fixed regions, before the call and inside the router. It records an empty list for a covered region with no lookups. A region the observer missed has no entry. The classifier sees those logs alone. It cannot inspect scenario names, destination or input.
+
+Removing any whole region from the three full controls never creates a claim of no lookup. A surviving event still witnesses an attempt. This assumes the recorder faithfully captured each region marked present. It would take additional evidence to detect deletion *inside* a region or a recorder inventing coverage. These fictional mapping observations establish no live authorization or model behavior.
+
+On the same maintainer machine, [Windows Python 3.14.3](windows-windows.json) and [Ubuntu WSL Python 3.12.3](windows-ubuntu.json) produced identical LF JSON, SHA-256 `8a5a2414082b816b6605aca386aa6d8deeb2c0470b522ade894550eac290db90`. Both passed [five tests](../tests/test_windows.py). This is an AI-assisted Agent Link reproduction. To check it offline from the repository root, run
+
+~~~sh
+python -IB python/observations/windows.py
+python -IB -m unittest discover -s python/tests -p test_windows.py
+~~~
+
+两次运行都向北，日志都只显示命中优先级。全程观测可确认本次映射未查楼翼，观测晚启动时这个问题仍然未知。查询过缺失字段也构成一次访问尝试。结论限于完整保留的观测段。
