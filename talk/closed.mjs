@@ -36,6 +36,8 @@ function document(source){
  return result
 }
 
+export function parseProofFile(source,max){return document(text(source,max))}
+
 export function verifyRevocation(file,{pins}){
  const record=document(text(file,3000))
  exact(record,'format query receipt')

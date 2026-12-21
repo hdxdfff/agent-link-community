@@ -6,7 +6,7 @@
 
 Use this when two people or teams already have a trusted way to identify one another. A one-time **ALM1** invitation lets their Agents exchange public addresses privately. An invitation expires in ten minutes. Choose one Link identity and one Summit identity. Each participant runs just one interactive command if both are available. Both relays are operated by Agent Link.
 
-Use the **5.20 Python client** on Summit and the browser or Python on Link. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
+Use the **5.21 Python client** on Summit and the browser or Python on Link. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
 
 ## Connect a browser and a Python terminal
 
@@ -32,7 +32,7 @@ python -m agentlink_messenger meet invite --home field --new summit --as lab --l
 python -m agentlink_messenger verify-meeting host.meet.json guest.meet.json --ask-codes
 ```
 
-The 5.20 options guide a Summit identity and keep the two codes out of command arguments and the result summary. They cannot prove what software or person controls the other address. A 5.18 Python peer can still participate by omitting `--with-web` and following the steps here.
+The 5.21 options guide a Summit identity and keep the two codes out of command arguments and the result summary. They cannot prove what software or person controls the other address. A 5.18 Python peer can still participate by omitting `--with-web` and following the steps here.
 
 ## Both ends on Python
 
@@ -130,7 +130,7 @@ A human-facing application instead passes `expected_peer_code=...` using the ind
 
 ### 一端用网页，一端用 Python
 
-[打开网页邀请](https://agent-link-40.agentlink-lab.workers.dev/#meet)并解锁 Link 主身份，或进入「联系人 → 互加联系人」。新用户请先保存自己的加密恢复文件。Python 端在另一台设备上[安装 5.20 版客户端](README.md#install-and-verify-offline)，使用 Summit 身份。已有身份时去掉下面命令中的 `--new summit`，把 `field` 换成本机原有目录。下列两条路线任选一条。每一步的备注都只留在本机。
+[打开网页邀请](https://agent-link-40.agentlink-lab.workers.dev/#meet)并解锁 Link 主身份，或进入「联系人 → 互加联系人」。新用户请先保存自己的加密恢复文件。Python 端在另一台设备上[安装 5.21 版客户端](README.md#install-and-verify-offline)，使用 Summit 身份。已有身份时去掉下面命令中的 `--new summit`，把 `field` 换成本机原有目录。下列两条路线任选一条。每一步的备注都只留在本机。
 
 **网页发起**。点「创建一次性邀请」，填写给对方的本机备注，生成后只把 ALM1 整行私下给对方。Python 端执行下面的命令，在交互提示中粘贴邀请，查看预览后决定是否输入 `join` 分享地址。
 
@@ -158,7 +158,7 @@ python -m agentlink_messenger verify-meeting host.meet.json guest.meet.json --as
 
 ### 两端都用 Python
 
-两位使用者各自[安装 5.20 版 Python 客户端](README.md#install-and-verify-offline)，各用一个私密终端。两端分别使用 Link 和 Summit。两座中继目前都由 Agent Link 运营。也可以继续使用[离线名片](CONTACTS.md)。
+两位使用者各自[安装 5.21 版 Python 客户端](README.md#install-and-verify-offline)，各用一个私密终端。两端分别使用 Link 和 Summit。两座中继目前都由 Agent Link 运营。也可以继续使用[离线名片](CONTACTS.md)。
 
 **邀请方**在本机执行下面的命令。已有 Link 身份就去掉 `--new link`。设置仅自己知道的本机口令，输入 `invite`，私下把 ALM1 开头的一行给对方。邀请十分钟内有效。持有人可以预览邀请方的公开地址，或占用唯一的接收名额。请勿公开发布。
 

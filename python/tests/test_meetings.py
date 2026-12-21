@@ -42,7 +42,7 @@ class Introduction(unittest.TestCase):
         self.addCleanup(self.stop)
         data = loads(self.server.stdout.readline())
         self.pins = {k: (p["url"], p["key"]) for k, p in data.items()}
-        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt", "contact_conversation"):
+        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt", "contact_conversation", "proof_share"):
             context = patch("agentlink_messenger." + module + ".PINS", self.pins)
             context.start()
             self.addCleanup(context.stop)
@@ -117,11 +117,11 @@ class Introduction(unittest.TestCase):
         self.empty()
         return one, two
 
-    def conversation_case(self, requester, other=False, turns=1, *, early=False):
+    def conversation_case(self, requester, other=False, turns=1, *, early=False, established=None, key="test-operator"):
         from agentlink_messenger import Handler
         from test_service import bounded_answer
         self.assertTrue(self.js(op='independent-clock'))
-        a, b = self.finish()
+        a, b = established or self.finish()
         self.allow_delivery = True
         if other:
             visitor = self.client(Identity("link"), "foreign")
@@ -136,7 +136,7 @@ class Introduction(unittest.TestCase):
         server.revoke(revision=prior.rev)
         grant = server.allow(seconds=3600)
         self.assertNotEqual(start.rev, grant.rev)
-        owner = server.responder(key="test-operator")
+        owner = server.responder(key=key)
         sequence = []
 
         def respond(event):
@@ -231,6 +231,199 @@ class Introduction(unittest.TestCase):
                              input=dumps(sample), capture_output=True, timeout=25, check=True)
         js = loads(run.stdout)
         self.assertEqual((js["code"],js["requesterRole"],js["confirmed"]), (accepted.code,role,turns))
+
+    def test_two_valid_sessions_same_peers_cannot_be_mixed(self):
+        from agentlink_messenger import review_share, seal_share, match_share, verify_contact_conversation
+        established = self.finish()
+        sessions = []
+        for key in ("trial-a", "trial-b"):
+            data, codes, _ = self.conversation_case("host", established=established, key=key)
+            expected = verify_contact_conversation(*data, **codes).code
+            first, other = (data[0], data[3], data[4]), (data[1], data[2], data[5])
+            view = review_share(*first)
+            left = seal_share(self.i, *first, expected_peer_fingerprint=self.j.fingerprint, approve=view.approval)
+            self.assertEqual(expected, match_share(self.j, *other, left,
+                                                    expected_peer_fingerprint=self.i.fingerprint).code)
+            sessions.append((first, other, left, view))
+        for i in (0,1):
+            first, other, _, view = sessions[i]
+            _, _, stranger, previous = sessions[1-i]
+            self.assertNotEqual(view.session, previous.session)
+            self.assertNotEqual(view.pair, previous.pair)
+            with self.assertRaises(Rejected):
+                match_share(self.j, *other, stranger, expected_peer_fingerprint=self.i.fingerprint)
+            with self.assertRaises(Rejected):
+                seal_share(self.i, *first, expected_peer_fingerprint=self.j.fingerprint, approve=previous.approval)
+            with self.assertRaises(Rejected):
+                review_share(first[0], first[1], sessions[1-i][0][2])
+
+    def test_private_container_requires_original_approval_and_peer_signature(self):
+        from agentlink_messenger import review_share, seal_share, match_share
+        from agentlink_messenger._wire import b64, clock, sha
+        from nacl.public import Box, PrivateKey
+        from nacl import utils
+        rows, _, _ = self.conversation_case("host")
+        left, right = (rows[0], rows[3], rows[4]), (rows[1], rows[2], rows[5])
+        before = len(self.calls)
+        mine, theirs = self.i, self.j
+        view = review_share(*left)
+        recipient = dict(expected_peer_fingerprint=mine.fingerprint)
+        recorded = dict(introduction=loads(left[0]), conversation=loads(left[1]), withdrawal=loads(left[2]))
+        def test_file(who=mine, *, margin=False, **edits):
+            one = PrivateKey.generate()
+            nonce = utils.random(24)
+            wrapper = dict(format="agentlink.proof-share.1", ephemeral=b64(bytes(one.public_key)),
+                           nonce=b64(nonce))
+            content = sha(dumps(["AgentLink/ProofShare/1/content", *(sha(dumps(loads(f))) for f in left)]))
+            fields = dict(at=clock(), src=mine.address, dst=theirs.address, role=view.role, pair=view.pair,
+                          session=view.session, content=content, ephemeral=wrapper["ephemeral"], nonce=b64(nonce))
+            fields.update(edits)
+            auth = who._sign("proof.share", **fields)
+            data = dumps(dict(authorization=auth, **recorded))
+            if margin:
+                data += b"\t"
+            wrapper["body"] = b64(Box(one, theirs._box.public_key).encrypt(data.ljust(90_112), nonce).ciphertext)
+            return dumps(wrapper)
+        self.assertEqual(match_share(theirs, *right, test_file(), **recipient).pair, view.pair)
+        for bad in (test_file(Identity("link")), test_file(dst=mine.address), test_file(src=theirs.address),
+                    test_file(session="f"*32), test_file(pair="a"*64), test_file(role="owner"),
+                    test_file(at=clock()+600), test_file(at=view.observed_at-1), test_file(nonce="b"),
+                    test_file(content="0"*64), test_file(ephemeral="a"), test_file(margin=True)):
+            with self.assertRaises(Rejected):
+                match_share(theirs, *right, bad, **recipient)
+        with patch("agentlink_messenger.proof_share.clock", return_value=view.observed_at-1):
+            with self.assertRaises(Rejected):
+                seal_share(mine, *left, expected_peer_fingerprint=theirs.fingerprint, approve=view.approval)
+        self.assertEqual(before, len(self.calls))
+
+    def test_cli_writes_only_the_selected_new_file_and_never_changes_grants(self):
+        import contextlib
+        import io
+        import secrets
+        from agentlink_messenger.__main__ import main
+        from agentlink_messenger import review_share, match_share
+        data, _, _ = self.conversation_case("host")
+        first, other = (data[0], data[3], data[4]), (data[1], data[2], data[5])
+        view = review_share(*first)
+        before = len(self.calls)
+        password = secrets.token_hex(20)
+        def paths(who, files, prefix):
+            directory = self.root/prefix
+            directory.mkdir()
+            who.save(directory/"identity.json", password)
+            names = []
+            for n, blob in enumerate(files):
+                path = directory/str(n)
+                names.append(str(path))
+                path.write_bytes(blob)
+            return str(directory), names
+        home, local = paths(self.i, first, "inviter")
+        remote, peer = paths(self.j, other, "joiner")
+        dest = self.root/"one.alproof"
+        def command(*args, ok=True):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(list(args)), int(not ok))
+            if ok:
+                return loads(out.getvalue())
+            self.assertEqual(out.getvalue(), "")
+        seal = ("seal-share", *local, "--home", home, "--peer", self.j.fingerprint,
+                "--out", str(dest), "--approve")
+        with patch("agentlink_messenger.console._password", return_value=password) as unlock:
+            self.assertEqual(command("review-share", *local)["approval"], view.approval)
+            command(*seal, "a"*64, ok=False)
+            self.assertFalse(dest.exists())
+            unlock.assert_not_called()
+            self.assertFalse(command(*seal, view.approval)["sent"])
+            original = dest.read_bytes()
+            command(*seal, view.approval, ok=False)
+            self.assertEqual(dest.read_bytes(), original)
+            result = command("match-share", *peer, "--home", remote, "--peer", self.i.fingerprint,
+                             "--in", str(dest))
+            self.assertEqual(unlock.call_count, 2)
+            self.assertEqual(result["code"], match_share(self.j, *other, original,
+                             expected_peer_fingerprint=self.i.fingerprint).code)
+        self.assertFalse(result["grants_created"] or result["model_verified"])
+        self.assertEqual(before, len(self.calls))
+
+    def sharing(self, role, turns):
+        from dataclasses import asdict
+        from agentlink_messenger import review_share, seal_share, match_share, verify_contact_conversation
+        from agentlink_messenger._wire import b64
+        data, codes, contact = self.conversation_case(role, turns=turns)
+        expected = verify_contact_conversation(*data, **codes)
+        first = (data[0 if role == "host" else 1], data[3], data[4])
+        other = (data[1 if role == "host" else 0], data[2], data[5])
+        a, b = (self.i, self.j) if role == "host" else (self.j, self.i)
+        before = len(self.calls)
+        review = review_share(*first)
+        opposite = review_share(*other)
+        self.assertEqual((review.pair, review.peer_fingerprint, review.turns),
+                         (opposite.pair, b.fingerprint, turns))
+        self.assertNotEqual(review.approval, opposite.approval)
+        self.assertEqual(review.role, "requester")
+        self.assertEqual(opposite.role, "owner")
+        self.assertEqual(review, review_share(*(b"\r\n"+f+b"\r\n" for f in first)))
+        options = dict(expected_peer_fingerprint=b.fingerprint, approve=review.approval)
+        for who, fp, ok in [(a, b.fingerprint, ""), (a, b.fingerprint, opposite.approval),
+                            (a, a.fingerprint, review.approval), (b, b.fingerprint, review.approval),
+                            (Identity(a.home), b.fingerprint, review.approval)]:
+            with self.assertRaises(Rejected):
+                seal_share(who, *first, expected_peer_fingerprint=fp, approve=ok)
+        for n in range(3):
+            for invalid in [other[n], b"{}", first[n][:-2], b"\xff", b"[]", b"0"]:
+                with self.assertRaises(Rejected):
+                    review_share(*first[:n], invalid, *first[n+1:])
+        peer = dict(expected_peer_fingerprint=a.fingerprint)
+        left = seal_share(a, *first, **options)
+        copy = seal_share(a, *first, **options)
+        right = seal_share(b, *other, **peer, approve=opposite.approval)
+        self.assertEqual(len(left), len(right))
+        x, y = loads(left, 121_000), loads(copy, 121_000)
+        self.assertEqual(set(x), {"format", "nonce", "body", "ephemeral"})
+        for field in ("nonce", "ephemeral", "body"):
+            self.assertNotEqual(x[field], y[field])
+        for value in (review.session, review.approval, review.pair, a.address, b.address,
+                      review.peer_fingerprint, "Test utterance", "withdrawal"):
+            self.assertNotIn(value.encode(), left)
+        received = match_share(b, *other, left, **peer)
+        self.assertEqual(received, match_share(b, *other, left, **peer))
+        self.assertEqual(received.code, match_share(b, *other, copy, **peer).code)
+        self.assertEqual(received.code, match_share(a, *first, right, expected_peer_fingerprint=b.fingerprint).code)
+        self.assertEqual((received.code, received.turns), (expected.code, turns))
+        self.assertFalse(received.grants_created or received.independent_operators_verified or
+                         received.model_verified or received.current_grants_checked)
+        invalid = [left[:-1], b"{}", b"\x00", b" " * 121_001, right,
+                   left.replace(b'{"format":', b'{"format":"","format":')]
+        invalid += [dumps({**x, k: y[k]}) for k in ("body", "nonce", "ephemeral")]
+        invalid += [dumps({**x, k: val}) for k,val in
+                    [("url","https://invalid.example"),("body",x["body"]+"="),
+                     ("ephemeral",b64(bytes(32))),("format","agentlink.proof-share.2")]]
+        for bad in invalid:
+            with self.assertRaises(Rejected):
+                match_share(b, *other, bad, **peer)
+        with self.assertRaises(Rejected):
+            match_share(b, *other, left, expected_peer_fingerprint=b.fingerprint)
+        with self.assertRaises(Rejected):
+            match_share(Identity(b.home), *other, left, **peer)
+        # Only disposable simulated credentials cross this local test process pipe.
+        sample = dict(pins={k:dict(key=p[1]) for k,p in self.pins.items()},
+                      records=[f.decode() for f in other], parcel=left.decode(),
+                      recipient=b.address, box=b64(bytes(b._box)), seed=b64(bytes(b._signing)),
+                      expected=asdict(opposite), code=expected.code)
+        run = subprocess.run(["node", "--no-warnings", str(HERE/"share_check.mjs")],
+                             input=dumps(sample), capture_output=True, timeout=25)
+        self.assertEqual(run.returncode, 0, "The local JS peer did not match the sealed fixture")
+        result = match_share(a, *first, run.stdout, expected_peer_fingerprint=b.fingerprint)
+        self.assertEqual(result.code, expected.code)
+        self.assertEqual(before, len(self.calls))
+        return first, other, a, b, left, right
+
+    def test_host_shares_three_turns_and_guest_matches_in_node(self):
+        self.sharing("host", 3)
+
+    def test_guest_shares_one_turn_and_host_matches_in_node(self):
+        self.sharing("guest", 1)
 
     def test_either_role_can_request_without_implicitly_granting_talk(self):
         self.check_conversation("guest",1)

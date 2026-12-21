@@ -197,6 +197,8 @@ def main(argv=None) -> int:
     from .console import add_commands, execute
     add_commands(sub)
     from . import exchange_console, operator_console, meeting_console
+    from . import share_console
+    share_console.commands(sub)
     meeting_console.commands(sub)
     sub.add_parser("sample-contact-talk", allow_abbrev=False,
                    help="offline • check the fixed six-file introduction and revocation example")
@@ -227,6 +229,8 @@ def main(argv=None) -> int:
             output = exchange_console.run(args)
         elif args.action in ("inspect-meeting", "verify-meeting", "verify-contact-talk"):
             output = meeting_console.offline(args)
+        elif args.action in ("review-share", "seal-share", "match-share"):
+            output = share_console.run(args)
         elif args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))
@@ -258,7 +262,7 @@ def main(argv=None) -> int:
         if isinstance(e, RelayError) and e.status == 429:
             print("Rate limited. Keep the trial manual", file=sys.stderr)
     except FileExistsError:
-        print("Output already exists. Choose a fresh directory", file=sys.stderr)
+        print("Output already exists. Choose a fresh path", file=sys.stderr)
     except (OSError, sqlite3.Error):
         print("Could not open a local file or database", file=sys.stderr)
     return 1
