@@ -91,6 +91,26 @@ class Pool(unittest.TestCase):
         self.pool = HTTPS()
         self.addCleanup(self.pool.close)
 
+    def test_proof_relay_only_this_fixed_path_has_the_larger_budget(self):
+        for addr, path, size in [(B, "/v1/parcel", 1), (A, "/v1/parcel", 128001),
+                                 (A, "/v1/parcel?next=a", 9), (A, "/v1/cmd", 11001),
+                                 (A, "/v1/meet", 1101), (B, "/v1/alias", 11001)]:
+            with self.assertRaises(Rejected):
+                self.pool(addr, path, b"x"*size)
+        self.assertEqual(self.all, [])
+        response = Response(body=b"y"*128000)
+        self.pending.append(response)
+        self.assertEqual(len(self.pool(A, "/v1/parcel", b"x"*128000)), 128000)
+        self.assertEqual(response.reads, [128001])
+        self.assertEqual(len(self.all), 1)
+        with self.assertRaises(Rejected):
+            self.send(Response(body=b"z"*60001))
+        for extra in [None, [("Transfer-Encoding", "chunked")]]:
+            self.pending.append(Response(body=b"y"*128001, framing=extra))
+            with self.assertRaises(Rejected):
+                self.pool(A, "/v1/parcel", b"{}")
+        self.assertEqual(sum(len(x.calls) for x in self.all), 4)
+
     def send(self, result=None, addr=A):
         self.pending.append(result if result is not None else Response())
         return self.pool(addr, "/v1/cmd", b"{}")

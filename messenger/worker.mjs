@@ -1,3 +1,5 @@
+import {accepts as parcelRequest,readPacket,processPacket,prune as pruneParcels} from './parcel-worker.mjs'
+import {profile as parcelProfile} from './parcel-wire.mjs'
 import {browserMeet} from './web-meet.mjs'
 import {meet,meetProfile,meetRequest,pruneMeet} from './meet.mjs'
 import {observeRead,readback,readbackProfile,
@@ -192,6 +194,7 @@ export class Relay extends Base{
  webSocketError(ws){try{ws.close(4000,'disconnect')}catch{}}
  async alarm(){
   pruneMeet(this)
+  pruneParcels(this)
   expireListeners(this)
   this.history.prune()
   this.screens.prune()
@@ -207,6 +210,12 @@ export class Relay extends Base{
  async fetch(req){
   const url=new URL(req.url),path=url.pathname
   try{
+   if(path==='/v1/parcel'){
+    const packet=await readPacket(req)
+    const reply=processPacket(this,packet,req.headers.get('CF-Connecting-IP')||'local')
+    if(packet.q.p.action==='join')await this.arm(300000)
+    return json(reply)
+   }
    if(path==='/v1/meet'){
     must(meetRequest(req))
     const text=await req.text()
@@ -274,6 +283,12 @@ export class Relay extends Base{
 }
 export default {async fetch(r,e){
  const u=new URL(r.url),path=u.pathname
+ if(path==='/v1/parcel'){
+  if(e.SELF!=='link'||u.origin!==projectPins.link.url)return json({},404)
+  if(!parcelRequest(r))return json({},400)
+  if(!(await e.LIMIT.limit({key:'parcel:'+String(r.headers.get('CF-Connecting-IP')||'local')})).success)return json({},429)
+  return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
+ }
  if(path==='/v1/web-meet')return browserMeet(r,e)
  if(path==='/v1/listen'){
   if(!nativeRequest(r))return json({},403)
@@ -307,7 +322,7 @@ export default {async fetch(r,e){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
- if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',meet:projectPins[e.SELF]?.url===u.origin?meetProfile:null,official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},listen:listenProfile,review:reviewProfile,checked:checkedProfile,exchangeReceipt:exchangeReceiptProfile,checksumReadback:checksumReadbackProfile,readback:readbackProfile,history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
+ if(['/.well-known/agent-link.json','/v1/homes'].includes(path))return json({version:'4.0',...(e.SELF==='link'&&u.origin===projectPins.link.url?{parcel:parcelProfile}:{}),meet:projectPins[e.SELF]?.url===u.origin?meetProfile:null,official:e.SELF==='summit'&&u.origin===projectPins.summit.url?checkProfile:null,later:laterProfile,exchange:{version:'4.6',resultReadRecovery:true},listen:listenProfile,review:reviewProfile,checked:checkedProfile,exchangeReceipt:exchangeReceiptProfile,checksumReadback:checksumReadbackProfile,readback:readbackProfile,history:historyProfile,reader:readerProfile,assistant:{version:'4.2',single:true,window:180,maxDaily:16},cloud:services(e).length?{version:'4.1',engines:services(e),maxCalls:1}:null,name:e.SELF,origin:u.origin,peers:Object.fromEntries(Object.entries(e.PEERS).map(([k,{key,url}])=>[k,{key,url}]))})
  if(path==='/v1/contact-pin'&&((r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)||r.headers.get('content-type')!=='application/json'))return json({},403)
  if(['/v1/contact-pin','/v1/alias','/v1/book','/v1/signal','/v1/lookup'].includes(path)){
   if(!(await e.LIMIT.limit({key:r.headers.get('CF-Connecting-IP')||'local'})).success)return json({},429)

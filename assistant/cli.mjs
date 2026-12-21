@@ -13,6 +13,11 @@ const {root,local}=await import('../mesh/local.mjs')
 const {pins}=await import('../mesh/sdk.mjs')
 const {armOnce,reconcile}=await import('./sdk.mjs')
 const help=[
+ 'node assistant/cli.mjs review-relay MEETING TALK WITHDRAWAL   (offline consent for a 30-minute relay)',
+ 'node assistant/cli.mjs prepare-relay MEETING TALK WITHDRAWAL --peer FINGERPRINT --approve APPROVAL --out PLAN',
+ 'node assistant/cli.mjs relay-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --plan PLAN --evidence DIR --live',
+ 'node assistant/cli.mjs stop-relay --plan PLAN --live',
+ 'node assistant/cli.mjs check-relay RECEIPT --code CODE   (offline)',
  'node assistant/cli.mjs review-share MEETING TALK WITHDRAWAL   (offline, local originals only)',
  'node assistant/cli.mjs seal-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --approve APPROVAL --out NEW-FILE',
  'node assistant/cli.mjs match-share MEETING TALK WITHDRAWAL --peer FINGERPRINT --in SEALED-FILE',
@@ -91,6 +96,7 @@ async function respond(options,action){
 }
 async function main(){
  if(!op||op==='--help'||op==='help'){console.log(help);return}
+ if(['review-relay','check-relay'].includes(op))return (await import('../talk/parcel-cli.mjs')).runRelay(op,args,pins)
  if(op==='review-share')return (await import('../talk/share-cli.mjs')).runShare(op,args,pins)
  if(op==='verify-contact'){
   const {runContactCheck}=await import('../talk/contact-cli.mjs')
@@ -104,7 +110,7 @@ async function main(){
   if(!report.ready)process.exitCode=1
   return
  }
- const counts={'seal-share':9,'match-share':7,'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,'check-requester':1,'talk-pair':3,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,'close-proof':3,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
+ const counts={'prepare-relay':9,'relay-share':10,'stop-relay':3,'seal-share':9,'match-share':7,'init-local':0,'check-answer':4,init:1,capacity:1,talk:4,'talk-status':1,'talk-stop':1,'talk-proof':2,'talk-check':1,'check-requester':1,'talk-pair':3,resolve:1,address:0,allow:2,listen:2,answer:3,receipt:2,recover:1,close:1,'close-proof':3,reserve:3,'later-status':1,pickup:1,'wait-later':1,'later-stop':1,'later-proof':2}
  must(Object.hasOwn(counts,op)&&args.length===counts[op])
  const [name,value,target]=args
  if(op==='check-requester'||op==='talk-pair'){
@@ -140,6 +146,7 @@ async function main(){
  if(op==='init')must(validName(name))
  const c=local(['init','init-local'].includes(op)?'summit':undefined),me=file(join(root,'key')),src=me.address
  must(src===c.address&&me.homeKey===pins.summit.key&&src.startsWith('al38:summit:'),403)
+ if(['prepare-relay','relay-share','stop-relay'].includes(op))return (await import('../talk/parcel-cli.mjs')).runRelay(op,args,pins,me)
  if(op==='seal-share'||op==='match-share')return (await import('../talk/share-cli.mjs')).runShare(op,args,pins,me)
  const mine={address:src,fingerprint:hash(src)}
  if(['talk-status','talk-stop','talk-proof'].includes(op)){

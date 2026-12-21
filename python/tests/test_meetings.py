@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from agentlink_messenger import (Identity, Messenger, Rejected, RelayError, match_meetings,
                                  verify_meeting, create_card)
+from relay_cases import RelayCases
 from agentlink_messenger._wire import PINS, dumps, loads
 
 HERE = Path(__file__).resolve().parent
@@ -32,7 +33,7 @@ class Reject(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "Node required to run both real home handlers")
-class Introduction(unittest.TestCase):
+class Introduction(RelayCases, unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
@@ -42,7 +43,7 @@ class Introduction(unittest.TestCase):
         self.addCleanup(self.stop)
         data = loads(self.server.stdout.readline())
         self.pins = {k: (p["url"], p["key"]) for k, p in data.items()}
-        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt", "contact_conversation", "proof_share"):
+        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt", "contact_conversation", "proof_share", "parcel"):
             context = patch("agentlink_messenger." + module + ".PINS", self.pins)
             context.start()
             self.addCleanup(context.stop)
@@ -67,7 +68,7 @@ class Introduction(unittest.TestCase):
     def js(self, **args):
         self.server.stdin.write(dumps(args)+b"\n")
         self.server.stdin.flush()
-        return loads(self.server.stdout.readline())
+        return loads(self.server.stdout.readline(), 135000 if args.get("path") == "/v1/parcel" else 60000)
 
     def request(self, base, path, data):
         if not getattr(self, "allow_delivery", False):

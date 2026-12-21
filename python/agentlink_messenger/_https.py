@@ -61,7 +61,7 @@ def _ready(connection):
         return False
 
 
-def _payload(response):
+def _payload(response, limit=_MAX):
     h = response.headers
     if response.status != 200:
         raise RelayError(response.status)
@@ -74,12 +74,13 @@ def _payload(response):
         if lengths or len(transfer) != 1 or transfer[0].lower() != "chunked" or not response.chunked:
             raise Rejected("Ambiguous response framing")
     if lengths:
-        if len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,5}", lengths[0]) or int(lengths[0]) > _MAX:
+        if len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,6}" if limit > _MAX else r"[0-9]{1,5}",
+                                                 lengths[0]) or int(lengths[0]) > limit:
             raise Rejected("Invalid response length")
     if not lengths and not transfer and not response.will_close:
         raise Rejected("Response has no end marker")
-    data = response.read(_MAX + 1)
-    if len(data) > _MAX:
+    data = response.read(limit + 1)
+    if len(data) > limit:
         raise Rejected("Relay response too large")
     if not data or (lengths and len(data) != int(lengths[0])):
         raise RelayError()
@@ -125,9 +126,10 @@ class HTTPS:
                 "Open a new Messenger client in this thread")
         require(type(base) is str and base in {x[0] for x in PINS.values()}, "Untrusted relay")
         require(type(path) is str)
+        parcel = path == "/v1/parcel" and base == PINS["link"][0]
         if data is not None:
-            require(type(data) is bytes and 1 <= len(data) <= 11000)
-            require(path in ("/v1/cmd", "/v1/alias", "/v1/meet"))
+            require(type(data) is bytes and 1 <= len(data) <= (128000 if parcel else 11000))
+            require(parcel or path in ("/v1/cmd", "/v1/alias", "/v1/meet"))
             if path == "/v1/meet":
                 require(len(data) <= 1100)
         else:
@@ -143,7 +145,7 @@ class HTTPS:
             conn, created, count = self._checkout(host, route)
             conn.request("POST" if data is not None else "GET", path, body=data, headers=headers)
             with conn.getresponse() as response:
-                payload = _payload(response)
+                payload = _payload(response, 128000) if parcel else _payload(response)
                 keep = self._reuse and not response.will_close and response.isclosed()
             if keep and count + 1 < _USES and conn.sock is not None:
                 self._idle[host] = (route, conn, created, monotonic(), count + 1)

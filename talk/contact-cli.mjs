@@ -3,7 +3,7 @@ import {lstatSync, openSync, closeSync, fstatSync, readSync} from 'node:fs'
 import {isAbsolute,resolve} from 'node:path'
 import {verifyContactConversation} from './closed.mjs'
 
-const entry=typeof AGENTLINK_PINNED==='string'?'node agent-chat-5.21.mjs verify-contact':'node talk/verify-contact.mjs'
+const entry=typeof AGENTLINK_PINNED==='string'?'node agent-chat-5.22.mjs verify-contact':'node talk/verify-contact.mjs'
 const usage=entry+' HOST GUEST OWNER REQUESTER REVOKE_A REVOKE_B'
 export function read(name,limit){
  const path=isAbsolute(name)?name:resolve(name)

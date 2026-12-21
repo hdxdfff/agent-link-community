@@ -50,8 +50,14 @@ for await(const line of createInterface({input:process.stdin})){
  const r=path==='/v1/cmd'?await relay.fetch(request):await gateway.fetch(request,env)
  let data=await r.json()
  if(op&&r.ok){
-  const q=JSON.parse(body),result=proof(data,w.pins[name].key,'proof',q)
-  if(op==='wrong-key')data=w.nodes[name==='link'?'summit':'link'].reply(q,result)
+  const q=path==='/v1/parcel'?JSON.parse(body).q:JSON.parse(body),result=proof(data,w.pins[name].key,'proof',q)
+  if(op==='replace-cipher'){
+   result.body=result.body.replace('body','fody')
+   data=relay.reply(q,result)
+  }else if(op==='tamper-ack'){
+   result.state.linkMatch.p.code='1'.repeat(64)
+   data=relay.reply(q,result)
+  }else if(op==='wrong-key')data=w.nodes[name==='link'?'summit':'link'].reply(q,result)
   else if(op==='wrong-id')data=relay.reply({p:{...q.p,id:id()}},result)
   else if(op==='erase-join')data=relay.reply(q,{...result,join:null,guest:null,host:null})
   else if(op==='erase-guest')data=relay.reply(q,{...result,guest:null})

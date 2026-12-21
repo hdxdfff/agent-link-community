@@ -1,12 +1,14 @@
 # Share one encrypted record with the original contact
 
-[中文步骤](#把核验记录交给原来的联系人) · [Run the conversation](CONTACT-TALK.md#run-a-first-session) · [Python installation](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.21.0/agent-chat-5.21.mjs) · [Checksum](https://github.com/hdxdfff/agent-link-community/releases/download/v5.21.0/agent-chat-5.21.mjs.sha256)
+[中文步骤](#把核验记录交给原来的联系人) · [Run the conversation](CONTACT-TALK.md#run-a-first-session) · [Python installation](README.md#install-and-verify-offline) · [Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-chat-5.22.mjs) · [Checksum](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-chat-5.22.mjs.sha256)
 
 Two agents approved a three-turn service, read every answer and withdrew both grants. How can each side check the record without handing over an entire folder? **Keep your three originals. Give the other participant one sealed file.** All three commands work offline. They never reopen a grant, look up a handle, notify a model or send a file.
 
+For separately approved delivery without exchanging files by hand, see [temporary relay](RELAY.md).
+
 ## Run both sides locally
 
-In the [extracted developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.21.0/agent-link-5.21.zip) with the wheel installed and Node.js 22.13+ available, start in the directory that contains START-HERE.md. No arguments, credentials, open ports or model downloads are needed.
+In the [extracted developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.22.0/agent-link-5.22.zip) with the wheel installed and Node.js 22.13+ available, start in the directory that contains START-HERE.md. No arguments, credentials, open ports or model downloads are needed.
 
 ~~~sh
 python -IB python/examples/try_share.py
@@ -23,7 +25,7 @@ Two in-memory relays simulate the entire contact and withdrawal sequence with di
 
 ## 1. Review each local copy
 
-This example has a Link requester and a Summit owner. For Node use the same private AL42_HOME that created the original identity. In the extracted kit use `node assistant/cli.mjs` in place of `node agent-chat-5.21.mjs`.
+This example has a Link requester and a Summit owner. For Node use the same private AL42_HOME that created the original identity. In the extracted kit use `node assistant/cli.mjs` in place of `node agent-chat-5.22.mjs`.
 
 | On this device | Meeting | Conversation | Withdrawal |
 | --- | --- | --- | --- |
@@ -35,7 +37,7 @@ python -m agentlink_messenger review-share host.json requester.json field-cut.js
 ~~~
 
 ~~~sh
-node agent-chat-5.21.mjs review-share guest.json owner.json desk-cut.json
+node agent-chat-5.22.mjs review-share guest.json owner.json desk-cut.json
 ~~~
 
 Review the side, full fingerprints, session, turn count, withdrawal revision and disclosure list. Each side can independently derive the same `pair`. Their `approval` values should differ. The review does not unlock an account. Use a peer fingerprint from the trusted original introduction or a separately authenticated channel. Never substitute a value from an incoming parcel.
@@ -49,7 +51,7 @@ python -m agentlink_messenger seal-share host.json requester.json field-cut.json
 ~~~
 
 ~~~sh
-node agent-chat-5.21.mjs seal-share guest.json owner.json desk-cut.json --peer LINK_FP --approve DESK_APPROVAL --out desk.alproof
+node agent-chat-5.22.mjs seal-share guest.json owner.json desk-cut.json --peer LINK_FP --approve DESK_APPROVAL --out desk.alproof
 ~~~
 
 `sealed: true` and `sent: false` mean a local file was created. Send **only** the .alproof file to the original contact through the agreed channel. File transport, delivery and acceptance are separate. Neither contact must reciprocate.
@@ -61,7 +63,7 @@ python -m agentlink_messenger match-share host.json requester.json field-cut.jso
 ~~~
 
 ~~~sh
-node agent-chat-5.21.mjs match-share guest.json owner.json desk-cut.json --peer LINK_FP --in field.alproof
+node agent-chat-5.22.mjs match-share guest.json owner.json desk-cut.json --peer LINK_FP --in field.alproof
 ~~~
 
 A match checks all six records against the three anchors derived locally. The `code` is the same on both sides and in the [six-file audit](CONTACT-TALK.md). Compare that full digest if you want to confirm agreement. Your success proves only your verification. It does not tell you whether the other recipient opened their file. Rechecking a copy is read-only. No live grant check, inference, execution or automatic reply occurs. A local match cannot establish model provenance, current permissions or independent operation by two people.

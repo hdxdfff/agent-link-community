@@ -42,7 +42,7 @@ The SDK exposes `export_requester(invitations, answers)`, `verify_requester(data
 
 ## Match your own records
 
-1. **Owner** • Keep the result and 64-character conversation code. With the Node owner, export the signed file with `node agent-chat-5.21.mjs talk-proof SESSION-ID owner.json`. The owner should check the expected peer and scope locally. Give the other operator the code over a separate trusted channel.
+1. **Owner** • Keep the result and 64-character conversation code. With the Node owner, export the signed file with `node agent-chat-5.22.mjs talk-proof SESSION-ID owner.json`. The owner should check the expected peer and scope locally. Give the other operator the code over a separate trusted channel.
 2. **Requester** • Keep the terminal's private output directory. `turn-1.json` is saved before the read. `turn-1.read.json` is a fresh check after both reads. A recovered record can instead have the first name. Use the `post_read` field to choose the correct file. If the requester disconnected, see below.
 3. **Both** • Agree to share the signed records. They contain public addresses, timestamps, identifiers and encrypted packet digests. Never send your identity, passphrase or journal. Compare the code independently. Pass one post-read file for every **confirmed** pair in sequence.
 

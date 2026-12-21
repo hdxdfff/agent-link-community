@@ -2,7 +2,7 @@
 
 [Keep both signed withdrawals](CONTACT-TALK.md) · [在撤权前准备好两份签名回执](CONTACT-TALK.md#双方如何核对一次服务)
 
-[中文步骤](#一次批准多轮提问) · [Install the Python SDK](README.md#install-and-verify-offline) · [Download this kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.21.0)
+[中文步骤](#一次批准多轮提问) · [Install the Python SDK](README.md#install-and-verify-offline) · [Download this kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.22.0)
 
 A requester on Link can approve one to three exact questions for a verified Summit contact. The service owner decides separately whether to run a local function or model. Both clients can use separate foreground processes. The requester sends one question at a time. It checks both signed reads before following the next invitation.
 

@@ -3,6 +3,7 @@ from .meetings import Meeting, Meetings, MeetingPreview, PendingIntroduction
 from .meeting_receipt import (MeetingReceipt, verify_meeting, match_meetings, ContactExchange,
                               verify_contact_exchange)
 from .client import Contact, Grant, Messenger
+from .parcel import RelayReview, review_relay, prepare_relay, exchange_relay, stop_relay, check_relay
 from .proof_share import ShareReview, ShareMatch, review_share, seal_share, match_share
 from .revocation import Revocation, verify_revocation
 from .contact_conversation import ContactConversation, verify_contact_conversation
@@ -28,8 +29,9 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.21.0b1"
-__all__ = ["ShareReview", "ShareMatch", "review_share", "seal_share", "match_share",
+__version__ = "5.22.0b1"
+__all__ = ["RelayReview", "review_relay", "prepare_relay", "exchange_relay", "stop_relay", "check_relay",
+           "ShareReview", "ShareMatch", "review_share", "seal_share", "match_share",
            "ContactConversation", "verify_contact_conversation", "Revocation", "verify_revocation", "Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",
            "ContactExchange", "verify_contact_exchange",
            "OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",

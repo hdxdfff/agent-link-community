@@ -146,3 +146,5 @@ export async function matchShare(me,files,envelope,{pins,expectedPeerFingerprint
    currentGrantsChecked:false,grantsCreated:false})
  }catch{throw Error('Could not match this sealed history')}
 }
+
+export {identity as shareIdentity}
