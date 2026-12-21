@@ -225,12 +225,50 @@ class ServicePair(unittest.TestCase):
             self.interact(s)
             if s.phase == "read":
                 stop.set()
-        with self.assertRaises(Denied):
+        # An earlier Denied (clock, grant, capacity) is not a cancellation.
+        with self.assertRaisesRegex(Denied, "^The service was cancelled$"):
             self.go(turns=3, stop=stop, notify=cancel)
+        self.assertTrue(stop.is_set())
+        self.assertEqual(self.events.count("read"), 1)
+        self.assertEqual(self.w.actions.count("agent.take"), 1)
+        self.assertEqual(self.w.actions.count("agent.finish"), 1)
         self.assertEqual(self.w.actions.count("agent.reserve"), 1)
         part = self.w.call("verify-talk", value=loads(self.job.export()))
         self.assertEqual((part["state"], part["confirmed"], part["signatures"]), ("stopped", 1, 10))
         self.assertEqual(self.job.status().release, "none")
+
+    def test_backstep_after_reservation_stops_before_cancellation_or_first_read(self):
+        from agentlink_messenger import _wire
+        from types import SimpleNamespace
+        import time
+        pending = []
+        stop = threading.Event()
+        def notify(state):
+            self.interact(state)
+            if state.phase == "read":
+                stop.set()
+
+        def after_reserve(op, query, response):
+            if op == "agent.reserve":
+                pending.append(_wire.clock()-1.15)
+            return response
+
+        self.w.hook = after_reserve
+        timer = SimpleNamespace(time=lambda: pending.pop() if pending else time.time(),
+                                monotonic=time.monotonic, sleep=time.sleep)
+        with patch.object(_wire, "time", timer), self.assertRaisesRegex(Denied, "UTC moved backwards"):
+            self.go(turns=3, stop=stop, notify=notify)
+        self.assertFalse(stop.is_set())
+        self.assertNotIn("read", self.events)
+        self.assertNotIn("invoking", self.events)
+        self.assertNotIn("agent.take", self.w.actions)
+        self.assertNotIn("agent.finish", self.w.actions)
+        self.assertEqual(self.w.actions.count("agent.reserve"), 1)
+        part = self.w.call("verify-talk", value=loads(self.job.export()))
+        self.assertEqual((part["state"], part["confirmed"], part["signatures"]), ("stopped", 0, 2))
+        self.assertFalse(hasattr(_wire._clock_state, "second"))
+        self.owner.revoke(revision=self.grant.rev)
+        self.assertEqual(self.owner.grant().mask, 0)
 
     def test_revoke_and_regrant_forbid_new_round(self):
         def rotate(s):
