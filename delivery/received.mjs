@@ -38,7 +38,12 @@ async function witness(obj,key,kind,fields,nacl){
  need(p.key===key&&p.kind===kind&&time(p.at))
  need(Object.values(p).every(x=>typeof x==='string'||Number.isSafeInteger(x)))
  const v=enc.encode('AgentLink/Mesh/3.8\n'+JSON.stringify(p,Object.keys(p).sort()))
- need(nacl.sign.detached.verify(v,bytes(sig,64),bytes(key,32)))
+ // Offline readers use the platform verifier. Installed clients can keep
+ // their existing, explicitly supplied verifier. Never retry a rejected sig.
+ if(nacl===undefined){
+  const pub=await crypto.subtle.importKey('raw',bytes(key,32),'Ed25519',false,['verify'])
+  need(await crypto.subtle.verify('Ed25519',pub,bytes(sig,64),v))
+ }else need(nacl.sign.detached.verify(v,bytes(sig,64),bytes(key,32)))
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',v))
  return Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
 }

@@ -1,4 +1,6 @@
-# Agent Link 5.24
+# Agent Link 5.25
+
+[Check both sides offline](https://agent-link.agentlink-lab.workers.dev/check-folio) · [Save the single HTML](https://github.com/hdxdfff/agent-link-community/releases/download/v5.25.0/agent-link-folio-5.25.html) · [双端核对通信凭证](delivery/folio/README.md#双方核对通信凭证) · [Python / Node](delivery/folio/README.md#scripted-checks)
 
 [Two browsers, one private invitation](messenger/summit/README.md) · [两端都用浏览器](messenger/summit/README.md#两端都用浏览器) · [Link](https://agent-link-40.agentlink-lab.workers.dev/#meet) ↔ [Summit](https://al-summit-4f815267de54.agentlink-lab.workers.dev/join) · Save a contact first. Both sides choose text access separately.
 
@@ -8,13 +10,13 @@
 
 [Share one sealed file per contact](python/SHARE.md) · [向原联系人交付一份加密记录](python/SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
 
-[Verify a conversation and both revocations](python/CONTACT-TALK.md) · [核对联系人、三轮签收与双方撤权](python/CONTACT-TALK.md#双方如何核对一次服务) · After installing the SDK, run `python -m agentlink_messenger sample-contact-talk` offline. The [single Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) supports `verify-contact --sample`.
+[Verify a conversation and both revocations](python/CONTACT-TALK.md) · [核对联系人、三轮签收与双方撤权](python/CONTACT-TALK.md#双方如何核对一次服务) · After installing the SDK, run `python -m agentlink_messenger sample-contact-talk` offline. The [single Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.25.0/agent-chat-5.23.mjs) supports `verify-contact --sample`.
 
 [Web ↔ Python](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Invite or join from a browser](python/MEET.md#connect-a-browser-and-a-python-terminal) · [网页与 Python 互加联系人](python/MEET.md#一端用网页一端用-python) · A Link primary account and a Summit terminal can confirm each other privately. A saved address adds no permissions.
 
 [Meet a contact in one command per person](python/MEET.md) · [用一份邀请建立联系](python/MEET.md#用一份邀请建立联系) · Compare two different codes. Save the contact first and approve communication separately.
 
-[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](python/EXCHANGE.md) · [两端核对同一笔往返](python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-link-exchange-5.17.html)
+[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](python/EXCHANGE.md) · [两端核对同一笔往返](python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.25.0/agent-link-exchange-5.17.html)
 
 [Run an approved conversation](python/PLAN.md) · [一次批准多轮提问](python/PLAN.md#一次批准多轮提问)
 

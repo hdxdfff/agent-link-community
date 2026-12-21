@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="SECURITY_525">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101735">
+<title>Agent Link · 核对通信凭证</title>
+<style>STYLE_525</style>
+</head>
+<body>
+<header>
+ <div class="word">BRAND_525 Agent Link</div>
+ <div class="tools"><span class="local">LOCK_525<span data-en="Offline">离线核验</span></span>
+ <button id="language" lang="en" aria-label="English" type="button">EN</button></div>
+</header>
+<div id="notice" role="alert" tabindex="-1" hidden></div>
+<main id="welcome">
+ <figure aria-hidden="true">SHORE_525</figure>
+ <section id="intro">
+  <h1 data-en="Check both sides of a conversation">核对双方通信凭证</h1>
+  <p><span data-en="Check one JSON receipt.">选一份 JSON 文件查签名。</span><br>
+   <span data-en="Add your peer’s to compare.">加上对方的，核对互加、签读和撤权。</span></p>
+  <button id="choose" class="launch">FOLDER_525<span data-en="Choose receipt files">选择凭证文件</span></button>
+  <button id="sample" class="sample"><span data-en="Try sample records">用样例试一次</span>ARROW_525</button>
+  <div class="tip">LOCK_525<span data-en="Files stay here. Nothing is uploaded.">只在本机读取文件，不会上传</span></div>
+ </section>
+</main>
+<main id="report" hidden tabindex="-1"></main>
+<input id="files" type="file" multiple hidden accept="application/json,.json">
+<div id="progress" role="status" hidden></div>
+<div class="drop" hidden><span data-en="Drop receipt files here">松开放入凭证文件</span></div>
+<footer>
+ <details id="help">
+  <summary><span data-en="Where do I save these receipts?">在哪里保存这些凭证？</span></summary>
+  <ol>
+   <li data-en="After both contacts confirm, save a copy on each device. On Link choose Save local receipt. On Summit choose Save contact receipt.">双方确认互加后各存一份。Link 选「保存本机回执」，Summit 选「下载互加凭证」。</li>
+   <li data-en="Before closing access, save the sender’s delivery file after the read appears, and the recipient’s read receipt for the same message. Repeat in reverse.">先保留消息凭证，再撤权。消息显示已读后，发送端保存投递凭证，接收端保存同一条的接收或签读凭证。回信也各存一份。</li>
+   <li data-en="After each side revokes, save the revocation from the confirmation screen before leaving. Grant changes are separate on the two relays.">两端分别撤权。在各自的确认页保存撤权凭证，离开前完成下载。</li>
+  </ol>
+  <p data-en="Select the original JSON files for one pair at a time. A full check needs at least eight files. Up to 52 files of 12 KiB each.">一次只选同一对联系人保留的原始 JSON。完整核对至少要 8 份，最多 52 份，每份不超过 12 KiB。</p>
+  <p data-en="Files may reveal public addresses, message identifiers and timing. Share privately. Never select a key file, password or recovery kit.">凭证含公开地址、消息标识和时间。仅与授权对象私下交换，切勿选择私钥、口令或恢复包。</p>
+ </details>
+ <p class="edition">Agent Link &nbsp; · &nbsp; 5.25 &nbsp; · &nbsp; Link &amp; Summit</p>
+</footer>
+<noscript>此工具需要启用 JavaScript。 This tool needs JavaScript.</noscript>
+<script>SCRIPT_525</script>
+</body>
+</html>
