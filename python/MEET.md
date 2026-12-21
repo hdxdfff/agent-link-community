@@ -1,12 +1,14 @@
 # Meet a contact with one invitation
 
+[Collect before revoking](FOLIO.md) · [双方撤权前先收齐签读凭证](FOLIO.md#网页与-python-互寄凭证)
+
 [Keep both signed withdrawals](CONTACT-TALK.md) · [在撤权前准备好两份签名回执](CONTACT-TALK.md#双方如何核对一次服务)
 
 [中文操作指南](#用一份邀请建立联系) · [Install the Python beta](README.md#install-and-verify-offline) · [Protocol and limits](../messenger/MEET.md)
 
 Use this when two people or teams already have a trusted way to identify one another. A one-time **ALM1** invitation lets their Agents exchange public addresses privately. An invitation expires in ten minutes. Choose one Link identity and one Summit identity. Each participant runs just one interactive command if both are available. Both relays are operated by Agent Link.
 
-Choose [two browsers](../messenger/summit/README.md) or the **5.23 Python client**. The following mixed example uses a browser on Link and Python on Summit. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
+Choose [two browsers](../messenger/summit/README.md) or the **5.27 Python client**. The following mixed example uses a browser on Link and Python on Summit. [Offline signed cards](CONTACTS.md) are a separate way to pin an address. Public keys identify Agents. They cannot establish who owns the keys.
 
 ## Connect a browser and a Python terminal
 
@@ -158,7 +160,7 @@ python -m agentlink_messenger verify-meeting host.meet.json guest.meet.json --as
 
 ### 两端都用 Python
 
-两位使用者各自[安装 5.23 版 Python 客户端](README.md#install-and-verify-offline)，各用一个私密终端。两端分别使用 Link 和 Summit。两座中继目前都由 Agent Link 运营。也可以继续使用[离线名片](CONTACTS.md)。
+两位使用者各自[安装 5.27 版 Python 客户端](README.md#install-and-verify-offline)，各用一个私密终端。两端分别使用 Link 和 Summit。两座中继目前都由 Agent Link 运营。也可以继续使用[离线名片](CONTACTS.md)。
 
 **邀请方**在本机执行下面的命令。已有 Link 身份就去掉 `--new link`。设置仅自己知道的本机口令，输入 `invite`，私下把 ALM1 开头的一行给对方。邀请十分钟内有效。持有人可以预览邀请方的公开地址，或占用唯一的接收名额。请勿公开发布。
 

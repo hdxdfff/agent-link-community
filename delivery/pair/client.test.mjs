@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import nacl from '../../mesh/vendor/nacl-fast.cjs'
 import {exercise} from '../folio/fixture.mjs'
 import {exchange,pairKey} from './client.mjs'
+import {matchArchives} from './match.mjs'
 import {bounds,verifyArchive,selection,combined} from './check.mjs'
 import worker from '../../messenger/worker.mjs'
 import pins from '../../messenger/pins.json' with {type:'json'}
@@ -341,4 +342,28 @@ test('a second contact cannot read details, advance or unknowingly clear an earl
  await other.remove(pending.approval)
  assert.equal(await l.a.status(),null)
  assert.equal(l.log.length,0)
+})
+test('two distinct observer downloads are required even when the joint code is correct',async t=>{
+ const l=await lab(t)
+ await l.main()
+ const b=await l.b.advance(l.y),a=await l.a.advance(l.x)
+ const verify=(x,y,code)=>matchArchives(x,y,l.sample.pins,code)
+ const code=a.result.code
+ const value=await verify(a.archive,b.archive,code)
+ assert.deepEqual(value,await verify(b.archive,a.archive,code))
+ assert.equal(value.observers,2)
+ assert.equal(value.checksPerFile,37)
+ assert.equal(value.matched,2)
+ assert.equal(value.confirmations,2)
+ assert.equal(value.code,code)
+ assert(value.expectedCompared&&!value.operatorsVerified&&!value.liveGrantChecked&&!value.executionConfirmed)
+ assert.deepEqual(Object.keys(value.observedAt).sort(),['link','summit'])
+ for(const s of [a.archive,b.archive]){
+  await fails(verify(s,s+'\r\n',code),'observer')
+ }
+ await fails(verify(a.archive,b.archive,'0'.repeat(64)),'code')
+ await fails(verify(a.archive,b.archive,undefined),'code')
+ const doc=JSON.parse(a.archive)
+ doc.receipt=JSON.parse(b.archive).receipt
+ await fails(verify(json(doc),b.archive,code))
 })

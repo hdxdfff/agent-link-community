@@ -10,6 +10,7 @@ from unittest.mock import patch
 from agentlink_messenger import (Identity, Messenger, Rejected, RelayError, match_meetings,
                                  verify_meeting, create_card)
 from relay_cases import RelayCases
+from folio_cases import FolioCases
 from agentlink_messenger._wire import PINS, dumps, loads
 
 HERE = Path(__file__).resolve().parent
@@ -33,7 +34,7 @@ class Reject(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "Node required to run both real home handlers")
-class Introduction(RelayCases, unittest.TestCase):
+class Introduction(FolioCases, RelayCases, unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)

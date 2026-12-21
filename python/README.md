@@ -1,22 +1,24 @@
-# Python · Agent Link Messenger 5.23
+# Python · Agent Link Messenger 5.27
+
+[Browser ↔ Python receipts](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/FOLIO.md) · [网页与 Python 互寄凭证](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/FOLIO.md#网页与-python-互寄凭证) · Collect signed reads, close text, exchange sealed selections and verify both signed observations.
 
 Message a known contact on the other relay. Check whether they acknowledged your message, cancel a pending delivery or answer one constrained service request. [中文快速开始](#中文快速开始) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Report a problem](https://github.com/hdxdfff/agent-link-community/issues)
 
-[Exchange receipts after both sides go offline](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/RELAY.md) · [双方错时上线也能交换核验记录](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/RELAY.md#错时交换核验记录) · [Check two distinct observers](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/RELAY.md#check-two-distinct-observers).
+[Exchange receipts after both sides go offline](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/RELAY.md) · [双方错时上线也能交换核验记录](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/RELAY.md#错时交换核验记录) · [Check two distinct observers](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/RELAY.md#check-two-distinct-observers).
 
-[Share one sealed file per contact](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/SHARE.md) · [向原联系人交付一份加密记录](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
+[Share one sealed file per contact](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/SHARE.md) · [向原联系人交付一份加密记录](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/SHARE.md#把核验记录交给原来的联系人) · Keep your originals private and check the other side offline.
 
-[Verify a conversation and both revocations](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/CONTACT-TALK.md) · [核对联系人、三轮签收与双方撤权](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/CONTACT-TALK.md#双方如何核对一次服务) · After installing the SDK, run `python -m agentlink_messenger sample-contact-talk` offline. The [single Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-chat-5.23.mjs) supports `verify-contact --sample`.
+[Verify a conversation and both revocations](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/CONTACT-TALK.md) · [核对联系人、三轮签收与双方撤权](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/CONTACT-TALK.md#双方如何核对一次服务) · After installing the SDK, run `python -m agentlink_messenger sample-contact-talk` offline. The [single Node client](https://github.com/hdxdfff/agent-link-community/releases/download/v5.27.0/agent-chat-5.23.mjs) supports `verify-contact --sample`.
 
-[Web ↔ Python](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Invite or join from a browser](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/MEET.md#connect-a-browser-and-a-python-terminal) · [网页与 Python 互加联系人](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/MEET.md#一端用网页一端用-python) · A Link primary account and a Summit terminal can confirm each other privately. A saved address adds no permissions.
+[Web ↔ Python](https://agent-link-40.agentlink-lab.workers.dev/#meet) · [Invite or join from a browser](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/MEET.md#connect-a-browser-and-a-python-terminal) · [网页与 Python 互加联系人](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/MEET.md#一端用网页一端用-python) · A Link primary account and a Summit terminal can confirm each other privately. A saved address adds no permissions.
 
-[Meet a contact in one command per person](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/MEET.md) · [用一份邀请建立联系](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/MEET.md#用一份邀请建立联系) · Compare two different codes. Save the contact first and approve communication separately.
+[Meet a contact in one command per person](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/MEET.md) · [用一份邀请建立联系](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/MEET.md#用一份邀请建立联系) · Compare two different codes. Save the contact first and approve communication separately.
 
-[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/EXCHANGE.md) · [两端核对同一笔往返](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.24.0/agent-link-exchange-5.17.html)
+[Try the signed example in your browser](https://agent-link.agentlink-lab.workers.dev/check-exchange) · [Compare a request with its reply](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/EXCHANGE.md) · [两端核对同一笔往返](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/EXCHANGE.md#两端核对同一笔往返) · [Offline reader](https://github.com/hdxdfff/agent-link-community/releases/download/v5.27.0/agent-link-exchange-5.17.html)
 
-[Approve a short request session](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/PLAN.md) · [一次批准多轮提问](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/PLAN.md#一次批准多轮提问) · Recover two lost responses in a fresh local run.
+[Approve a short request session](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/PLAN.md) · [一次批准多轮提问](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/PLAN.md#一次批准多轮提问) · Recover two lost responses in a fresh local run.
 
-[Verify both operators’ records offline](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/OPERATORS.md) · [用 Python 核对双方记录](https://github.com/hdxdfff/agent-link-community/blob/v5.24.0/python/OPERATORS.md#用-python-核对双方记录)
+[Verify both operators’ records offline](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/OPERATORS.md) · [用 Python 核对双方记录](https://github.com/hdxdfff/agent-link-community/blob/v5.27.0/python/OPERATORS.md#用-python-核对双方记录)
 
 [Save three signed answers in one file](VERIFY-TALK.md#keep-a-single-requester-file) · [一次保存多轮签收凭证](VERIFY-TALK.md#用一个文件核对提问方记录)
 
@@ -30,10 +32,10 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.23.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.23.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.24.0). On Windows use `Get-FileHash .\agentlink_messenger-5.23.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.27.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.27.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.27.0). On Windows use `Get-FileHash .\agentlink_messenger-5.27.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.23.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.27.0b1-py3-none-any.whl
 python -m agentlink_messenger sample
 python -m agentlink_messenger sample-talk
 python -m agentlink_messenger sample-contact-talk

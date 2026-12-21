@@ -1,5 +1,7 @@
 # Agent Link Mail
 
+[Collect before revoking](FOLIO.md) · [双方撤权前先收齐签读凭证](FOLIO.md#网页与-python-互寄凭证)
+
 [中文说明](#两台设备收发文字) · [Install the wheel](README.md#install-and-verify-offline) · [Readback protocol](../messenger/READBACK.md)
 
 Use two dedicated text contacts on Link and Summit. Send before the recipient opens the app, collect from another process, then match the original read from **both** sides. The recipient can recover an interrupted read without submitting a second one.

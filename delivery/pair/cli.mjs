@@ -1,6 +1,7 @@
 // Verify and print a redacted summary. No network requests or credentials.
 import {lstatSync,openSync,closeSync,readSync,fstatSync,readFileSync} from 'node:fs'
 import {bounds,verifyArchive,need} from './check.mjs'
+import {matchArchives} from './match.mjs'
 
 function read(path){
  const first=lstatSync(path)
@@ -25,14 +26,18 @@ try{
  const args=process.argv.slice(2)
  const has=args[0]==='--expect'
  const expected=has?args.splice(0,2)[1]:null
- need(args.length===1&&(!has||/^[a-f0-9]{64}$/.test(expected)))
+ need((args.length===1||args.length===2&&has)&&(!has||/^[a-f0-9]{64}$/.test(expected)))
  const pins=JSON.parse(readFileSync(new URL('../../messenger/pins.json',import.meta.url)))
- const v=await verifyArchive(read(args[0]),pins)
- const {code,observer,at,signatures,confirmations,report,offline,operatorsVerified,executionConfirmed,liveGrantChecked}=v
- need(!has||expected===code)
- console.log(JSON.stringify({complete:true,offline,observer,at,entries:report.entries.length,
-  matched:report.matched,signatures,confirmations,digest:report.digest,code,expectedCompared:has,
-  operatorsVerified,executionConfirmed,liveGrantChecked}))
+ if(args.length===2){
+  console.log(JSON.stringify(await matchArchives(read(args[0]),read(args[1]),pins,expected)))
+ }else{
+  const v=await verifyArchive(read(args[0]),pins)
+  const {code,observer,at,signatures,confirmations,report,offline,operatorsVerified,executionConfirmed,liveGrantChecked}=v
+  need(!has||expected===code)
+  console.log(JSON.stringify({complete:true,offline,observer,at,entries:report.entries.length,
+   matched:report.matched,signatures,confirmations,digest:report.digest,code,expectedCompared:has,
+   operatorsVerified,executionConfirmed,liveGrantChecked}))
+ }
 }catch{
  console.error('Cannot confirm this exchange. Check the original joint receipt and any expected code.')
  process.exitCode=1

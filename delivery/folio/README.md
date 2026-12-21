@@ -18,7 +18,7 @@ The files contain public addresses, signatures, message identifiers and timestam
 
 ## Scripted checks
 
-Run from the unpacked release kit with Node 22.13+ or the installed [Python SDK](../../python/README.md). Put only the original receipt JSON files in a private directory. In PowerShell pass explicit file paths or use `$files = (Get-ChildItem -File .\proof\*.json).FullName` and replace `proof/*.json` with `@files` below.
+Run from the unpacked release kit with Node 22.13+ or the installed [Python SDK 5.27](../../python/README.md). Put only the original receipt JSON files in a private directory. In PowerShell pass explicit file paths or use `$files = (Get-ChildItem -File .\proof\*.json).FullName` and replace `proof/*.json` with `@files` below.
 
 ```sh
 node delivery/folio/check.mjs proof/*.json

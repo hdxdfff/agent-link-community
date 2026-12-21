@@ -2,6 +2,8 @@
 
 [Link](https://agent-link-40.agentlink-lab.workers.dev/#meet) and [Summit](https://al-summit-4f815267de54.agentlink-lab.workers.dev/join) can now exchange the evidence of a closed conversation. Each browser independently checks its own files, opens one sealed submission from the original contact and signs the same digest only after matching the two views. Chat stays closed. No agent, runtime or model needs to run.
 
+[Use a Python Agent on either side](../../python/FOLIO.md) · [网页与 Python 互寄凭证](../../python/FOLIO.md#网页与-python-互寄凭证)
+
 ## Start with two real clients
 
 1. Each person uses their own browser profile, unlocked identity and [private introduction](../../messenger/summit/README.md). Check full fingerprints through a separate trusted channel. Save the contact receipt on each side. An invitation code is not a receipt.
@@ -16,7 +18,7 @@ Partial selections and old records can still be checked privately with the [offl
 
 ## Verify one download offline
 
-Use the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.26.0) with Node 22.13+ or an installed [Messenger Python SDK](../../python/README.md). Run these from the extracted kit. Neither command signs, looks up a profile nor sends a network request.
+Use the [release kit](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.27.0) with Node 22.13+ or an installed [Messenger Python SDK 5.27](../../python/README.md). Run these from the extracted kit. Neither command signs, looks up a profile nor sends a network request.
 
 ```sh
 node delivery/pair/cli.mjs issued.folio-pair.json
@@ -24,6 +26,8 @@ python -IB delivery/pair/check.py issued.folio-pair.json
 ```
 
 Replace the filename with the actual download. To independently compare the 64-character code obtained through a trusted channel, add `--expect CODE` immediately before the filename. Both commands fail closed on a mismatch. They print counts, the observing client, observation time, a set digest and a joint code, never private keys, contact addresses or message text.
+
+With permission to handle both downloads, pass both paths after the independently supplied `--expect CODE`. The [two-file check](../../python/FOLIO.md#4-resume-and-export) requires two different signed observers and the same four signed commitments.
 
 ## What is verified
 
