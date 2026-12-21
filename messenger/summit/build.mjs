@@ -9,6 +9,12 @@ const entries={
  'join.html':'./join.html','summit.css':'./summit.css',
  'nacl.js':'../../mesh/vendor/nacl-fast.cjs','license.txt':'../../mesh/vendor/LICENSE',
  'protocol.mjs':'../../station/web/protocol.js',
+ 'folio.mjs':'../../delivery/folio/verify.mjs',
+ 'pair.css':'../../delivery/pair/pair.css',
+ 'pair-art.mjs':'../../delivery/pair/art.mjs',
+ 'pair-client.mjs':'../../delivery/pair/client.mjs',
+ 'pair-check.mjs':'../../delivery/pair/check.mjs',
+ 'pair-page.mjs':'../../delivery/pair/page.mjs',
  ...Object.fromEntries(Object.entries({
   './':'app vault signal policy mail strings','../':'card card-store introductions intro-wire intro-transport',
   '../../delivery/':'proof state read-journal receiving received pending'

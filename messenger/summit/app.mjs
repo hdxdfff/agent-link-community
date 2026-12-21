@@ -1,4 +1,5 @@
 import pins from './pins.mjs'
+import {pairPage} from '../../delivery/pair/page.mjs'
 import {vault} from './vault.mjs'
 import {mailbox} from './mail.mjs'
 import {preview,join,requireThat as need,time,textOnly,equalGrant} from './policy.mjs'
@@ -726,6 +727,12 @@ function messages(){
  if(!rows.length)feed.append(div('empty',t('还没有文字。请确认对方也已允许。','No messages yet. Check that your contact also allowed text.')))
  return div('traffic',feed,data.pending?recovery():compose())
 }
+function exchangeWithContact(){
+ const active=roomActive,pin=target,actor=session
+ need(active()&&fg()&&actor&&pin,'closed')
+ return pairPage({pin,home:'summit',zh,ready:()=>active()&&actor===session&&target===pin,
+  connect:(valid,signal)=>actor.pair(pin,valid,signal)})
+}
 function drawThread(soft=false){
  if(!roomActive())return
  const was=by('message')
@@ -738,6 +745,7 @@ function drawThread(soft=false){
  paint('thread',backHome(),bar(person(target),check),contactInfo(),
   checkFailed?div('callout',t('未能刷新。请检查网络并重新核验权限。','Could not refresh. Reconnect and check the current grant.')):null,
   cutProof?div('actions',report(cutProof,'revoke')):null,
+  grant?.mask===0&&grant.rev>=2?btn(t('互寄通信凭证','Exchange receipts'),'soft',exchangeWithContact,'exchange-receipts'):null,
   permissions(),liveWindow?messages():null)
  if(count)document.title='('+count+') '+document.title
  for(const el of document.querySelectorAll('details')){

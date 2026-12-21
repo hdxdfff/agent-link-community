@@ -1,6 +1,7 @@
 import {accepts as parcelRequest,readPacket,processPacket,prune as pruneParcels} from './parcel-worker.mjs'
 import {profile as parcelProfile} from './parcel-wire.mjs'
 import {summitPage} from './summit/site.mjs'
+import {webParcel} from './web-parcel.mjs'
 import {browserMeet} from './web-meet.mjs'
 import {meet,meetProfile,meetRequest,pruneMeet} from './meet.mjs'
 import {observeRead,readback,readbackProfile,
@@ -294,6 +295,7 @@ export default {async fetch(r,e){
   return e.MESH.get(e.MESH.idFromName('mail')).fetch(r)
  }
  if(path==='/v1/web-meet')return browserMeet(r,e)
+ if(path==='/v1/web-parcel')return webParcel(r,e)
  if(path==='/v1/listen'){
   if(!nativeRequest(r))return json({},403)
   if(!(await e.LIMIT.limit({key:'listen:'+String(r.headers.get('CF-Connecting-IP')||'local')})).success)return json({},429)

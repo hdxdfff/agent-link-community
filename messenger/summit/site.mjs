@@ -5,10 +5,10 @@ import pins from '../pins.json' with {type:'json'}
 const origin=pins.summit.url
 const files=new Map([
  ['/join','join.html'],['/summit/summit.css','summit.css'],['/summit/nacl.js','nacl.js'],
- ['/summit/license.txt','license.txt'],
+ ['/summit/license.txt','license.txt'],['/summit/pair.css','pair.css'],
  ...['app','vault','mail','policy','signal','strings','protocol','card','card-store',
      'introductions','intro-wire','intro-transport','pending','proof','state',
-     'read-journal','receiving','received','pins'].map(f=>['/summit/'+f+'.mjs',f+'.mjs'])
+     'read-journal','receiving','received','pins','folio','pair-check','pair-client','pair-art','pair-page'].map(f=>['/summit/'+f+'.mjs',f+'.mjs'])
 ])
 const csp="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "+
  "connect-src 'self' wss://"+new URL(origin).host+"; base-uri 'none'; frame-ancestors 'none'; "+

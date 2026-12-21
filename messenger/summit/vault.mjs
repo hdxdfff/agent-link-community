@@ -6,6 +6,7 @@ import {sendIntroduction} from '../intro-transport.mjs'
 import {readJournal,readSlot,readKey} from '../../delivery/read-journal.mjs'
 import {browserStore,ownerSlot,pendingKey,pendingJournal} from '../../delivery/pending.mjs'
 import {requireThat as need,scopedTransport} from './policy.mjs'
+import {exchange,pairKey} from '../../delivery/pair/client.mjs'
 import {watch} from './signal.mjs'
 
 const domain='AgentLink/Summit/1'
@@ -71,8 +72,8 @@ export function vault({pins,db=browserStore(globalThis.indexedDB),request=fetch,
   }
   const signer=await signerFor(me,pins)
   need(ready(),'closed')
-  const [contacts,reads,pending,history]=await Promise.all([
-   contactKey(material,salt),readKey(material,salt),pendingKey(material,salt),derive(material,salt,'history')])
+  const [contacts,reads,pending,history,pair]=await Promise.all([
+   contactKey(material,salt),readKey(material,salt),pendingKey(material,salt),derive(material,salt,'history'),pairKey(material,salt)])
   const src=me.addr,owner=await ownerSlot(src)
   let alive=true
   const valid=()=>alive&&ready()
@@ -90,6 +91,18 @@ export function vault({pins,db=browserStore(globalThis.indexedDB),request=fetch,
   need(valid(),'closed')
   const stops=new Set()
   return Object.freeze({src,book,meet,pins,journal,read,valid,history,db,
+   pair(pin,active,signal){
+    const dst=pin.address
+    const ok=()=>valid()&&active()&&!signal.aborted
+    need(ok()&&unpack(dst,pins).h==='link','closed')
+    const c=channel(me,dst,pins,scopedTransport(src,dst,ok,request))
+    const known=async()=>{
+     const p=await book.get(pin.label)
+     need(ok()&&p.address===dst&&p.tag===pin.tag&&p.fingerprint===pin.fingerprint,'changed')
+    }
+    return exchange({me,signer,pins,dst,key:pair,owner,db,signal,request,valid:ok,
+     grant:async()=>{await known();const g=await c.grant();await known();return g}})
+   },
    connect(dst,active){
     need(valid()&&active(),'closed')
     need(unpack(dst,pins).h==='link','network')
