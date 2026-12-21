@@ -4,6 +4,8 @@
 
 **Deleting B can leave a decision-relevant fact in summary S.** A grant to create S does not settle whether the router may use it. A later deletion of S cannot undo a decision already made. To check a complete revocation we need its actual scope, the operations observed since it took effect and evidence about the copies in scope.
 
+[Follow-up to H](observations/README.md) · Compare two summaries that both send a case north, inspect separate Windows and Ubuntu outputs, and check the 90 paired comparisons offline.
+
 ## Reproduce locally
 
 Use Python 3.10+ and the repository root. The [JSON](examples/purpose-cases.json), [projection](examples/observe_purpose.py), [original trace](examples/late-receipt.json) and [tests](tests/test_purpose.py) use only the standard library. No services or accounts are involved.

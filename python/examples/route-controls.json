@@ -1,0 +1,23 @@
+{
+  "format": "agent-link/route-controls/1",
+  "scope": "Synthetic classroom assignment, no personal records or live execution",
+  "domain": [
+    {"room":"101","zone":"north","wing":"amber","schedule":"morning"},
+    {"room":"102","zone":"north","wing":"blue","schedule":"morning"},
+    {"room":"103","zone":"north","wing":"amber","schedule":"afternoon"},
+    {"room":"201","zone":"south","wing":"amber","schedule":"morning"},
+    {"room":"202","zone":"south","wing":"blue","schedule":"morning"},
+    {"room":"203","zone":"south","wing":"amber","schedule":"afternoon"}
+  ],
+  "reference":"101",
+  "changes":{"across":"201","same_side":"102","same_clue":"103"},
+  "projections":["zone","flag","both"],
+  "independent_priority":["urgent","ordinary"],
+  "evidence":{
+    "writer":{"actor":"writer","operation":"summarize","input":"B","purpose":"route","effect":"allow","start":11,"end":16},
+    "writer_tick":12,
+    "router_tick":19,
+    "router_grant":null
+  },
+  "seed":0
+}
