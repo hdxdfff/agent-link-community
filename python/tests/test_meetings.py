@@ -117,9 +117,10 @@ class Introduction(unittest.TestCase):
         self.empty()
         return one, two
 
-    def conversation_case(self, requester, other=False, turns=1):
+    def conversation_case(self, requester, other=False, turns=1, *, early=False):
         from agentlink_messenger import Handler
         from test_service import bounded_answer
+        self.assertTrue(self.js(op='independent-clock'))
         a, b = self.finish()
         self.allow_delivery = True
         if other:
@@ -147,10 +148,44 @@ class Introduction(unittest.TestCase):
                                               expected_grant=start, confirm_booking=inv.booking, until=inv.until))
             if event.phase in ("listening", "submitted"):
                 req = client.request_session(sequence[0].session)
+                if early and event.phase == "submitted" and not interrupted:
+                    # Regress the relay *only* at the final read-only review.
+                    # The link and both read records already exist.
+                    confirm = client.confirm_answer_read
+                    def first_attempt(mid):
+                        def call(**kw):
+                            p = loads(kw["body"])["p"]
+                            if p["kind"] == "talk.review":
+                                kw["op"] = "before-confirm"
+                            return original(**kw)
+                        original = self.js
+                        with patch.object(self, "js", side_effect=call):
+                            return confirm(mid)
+                    with patch.object(client, "confirm_answer_read", side_effect=first_attempt):
+                        with self.assertRaises(RelayError) as err:
+                            req.advance(confirm_code=sequence[0].code)
+                    self.assertEqual(err.exception.status, 410)
+                    self.assertEqual(req.status().phase, "confirming")
+                    self.assertEqual(req.status().confirmed, 0)
+                    interrupted.append(self.calls[-1]["p"])
+                    self.assertEqual(interrupted[0]["kind"], "talk.review")
+                    # An explicit resume may refresh observations only.
+                    before = len(self.calls)
+                    req = client.request_session(sequence[0].session)
+                    req.advance(confirm_code=sequence[0].code)
+                    issued = [q["p"] for q in self.calls[before:]]
+                    self.assertTrue(all(q["kind"] in ("grant","talk.review") for q in issued))
+                    fresh, = [q for q in issued if q["kind"] == "talk.review"]
+                    self.assertNotEqual(fresh["id"], interrupted[0]["id"])
+                    for key in ("booking", "target", "reply", "rev", "other"):
+                        self.assertEqual(fresh[key], interrupted[0][key])
+                    return
                 req.advance(confirm_code=sequence[0].code)
 
+        interrupted = []
         report = owner.run(Handler(bounded_answer, revision="unit-test"), expected_grant=grant,
                            turns=turns, seconds=300, notify=respond, realtime=False)
+        self.assertEqual(len(interrupted), int(early))
         packet = client.request_session(sequence[0].session).export()
         proof = owner.export()
         first = client.revoke_with_receipt(expected_grant=start)
@@ -199,6 +234,16 @@ class Introduction(unittest.TestCase):
 
     def test_either_role_can_request_without_implicitly_granting_talk(self):
         self.check_conversation("guest",1)
+
+    def test_clock_regression_after_answer_read_stops_then_resumes_only_existing_ids(self):
+        from agentlink_messenger import verify_contact_conversation
+        files, codes, _ = self.conversation_case("host", turns=3, early=True)
+        accepted = verify_contact_conversation(*files, **codes)
+        self.assertEqual(accepted.conversation.confirmed, 3)
+        actions = [q["p"]["kind"] for q in self.calls]
+        self.assertEqual(actions.count("agent.finish"), 3)
+        self.assertEqual(actions.count("send"), 6)
+        self.assertEqual(actions.count("read"), 9)
 
     def test_three_rounds_with_two_distinct_revocations(self):
         self.check_conversation("host",3)

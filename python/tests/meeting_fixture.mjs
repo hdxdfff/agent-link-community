@@ -10,6 +10,15 @@ const out=x=>process.stdout.write(JSON.stringify(x)+'\n')
 out(w.pins)
 for await(const line of createInterface({input:process.stdin})){
  const {base,path,body,op}=JSON.parse(line)
+ if(op==='independent-clock'){
+  // The two test homes otherwise share every UTC adjustment with the client.
+  // Keep their normal timestamps ordered. The explicit fault below still
+  // exercises a validly signed review at a regressed local home.
+  const wall=Date.now
+  let last=wall()
+  Date.now=()=>last=Math.max(last,wall())
+  out(true);continue
+ }
  if(op==='restart'){w.start();out(true);continue}
  if(op==='count'){
   out({outbound:w.sent.length,model:w.providers.length,
@@ -23,6 +32,21 @@ for await(const line of createInterface({input:process.stdin})){
   MESH:{idFromName:n=>n,get:()=>relay}}
  const request=new Request(pins[name].url+path,{method:'POST',body,
   headers:{'content-type':'application/json','content-length':String(Buffer.byteLength(body))}})
+ if(op==='before-confirm'){
+  const p=JSON.parse(body).p
+  if(path!=='/v1/cmd'||p.kind!=='talk.review'||!p.target||!p.reply)throw Error('unexpected query')
+  const owner=w.nodes[name==='link'?'summit':'link']
+  const row=owner.one('SELECT opens FROM later_bookings WHERE booking=?',p.booking)
+  const read=relay.one("SELECT state FROM mail WHERE id=? AND dir='in'",p.reply)
+  if(read?.state!=='read'||!row?.opens)throw Error('expected existing confirmed answer')
+  const actual=Date.now
+  Date.now=()=>row.opens*1000-1
+  try{
+   const result=await relay.fetch(request)
+   out({status:result.status,data:await result.json()})
+  }finally{Date.now=actual}
+  continue
+ }
  const r=path==='/v1/cmd'?await relay.fetch(request):await gateway.fetch(request,env)
  let data=await r.json()
  if(op&&r.ok){
