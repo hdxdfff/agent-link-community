@@ -143,35 +143,41 @@ class Contacts:
         card = inspect_card(text)
         endpoints(self._api.address, card.address)
         _confirmed(expected_fingerprint, card.fingerprint)
-        peer = self._peer(card.address)
-        use = self._tag("contact-use-v1", card.address, card.id)
-        db = self._db.db
         with self._db._write():
-            now = clock()
-            require(card.issued - 60 <= now < card.expires, "Card expired while saving")
-            db.execute("DELETE FROM contact_uses WHERE until<=?", (now,))
-            require(not db.execute("SELECT 1 FROM contact_uses WHERE event_id=?", (use,)).fetchone(),
-                    "This card was already used. Request a fresh card")
-            previous = self._row(slot)
-            if previous is None:
-                require(db.execute("SELECT count(*) FROM contact_entries").fetchone()[0] < _CAPACITY,
-                        "The local address book has reached 256 distinct bindings")
-                require(not db.execute("SELECT 1 FROM contact_entries WHERE peer_id=?", (peer,)).fetchone(),
-                        "This key already has a local label. Reuse the original label")
-            else:
-                require(previous[1] == peer and previous[2] is None,
-                        "Label already bound. Review the existing contact or choose another name")
-            require(db.execute("SELECT count(*) FROM contact_uses").fetchone()[0] < _CAPACITY*2,
-                    "Too many recent card imports. Let unused cards expire")
-            sealed = bytes(self._key.encrypt(dumps(dict(
-                v=1, label=label, address=card.address, saved=now, card=card.id))))
-            db.execute("INSERT INTO contact_uses VALUES(?,?)", (use, card.expires))
-            if previous is None:
-                db.execute("INSERT INTO contact_entries VALUES(?,?,?)", (slot, peer, sealed))
-            else:
-                db.execute("UPDATE contact_entries SET sealed=? WHERE label_id=?", (sealed, slot))
-            answer = self.get(label)
-        return answer
+            return self._pin(label, slot, card.address, card.id, card.issued, card.expires)
+
+    def _pin(self, label, slot, addr, uid, issued, expires):
+        # Call only after verification. Share the transaction with the live
+        # introduction journal so no crash can apply one without the other.
+        db = self._db.db
+        require(db.in_transaction and self._label(label) == slot)
+        endpoints(self._api.address, addr)
+        peer = self._peer(addr)
+        use = self._tag("contact-use-v1", addr, uid)
+        now = clock()
+        require(issued - 60 <= now < expires, "Card expired while saving")
+        db.execute("DELETE FROM contact_uses WHERE until<=?", (now,))
+        require(not db.execute("SELECT 1 FROM contact_uses WHERE event_id=?", (use,)).fetchone(),
+                "This card was already used. Request a fresh card")
+        previous = self._row(slot)
+        if previous is None:
+            require(db.execute("SELECT count(*) FROM contact_entries").fetchone()[0] < _CAPACITY,
+                    "The local address book has reached 256 distinct bindings")
+            require(not db.execute("SELECT 1 FROM contact_entries WHERE peer_id=?", (peer,)).fetchone(),
+                    "This key already has a local label. Reuse the original label")
+        else:
+            require(previous[1] == peer and previous[2] is None,
+                    "Label already bound. Review the existing contact or choose another name")
+        require(db.execute("SELECT count(*) FROM contact_uses").fetchone()[0] < _CAPACITY*2,
+                "Too many recent card imports. Let unused cards expire")
+        sealed = bytes(self._key.encrypt(dumps(dict(
+            v=1, label=label, address=addr, saved=now, card=uid))))
+        db.execute("INSERT INTO contact_uses VALUES(?,?)", (use, expires))
+        if previous is None:
+            db.execute("INSERT INTO contact_entries VALUES(?,?,?)", (slot, peer, sealed))
+        else:
+            db.execute("UPDATE contact_entries SET sealed=? WHERE label_id=?", (sealed, slot))
+        return self.get(label)
 
     def open(self, label: str) -> Contact:
         """Select this text contact. Opening a contact never grants permission."""

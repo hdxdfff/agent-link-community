@@ -1,0 +1,462 @@
+"""The actual DO handler over stdin. Only local fixture keys replace the two pins."""
+from dataclasses import replace
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from agentlink_messenger import (Identity, Messenger, Rejected, RelayError, match_meetings,
+                                 verify_meeting, create_card)
+from agentlink_messenger._wire import PINS, dumps, loads
+
+HERE = Path(__file__).resolve().parent
+
+
+class Reject(unittest.TestCase):
+    def test_requires_two_real_pins_and_storage(self):
+        a = Identity("link")
+        with Messenger(a, _test=(PINS, None)) as m:
+            with self.assertRaises(Rejected):
+                m.meetings
+        with tempfile.TemporaryDirectory() as d:
+            with Messenger(a, journal=Path(d)/"x", _test=({**PINS, "summit": ("https://invalid.example", "unknown")}, None)) as m:
+                with self.assertRaises(Rejected):
+                    m.meetings
+
+    def test_malformed_records(self):
+        for item in (b"", b"null", b"{}", b"[]", b"\xff", b"X"*7601, {}, None):
+            with self.assertRaises(Rejected):
+                verify_meeting(item)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node required to run both real home handlers")
+class Introduction(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        self.server = subprocess.Popen(["node", "--no-warnings", str(HERE/"meeting_fixture.mjs")],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.addCleanup(self.stop)
+        data = loads(self.server.stdout.readline())
+        self.pins = {k: (p["url"], p["key"]) for k, p in data.items()}
+        for module in ("cards", "meetings", "meeting_receipt", "exchange_receipt"):
+            context = patch("agentlink_messenger." + module + ".PINS", self.pins)
+            context.start()
+            self.addCleanup(context.stop)
+        self.i, self.j = Identity("link"), Identity("summit")
+        self.calls = []
+        self.drop = self.alter = None
+        self.one = self.client(self.i, "one")
+        self.two = self.client(self.j, "two")
+        self.a = self.one.meetings
+        self.b = self.two.meetings
+
+    def stop(self):
+        self.server.stdin.close()
+        self.server.stdout.close()
+        self.assertEqual(self.server.wait(timeout=5), 0)
+
+    def client(self, who, name):
+        m = Messenger(who, journal=self.root/name, _test=(self.pins, self.request))
+        self.addCleanup(m.close)
+        return m
+
+    def js(self, **args):
+        self.server.stdin.write(dumps(args)+b"\n")
+        self.server.stdin.flush()
+        return loads(self.server.stdout.readline())
+
+    def request(self, base, path, data):
+        if not getattr(self, "allow_delivery", False):
+            self.assertEqual(path, "/v1/meet")
+        self.assertIn(path, ("/v1/meet", "/v1/cmd"))
+        q = loads(data)
+        self.calls.append(q)
+        mode, self.alter = self.alter, None
+        r = self.js(base=base, path=path, body=data.decode(), op=mode)
+        if r["status"] != 200:
+            raise RelayError(r["status"])
+        if q["p"]["kind"] == self.drop:
+            self.drop = None
+            raise RelayError()
+        self.last = dumps(r["data"])
+        return self.last
+
+    def together(self):
+        start = self.a.invite("away")
+        self.assertIsNone(start.peer_fingerprint)
+        self.assertEqual(start.status, "invited")
+        preview = self.b.preview(start.locator)
+        self.assertEqual(preview.inviter_fingerprint, self.i.fingerprint)
+        guest = self.b.join("base", preview)
+        host = self.a.resume("away")
+        self.assertEqual((guest.status, host.status), ("compare", "compare"))
+        self.assertNotEqual(guest.code, host.code)
+        return host, guest
+
+    def empty(self):
+        self.assertEqual(self.js(op="count"), {"outbound": 0, "model": 0, "grants": [0, 0], "mail": [0, 0]})
+
+    def finish(self):
+        f, g = self.together()
+        pending = self.a.confirm("away", expected_peer_code=g.code)
+        self.assertEqual(pending.status, "waiting")
+        self.assertIsNone(pending.receipt)
+        self.assertEqual(self.one.contacts.list(), [])
+        ready = self.b.resume("base")
+        self.assertTrue(ready.peer_confirmed)
+        self.assertIsNone(ready.contact)
+        two = self.b.confirm("base", expected_peer_code=f.code)
+        self.assertEqual(two.status, "saved")
+        self.assertEqual(two.contact.address, self.i.address)
+        one = self.a.resume("away")
+        self.assertEqual(one.contact.address, self.j.address)
+        self.empty()
+        return one, two
+
+    def test_verified_match_and_offline_file(self):
+        a, b = self.finish()
+        x, y = self.root/"first.meet", self.root/"second.meet"
+        n = len(self.calls)
+        a.receipt.save(x)
+        b.receipt.save(y)
+        with self.assertRaises(FileExistsError):
+            a.receipt.save(x)
+        p, q = x.read_bytes(), y.read_bytes()
+        first, second = match_meetings(q, p, host_code=a.code, guest_code=b.code)
+        self.assertEqual((first.role, second.role), ("host", "guest"))
+        self.assertEqual(first.host_fingerprint, self.i.fingerprint)
+        self.assertEqual(second.guest_fingerprint, self.j.fingerprint)
+        self.assertEqual((first.signatures, second.signatures), (6, 5))
+        for r, s, h, g in ((p,p,a.code,b.code),(q,p,b.code,a.code),(p,q,None,b.code)):
+            with self.assertRaises(Rejected):
+                match_meetings(r,s,host_code=h,guest_code=g)
+        for key in ("query","receipt"):
+            d = loads(p)
+            d[key]["sig"] = d["receipt"]["sig"] if key == "query" else d["query"]["sig"]
+            with self.assertRaises(Rejected):
+                verify_meeting(dumps(d))
+        self.assertEqual(self.a.resume("away").contact, a.contact)
+        self.assertEqual(len(self.calls), n)
+        with self.assertRaises(Rejected):
+            self.b.cancel("base")
+        self.assertFalse(any(x in p+q for x in (b'"away"', b'"base"', b'passphrase')))
+        self.empty()
+
+    def test_meeting_guests_may_invite_too(self):
+        s = self.b.invite("base")
+        p = self.a.preview(s.locator)
+        self.a.join("away", p)
+        self.b.resume("base")
+        self.b.confirm("base", expected_fingerprint=self.i.fingerprint)
+        a = self.a.confirm("away", expected_fingerprint=self.j.fingerprint)
+        self.assertEqual(a.receipt.role, "guest")
+        self.assertEqual(self.b.resume("base").receipt.role, "host")
+        self.empty()
+
+    def test_preview_discloses_no_agent_or_label(self):
+        r = self.a.invite("同伴")
+        for s in ("", "https://example.org", None, r.locator+".", r.locator+"=", r.locator.replace("link","other")):
+            with self.assertRaises(Rejected):
+                self.b.preview(s)
+        with self.assertRaises(Rejected):
+            self.a.preview(r.locator)
+        self.assertEqual(len(self.calls), 1)
+        p = self.b.preview(r.locator)
+        self.assertEqual(set(self.calls[-1]["p"]), {"kind","room","id","at"})
+        for preview in (replace(p, expires=p.expires+1),replace(p, inviter_fingerprint=self.j.fingerprint),
+                        replace(p, _reply=b"null"),replace(p, locator=r.locator+"x")):
+            with self.assertRaises(Rejected):
+                self.b.join("hidden", preview)
+        self.assertEqual(len(self.calls), 2)
+        self.assertNotIn(self.j.address.encode(), dumps(self.calls))
+        self.assertNotIn("同伴".encode(), dumps(self.calls))
+        self.empty()
+
+    def test_no_self_code_no_short_code_no_mixed_inputs(self):
+        h, g = self.together()
+        n = len(self.calls)
+        for kw in ({},dict(expected_peer_code=h.code),dict(expected_peer_code=g.code[:10]),
+                   dict(expected_fingerprint=self.i.fingerprint),dict(expected_peer_code=g.code.upper()),
+                   dict(expected_peer_code=g.code, expected_fingerprint=self.j.fingerprint)):
+            with self.assertRaises(Rejected):
+                self.a.confirm("away", **kw)
+        self.assertEqual(n,len(self.calls))
+        self.assertFalse(self.one.contacts.list())
+        self.empty()
+
+    def test_replay_and_lying_relay(self):
+        f, g = self.together()
+        previous = self.last
+        for mode in ("wrong-key","wrong-id","erase-join","alter-offer","extras","join-splice","stale"):
+            self.alter = mode
+            with self.assertRaises(Rejected):
+                self.a.resume("away")
+        with patch.object(self.one,"_request",return_value=previous):
+            with self.assertRaises(Rejected):
+                self.a.resume("away")
+        self.b.confirm("base",expected_peer_code=f.code)
+        self.a.resume("away")
+        self.alter = "erase-guest"
+        with self.assertRaises(Rejected):
+            self.a.confirm("away",expected_peer_code=g.code)
+        self.assertFalse(self.one.contacts.list())
+        self.assertTrue(self.a.resume("away").contact)
+        self.empty()
+
+    def test_pending_and_cancellation(self):
+        f,g = self.together()
+        self.a.confirm("away", expected_peer_code=g.code)
+        self.b.cancel("base")
+        with self.assertRaises(Rejected):
+            self.b.resume("base")
+        with self.assertRaises(RelayError) as refusal:
+            self.a.resume("away")
+        self.assertEqual(refusal.exception.status,404)
+        self.assertFalse(self.two.contacts.list() or self.one.contacts.list())
+        self.empty()
+
+    def test_lost_ack_restart_and_confirmation_conflict(self):
+        self.drop = "meet.offer"
+        with self.assertRaises(RelayError):
+            self.a.invite("away")
+        start = self.a.resume("away")
+        preview = self.b.preview(start.locator)
+        self.drop = "meet.join"
+        with self.assertRaises(RelayError):
+            self.b.join("base",preview)
+        g = self.b.resume("base")
+        h = self.a.resume("away")
+        self.drop = "meet.confirm"
+        with self.assertRaises(RelayError):
+            self.a.confirm("away",expected_peer_code=g.code)
+        with self.assertRaises(RelayError):
+            self.a.confirm("away",expected_peer_code=g.code)
+        self.one.close()
+        self.js(op="restart")
+        again = self.client(self.i,"one").meetings
+        self.assertTrue(again.resume("away").confirmed)
+        self.drop = "meet.confirm"
+        with self.assertRaises(RelayError):
+            self.b.confirm("base",expected_peer_code=h.code)
+        self.assertEqual(self.two.contacts.list(),[])
+        self.two.close()
+        rec = self.client(self.j,"two").meetings.resume("base")
+        self.assertEqual(rec.status, "saved")
+        self.assertEqual(again.resume("away").status, "saved")
+        self.empty()
+
+    def test_encrypted_rest_and_expiry(self):
+        f, g = self.together()
+        values = self.one._db.db.execute("SELECT * FROM meetings").fetchone()
+        for text in (b"away",self.i.address.encode(),self.j.address.encode(),g.code.encode(),g.locator.encode()):
+            self.assertNotIn(text,b"".join(v if type(v) is bytes else str(v).encode() for v in values))
+        with patch("agentlink_messenger.meetings.clock", return_value=f.expires):
+            with self.assertRaises(Rejected):
+                self.a.confirm("away", expected_peer_code=g.code)
+            self.one.meetings
+            self.assertFalse(self.one._db.db.execute("SELECT * FROM meetings").fetchall())
+        self.empty()
+
+    def test_tampered_local_record(self):
+        self.together()
+        self.one._db.db.execute("UPDATE meetings SET ciphertext=zeroblob(512)")
+        with self.assertRaises(Rejected):
+            self.a.resume("away")
+        self.empty()
+
+    def test_second_vault_cannot_inherit_first_confirmation(self):
+        h,g = self.together()
+        self.b.confirm("base",expected_peer_code=h.code)
+        self.a.confirm("away",expected_peer_code=g.code)
+        self.one.close()
+        other = self.client(self.i,"other-journal")
+        self.assertFalse(other.contacts.list())
+        with self.assertRaises(Rejected):
+            other.meetings.resume("away")
+        with self.assertRaises(Rejected):
+            self.client(self.j,"one")
+        self.empty()
+
+    def test_existing_pin_and_retired_labels_never_reassigned(self):
+        self.one.contacts.add("pilot", create_card(self.j),expected_fingerprint=self.j.fingerprint)
+        with self.assertRaises(Rejected):
+            self.a.invite("pilot")
+        self.one._db.db.execute("UPDATE contact_entries SET sealed=NULL")
+        with self.assertRaises(Rejected):
+            self.a.invite("pilot")
+        self.assertFalse(self.calls)
+        self.empty()
+
+    def test_saved_evidence_cannot_recreate_a_forgotten_contact(self):
+        a,b = self.finish()
+        self.one._db.db.execute("UPDATE contact_entries SET sealed=NULL")
+        with self.assertRaises(Rejected):
+            self.a.resume("away")
+        self.assertFalse(self.one.contacts.list())
+        self.assertTrue(verify_meeting(a.receipt.to_bytes()))
+        self.empty()
+
+    def terminal(self, m, step, label, values=(), *, options=None, log=None):
+        from agentlink_messenger.meeting_console import manage
+        from types import SimpleNamespace
+        args=SimpleNamespace(step=step,label=label,live=True,wait=0,out=options)
+        answers=iter(values)
+        lines=[] if log is None else log
+        return manage(m,args,lambda zh,en:en,lines.append,lambda prompt:next(answers))
+
+    def test_two_private_terminals_pause_reopen_and_export(self):
+        out = []
+        r = self.terminal(self.one,"invite","away",["invite"],log=out)
+        self.assertEqual(r["state"],"invited")
+        self.assertNotIn("ALM1",str(r))
+        locator = next(x for x in out if x.startswith("ALM1."))
+        other = []
+        s = self.terminal(self.two,"join","base",[locator,"join",""],log=other)
+        self.assertEqual(s["state"],"compare")
+        b = self.b.resume("base")
+        h = self.a.resume("away")
+        self.assertIn(b.code,other)
+        self.assertNotIn(h.code,other)
+        x,y = self.root/"a.json",self.root/"b.json"
+        self.assertEqual(self.terminal(self.one,"resume","away",[b.code],options=x)["state"],"waiting")
+        self.assertFalse(x.exists())
+        self.assertEqual(self.terminal(self.two,"resume","base",[h.code],options=y)["state"],"saved")
+        self.assertEqual(self.terminal(self.one,"resume","away",options=x)["state"],"saved")
+        from agentlink_messenger.meeting_console import offline
+        from types import SimpleNamespace
+        self.assertTrue(offline(SimpleNamespace(action="verify-meeting",first=x,second=y,
+                                                host_code=h.code,guest_code=b.code))["paired"])
+        with self.assertRaises(Rejected):
+            self.terminal(self.two,"resume","base",options=x)
+        self.empty()
+
+    def test_terminal_decline_before_guest_identity_and_explicit_cancel(self):
+        from agentlink_messenger import Denied
+        with self.assertRaises(Denied):
+            self.terminal(self.one,"invite","away",["yes"])
+        self.assertFalse(self.calls)
+        h = self.a.invite("away")
+        with self.assertRaises(Denied):
+            self.terminal(self.two,"join","base",[h.locator,""])
+        self.assertEqual([x["p"]["kind"] for x in self.calls],["meet.offer","meet.preview"])
+        self.assertNotIn(self.j.address.encode(),dumps(self.calls))
+        with self.assertRaises(Denied):
+            self.terminal(self.one,"cancel","away",[""])
+        self.assertEqual(self.terminal(self.one,"cancel","away",["cancel"])["state"],"cancelled")
+        self.empty()
+
+    def test_confirmation_not_installed_on_failed_local_commit(self):
+        h, g = self.together()
+        self.a.confirm("away",expected_peer_code=g.code)
+        import sqlite3
+        with patch.object(self.b,"_snapshot",side_effect=sqlite3.OperationalError):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.b.confirm("base",expected_peer_code=h.code)
+        self.assertFalse(self.two.contacts.list())
+        again = self.two.meetings.resume("base")
+        self.assertTrue(again.contact)
+        self.assertEqual(len(self.two.contacts.list()),1)
+        self.empty()
+
+    def test_signed_without_a_local_approval_cannot_import(self):
+        h,g = self.together()
+        self.a.confirm("away",expected_peer_code=g.code)
+        # Simulate a different device with the same signing identity.
+        from agentlink_messenger._wire import tag
+        s,_ = self.b._load("base")
+        request=self.b._sign("confirm",room=tag(s["offer"]),join=tag(s["join"]))
+        self.b._request("link",request)
+        with self.assertRaises(Rejected):
+            self.b.resume("base")
+        self.assertFalse(self.two.contacts.list())
+        self.empty()
+
+    def test_pending_list_is_local_and_omits_identifiers(self):
+        s = self.a.invite("away")
+        count = len(self.calls)
+        items = self.one.meetings.pending()
+        self.assertEqual((items[0].label, items[0].status), ("away","invite"))
+        self.assertNotIn(s.locator, repr(items))
+        self.assertEqual(len(self.calls),count)
+        g = self.b.join("base",self.b.preview(s.locator))
+        h = self.a.resume("away")
+        self.assertEqual(self.a.pending()[0].status, "compare")
+        self.a.confirm("away",expected_peer_code=g.code)
+        self.assertEqual(self.a.pending()[0].status,"check")
+        self.b.confirm("base",expected_peer_code=h.code)
+        self.assertEqual(self.b.pending(),[])
+        self.a.resume("away")
+        self.assertEqual(self.a.pending(),[])
+        self.empty()
+
+    def delivery(self, first, second):
+        from agentlink_messenger._wire import identifier
+        a = first.contact(second.address,expected_fingerprint=second.identity.fingerprint,mode="checksum")
+        b = second.contact(first.address,expected_fingerprint=first.identity.fingerprint,mode="checksum")
+        a.allow(seconds=600)
+        b.allow(seconds=600)
+        q = a.request_checksum(identifier(),key="contact-check")
+        self.assertEqual([msg.id for msg in b.receive()],[q.id])
+        b.acknowledge_checksum(q.id)
+        r = b.reply_checksum(q.id)
+        self.assertEqual([msg.parent for msg in a.receive()],[q.id])
+        a.acknowledge_checksum(r.id)
+        l = a.exchange_receipt(q.id,r.id,role="request")
+        x = b.exchange_receipt(q.id,r.id,role="result")
+        a.revoke(revision=l.revision)
+        b.revoke(revision=x.revision)
+        return a.confirm_exchange_closure(l.to_bytes()), b.confirm_exchange_closure(x.to_bytes()), x
+
+    def verify_service(self, role, switch=False):
+        from agentlink_messenger import verify_contact_exchange
+        a,b=self.finish()
+        inputs = [self.one,self.client(Identity("summit"),"third") if switch else self.two]
+        if role=="guest":
+            inputs.reverse()
+        self.allow_delivery=True
+        p,q,early=self.delivery(*inputs)
+        left,right = a.receipt.to_bytes(),b.receipt.to_bytes()
+        codes = dict(host_code=a.code,guest_code=b.code,exchange_code=p.code)
+        if switch:
+            with self.assertRaisesRegex(Rejected,"different contacts"):
+                verify_contact_exchange(left,right,p.to_bytes(),q.to_bytes(),**codes)
+            return
+        with self.assertRaises(Rejected):
+            verify_contact_exchange(left,right,early.to_bytes(),p.to_bytes(),**codes)
+        with self.assertRaises(Rejected):
+            verify_contact_exchange(left,right,p.to_bytes(),p.to_bytes(),**codes)
+        before = len(self.calls)
+        case = verify_contact_exchange(right,left,q.to_bytes(),p.to_bytes(),**codes)
+        self.assertEqual(case.requester_role,role)
+        self.assertEqual(case.exchange.closures,2)
+        self.assertFalse(case.exchange.independent_operators_confirmed)
+        self.assertFalse(case.exchange.execution_confirmed)
+        self.assertEqual(len(self.calls),before)
+        from agentlink_messenger.meeting_console import offline
+        from types import SimpleNamespace
+        paths = [self.root/k for k in ("host","guest","request","reply")]
+        for f, content in zip(paths,(left,right,p.to_bytes(),q.to_bytes())):
+            f.write_bytes(content)
+        args = SimpleNamespace(action="verify-meeting",first=paths[1],second=paths[0],
+                               service=paths[2:],service_code=p.code,host_code=a.code,guest_code=b.code)
+        result = offline(args)
+        self.assertTrue(result["same_contacts"] and result["offline"])
+        self.assertEqual(result["requester_role"],role)
+        self.assertFalse(result["authorization_by_meeting"])
+        self.assertEqual(result["closures"],2)
+        args.service_code = None
+        with self.assertRaises(Rejected):
+            offline(args)
+
+    def test_offline_meeting_through_two_matching_closures(self):
+        self.verify_service("host")
+
+    def test_offline_guest_can_request(self):
+        self.verify_service("guest")
+
+    def test_reject_two_valid_pairs_with_different_keys(self):
+        self.verify_service("host",switch=True)

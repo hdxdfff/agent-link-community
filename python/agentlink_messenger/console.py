@@ -385,7 +385,11 @@ def execute(args):
         return zh if args.zh else en
     def say(s):
         print(s, flush=True)
-    create = args.action == "init"
+    if args.action == "meet":
+        from .meeting_console import validate as validate_meet
+        validate_meet(args)
+    new_home = getattr(args, "new", None) if args.action == "meet" else None
+    create = args.action == "init" or new_home is not None
     saved = getattr(args, "saved_label", None)
     if args.action == "plan":
         from .request_console import validate
@@ -400,12 +404,19 @@ def execute(args):
     path = args.home / "identity.json"
     if create:
         require(not path.exists() and not path.is_symlink(), "Use address to reopen the existing identity")
-        who = Identity(getattr(args, "relay", "link"))
+        who = Identity(new_home or getattr(args, "relay", "link"))
         password = _password(lang("设置本地口令，至少 16 字符 > ", "Choose a local passphrase, 16+ characters > "))
         require(password == _password(lang("再次输入 > ", "Repeat it > ")), "Passphrases did not match")
         who.save(path, password)
+        if new_home is not None:
+            say(lang("新身份已保存在本机。再次使用时省略 --new。", "New identity saved. Leave out --new next time."))
     else:
         who = Identity.load(path, _password(lang("本地口令 > ", "Local passphrase > ")))
+    if args.action == "meet":
+        from .meeting_console import manage
+        with Messenger(who, journal=args.home / "journal.sqlite") as api:
+            return manage(api, args, lang, say, input)
+    if not create:
         if args.action in ("card", "contacts", "add", "forget"):
             from .card_console import contacts
             return contacts(who, args, lang, say, input)

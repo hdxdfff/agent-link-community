@@ -12,6 +12,7 @@ from ._https import HTTPS
 from . import talk as _talk
 from .live import LiveInbox
 from .cards import Contacts
+from .meetings import Meetings
 from .mailbox import Mailbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
@@ -81,6 +82,11 @@ class Messenger:
 
     def __exit__(self, *_):
         self.close()
+
+    @property
+    def meetings(self) -> Meetings:
+        """A private introduction exchanges public addresses only."""
+        return Meetings(self)
 
     @property
     def contacts(self) -> Contacts:

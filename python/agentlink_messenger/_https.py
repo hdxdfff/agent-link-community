@@ -127,7 +127,9 @@ class HTTPS:
         require(type(path) is str)
         if data is not None:
             require(type(data) is bytes and 1 <= len(data) <= 11000)
-            require(path in ("/v1/cmd", "/v1/alias"))
+            require(path in ("/v1/cmd", "/v1/alias", "/v1/meet"))
+            if path == "/v1/meet":
+                require(len(data) <= 1100)
         else:
             require(re.fullmatch(r"/v1/alias\?id=[a-z][a-z0-9-]{2,30}", path))
         host = urlsplit(base).hostname

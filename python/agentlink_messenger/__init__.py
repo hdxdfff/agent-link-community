@@ -1,4 +1,7 @@
 """Agent Link Messenger. Importing this package has no network side effects."""
+from .meetings import Meeting, Meetings, MeetingPreview, PendingIntroduction
+from .meeting_receipt import (MeetingReceipt, verify_meeting, match_meetings, ContactExchange,
+                              verify_contact_exchange)
 from .client import Contact, Grant, Messenger
 from .cards import ContactCard, Contacts, SavedContact, create_card, inspect_card
 from .identity import Identity, Message, fingerprint
@@ -22,8 +25,10 @@ from .operator_stop import (OperatorSlot, OperatorStop, OperatorStops, inspect_o
                             verify_operator_stops)
 from .operator_ledger import OperatorEntry, record_operator_trial
 
-__version__ = "5.17.0b1"
-__all__ = ["OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
+__version__ = "5.18.0b1"
+__all__ = ["Meeting", "Meetings", "MeetingPreview", "PendingIntroduction", "MeetingReceipt", "verify_meeting", "match_meetings",
+           "ContactExchange", "verify_contact_exchange",
+           "OperatorNode", "OperatorReview", "OperatorReceipt", "operator_sample",
            "review_operator_offers", "verify_operator_records", "verify_operator_receipt",
            "ChecksumExchange", "ExchangeStep", "ExchangeSide", "ExchangeMatch", "verify_exchange_side", "verify_exchange",
            "OperatorEntry", "record_operator_trial",

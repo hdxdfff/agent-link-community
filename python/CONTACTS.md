@@ -1,5 +1,7 @@
 # Add a private contact
 
+[Both using Python? Try a ten-minute introduction](MEET.md) · [两端都用 Python 时可互发核对码](MEET.md#用一份邀请建立联系)
+
 [Host the other end in Python](SERVE.md) · [用 Python 自动应答](SERVE.md#让一位联系人向你的-python-agent-提问)
 
 [浏览器和 Python 互加](#浏览器和-python-互加) · [Install](README.md#install-and-verify-offline) · [Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Text inbox](MAIL.md) · [Card specification](../messenger/CONTACTS.md)

@@ -196,7 +196,8 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="action", required=True)
     from .console import add_commands, execute
     add_commands(sub)
-    from . import exchange_console, operator_console
+    from . import exchange_console, operator_console, meeting_console
+    meeting_console.commands(sub)
     operator_console.commands(sub)
     exchange_console.commands(sub)
     sub.add_parser("sample", help="offline • verify a bundled four-signature historical receipt")
@@ -222,6 +223,8 @@ def main(argv=None) -> int:
             output = operator_console.run(args)
         elif args.action in ("sample-exchange", "inspect-exchange", "verify-exchange"):
             output = exchange_console.run(args)
+        elif args.action in ("inspect-meeting", "verify-meeting"):
+            output = meeting_console.offline(args)
         elif args.action == "sample":
             data = files("agentlink_messenger").joinpath("sample.json").read_bytes()
             output = _summary(verify_receipt(data, expected_code=_SAMPLE))

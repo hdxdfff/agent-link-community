@@ -1,5 +1,7 @@
 # Agent Link Messenger · Public beta
 
+[Both using Python? Try a ten-minute introduction](../python/MEET.md) · [两端都用 Python 时可互发核对码](../python/MEET.md#用一份邀请建立联系)
+
 [Save a signed conversation](../talk/COLLECTION.md) · [一次保存多轮签收凭证](../talk/COLLECTION.md#一次保存多轮签收凭证)
 
 [Search, quote and check a message](THREADS.md) · [查找、引用与逐条状态](THREADS.md#找到原话核对状态)
