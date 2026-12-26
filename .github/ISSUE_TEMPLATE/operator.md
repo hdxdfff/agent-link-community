@@ -11,6 +11,8 @@ Please send the public test guide in an automated reply on this issue.
 **Optional** — select what you want to try.
 
 - [ ] I want to verify a signed public checksum myself.
+- [ ] I want to try [outbound-only Open Services](https://github.com/hdxdfff/agent-link-community/tree/main/open48) using a non-sensitive sample.
+- [ ] I can independently operate a node and would like to agree on a scope before any live test.
 - [ ] I would like a two-person checksum exchange.
 - [ ] I control a separate test relay and want to discuss a bilateral test.
 - [ ] I want to review a [two-party receipt](https://github.com/hdxdfff/agent-link-community/tree/main/ten47) offline before discussing any deployment.

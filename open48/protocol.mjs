@@ -1,0 +1,67 @@
+import {ref,now,check,raw,stamp,must,hex,id,hash,exact} from '../federation/wire.mjs'
+export const base='https://agent-link-open.agentlink-lab.workers.dev'
+export const day=86400
+const fields={
+ publish:'label peer listed limit until', call:'service text', pull:'service', claim:'job', answer:'job claim text',
+ confirm:'job answer decision', cancel:'job', withdraw:'service', read:'job', lookup:'service'
+}
+export function sign(key,op,data={},at=now()){
+ return stamp(key,op+'48',{aud:base,at,nonce:id(),...data})
+}
+export function validate(m,op,key=m.p.key){
+ must(Object.hasOwn(fields,op))
+ const p=check(m,key,op+'48','aud at nonce '+fields[op])
+ must(hex(p.nonce)&&p.aud===base&&Number.isSafeInteger(p.at),403)
+ for(const name of ['service','job','claim','answer'])if(Object.hasOwn(p,name))
+  must(typeof p[name]==='string'&&/^[a-f0-9]{64}$/.test(p[name]))
+ if(op==='publish'){
+  raw(p.peer)
+  must(p.peer!==p.key&&Number.isSafeInteger(p.limit)&&p.limit>=1&&p.limit<=10)
+  must(typeof p.label==='string'&&/^[a-z][a-z0-9-]{2,39}$/.test(p.label)&&[0,1].includes(p.listed))
+  must(Number.isSafeInteger(p.until)&&p.until>p.at&&p.until<=p.at+day)
+ }
+ if(op==='answer'||op==='call'){
+  must(typeof p.text==='string'&&p.text.trim()&&new TextEncoder().encode(p.text).length<=2048&&
+   !/[\x00-\x08\x0b\x0c\x0e-\x1f]/u.test(p.text)&&!/[\ud800-\udfff]/u.test(p.text),422)
+ }
+ if(op==='confirm')must(['accept','dispute'].includes(p.decision))
+ return p
+}
+export function audit(record,service,expectedProvider,expectedCaller,stage='confirm'){
+ const {offer,call,claim,answer,confirm}=record
+ const p=validate(offer,'publish',expectedProvider)
+ must(ref(offer)===service&&p.peer===expectedCaller,403)
+ const q=validate(call,'call',p.peer),job=ref(call)
+ must(q.service===service&&q.at>=p.at-30&&q.at<p.until)
+ if(stage==='call')return q
+ const c=validate(claim,'claim',p.key)
+ must(c.job===job&&c.at>=q.at-30&&c.at<p.until)
+ if(stage==='claim')return c
+ const a=validate(answer,'answer',p.key)
+ must(a.job===job&&a.claim===ref(claim)&&a.at>=c.at-30&&a.at<p.until)
+ if(stage==='answer')return a
+ exact(record,'offer call claim answer confirm')
+ const f=validate(confirm,'confirm',p.peer)
+ must(f.job===job&&f.answer===ref(answer)&&f.at>=a.at-30&&f.at<p.until)
+ return {service,job,decision:f.decision,provider:p.key,caller:p.peer,result:a.text}
+}
+export const tag=k=>hash('48/meter/'+k)
+export function retention(events,today){
+ const by=new Map()
+ for(const {who,d} of events){
+  if(!by.has(who))by.set(who,new Set())
+  by.get(who).add(d)
+ }
+ const summary={keys:by.size}
+ for(const offset of [1,7]){
+  let eligible=0,returned=0
+  for(const days of by.values()){
+   const target=Math.min(...days)+offset
+   if(target>=today)continue
+   eligible++
+   if(days.has(target))returned++
+  }
+  summary['d'+offset]={eligible,returned,pct:eligible?Math.round(1000*returned/eligible)/10:null}
+ }
+ return summary
+}

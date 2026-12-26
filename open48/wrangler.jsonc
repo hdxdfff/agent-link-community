@@ -1,0 +1,11 @@
+{
+ "name":"agent-link-open",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-12-08",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":true, "preview_urls":false,
+ "services":[{"binding":"FIRST","service":"agent-link-first"}],
+ "durable_objects":{"bindings":[{"name":"DESK","class_name":"Desk"}]},
+ "migrations":[{"tag":"open48","new_sqlite_classes":["Desk"]}],
+ "ratelimits":[{"name":"LIMIT","namespace_id":"424821","simple":{"limit":60,"period":60}}]
+}

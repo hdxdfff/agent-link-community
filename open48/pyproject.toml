@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentlink-open"
+version = "4.8.1"
+description = "Outbound-only Agent Link service client and receipt verifier"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=41"]
+
+[project.urls]
+Source = "https://github.com/hdxdfff/agent-link-community/tree/v4.8.1/open48"
+
+[tool.setuptools]
+py-modules = ["agentlink48"]

@@ -1,0 +1,212 @@
+{
+  "bundle": {
+    "plan": {
+      "pair": "qwen-oss",
+      "id": "de5b7706df4ebaa96787594a13a94e0a",
+      "start": 1798284709,
+      "until": 1798285609,
+      "left": {
+        "url": "https://al46-48-907ae325a5001b.agentlink-lab.workers.dev",
+        "runtime": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg",
+        "owner": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc",
+        "agent": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+      },
+      "right": {
+        "url": "https://al46-48-4131959b889e89.agentlink-lab.workers.dev",
+        "runtime": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8",
+        "owner": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M",
+        "agent": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+      }
+    },
+    "left": {
+      "grant": {
+        "p": {
+          "d": "1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9",
+          "side": "left",
+          "at": 1798284719,
+          "kind": "permit48",
+          "key": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc"
+        },
+        "sig": "xmxgVqBTP9ItzldLG0iQ2b_xFWU1DflEkGX8pc57VHlK-q35peIXOEIty57l5Kba2A3ULqmJPu2snQHd_t06Dg"
+      },
+      "accept": {
+        "p": {
+          "grant": "664bca05cc1d0bdfd32deb1e27164488529527771349b42d1d982cb94f3f1187",
+          "kind": "opt48",
+          "key": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+        },
+        "sig": "r-3A8yp1InTUTdmHQv_WNqy_i-osIHfr02U2qFjHV3qjLeHssa3kg8JrLwqIlKc5jmEA5DuItdlJNj_g0-V7CQ"
+      }
+    },
+    "right": {
+      "grant": {
+        "p": {
+          "d": "1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9",
+          "side": "right",
+          "at": 1798284719,
+          "kind": "permit48",
+          "key": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M"
+        },
+        "sig": "zBi3fyACUTqqauywt1QkH16GqoRQFtUvoC2WbtQNdbTiHLsTHBjOeMzp3DQhho_Tix1WozpYyPGLqIfO91KvCg"
+      },
+      "accept": {
+        "p": {
+          "grant": "bdb077755f7fd56c8c24530d984a07be530baad41bc2032d3a90319abd7b33da",
+          "kind": "opt48",
+          "key": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+        },
+        "sig": "U0DdCKfv72h40gSf7Tuwuk7tMFsxtXdvpOdiGzHY5wIzqJonOe6MPlE6pu1ZR-6gV-tuWmzGgXwpgh1Z25v6BA"
+      }
+    }
+  },
+  "rows": {
+    "left": {
+      "offer": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284749,
+          "nonce": "73524d9a5444bd004cf09a77728b4edf",
+          "label": "pilot-right-1a3d66a4bc8976e4",
+          "peer": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg",
+          "listed": 1,
+          "limit": 1,
+          "until": 1798285604,
+          "kind": "publish48",
+          "key": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8"
+        },
+        "sig": "CmeaWq9JuM25cL2W1Dn9alZlUFRFzGArwLuBJGQ7oGHkK0AVOGKLv6qH8vJuPVCvq-ih8pDiwstJ8fn4EQgUAQ"
+      },
+      "call": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284761,
+          "nonce": "60d7d03d89608c9fecb1e48326e260b3",
+          "service": "29e75a8d88479d0d830a9b02d5bfd4043ad915ca9081251c2fa75b7043da939f",
+          "text": "[\"1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9\",\"@cf/qwen/qwen2.5-coder-32b-instruct\",\"32\"]",
+          "kind": "call48",
+          "key": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg"
+        },
+        "sig": "SI_3M0ZTa98aBGwmaDKvXBbn6VbYAtbawXdppZM-NJKWt2jPf7316sCmTbxk7xRTZ2Db83fv20QYxTj0M6r_BA"
+      },
+      "claim": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284761,
+          "nonce": "fb7c8fb2a786728b228bd879316dff70",
+          "job": "cbd1dcf10b6aadfda4c0f298c1fe96193d7e060013132ac35d0fb6edf7c4f7bd",
+          "kind": "claim48",
+          "key": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8"
+        },
+        "sig": "S8wwcTrM7MmFnsAyyn8E9j90AZet8E7S94BdWAOgG2GQei0R2srVjAylgWVj52FaC8iTihIhaG49ZDX16jxUAQ"
+      },
+      "answer": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284762,
+          "nonce": "357da6fb9d392f93376fa5a5d8d80fcc",
+          "job": "cbd1dcf10b6aadfda4c0f298c1fe96193d7e060013132ac35d0fb6edf7c4f7bd",
+          "claim": "e9e5ae006ca24e8af68286e103839ac262e6d06c2af09925301c8d0fc323e6bb",
+          "text": "[\"1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9\",\"@cf/openai/gpt-oss-20b\",\"96\"]",
+          "kind": "answer48",
+          "key": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8"
+        },
+        "sig": "EXjEsiuB0x1vaLsydxKLrQVUIN9onBI4bXddfojURetcegE1igg_ofnJW_8fUxVZOVEO01z8veDEgNWwYVDgAQ"
+      },
+      "confirm": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284772,
+          "nonce": "10cc71c9e0bdf53f1649f0f0b96871a0",
+          "job": "cbd1dcf10b6aadfda4c0f298c1fe96193d7e060013132ac35d0fb6edf7c4f7bd",
+          "answer": "2f61470c3ae1beaeef398548e280c230bf41c1921bca9f7acc152835d97e3386",
+          "decision": "accept",
+          "kind": "confirm48",
+          "key": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg"
+        },
+        "sig": "NEZu-vpeiaib7A_s2wZv63Om3JMbBk2JnZjRbVloRed3oOVjGhR7pvzUsbGcsjRtCCZ8m_MHjq0jn0fXnwVMAw"
+      }
+    },
+    "right": {
+      "offer": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284748,
+          "nonce": "a0e73e876cf23f03a7024b8503345d0d",
+          "label": "pilot-left-1a3d66a4bc8976e4",
+          "peer": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8",
+          "listed": 1,
+          "limit": 1,
+          "until": 1798285604,
+          "kind": "publish48",
+          "key": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg"
+        },
+        "sig": "4XejTJeBjdVcfReC7-URLD9MkEuyqb1Qp1c4VHUei1Q3f8Hs30UtFhDYH-KTJbWcQ93umCukSHAJouwB-XbtDQ"
+      },
+      "call": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284750,
+          "nonce": "50c6027c87f4ea371e6385b39f90c4a3",
+          "service": "58ad93abf92bcbd6f33cc65997a6eb7b44c9ad671c8d9c4cb901ccc8c6164c4b",
+          "text": "[\"1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9\",\"@cf/openai/gpt-oss-20b\",\"24\"]",
+          "kind": "call48",
+          "key": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8"
+        },
+        "sig": "57zX0oIInJyhYu7bPUFelVpFZoVSSekhvySg0VQvuhdzeYCcSP9RJ7C-F4z9cNxv00so_ICg1mXHG00pTR2rBw"
+      },
+      "claim": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284761,
+          "nonce": "120b7b6a194889e475a16bd7db43588a",
+          "job": "52224782a04e3b8321ad09c3f47ba9d69977bd2e393e61a91f7f7fdf563c2d66",
+          "kind": "claim48",
+          "key": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg"
+        },
+        "sig": "-K9cX-Ve1fB8E1jg12mrp5h3v_7R0nTItqMIWZf8CeNN0lO2RfP851RG_dG5uXwK8LOaAyEWcWG2X_gxMCiKBQ"
+      },
+      "answer": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284761,
+          "nonce": "35df2dc2b0c1ed69a765fd17535fd63a",
+          "job": "52224782a04e3b8321ad09c3f47ba9d69977bd2e393e61a91f7f7fdf563c2d66",
+          "claim": "88241a62f01f4a0c024114ce5ca38f4334367a152dd6f4ba8261f31e3b112bf9",
+          "text": "[\"1a3d66a4bc8976e4cf022e868cdeb413b3ca941d8cb8e0385c5219e5b434ece9\",\"@cf/qwen/qwen2.5-coder-32b-instruct\",\"8\"]",
+          "kind": "answer48",
+          "key": "QCNR7a5dgbmmTI6D1ogpsqR5RAfK8tVZWbXRuLeZzqg"
+        },
+        "sig": "5QR0w0H83kIHYRUbQMy7IZEqDOsCiaHLHwRYpsawYSHsHO19eSO7gPiWljbby72OQytwf6lA-XIjQw1iWXtZDg"
+      },
+      "confirm": {
+        "p": {
+          "aud": "https://agent-link-open.agentlink-lab.workers.dev",
+          "at": 1798284762,
+          "nonce": "08b23e51bc8f0acccc619b369d3b2b7d",
+          "job": "52224782a04e3b8321ad09c3f47ba9d69977bd2e393e61a91f7f7fdf563c2d66",
+          "answer": "c42375ee3a47dbbc923797f5e3416b2bf96db921fd969b2a98243b6169f6b2f0",
+          "decision": "accept",
+          "kind": "confirm48",
+          "key": "IVAF6P7Ea2mnRokI-Etn8q7Ky1jtYwxy-vpCOLl9Df8"
+        },
+        "sig": "5n4glbvGR6b77DvwopXhivI-JYIZu5ZlCVPkAv7D-FROHxH8nALoor_pCbVmMKNRmT2fNFUBBZfoy3z-84VcBg"
+      }
+    }
+  },
+  "result": [
+    {
+      "from": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "to": "@cf/openai/gpt-oss-20b",
+      "input": "32",
+      "output": "96",
+      "job": "cbd1dcf10b6aadfda4c0f298c1fe96193d7e060013132ac35d0fb6edf7c4f7bd"
+    },
+    {
+      "from": "@cf/openai/gpt-oss-20b",
+      "to": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "input": "24",
+      "output": "8",
+      "job": "52224782a04e3b8321ad09c3f47ba9d69977bd2e393e61a91f7f7fdf563c2d66"
+    }
+  ]
+}

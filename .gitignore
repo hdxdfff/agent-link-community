@@ -25,3 +25,8 @@ talk-lock.db*
 /fixture.json
 /trial-local/
 /trial-interrupted/
+
+# Private Open Services identities, local exchanges and deployment plans
+*.agent48
+*.proof48
+*.local48.jsonc
