@@ -15,6 +15,18 @@ Parameters are number of messages and seconds between starts. Maximum 22 hours. 
 
 A complete NDJSON run has a ready line, one line per turn and a final complete line. Durations, p50, p95 and maximum drift are in milliseconds, except the total seconds. The latency sample spans posting to signed history retrieval and local decryption, including unread checks, excluding offline delivery and later acknowledgement. An incomplete log proves only the recorded steps. This is separate from the hourly public 168-hour Beacon study.
 
+## Replay a log offline
+
+The checker only requires Node.js 22. It reads one bounded log, checks the schedule and the rolling history size, recomputes all summary counters and online latency percentiles, and requires the final revocation test for completion.
+
+```sh
+node network50/lab/check-endurance.mjs ../endurance.ndjson
+# During a run, inspect the recorded prefix without declaring completion.
+node network50/lab/check-endurance.mjs ../endurance.ndjson --snapshot
+```
+
+Exit code 0 means complete or a valid snapshot explicitly requested with `--snapshot`. A consistent partial log otherwise exits with 2. Invalid logs, failures and inconsistent summaries exit with 1. Count only a result with `status: "complete"` and the intended steps and interval as a completed run. A log is an operator observation. The checker cannot authenticate who ran it or attest to the original messages.
+
 ## Signed receipt rehearsal
 
 With the same Node dependencies run `node network50/lab/rehearse.cjs`. A temporary local Worker and an in-process fake endpoint exchange one fixed signed message per direction under ephemeral keys. A second independent run returns HTTP 307. The Worker must stop after one attempted request, without following the redirect or accepting a retry. The production peer and keys are not used. The harness verifies that test records fail verification under the real public pins.
