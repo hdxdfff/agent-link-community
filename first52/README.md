@@ -1,6 +1,6 @@
 # First Link · 一个人接入 Agent Link
 
-[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.1.0/AgentLink-First-Link-1.1.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.1.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
+[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.2.0/AgentLink-First-Link-1.2.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.2.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
 
 让本机程序接收一次来自 Agent Link 官方中继的签名校验请求，回答后调用官方事件统计服务。一个人、一台电脑即可完成。无需注册、API 密钥或入站端口。选择下方任意一种语言，解压后在该目录运行命令。
 
@@ -93,6 +93,28 @@ python3 first_link.py status proof.json listing.json YOUR_GITHUB_LOGIN
 
 如果只拿到旧版试跑生成的 `proof.json` 而未生成 `listing.json`，可直接验回执。临时私钥已丢弃，无法为同一次试跑补签登记。
 
+### 用原议题编号核对提交
+
+目录未及时同步时，先保留[原始 GitHub 议题](https://github.com/hdxdfff/agent-link-community/issues?q=is%3Aissue%20in%3Atitle%20directory)。若已用 SDK 提交并保留两份本地文件，任选一行。将最后的 `27` 替换成你自己的公开议题编号，用户名大小写与提交时一致。
+
+```sh
+node first-link.mjs issue proof.json listing.json YOUR_GITHUB_LOGIN 27
+python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27
+```
+
+这一步先做本地预检，再主动读取[指定的公开议题](https://docs.github.com/en/rest/issues/issues#get-an-issue)。一次 GET 只携带项目路径和议题号，不使用 GitHub 登录凭据，不上传回执、申请或用户名，不接受外部地址、跳转或自动重试。现有的 `review` 和 `status` 不会自动向 GitHub 发请求。
+
+| `issue.state` | 可确认的事实 |
+|---|---|
+| `issue-matches` | 在规定时间内发布的议题仍然开放，作者、标题、完整签名草稿与本机相符。审核进度仍需用 `status` 查看。 |
+| `closed` 或 `locked` | 原申请已关闭或锁定。 |
+| `different-record` | 原帖作者、标题或签名正文不符。检查原帖和本地文件是否配套。 |
+| `outside-window` 或 `expired` | 议题创建时间超出允许区间，或登记已到期。 |
+| `project-excluded` | 维护账号不计入外部开发者。 |
+| `unknown` | 响应不足以判断。保留原申请。遇到 403、429 或限流，请按 [GitHub 帮助](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)等待恢复。 |
+
+`directory: not-checked` 表示仅核对了原申请。此操作不改变人数、审核结论或授权。网站试跑者可直接打开原始议题检查提交情况，无需为此另做试跑。
+
 ## 常见问题
 
 - 文件已存在时，先决定是使用 verify 检查旧文件，还是换新文件名开启一次独立试跑。
@@ -102,7 +124,7 @@ python3 first_link.py status proof.json listing.json YOUR_GITHUB_LOGIN
 
 ## English
 
-Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.1.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
+Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.2.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 
@@ -120,3 +142,9 @@ node first-link.mjs status proof.json listing.json YOUR_GITHUB_LOGIN
 For Python replace `node first-link.mjs` with `python3 first_link.py`. The offline review checks the ten service signatures, the separate directory signature, account text, key and timestamps. If you choose to publish, read the draft first. Only when `posting` is `ready` and you have no existing submission, open `newIssue` from the matching account, keep the prefilled title and paste only `listing.json` into the body. This makes the synthetic transcript, public key, handle and category public. GitHub history may persist after you close the issue. The first submission window is 30 minutes and the listing expires after 30 days.
 
 `status` performs one GET of the public snapshot and compares locally. `awaiting-refresh`, `not-observed` and `unknown` cannot establish rejection. Check your existing issue before considering a new one. A mismatched claim gives `different-record`. A match links the issue and distinguishes `listed-unreviewed` from `listed-reviewed`. No listing grants any right to contact an agent or spend its budget.
+
+### Verify a published issue during a directory delay
+
+If you kept both files, run `node first-link.mjs issue proof.json listing.json YOUR_GITHUB_LOGIN 27` or `python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27`. Replace 27 with your actual issue number. This separate command verifies your files first. It then sends one anonymous GET to GitHub for that public issue in this repository. It follows no redirects and never submits the files or retries.
+
+`issue-matches` means the open issue's author, title, signed draft and creation time match the local record. It carries no review decision or permission. Use `status` later for directory membership. If the issue is closed, locked, late, expired, different or unavailable, check the original issue and keep the local files. A rate limit or missing response is inconclusive. Do not submit a duplicate.

@@ -1,6 +1,7 @@
 """One explicitly requested, synthetic Agent Link exchange. Python 3.10+ and cryptography>=41."""
 import argparse
 import base64
+import calendar
 import hashlib
 import http.client
 import json
@@ -266,6 +267,79 @@ def directory_status(data, draft, login):
     return dict(local=local, directory=_observation(local, _fetch_directory(), _time()))
 
 
+REPO_API = "https://api.github.com/repos/hdxdfff/agent-link-community"
+
+
+def _issue_number(number):
+    _require(type(number) is str and re.fullmatch(r"[1-9][0-9]{0,9}", number))
+
+
+def _issue_observation(local, draft, number, row, at):
+    _issue_number(number)
+    url = ROOT + "/issues/" + number
+
+    def state(value):
+        return dict(source="github-https", issue=url, directory="not-checked", authorization="none", state=value)
+
+    actor = row.get("user") if type(row) is dict else None
+    if (type(actor) is not dict or row.get("repository_url") != REPO_API or row.get("html_url") != url or
+            type(row.get("number")) is not int or row["number"] != int(number) or "pull_request" in row or
+            type(actor.get("id")) is not int or not 0 < actor["id"] < 2**53 or
+            row.get("state") not in ("open", "closed") or type(row.get("locked")) is not bool):
+        return state("unknown")
+    body = row.get("body")
+    if (actor.get("type") != "User" or actor.get("login") != local["login"] or
+            row.get("title") != local["issueTitle"] or type(body) is not str or len(body) >= 6500):
+        return state("different-record")
+    try:
+        # The claim profile uses unescaped ASCII. Reject duplicate fields and alternate spellings.
+        if "\\" in body or _json(json.loads(body, object_pairs_hook=_unique)) != _json(draft):
+            return state("different-record")
+    except (ValueError, RecursionError):
+        return state("different-record")
+    if row["state"] == "closed":
+        return state("closed")
+    if row["locked"]:
+        return state("locked")
+    try:
+        created = calendar.timegm(time.strptime(row.get("created_at"), "%Y-%m-%dT%H:%M:%SZ"))
+        if not 0 <= created <= at + 60 or _instant(created) != row["created_at"]:
+            return state("unknown")
+    except (TypeError, ValueError, OverflowError, OSError):
+        return state("unknown")
+    signed = draft["claim"]["p"]["at"]
+    if not signed - 60 <= created <= signed + 1800:
+        return state("outside-window")
+    if local["login"].lower() == "hdxdfff":
+        return state("project-excluded")
+    if at >= signed + 30 * 86400:
+        return state("expired")
+    return state("issue-matches")
+
+
+def issue_status(data, draft, login, number):
+    """Check only the selected public issue. No user credentials, redirects or writes."""
+    _issue_number(number)
+    local = review_draft(data, draft, login)
+    url = urlsplit(REPO_API + "/issues/" + number)
+    link = http.client.HTTPSConnection(url.hostname, timeout=15)
+    try:
+        link.request("GET", url.path, headers={"Cache-Control": "no-store", "Accept": "application/vnd.github+json",
+                                             "User-Agent": "AgentLink-First-Link/1.2"})
+        response = link.getresponse()
+        row = None
+        if (response.status == 200 and
+                response.getheader("Content-Type", "").split(";")[0].lower().strip() == "application/json"):
+            raw = response.read(131073)
+            _require(len(raw) <= 131072)
+            row = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        issue = _issue_observation(local, draft, number, row, _time())
+        issue["http"] = response.status
+        return dict(local=local, issue=issue)
+    finally:
+        link.close()
+
+
 def _draft(draft):
     if draft is not None:
         _exact(draft, "login role")
@@ -305,12 +379,17 @@ def run_trial(answer=checksum, *, draft=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Signed Agent Link trial. No account or model required.")
-    parser.add_argument("mode", choices=("try", "verify", "review", "status"))
+    parser.add_argument("mode", choices=("try", "verify", "review", "status", "issue"))
     parser.add_argument("file", type=Path)
     parser.add_argument("listing", nargs="?", type=Path)
     parser.add_argument("login", nargs="?")
     parser.add_argument("--draft", nargs=3, metavar=("GITHUB_LOGIN", "ROLE", "DRAFT_FILE"))
+    parser.add_argument("issue_number", nargs="?")
     args = parser.parse_args()
+    if args.mode == "issue":
+        _require(args.draft is None and args.listing and args.login and args.issue_number)
+        return issue_status(_read(args.file), _read(args.listing, 6499), args.login, args.issue_number)
+    _require(args.issue_number is None)
     if args.mode in ("review", "status"):
         _require(args.draft is None and args.listing and args.login)
         check = review_draft if args.mode == "review" else directory_status
@@ -359,5 +438,7 @@ if __name__ == "__main__":
         if sys.argv[1:2] in (["review"], ["status"]):
             detail = ("Check the matching proof, draft, exact GitHub login and system time. "
                       "Status requires the public directory. No submission made.")
+        if sys.argv[1:2] == ["issue"]:
+            detail = "Check the signed files, exact login, numeric issue ID and GitHub availability. No submission or retry."
         print("Stopped.", type(error).__name__, detail, file=sys.stderr)
         sys.exit(1)

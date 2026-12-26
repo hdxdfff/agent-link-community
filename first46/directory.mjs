@@ -21,7 +21,7 @@ export function prepare(key,proof,login,role){
  verifyRecord(record,login,now())
  return record
 }
-function readClaim(text){
+export function readClaim(text){
  // Accept compact and indented drafts from either SDK. Never approve an
  // ambiguous issue with duplicate fields or concealed alternate spellings.
  const parsed=JSON.parse(text)

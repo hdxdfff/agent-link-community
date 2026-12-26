@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {prepare,directory,root,title} from '../first46/directory.mjs'
 import {keypair,ref,request,now,stamp,ack,id,hash} from '../federation/wire.mjs'
 import pins from '../federation/pins.json' with {type:'json'}
-import {reviewClaim,observation,validLogin} from './listing.mjs'
-import {directoryStatus} from './first-link.mjs'
+import {reviewClaim,observation,validLogin,issueLookup,issueNumber,issueObservation,instant} from './listing.mjs'
+import {directoryStatus,issueStatus} from './first-link.mjs'
 import sample from './example.json' with {type:'json'}
 
 function setup(t){
@@ -81,4 +81,59 @@ test('status checks both local files before any network request',async t=>{
   await assert.rejects(directoryStatus(sample,{proof:sample.input.proof,claim:sample.input.call},'test'))
   await assert.rejects(directoryStatus(sample,{},'test'))
   assert.equal(calls,0)
+})
+function one(t){
+ const x=setup(t)
+ Object.assign(x.issue,{repository_url:'https://api.github.com/repos/hdxdfff/agent-link-community',
+    locked:false,created_at:instant(x.at)})
+ const get=(edit={},at=x.at)=>issueObservation(x.local,x.draft,'27',{...x.issue,...edit},at)
+ return {...x,get}
+}
+test('a matching issue verifies the submitted draft without conferring directory membership',t=>{
+ const {get,issue,at,draft}=one(t)
+ const v=get({body:JSON.stringify(draft,null,2).replaceAll('\n','\r\n')})
+ assert.deepEqual(v,{state:'issue-matches',issue:issue.html_url,source:'github-https',directory:'not-checked',authorization:'none'})
+ assert.equal(get({locked:true}).state,'locked')
+ assert.equal(get({state:'closed'}).state,'closed')
+ assert.equal(get({created_at:instant(at+1800)},at+1800).state,'issue-matches')
+ assert.equal(get({created_at:instant(at+1801)},at+1801).state,'outside-window')
+ assert.equal(get({created_at:instant(at-61)}).state,'outside-window')
+ assert.equal(get({},at+30*86400).state,'expired')
+})
+test('wrong repository, account, body, number or ambiguous shape cannot confirm a submission',t=>{
+ const {get,issue,at}=one(t)
+ for(const edit of [{number:28},{repository_url:root},{html_url:root+'/issues/28'},{pull_request:{}},
+    {user:{...issue.user,id:false}},{locked:0},{created_at:'bad'},{created_at:instant(at+61)}]){
+  assert.equal(get(edit).state,'unknown')
+ }
+ for(const edit of [{user:{...issue.user,login:'Other'}},{user:{...issue.user,type:'Bot'}},{title:title+' '},
+   {body:issue.body.replace('messaging','operations')},{body:'{"claim":{},'+issue.body.slice(1)},
+   {body:issue.body.replace('messaging','\\u006dessaging')},{body:'x'.repeat(6500)}]){
+  assert.equal(get(edit).state,'different-record')
+ }
+})
+test('an issue check is one fixed GET without cookies, redirects, authorization, local proof or retries',async t=>{
+ const {issue,draft,local,login}=one(t)
+ const prior=global.fetch
+ t.after(()=>{global.fetch=prior})
+ let seen=0,status=200
+ global.fetch=async (url,o)=>{
+  seen++
+  assert.equal(url,'https://api.github.com/repos/hdxdfff/agent-link-community/issues/27')
+  assert.deepEqual([o.credentials,o.method,o.redirect,o.body],['omit','GET','error',undefined])
+  assert.deepEqual(Object.keys(o.headers).sort(),['Accept','User-Agent'])
+  return Response.json(issue,{status})
+ }
+ for(const bad of [27,'-1','0','27.0','27/','1?x','27\n','01','4'.repeat(11),'https://example.net']){
+  assert.equal(issueNumber(bad),false)
+  await assert.rejects(issueStatus(sample,draft,login,bad))
+ }
+ await assert.rejects(issueStatus(sample,draft,login,'27'))
+ assert.equal(seen,0)
+ for(status of [200,301,403,404,429,503]){
+  const check=await issueLookup(local,draft,'27',r=>r.json())
+  assert.equal(check.issue.http,status)
+  assert.equal(check.issue.state,status===200?'issue-matches':'unknown')
+ }
+ assert.equal(seen,6)
 })

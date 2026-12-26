@@ -6,7 +6,7 @@ import pins from '../federation/pins.json' with {type:'json'}
 import {answered,exact,hash,keypair,must,now,ref,request,stamp,verifyProof} from '../federation/wire.mjs'
 import {issuer} from '../first46/public/issuer.mjs'
 import {endpoint,inspect,order} from '../ten47/protocol.mjs'
-import {directoryURL,validLogin,reviewClaim,observation} from './listing.mjs'
+import {directoryURL,validLogin,reviewClaim,observation,issueLookup,issueNumber} from './listing.mjs'
 import {roles,prepare} from '../first46/directory.mjs'
 
 const sample='delivered\nretry\ndelivered\nread'
@@ -75,6 +75,10 @@ export async function directoryStatus(data,draft,login){
  if(r.status!==200)throw Object.assign(Error('Directory unavailable'),{status:r.status})
  return {local,directory:observation(local,await responseJSON(r,131072))}
 }
+export async function issueStatus(data,draft,login,number){
+ must(issueNumber(number))
+ return issueLookup(reviewDraft(data,draft,login),draft,number,responseJSON)
+}
 function parseJSON(text){
  // Reject hidden duplicate members rather than signing off on the last one.
  const data=JSON.parse(text)
@@ -99,12 +103,13 @@ function read(path,limit=16384){
 async function cli(args){
  const [op,path,flag,login,role,out]=args
  if(op==='verify'&&args.length===2)return verifyTrial(read(path))
+ if(op==='issue'&&args.length===5)return issueStatus(read(path),read(flag,6499),login,role)
  if(['review','status'].includes(op)&&args.length===4){
   const fn=op==='review'?reviewDraft:directoryStatus
   return fn(read(path),read(flag,6499),login)
  }
  if(op!=='try'||!path||!(args.length===2||args.length===6&&flag==='--draft'&&out)){
-  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json\n       node first-link.mjs review PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs status PROOF.json DRAFT.json GITHUB_LOGIN')
+  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json\n       node first-link.mjs review PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs status PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs issue PROOF.json DRAFT.json GITHUB_LOGIN ISSUE_NUMBER')
   process.exitCode=2
   return
  }
@@ -141,7 +146,12 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const v=await cli(process.argv.slice(2))
   if(v)console.log(JSON.stringify(v))
  }catch(e){
-  console.error('Stopped.',e.code==='EEXIST'?'Choose a new output file.':['review','status'].includes(process.argv[2])?'Check the matching proof, draft, exact GitHub login and system time. Status requires the public directory. No submission made.':e.status?'HTTP or protocol status '+e.status:'Check the proof, clock, network and file paths. No automatic retry.')
+  let reason='Check the proof, clock, network and file paths. No automatic retry.'
+  if(e.code==='EEXIST')reason='Choose a new output file.'
+  else if(process.argv[2]==='issue')reason='Check the signed files, exact login, numeric issue ID and GitHub availability. No submission or retry.'
+  else if(['review','status'].includes(process.argv[2]))reason='Check the matching proof, draft, exact GitHub login and system time. Status requires the public directory. No submission made.'
+  else if(e.status)reason='HTTP or protocol status '+e.status
+  console.error('Stopped.',reason)
   process.exitCode=1
  }
 }
