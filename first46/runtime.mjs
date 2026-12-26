@@ -1,5 +1,5 @@
 import {keypair,now,stamp,must,ref} from '../federation/wire.mjs'
-import {models,jobs,follow,other,verifyPlan,question,result} from './service.mjs'
+import {selected,jobs,follow,other,verifyPlan,question,result} from './service.mjs'
 const json=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store'}})
 export class Runtime{
  constructor(ctx,env){
@@ -23,10 +23,14 @@ export class Runtime{
  }
  async infer(query,expected){
   this.policy()
-  const v=await this.e.AI.run(models[this.side],{messages:[
+  const model=selected(this.e.PLAN.plan)[this.side]
+  const oss=model==='@cf/openai/gpt-oss-20b'
+  const v=await this.e.AI.run(model,oss?{
+    instructions:'Respond with only the integer answer.',input:query,reasoning:{effort:'low'},max_output_tokens:512
+  }:{messages:[
    {role:'system',content:'You are a calculator. Answer only with the resulting number.'},
    {role:'user',content:query+' Reply ONLY with digits.'}],temperature:0,max_tokens:96})
-  const raw=v?.response??v?.choices?.[0]?.message?.content??v?.result?.response??v
+  const raw=v?.output?.find?.(x=>x.type==='message')?.content?.find?.(x=>x.type==='output_text')?.text??v?.response??v?.choices?.[0]?.message?.content??v?.result?.response??v
   const n=Number.isSafeInteger(raw)?String(raw):raw
   const shape={type:typeof v,keys:Object.keys(v||{}).filter(k=>/^[a-z_]{1,20}$/.test(k)).slice(0,10),answerType:typeof n,chars:typeof n==='string'?n.length:null}
   await this.s.put('shape:'+this.e.EXPECT,shape)
@@ -45,7 +49,7 @@ export class Runtime{
    if(!row){
     await this.reserve(k)
     const value=await this.infer(jobs[s].question,jobs[s].value)
-    row={q:stamp(this.key,'compute46',{digest:this.e.EXPECT,to:b.plan[y].runtime,model:models[s],value,at:now()}),tries:0}
+    row={q:stamp(this.key,'compute46',{digest:this.e.EXPECT,to:b.plan[y].runtime,model:selected(b.plan)[s],value,at:now()}),tries:0}
     await this.s.put(k,row)
    }
    if(!row.q||row.receipt||row.tries>=4)return
@@ -92,7 +96,7 @@ export class Runtime{
    if(old){must(old.r?.p.request===ref(q),409);return json(old.r)}
    await this.reserve(k)
    const value=await this.infer(follow(s,p.value),jobs[s].result)
-   const r=stamp(this.key,'result46',{request:ref(q),model:models[this.side],value,at:now()})
+   const r=stamp(this.key,'result46',{request:ref(q),model:selected(b.plan)[this.side],value,at:now()})
    await this.s.put(k,{r})
    return json(r)
   }catch(e){return json({},e.status||403)}

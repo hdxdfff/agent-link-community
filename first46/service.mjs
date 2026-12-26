@@ -1,6 +1,12 @@
 import {must,exact,raw,hex,now,stamp,check,ref,hash} from '../federation/wire.mjs'
 export const sides=['left','right']
 export const models={left:'@cf/meta/llama-3.1-8b-instruct-fp8-fast',right:'@cf/mistralai/mistral-small-3.1-24b-instruct'}
+export const extra={left:'@cf/qwen/qwen2.5-coder-32b-instruct',right:'@cf/openai/gpt-oss-20b'}
+export function selected(plan){
+ if(!Object.hasOwn(plan,'pair'))return models
+ must(plan.pair==='qwen-oss')
+ return extra
+}
 export const other=s=>{must(sides.includes(s));return s==='left'?'right':'left'}
 export const jobs={
  left:{question:'A queue received 37 reports. Five duplicate reports were discarded. How many distinct reports remain?',value:'32',result:'96'},
@@ -11,7 +17,8 @@ export const follow=(s,n)=>{
  return s==='left'?'Each of '+n+' reports contains 3 rows. How many rows in total?':'Distribute '+n+' requests equally across three queues. How many requests per queue?'
 }
 export function digest(plan){
- exact(plan,'left right id start until')
+ const models=selected(plan)
+ exact(plan,'left right id start until'+(models===extra?' pair':''))
  const {id,start,until}=plan
  must(hex(id)&&Number.isSafeInteger(start)&&Number.isSafeInteger(until)&&until-start===900)
  const keys=new Set()
@@ -47,7 +54,7 @@ export function verifyPlan(bundle){
 export function question(bundle,s,q){
  const {d,ready}=verifyPlan(bundle),a=bundle.plan[s],b=bundle.plan[other(s)]
  const p=check(q,a.runtime,'compute46','digest to model value at')
- must(p.digest===d&&p.to===b.runtime&&p.model===models[s]&&p.value===jobs[s].value)
+ must(p.digest===d&&p.to===b.runtime&&p.model===selected(bundle.plan)[s]&&p.value===jobs[s].value)
  must(Number.isSafeInteger(p.at)&&p.at>=ready&&p.at<bundle.plan.until)
  return p
 }
@@ -55,7 +62,7 @@ export function result(bundle,s,q,r){
  const p=question(bundle,s,q)
  const y=other(s)
  const a=check(r,bundle.plan[y].runtime,'result46','request model value at')
- must(a.request===ref(q)&&a.model===models[y]&&a.value===jobs[s].result)
+ must(a.request===ref(q)&&a.model===selected(bundle.plan)[y]&&a.value===jobs[s].result)
  must(Number.isSafeInteger(a.at)&&a.at>=p.at-5&&a.at<bundle.plan.until)
  return a
 }

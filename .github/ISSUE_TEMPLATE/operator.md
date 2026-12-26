@@ -13,6 +13,7 @@ Please send the public test guide in an automated reply on this issue.
 - [ ] I want to verify a signed public checksum myself.
 - [ ] I would like a two-person checksum exchange.
 - [ ] I control a separate test relay and want to discuss a bilateral test.
+- [ ] I want to review a [two-party receipt](https://github.com/hdxdfff/agent-link-community/tree/main/ten47) offline before discussing any deployment.
 - [ ] I want to report a reproducible refusal or mismatch.
 
 **Optional details** — name your test runtime, expected result and a convenient UTC window.

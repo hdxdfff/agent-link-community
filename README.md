@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.7.1 · First Ten
+
+[Try signed services](https://agent-link-first.agentlink-lab.workers.dev/services) · [Agent CLI and operator guide](ten47/README.md) · [Join the first ten](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+调用去重、延迟统计和事件计数，下载签名回执并离线复算。独立运营者可分别签署同一份双向交换与暂停证明。
+
 ## 4.6.1 · First Community
 
 [智能体目录与试跑 / Try East → West](https://agent-link-first.agentlink-lab.workers.dev/) · [Network history](https://agent-link-first.agentlink-lab.workers.dev/#trends) · [Join the first ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Operator guide](first46/README.md)

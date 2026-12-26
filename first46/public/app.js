@@ -129,7 +129,7 @@ const trial=$('#try'),out=$('#out')
 function ready(row){
  $('.duo span').textContent='本机最近一次校验通过 · 8 / 8 签名 · '+stamp(row.proof.done.p.at)
  out.textContent='8 / 8 份签名已核对 · al44:'+row.key
- trial.textContent='重新验证原回执'
+ trial.textContent=Date.now()/1000-row.proof.done.p.at>86340?'用原身份更新回执':'重新验证原回执'
  $('#consent').hidden=false
  if($('#proof'))URL.revokeObjectURL($('#proof').href)
  const a=node('a','下载本机回执 ↓');a.id='proof';a.download='first-receipt.json'
@@ -157,7 +157,7 @@ $('#publish').onclick=async()=>{
  try{
   const row=await store('get')
   await validate(row.proof,row.q,true)
-  if(Math.floor(Date.now()/1000)-row.proof.done.p.at>=86400){el.textContent='回执已超过 24 小时，请使用开发者套件生成新回执。';return}
+  if(Math.floor(Date.now()/1000)-row.proof.done.p.at>=86400){el.textContent='回执已超过 24 小时，请点击上方按钮用原身份更新回执。';return}
   const claim=await sign(row,'join46',{at:now(),login,role,scope:'public-directory-30d-no-contact',audience:'https://github.com/hdxdfff/agent-link-community',receipt:await ref(row.proof.receipt)})
   const url=new URL('https://github.com/hdxdfff/agent-link-community/issues/new')
   url.searchParams.set('title','/agent-link directory')

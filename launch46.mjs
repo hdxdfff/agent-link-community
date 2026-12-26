@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,lstatSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {id,must,check,now} from './federation/wire.mjs'
-import {digest,consent,verifyPlan,audit,other,sides,models} from './first46/service.mjs'
+import {digest,consent,verifyPlan,audit,other,sides,selected} from './first46/service.mjs'
 import {verifyRecord} from './first46/directory.mjs'
 const [op,...args]=process.argv.slice(2)
 function read(f){
@@ -57,13 +57,14 @@ function run(){
  if(op==='site'&&args.length===5){
   const x=site(a,b,c,d);save(e,x);return x
  }
- if(op==='plan'&&args.length===3){
+ if(op==='plan'&&[3,4].includes(args.length)){
   const start=now(),p={left:read(a),right:read(b),id:id(),start,until:start+900}
-  const hash=digest(p);save(c,p);return {digest:hash,plan:p,models}
+  if(d)p.pair=d
+  const hash=digest(p);save(c,p);return {digest:hash,plan:p,models:selected(p)}
  }
  if(op==='review'&&args.length===1){
   const p=read(a)
-  return {digest:digest(p),plan:p,models,scope:'Two synthetic calls on each side. Public signed results.'}
+  return {digest:digest(p),plan:p,models:selected(p),scope:'Two synthetic calls on each side. Public signed results.'}
  }
  if(op==='sign'&&args.length===5){
   const p=read(b),s=read(join(a,'service46.json'))

@@ -73,9 +73,14 @@ async function exchange(){
   row.q=await sign(row,'ask',{a:pins.east.relay,b:pins.west.relay,link:pins.link,input:id(),at:now(),id:id(),service:'checksum'})
   await store('add',row)
  }
+ if(row.proof)await validate(row.proof,row.q,true)
+ if(row.proof?row.proof.done.p.at<=now()-86340:row.q.p.at<now()-840){
+  row.q=await sign(row,'ask',{a:pins.east.relay,b:pins.west.relay,link:pins.link,input:id(),at:now(),id:id(),service:'checksum'})
+  delete row.proof
+  await store('put',row)
+ }
  const {q}=row
  if(!row.proof){
-  if(q.p.at<now()-840)throw Error('expired')
   const t=await post('open',{q})
   await validate(t,q,false)
   const ack=await sign(row,'ack',{answer:await ref(t.w),reverse:await hash(enc.encode(t.r.p.challenge))})
@@ -86,4 +91,4 @@ async function exchange(){
  }else await validate(row.proof,q,true)
  return row.proof
 }
-export {sign,ref,now,exchange,validate,store}
+export {check,id,enc,hash,sign,ref,now,exchange,validate,store}

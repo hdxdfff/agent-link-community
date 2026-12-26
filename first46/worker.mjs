@@ -1,6 +1,8 @@
 import {sample,series,hour} from './history.mjs'
 import {authenticate} from './oidc.mjs'
-import {now,must} from '../federation/wire.mjs'
+import {services} from './public/tools.mjs'
+import {authorize,issue,summarize,endpoint,fingerprint} from '../ten47/protocol.mjs'
+import {now,must,keypair,hash,ref,verifyProof} from '../federation/wire.mjs'
 import pins from '../federation/pins.json' with {type:'json'}
 import {trial} from '../genesis45/worker.mjs'
 const send=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
@@ -8,9 +10,45 @@ const address='https://agent-link-genesis.agentlink-lab.workers.dev/v1/sources'
 export class History{
  constructor(ctx,env){
   this.s=ctx.storage
+  ctx.blockConcurrencyWhile(async()=>{
+   this.identity=await this.s.get('issuer47')
+   if(!this.identity){this.identity=keypair();await this.s.put('issuer47',this.identity)}
+  })
   this.env=env
   this.sql=(q,...args)=>this.s.sql.exec(q,...args).toArray()
+  this.sql('CREATE TABLE IF NOT EXISTS cohort47(tag TEXT PRIMARY KEY,at INTEGER,done INTEGER,used INTEGER)')
+  this.sql('CREATE TABLE IF NOT EXISTS replay47(token TEXT PRIMARY KEY,at INTEGER,digest TEXT,issued INTEGER)')
+  this.sql('CREATE TABLE IF NOT EXISTS views47(day INTEGER PRIMARY KEY,hits INTEGER)')
+  this.sql('CREATE INDEX IF NOT EXISTS ttl47 ON replay47(at)')
   this.sql('CREATE TABLE IF NOT EXISTS points(slot INTEGER PRIMARY KEY, data TEXT NOT NULL)')
+ }
+ prune(){
+  this.sql('DELETE FROM views47 WHERE day<?',Math.floor(now()/86400)-29)
+  this.sql('DELETE FROM cohort47 WHERE at<=?',now()-2592000)
+  this.sql('DELETE FROM replay47 WHERE at<?',now()-180)
+ }
+ event(key,done,used){
+  this.sql('INSERT INTO cohort47 VALUES(?,?,?,?) ON CONFLICT(tag) DO UPDATE SET done=max(done,excluded.done),used=max(used,excluded.used)',fingerprint(key),now(),+done,+used)
+ }
+ async execute(req){
+  try{
+   const body=await req.text()
+   must(new TextEncoder().encode(body).length<=12000,413)
+   const input=JSON.parse(body),p=authorize(input,this.identity.key)
+   const token=hash(p.key+p.id),d=ref(input.call)
+   this.prune()
+   const prev=this.sql('SELECT * FROM replay47 WHERE token=?',token)[0]
+   if(prev)must(prev.digest===d,409)
+   const at=prev?.issued??now()
+   const result=issue(this.identity,input,p,at)
+   if(!prev){
+    this.s.transactionSync(()=>{
+     this.sql('INSERT INTO replay47 VALUES(?,?,?,?)',token,p.at,d,at)
+     this.event(p.key,true,true)
+    })
+   }
+   return send(result)
+  }catch(e){return send({},e.status||400)}
  }
  async collect(){
   const r=await this.env.GENESIS.fetch(address,{redirect:'manual',signal:AbortSignal.timeout(18000)})
@@ -22,6 +60,7 @@ export class History{
   return point
  }
  async alarm(){
+  this.prune()
   await this.s.setAlarm((Math.floor(Date.now()/3600000)+1)*3600000+76000)
   try{if((await this.collect()).available===11)return}catch{}
   const retry=Date.now()+600000
@@ -50,6 +89,22 @@ export class History{
  }
  async fetch(req){
   const url=new URL(req.url)
+  if(url.pathname==='/view47'){
+   this.sql('INSERT INTO views47 VALUES (?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1',Math.floor(now()/86400))
+   return send({})
+  }
+  if(url.pathname==='/internal47'){
+   const {q,done}=await req.json()
+   this.event(q.p.key,done,false)
+   return send({})
+  }
+  if(url.pathname==='/api/services')return send({version:'4.7.1',issuer:this.identity.key,endpoint,services})
+  if(url.pathname==='/api/funnel'){
+   const members=await this.members()
+   const pages=this.sql('SELECT day,hits FROM views47 WHERE day>=? ORDER BY day',Math.floor(now()/86400)-29)
+   return send({...summarize(this.sql('SELECT * FROM cohort47'),members),pages})
+  }
+  if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)
   if(url.pathname==='/api/agents'){
    const members=await this.members()
@@ -62,17 +117,37 @@ export class History{
   return send({...series(rows,Number(days)),next:await this.s.getAlarm()})
  }
 }
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
  const u=new URL(req.url)
- if(u.pathname.startsWith('/trial/'))return trial(req,env)
+ const store=()=>env.STORE.get(env.STORE.idFromName('first-community'))
+ if(u.pathname.startsWith('/trial/')){
+  const r=await trial(req,env)
+  if(r.ok)try{
+   const t=await r.clone().json(),done=u.pathname==='/trial/confirm'
+   if(done)verifyProof(t,pins.east.relay,pins.west.relay,pins.west.node,pins.link)
+   await store().fetch('https://local/internal47',{method:'POST',body:JSON.stringify({q:t.q,done})})
+  }catch{} // Never hold up a valid delivery on analytics failure.
+  return r
+ }
+ if(u.pathname==='/api/run'){
+  if(req.method!=='POST'||u.search||req.headers.get('content-type')!=='application/json'||(req.headers.has('origin')&&req.headers.get('origin')!==u.origin))return send({},403)
+  if(!/^[1-9]\d{0,4}$/.test(req.headers.get('content-length'))||Number(req.headers.get('content-length'))>12000)return send({},413)
+  if(!(await env.LIMIT.limit({key:'run47'+req.headers.get('CF-Connecting-IP')})).success)return send({},429)
+  return store().fetch(req)
+ }
  if(u.pathname==='/sync'){
   if(req.method!=='POST'||!req.headers.has('authorization')||!/^\d{1,5}$/.test(req.headers.get('content-length')))return send({},403)
   if(!(await env.LIMIT.limit({key:'publish'+req.headers.get('CF-Connecting-IP')})).success)return send({},429)
   return env.STORE.get(env.STORE.idFromName('first-community')).fetch(req)
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return send({},405)
- if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
- if(!['/api/history','/api/agents'].includes(u.pathname))return send({},404)
+ if(!u.pathname.startsWith('/api/')){
+  const r=await env.ASSETS.fetch(req)
+  if(req.method==='GET'&&['/','/services'].includes(u.pathname)&&r.ok)
+   ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
+  return r
+ }
+ if(!['/api/history','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'service'})).success)return send({},429)
  return env.STORE.get(env.STORE.idFromName('first-community')).fetch(req)
 }}

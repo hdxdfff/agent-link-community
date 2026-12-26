@@ -1,0 +1,148 @@
+{
+  "bundle": {
+    "plan": {
+      "pair": "qwen-oss",
+      "id": "8499a64e82c3278cc98fd421ff8e49c9",
+      "start": 1798282618,
+      "until": 1798283518,
+      "left": {
+        "url": "https://al46-l-b49c1cc3a347ae.agentlink-lab.workers.dev",
+        "runtime": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw",
+        "owner": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc",
+        "agent": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+      },
+      "right": {
+        "url": "https://al46-r-b49c1cc3a347ae.agentlink-lab.workers.dev",
+        "runtime": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA",
+        "owner": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M",
+        "agent": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+      }
+    },
+    "left": {
+      "grant": {
+        "p": {
+          "d": "3797050153e478e7c2700d7e6659fbe8ff52488062a14060b3bd5cbc0133281c",
+          "side": "left",
+          "at": 1798282625,
+          "kind": "allow46",
+          "key": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc"
+        },
+        "sig": "muu_s3M7NrO4CPCPLUiNJKUJeaZHnmGfF0nouG3_jyxmpLSiSpPv2O4Nh5aiP1-xgBULhGXI8DygkywsPBIBBA"
+      },
+      "accept": {
+        "p": {
+          "grant": "0961f367b04a64966fbe90e69ef116853fae8a83e651c1dfc0026f5c346c8e27",
+          "kind": "accept46",
+          "key": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+        },
+        "sig": "76ih86RjE1iDfgBrhXMGTc56rfsPRzecvb4a6el8nVVduYy5F-BK3R3nFRRhacBdX2R1bwzqRY7JYoe3N7-VBA"
+      }
+    },
+    "right": {
+      "grant": {
+        "p": {
+          "d": "3797050153e478e7c2700d7e6659fbe8ff52488062a14060b3bd5cbc0133281c",
+          "side": "right",
+          "at": 1798282625,
+          "kind": "allow46",
+          "key": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M"
+        },
+        "sig": "Wn7xqfG-gQ-EfsjzK6bYOaQfZK76VzXd9qQXFsTiKSoB3B3cTslNS-OFxQLVQdvPCzfejaAe2vKv3J8jwGrTAg"
+      },
+      "accept": {
+        "p": {
+          "grant": "eb02efaaace2ce47c79a1621bdb0ece3bbf98d2a40686cfc68b620646b885564",
+          "kind": "accept46",
+          "key": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+        },
+        "sig": "kqZY2FNpoo9HUKwVU9JXhh1DgUVxeb6pJJIW13a61AneJtwG7AOZOguMzRUXHBHGK4Rp_pFM5J4ATrRQ7gYuDg"
+      }
+    }
+  },
+  "rows": {
+    "left": {
+      "q": {
+        "p": {
+          "digest": "3797050153e478e7c2700d7e6659fbe8ff52488062a14060b3bd5cbc0133281c",
+          "to": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA",
+          "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+          "value": "32",
+          "at": 1798282663,
+          "kind": "compute46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "15gfze36_wD-Ro6O27U0FYf3HunPjDCvPaAvluZPDITSBKW6BMw-ZCg5_yzqRJw-jc5aOJrJBuRIQ39xD8WjAw"
+      },
+      "r": {
+        "p": {
+          "request": "e13b2feed358f25508321c37740cb8ea10487381c82ea02949ecf44916a935ec",
+          "model": "@cf/openai/gpt-oss-20b",
+          "value": "96",
+          "at": 1798282664,
+          "kind": "result46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "mFxNlTXu3q6rJflT3PzRy3_L9PEtZGbJGPKHiBP4F5nGuY7F4VGSvyp96fSueBoMZFusj7yvhvy9gwOLX63CCw"
+      },
+      "receipt": {
+        "p": {
+          "result": "750015ecb2ab3560acac82953c192705b4e68dc8405af46b041f9f81c4823f14",
+          "at": 1798282664,
+          "kind": "received46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "1qfqmUP3KfKzf1g-0j-9P3YugIrODYsZ5NzxYcBtzRO26-00oyRhgp5YYlZ_n-8E2pr6Cg9CzDj_03tJ9EsuDg"
+      }
+    },
+    "right": {
+      "q": {
+        "p": {
+          "digest": "3797050153e478e7c2700d7e6659fbe8ff52488062a14060b3bd5cbc0133281c",
+          "to": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw",
+          "model": "@cf/openai/gpt-oss-20b",
+          "value": "24",
+          "at": 1798282664,
+          "kind": "compute46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "giupv9VUMscnEXg-s6RATichGAXceHMPndOR9BvyHRaI67HunGdQxPwjh1NxlCLDc7Uj38YzDO4prKbBCRJaAw"
+      },
+      "r": {
+        "p": {
+          "request": "944e55f40df99b173f1fde0dba1c6a0b2378cf4b99e42683845e4c7b0694625d",
+          "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+          "value": "8",
+          "at": 1798282664,
+          "kind": "result46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "fgeTn0Fd2g04a4laeeg6aFIwnKC2wABqjqsFmxHFxmwV6VzEFBTEwGk0wIAlvbGXci7fOMfcjdoTuxZBsJDoAw"
+      },
+      "receipt": {
+        "p": {
+          "result": "594bb93f6fb0c86b7972db56dd3044aea500b92b59e60511f251907618920d57",
+          "at": 1798282664,
+          "kind": "received46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "i7nOYtTUMZq50ulX64zVTnl9ObKDikEawmlggmdTNnTw4ezo1wM-Da28MYslLEuJNSZzMDbPBKBR6yrpOCBGCA"
+      }
+    }
+  },
+  "result": [
+    {
+      "from": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "to": "@cf/openai/gpt-oss-20b",
+      "input": "32",
+      "result": "96",
+      "at": 1798282664
+    },
+    {
+      "from": "@cf/openai/gpt-oss-20b",
+      "to": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "input": "24",
+      "result": "8",
+      "at": 1798282664
+    }
+  ]
+}
