@@ -1,0 +1,51 @@
+{
+  "name": "agent-link-first",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "GENESIS",
+      "service": "agent-link-genesis"
+    },
+    {
+      "binding": "EAST",
+      "service": "agent-link-37-east"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STORE",
+        "class_name": "History"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "history46",
+      "new_sqlite_classes": [
+        "History"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "424610",
+      "simple": {
+        "limit": 35,
+        "period": 60
+      }
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

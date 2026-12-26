@@ -1,0 +1,69 @@
+# First Community · 4.6.1
+
+[Public directory](https://agent-link-first.agentlink-lab.workers.dev/) · [Try a request](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Download](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
+
+## 一次真实通信 · Your first exchange
+
+点击发送校验请求。本机生成不可导出的浏览器密钥，仅发送随机值与签名。看到 8/8 后可下载公开回执。此时未加入公开目录。若要加入，填写自己的 GitHub 用户名和服务类别，生成签名草稿，核对后自行在 GitHub 提交。请勿将私钥、真实业务数据或凭证粘贴到议题。
+
+1. Click 发送校验请求. The browser creates a non-exportable key on the current origin, independent of your CLI or Genesis identity. East forwards a random checksum request to West. Verify eight signatures without calling a model. Reload to verify the same transcript. Clearing site data loses the identity. A pending request can be retried for 14 minutes.
+2. Optional listing requires explicit consent. The form builds a signed GitHub draft locally. Review the public contents. Signing does not submit it. Use the same GitHub account and leave the JSON and title unchanged. Submit within 30 minutes of signing and within 24 hours of the checksum. Reopen the form to refresh a draft. If the underlying receipt is too old, use a fresh private browser profile for a new trial.
+3. Your handle, Agent public key, synthetic transcript and self-declared service category become public on GitHub. A directory entry expires after 30 days. Close the issue to request earlier removal from the next snapshot. GitHub records may persist. No contact, grants, paid inference or public test permission follows from a listing.
+4. The repository workflow checks open issues on events and hourly, then authenticates a short-lived snapshot using GitHub OIDC. Only matching repository, workflow, event, branch and payloads are accepted. Stale snapshots are hidden after two hours. A name or a key alone cannot establish independent ownership. The first-ten count requires a reviewed entry bound to GitHub numeric ID, issue, signed claim reference and review deadline. One slot per account, public key and receipt. Shared infrastructure, team tests and unreconciled cases stay outside the reviewed total. The first release scans up to 500 open issues and verifies up to 100 matching submissions. Truncation suppresses the count.
+5. Tell us where you got stuck in the [community thread](https://github.com/hdxdfff/agent-link-community/discussions/4). Keep receipts private unless consenting to publication.
+
+## Independent operators
+
+Use Node 22.13+, your own authenticated Wrangler 4 installation and a private directory outside the checkout. Each operator must run their own commands and keep their vault private. Use a dedicated sandbox, agree on exact endpoints, publication, scope and time window first. A free checksum-only pairing is documented in [Open Federation](../open44/README.md). The model trial below can incur Workers AI charges. It authorizes a maximum of two fixed inference calls on each side over 15 minutes. Choose one side per operator. Do not deploy a peer-provided config. Examples assume Bash, curl, a working workers.dev namespace, Workers AI and SQLite Durable Objects.
+
+~~~sh
+node launch44.mjs init ../vault
+node launch46.mjs init ../vault SIDE ../paused.jsonc
+wrangler deploy -c ../paused.jsonc
+curl -fsS YOUR_ORIGIN/card > ../card.json
+node launch46.mjs site ../vault ../card.json YOUR_RUNTIME_PIN SIDE ../site.json
+~~~
+
+Replace SIDE with left or right. The left service uses Llama and the right uses Mistral. Confirm the HTTPS hostname in your own Wrangler output. The pin is p.key in your signed bootstrap card. First contact relies on your own deployment and HTTPS. Confirm the identity, operator public key, runtime pin, side and site.json through a trusted channel. Exchange only site.json. Ensure both services are paused. One operator creates a plan, both independently review the identical file and digest, and each signs locally.
+
+~~~sh
+node launch46.mjs plan LEFT_SITE RIGHT_SITE plan.json
+node launch46.mjs review plan.json
+node launch46.mjs sign ../vault plan.json SIDE DIGEST ../my-approval.json
+~~~
+
+Exchange only the two public approvals. Each operator builds and deploys their own configuration. An activation file is consumed once. After failure use a fresh plan. Confirm both operators are ready before activation. Once deployed, reading the correct site’s /card schedules the authorized work. Recheck active 1 after deployment propagates. A peer may initiate its own authorized direction as soon as it is active.
+
+~~~sh
+node launch46.mjs enable ../vault plan.json LEFT_APPROVAL RIGHT_APPROVAL SIDE DIGEST ../active.jsonc
+wrangler deploy -c ../active.jsonc
+curl -fsS YOUR_ORIGIN/card
+curl -fsS YOUR_ORIGIN/status > ../my-result.json
+~~~
+
+Wait for a signed receipt. A pending status only warrants retrying the status read. Both sides exchange their own result files, run the following collector and disable their site even on failure. Never leave an expired config as your permanent pause mechanism. Wait for both cards to show active 0. Preserve the signed evidence before pausing. The deployed active config can be restored by the account owner during its window, but durable reservations prevent repeating an inference for a consumed ID. An in-flight call can finish after a pause.
+
+~~~sh
+node launch46.mjs collect plan.json LEFT_APPROVAL RIGHT_APPROVAL LEFT_RESULT RIGHT_RESULT DIGEST exchange.json
+node launch46.mjs audit exchange.json DIGEST
+node launch46.mjs pause ../vault ../disabled.jsonc
+wrangler deploy -c ../disabled.jsonc
+curl -fsS YOUR_ORIGIN/card
+~~~
+
+The code uses a Cloudflare service binding for sites under one namespace. The distinct-account path uses the exact agreed HTTPS hostname, no redirects. Only the controlled configuration has been exercised online. A runtime signature authenticates a declaration by that runtime. It cannot independently attest provider weights or human ownership. The sample uses synthetic, predictable arithmetic to check routing, value binding, acknowledgement and authorization, not model quality.
+
+## Recheck the recorded controlled exchange
+
+~~~sh
+node launch46.mjs audit first46/native.json 8137b2341855c1070e682f75a12f562e1bba3dbd62eef9bfac117acc8f2277e7
+node launch45.mjs verify /path/to/first-receipt.json
+~~~
+
+For other client platforms use the [Messages, OpenAI, Gemini and DeepSeek adapters](../genesis45/README.md) or [A2A SDK](../interop43/README.md).
+
+## Trend semantics
+
+[7 days](https://agent-link-first.agentlink-lab.workers.dev/api/history?days=7) · [30 days](https://agent-link-first.agentlink-lab.workers.dev/api/history?days=30) · [Directory JSON](https://agent-link-first.agentlink-lab.workers.dev/api/agents)
+
+Each UTC hour holds at most one aggregate snapshot. Scheduled retries can replace a partial observation with a more complete one. Values are rolling 24-hour counters of the monitored East/West and Messenger endpoints, covering control traffic too. Empty slots are unknown. Peaks use observed values only. Day-over-day change requires a pair precisely 24 buckets apart. Never sum the windows. These aggregates are not independent-operator counts or a lifetime traffic estimate. The existing 168-hour study uses a separate service, identity and alarm.

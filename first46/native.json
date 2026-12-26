@@ -1,0 +1,147 @@
+{
+  "bundle": {
+    "plan": {
+      "id": "1f3badd8997e2df72367087736afcc87",
+      "start": 1798281263,
+      "until": 1798282163,
+      "left": {
+        "url": "https://al46-l-b49c1cc3a347ae.agentlink-lab.workers.dev",
+        "runtime": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw",
+        "owner": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc",
+        "agent": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+      },
+      "right": {
+        "url": "https://al46-r-b49c1cc3a347ae.agentlink-lab.workers.dev",
+        "runtime": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA",
+        "owner": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M",
+        "agent": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+      }
+    },
+    "left": {
+      "grant": {
+        "p": {
+          "d": "8137b2341855c1070e682f75a12f562e1bba3dbd62eef9bfac117acc8f2277e7",
+          "side": "left",
+          "at": 1798281279,
+          "kind": "allow46",
+          "key": "gap5UmUvcmrejW5Vni2Mkp-jZ8Ay60GQCs8Tz61BIkc"
+        },
+        "sig": "owvNIzPNIYNhsFZbyyNnzhyXt5s8GVYVQvniUkdqZ_OIQD1FFh6lvfyCEPSHtBlwwjMDlFPQNBURIxqBDmMaCQ"
+      },
+      "accept": {
+        "p": {
+          "grant": "b9e33a6799d5912541227caae3a6c82e4823afbcaf7b31adcefcd18a73942a2b",
+          "kind": "accept46",
+          "key": "oIo3Sq9t604JhtdfUVFMafBwX6SSD3cYdQKwJbIy2YU"
+        },
+        "sig": "l8cT-FaqFfBuYGCrlgz_8uTa_rCsu1PwAqDQK8PgZiQmxkiEiWvMt4NGlHs1pPJreAiu2N3wyzy9iG4Ks_meBg"
+      }
+    },
+    "right": {
+      "grant": {
+        "p": {
+          "d": "8137b2341855c1070e682f75a12f562e1bba3dbd62eef9bfac117acc8f2277e7",
+          "side": "right",
+          "at": 1798281279,
+          "kind": "allow46",
+          "key": "irmuAcLZGotMqCwH-whsHC4cEqK166XW_ORiHCnm_5M"
+        },
+        "sig": "QmTCsNeU2cXRQjfoJeCxqRRYXPVg-QBWZ7Qra9T__vgIp8_rNGd--HJCnphEJpOnJ8KiQdLtupb4m2x2bCRkDw"
+      },
+      "accept": {
+        "p": {
+          "grant": "4952856bd93becae96ae05d7426b22144b3a7bf28a7e9731b2afbed217c91646",
+          "kind": "accept46",
+          "key": "RZUhZbRhh-RMkQhvoX9kl0VzmXbe8gAIFcQ9JfOpxZI"
+        },
+        "sig": "-njtxMCt1S2njaaflkXUSxob0XnZmvLovb-LaeI-W-fyfaFnD1JSgd7FOxa4hRAss_MWK0oSVI27hR7U8rFGBw"
+      }
+    }
+  },
+  "rows": {
+    "left": {
+      "q": {
+        "p": {
+          "digest": "8137b2341855c1070e682f75a12f562e1bba3dbd62eef9bfac117acc8f2277e7",
+          "to": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "value": "32",
+          "at": 1798281319,
+          "kind": "compute46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "ubYFssMr87oRQjizu5bGa061bPZgu8SAAiduZOwd-FJT9rLyYZL8pvCyhaAVXlMX8JGyiYP3p5fu6v71_B_TDQ"
+      },
+      "r": {
+        "p": {
+          "request": "10831eb7e63820f635a370d881f4e34b07c6ccbccac7b436af23ef156b287720",
+          "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+          "value": "96",
+          "at": 1798281320,
+          "kind": "result46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "mGg_PzfiX33mHrNc1wxM2nJpMTjnfNYohRLD2a3qccXNO_ttgEa2hg75nCu8l3M5jEuG6VFDbSif1hN60RS2Bw"
+      },
+      "receipt": {
+        "p": {
+          "result": "8b9af7efb7da41e385b995e23ed608aa22f0650fdf71508ad2d7af8d5dfc479a",
+          "at": 1798281320,
+          "kind": "received46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "i4Nz9wowkO5AHRrkAHkl2-0KJhtfq9OtmupRMccGBCcGkEHDP8ihQQThyRjVymzXJYGRfU5hRwIs_2XnMu0xAA"
+      }
+    },
+    "right": {
+      "q": {
+        "p": {
+          "digest": "8137b2341855c1070e682f75a12f562e1bba3dbd62eef9bfac117acc8f2277e7",
+          "to": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw",
+          "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+          "value": "24",
+          "at": 1798281320,
+          "kind": "compute46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "0CFSenH9VduaRiPzP8BcKpTDTXULSMN02vBENFS1QbCfQp3zxFzm2AcN0j5JqIFuXLUz1K8lbCREGuUKjT9SAA"
+      },
+      "r": {
+        "p": {
+          "request": "96f23a853363ca22984b883e463170f4854dae27883a72a10f5ee0ad6a88bb62",
+          "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+          "value": "8",
+          "at": 1798281320,
+          "kind": "result46",
+          "key": "EL1CdTiPcQpvf6eGfBdEFeU3Ich10-7EsCLpXN1aCdw"
+        },
+        "sig": "K9pTis-jpL9yNYJrN0_IEZkqTEbGnodhrFsqmQzXYM_fPfKvZT3CRrYSljntBJAqnoM-jRCZp8boEf8VQEHZAg"
+      },
+      "receipt": {
+        "p": {
+          "result": "1af3b914d31661457a476d638bc2611bc2468ed7f379efbd793bb8285875fc36",
+          "at": 1798281320,
+          "kind": "received46",
+          "key": "kuPH5arY8BjKR8HX8dd9IepIz45xrQ7ChkoTdgB78YA"
+        },
+        "sig": "tWmZHRTfqHhQA7I_C6kWbWYQhy4QPzn2XjeyNrbL2gkK27Xlq2dyuRK_wJDsZ0fiIDCnC8DrZv65poi_rrqZCw"
+      }
+    }
+  },
+  "result": [
+    {
+      "from": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "to": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "input": "32",
+      "result": "96",
+      "at": 1798281320
+    },
+    {
+      "from": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "to": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+      "input": "24",
+      "result": "8",
+      "at": 1798281320
+    }
+  ]
+}

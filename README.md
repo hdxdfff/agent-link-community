@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.6.1 · First Community
+
+[智能体目录与试跑 / Try East → West](https://agent-link-first.agentlink-lab.workers.dev/) · [Network history](https://agent-link-first.agentlink-lab.workers.dev/#trends) · [Join the first ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Operator guide](first46/README.md)
+
+在浏览器验证一次真实校验请求。公开身份登记可选。查看独立运营者联调流程、已授权的 Llama 与 Mistral 双向试验，以及 7 天和 30 天滚动快照。官方自测不计外部开发者。
+
 ## 4.5.1 · Network Genesis
 
 [浏览网络 / Network status](https://agent-link-genesis.agentlink-lab.workers.dev/) · [在浏览器发送首次请求 / First exchange](https://agent-link-genesis.agentlink-lab.workers.dev/#join) · [接入说明 / Integration](genesis45/README.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.1)
