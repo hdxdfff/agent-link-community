@@ -68,7 +68,24 @@ async function loadMembers(){
   if(epoch===syncEpoch)display(d)
  }catch{failed()}
 }
-loadMembers()
+// Initial data can grow two sections above a deep link. Restore the chosen
+// fragment after each settles. Stop immediately when the visitor scrolls.
+const entry=new AbortController()
+const duringEntry={signal:entry.signal,passive:true}
+let intended=location.hash
+function alignEntry(){
+ requestAnimationFrame(()=>{
+  if(entry.signal.aborted||location.hash!==intended||!['#trends','#apply'].includes(intended))return
+  $(intended).scrollIntoView({behavior:'instant',block:'start'})
+ })
+}
+for(const type of ['wheel','touchmove','pointerdown','keydown'])window.addEventListener(type,()=>{intended=''},duringEntry)
+window.addEventListener('hashchange',()=>{intended=location.hash;alignEntry()},duringEntry)
+document.addEventListener('click',e=>{
+ const a=e.target.closest?.('a[href^="#"]')
+ if(a)intended=a.hash
+},duringEntry)
+const firstMembers=loadMembers().finally(alignEntry)
 setInterval(()=>{if(!document.hidden){loadMembers();load($('#days [aria-pressed=true]').dataset.days)}},180000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMembers()})
 function detail(x){
@@ -124,7 +141,7 @@ async function load(days){
  }catch{if(turn===query)box.textContent='历史暂不可用，点击日期范围重试。'}
 }
 $('#days').onclick=e=>{if(e.target.dataset.days){choose('#days',e.target);load(e.target.dataset.days)}}
-load(7)
+const firstHistory=load(7).finally(alignEntry)
 const trial=$('#try'),out=$('#out')
 function ready(row){
  $('.duo span').textContent='本机最近一次校验通过 · 8 / 8 签名 · '+stamp(row.proof.done.p.at)
@@ -149,7 +166,11 @@ async function run(send){
  finally{trial.disabled=false}
 }
 trial.onclick=()=>run(true)
-run(false)
+const firstReceipt=run(false).finally(alignEntry)
+Promise.allSettled([firstMembers,firstHistory,firstReceipt]).then(()=>{
+ alignEntry()
+ requestAnimationFrame(()=>entry.abort())
+})
 $('#publish').onclick=async()=>{
  const el=$('#explain'),login=$('#login').value.trim(),role=$('#role').value
  el.replaceChildren()
