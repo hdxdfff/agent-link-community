@@ -77,7 +77,7 @@ func handler(addr, token string, a *App, done chan struct{}) http.Handler {
 		if e != nil {
 			w.WriteHeader(400)
 			msg := "无法完成请求，请检查本机数据和输入"
-			if strings.HasPrefix(e.Error(), "中继") || strings.HasPrefix(e.Error(), "请") || e == errProof {
+			if strings.HasPrefix(e.Error(), "中继") || strings.HasPrefix(e.Error(), "请") || strings.HasPrefix(e.Error(), "请求频繁") || e == errProof {
 				msg = e.Error()
 			}
 			json.NewEncoder(w).Encode(Obj{"error": msg})
@@ -92,7 +92,7 @@ func open(url string) {
 	}
 	switch runtime.GOOS {
 	case "windows":
-		exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start()
+		newWindow()
 	case "darwin":
 		exec.Command("open", url).Start()
 	default:
@@ -113,6 +113,9 @@ func main() {
 	}
 	info, e := os.Lstat(dir)
 	if e != nil || !info.IsDir() || (runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0) {
+		return
+	}
+	if desktop(dir) {
 		return
 	}
 	// Never send the bootstrap secret when probing a previous listener.

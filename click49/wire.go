@@ -238,7 +238,7 @@ func verified(r *Record, sid, provider, caller string, stage int) bool {
 		return false
 	}
 	prev, until := num(r.Offer.P["at"]), num(r.Offer.P["until"])
-	if until <= prev || until > prev+3600 {
+	if until <= prev || until > prev+86400 {
 		return false
 	}
 	for _, m := range []Signed{r.Call, r.Claim, r.Answer, r.Confirm}[:stage-1] {

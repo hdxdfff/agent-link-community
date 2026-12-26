@@ -1,0 +1,9 @@
+{
+ "name":"agent-link-names",
+ "main":"worker.mjs",
+ "workers_dev":true,"preview_urls":false,
+ "compatibility_date":"2026-12-08","compatibility_flags":["nodejs_compat"],
+ "durable_objects":{"bindings":[{"name":"NAMES","class_name":"Names"}]},
+ "migrations":[{"tag":"registry50","new_sqlite_classes":["Names"]}],
+ "ratelimits":[{"name":"LIMIT","namespace_id":"505019","simple":{"limit":60,"period":60}}]
+}

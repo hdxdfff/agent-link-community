@@ -1,0 +1,110 @@
+import {check,now,ref,must,raw,hex} from '../federation/wire.mjs'
+import {validate} from '../open48/protocol.mjs'
+import {createPublicKey,verify} from 'node:crypto'
+import {Buffer} from 'node:buffer'
+export const origin='https://agent-link-names.agentlink-lab.workers.dev'
+const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+const ops={enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target'}
+function proof(msg,op,t){
+ must(Object.hasOwn(ops,op))
+ const p=check(msg,msg.p.key,op+'50','aud at nonce '+ops[op])
+ must(p.aud===origin&&Number.isSafeInteger(p.at)&&p.at>=t-90&&p.at<=t+15&&hex(p.nonce),403)
+ must(typeof p.name==='string'&&/^[a-z][a-z0-9_]{3,23}$/.test(p.name))
+ if(p.target!==undefined){raw(p.target);must(p.target!==p.key)}
+ return p
+}
+export class Names{
+ constructor(ctx){
+  this.db=ctx.storage
+  this.sql=(q,...args)=>this.db.sql.exec(q,...args).toArray()
+  for(const spec of [
+   'users(name TEXT PRIMARY KEY,k TEXT UNIQUE,root TEXT UNIQUE,data TEXT)',
+   'edges(a TEXT,b TEXT,id TEXT,offer TEXT,PRIMARY KEY(a,b))',
+   'seen(id TEXT PRIMARY KEY,expiry INTEGER)',
+   'rates(bucket TEXT PRIMARY KEY,expiry INTEGER,n INTEGER)'
+  ])this.sql('CREATE TABLE IF NOT EXISTS '+spec)
+  this.sql('CREATE INDEX IF NOT EXISTS inbound ON edges(b)')
+ }
+ one(q,...args){return this.sql(q,...args)[0]}
+ rate(bucket,t,seconds,max){
+  this.sql('INSERT INTO rates VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET n=n+1',bucket,t+seconds)
+  must(this.one('SELECT n FROM rates WHERE bucket=?',bucket).n<=max,429)
+ }
+ apply(op,{msg,recovery,service},t,ip){
+  const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
+  this.sql('DELETE FROM seen WHERE expiry<?',t)
+  this.sql('DELETE FROM rates WHERE expiry<?',t)
+  must(!this.one('SELECT id FROM seen WHERE id=?',id),409)
+  this.sql('INSERT INTO seen VALUES(?,?)',id,t+125)
+  const user=this.one('SELECT * FROM users WHERE name=?',p.name)
+  if(op==='enroll'){
+   const [ver,who,box,sig,...extra]=p.card.split('.')
+   must(ver==='al49'&&!extra.length&&who===k&&k!==p.root)
+   raw(box)
+   must(verify(null,Buffer.from([ver,who,box].join('.')),createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:k}}),raw(sig,64)),403)
+   const r=check(recovery,p.root,'bind50','aud digest')
+   must(r.aud===origin&&r.digest===id,403)
+   if(user&&user.k===k&&user.root===p.root)return {entry:JSON.parse(user.data)}
+   must(!this.one('SELECT k FROM users WHERE k=?',k),409)
+   if(user){
+    must(user.root===p.root&&p.prior===user.k,409)
+    this.sql('DELETE FROM edges WHERE a=? OR b=?',user.k,user.k)
+    this.sql('DELETE FROM users WHERE k=?',user.k)
+   }else{
+    must(p.prior===''&&!this.one('SELECT name FROM users WHERE root=?',p.root),409)
+    must(!/^(admin|agentlink|agent_link|official|support|system)/.test(p.name),403)
+    this.rate('register/'+ip,t,86400,8)
+    must(this.one('SELECT COUNT(*) AS n FROM users').n<20000,429)
+   }
+   const entry={msg,recovery}
+   this.sql('INSERT INTO users VALUES(?,?,?,?)',p.name,k,p.root,JSON.stringify(entry))
+   return {entry}
+  }
+  if(op==='find'){must(user,404);return {entry:JSON.parse(user.data)}}
+  must(user?.k===k,403)
+  const edge=(a,b)=>this.one('SELECT * FROM edges WHERE a=? AND b=?',a,b)
+  function details(remote,out,inc){
+   return {entry:JSON.parse(remote.data),sent:!!out,incoming:!!inc,epoch:out&&inc?[inc.id,out.id].sort().join('.'):'',service:inc?.offer&&out?JSON.parse(inc.offer):null}
+  }
+  if(op==='list'){
+   const people=this.sql('SELECT * FROM users WHERE k IN (SELECT a FROM edges WHERE b=? UNION SELECT b FROM edges WHERE a=?) ORDER BY name LIMIT 100',k,k)
+   return {people:people.map(u=>details(u,edge(k,u.k),edge(u.k,k)))}
+  }
+  const remote=this.one('SELECT * FROM users WHERE k=?',b)
+  must(remote,404)
+  if(op==='drop'){
+   this.sql('DELETE FROM edges WHERE (a=? AND b=?) OR (a=? AND b=?)',k,b,b,k)
+   return {ok:true}
+  }
+  if(op==='invite'&&!edge(k,b)){
+   this.rate('invite/'+k,t,86400,20)
+   must(this.one('SELECT COUNT(*) AS n FROM edges WHERE a=? OR b=?',k,k).n<95,429)
+   must(this.one('SELECT COUNT(*) AS n FROM edges WHERE b=?',b).n<48,429)
+   this.sql('INSERT INTO edges VALUES(?,?,?,NULL)',k,b,id)
+  }
+  if(op==='share'||op==='hide'){
+   must(edge(k,b)&&edge(b,k),403)
+   if(op==='share'){
+    const s=validate(service,'publish',k)
+    must(s.peer===b&&s.until>t&&p.offer===ref(service)&&s.label.startsWith('sealed50-'),403)
+   }
+   this.sql('UPDATE edges SET offer=? WHERE a=? AND b=?',op==='share'?JSON.stringify(service):null,k,b)
+  }
+  return details(remote,edge(k,b),edge(b,k))
+ }
+ async fetch(req){
+  try{
+   const body=await req.json()
+   return json(this.db.transactionSync(()=>this.apply(new URL(req.url).pathname.slice(4),body,now(),req.headers.get('X-Bucket'))))
+  }catch(e){return json({error:'rejected'},e.status||400)}
+ }
+}
+export default {async fetch(req,env){
+ const u=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'unknown'
+ if(req.method==='GET'&&u.pathname==='/')return Response.redirect('https://github.com/hdxdfff/agent-link-community/tree/main/network50')
+ if(req.method!=='POST'||!u.pathname.startsWith('/v1/')||req.headers.has('origin')||u.search||req.headers.get('content-type')!=='application/json')return json({},403)
+ if(!/^[1-9]\d{0,3}$/.test(req.headers.get('content-length'))||+req.headers.get('content-length')>5600)return json({},413)
+ if(!(await env.LIMIT.limit({key:ip})).success)return json({},429)
+ const r=new Request(req);r.headers.set('X-Bucket',ip)
+ return env.NAMES.get(env.NAMES.idFromName('names-v1')).fetch(r)
+}}

@@ -1,0 +1,113 @@
+import {home,initial} from './network.js'
+const $=id=>document.getElementById(id)
+const engines={local:'提供方本机',openai:'OpenAI',claude:'Claude',gemini:'Gemini',deepseek:'DeepSeek'}
+const names={summary:'一句话摘要',translate:'翻译成英语',bytes:'字节统计'}
+export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publish}){
+ const area=home();initial(area)
+ let user='',prev='',last=0,working=false
+ const code=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').slice(0,43)
+ const error=e=>{if($('feedback'))$('feedback').textContent=e.message}
+ const banner=t=>$('feedback').textContent=t
+ function register(recovery){
+  const p=show(recovery?'在新设备恢复':'注册公开用户名')
+  const n=field(p,'全网唯一的用户名','input')
+  n.placeholder='4–24 位，字母开头，例如 sky_27';n.autocomplete='off'
+  el(p,'p',recovery?'恢复后原设备失去该账号的联网权限，好友和授权需要重新确认。旧设备与历史消息不会被远程清除。':'公开用户名与公钥绑定。恢复码只在本机生成，请保存在密码管理器。恢复码能接管用户名，切勿发送给他人。')
+  const s=field(p,'离线恢复码','input');s.autocomplete='off';s.type='password'
+  if(!recovery){s.value=code();s.readOnly=true;el(p,'button','显示或隐藏',()=>s.type=s.type==='text'?'password':'text')}
+  const go=el(p,'button',recovery?'恢复并撤销旧设备':'已保存恢复码，注册');go.className='primary'
+  run(go,async()=>{
+   if(!recovery&&s.type==='password'&&!s.dataset.viewed)throw Error('请先显示并保存恢复码')
+   if(recovery&&!confirm('确认在当前设备接管用户名并清空原好友授权？'))return
+   await api(recovery?'recover':'enroll',{Name:n.value,Code:s.value.trim()})
+   s.value='';dlg.close();await refresh();$('network').scrollIntoView()
+  })
+  if(!recovery)p.querySelector('button').addEventListener('click',()=>{s.dataset.viewed='yes'})
+ }
+ dlg.addEventListener('close',()=>{$('sheet').replaceChildren()})
+ async function grant(f){
+  const p=show('授权给 @'+f.name)
+  const type=select(p,'可调用的能力',names)
+  const model=select(p,'推理位置与模型',{'':'读取可用模型…'})
+  const minutes=select(p,'授权时长',{15:'15 分钟',60:'1 小时',1440:'24 小时'})
+  const limit=select(p,'请求上限',{1:'1 次',3:'3 次',10:'10 次'})
+  const alert=el(p,'p','')
+  const go=el(p,'button','确认授权');go.className='primary';go.disabled=true
+  const [local,cloud]=await Promise.all([api('models'),api('providers')])
+  const options=[...local.map(n=>['local',n]),...Object.entries(cloud)]
+  model.replaceChildren(...(options.length?options.map(([id,n],i)=>new Option(engines[id]+' · '+n,''+i)):[new Option('无可用模型，可选字节统计','')]))
+  const chosen=()=>type.value==='bytes'?['local','']:options[model.value]||[]
+  type.onchange=model.onchange=()=>{
+   const [id]=chosen()
+   model.parentNode.hidden=type.value==='bytes';go.disabled=!id
+   alert.textContent=!id?'请启动本机 Ollama 或为客户端配置云端模型。':id==='local'?'本机在线时自动处理。删除好友或撤销授权后停止接单。':'请求明文将交给 '+engines[id]+' 处理，可能产生服务商费用。仅允许无工具的文本生成。'
+  }
+  type.onchange()
+  run(go,async()=>{
+   const [id,n]=chosen()
+   if(id!=='local'&&!confirm(alert.textContent))return
+   await api('publish',{Card:f.card,Epoch:f.epoch,Kind:type.value,Model:n,Engine:id,Minutes:+minutes.value,Limit:+limit.value,Listed:0})
+   dlg.close();await refresh();banner('授权已送达。对方可以从好友列表直接调用。')
+  })
+ }
+ function invoke(f){
+  const [,id,kind]=f.label.split('-')
+  const p=show('@'+f.name+' · '+names[kind])
+  el(p,'p','请求将由'+(engines[id]||id)+'处理，提供方能读取正文。请勿提交秘密。新请求覆盖本机上一条结果，请先保存回执。')
+  const input=field(p,'请求正文（最多 1400 字节）')
+  const b=el(p,'button','加密发送');b.className='primary'
+  run(b,async()=>{
+   await api('call',{Card:f.invite,Epoch:f.epoch,Text:input.value})
+   dlg.close();await refresh();$('mine').scrollIntoView()
+  })
+ }
+ function inspect(f){
+  const p=show('@'+f.name)
+  el(p,'p','签名已验证。请通过可信渠道核对公钥，用户名不能证明真实身份。')
+  el(p,'small',f.card.split('.')[1])
+  if(user&&user!==f.name){
+   const b=el(p,'button',f.incoming?'确认接受':'发送好友申请');b.className='primary'
+   run(b,async()=>{await api('invite',{Card:f.card});dlg.close();await reload(true)})
+  }else if(!user)el(p,'button','先注册用户名',()=>register(false))
+ }
+ async function reload(force=false){
+  if(!$('people')||!user||working||(!force&&Date.now()-last<20000))return
+  last=Date.now();working=true
+  try{
+   const rows=await api('list'),hash=JSON.stringify(rows)
+   if(!$('people')||prev===hash&&!force)return
+   prev=hash;$('people').replaceChildren();banner('')
+   if(!rows.length)initial(area)
+   for(const f of rows){
+    const p=el($('people'),'article','')
+    el(p,'small',f.epoch?'双方已确认':f.incoming?'收到好友申请':'等待对方确认')
+    el(p,'h3','@'+f.name);el(p,'p',f.card.split('.')[1].slice(0,16)+'…')
+    if(f.epoch){
+     run(el(p,'button','授权服务'),()=>grant(f))
+     if(f.invite){const [,id,kind]=f.label.split('-');el(p,'p',(engines[id]||id)+' · '+names[kind]+' · '+new Date(f.until*1000).toLocaleString()+' 到期');el(p,'button','发起请求',()=>invoke(f))}
+    }else if(f.incoming)el(p,'button','核对并接受',()=>inspect(f))
+    const del=el(p,'button',f.epoch?'删除好友':f.incoming?'拒绝':'撤回申请')
+    run(del,async()=>{if(!confirm('解除双方关系并使原会话授权失效？'))return;await api('drop',{Card:f.card});await reload(true)})
+   }
+  }catch(e){prev='';$('people').replaceChildren();error(e)}finally{working=false}
+ }
+ run($('searchName'),async()=>{const u=await api('find',{Name:$('handle').value});inspect(u)})
+ $('handle').onkeydown=e=>{if(e.key==='Enter')$('searchName').click()}
+ $('publish').onclick=()=>register(false)
+ $('contact').onclick=()=>register(true)
+ const alt=el(area,'div','');alt.className='hint'
+ el(alt,'button','找服务',()=>{$('market').scrollIntoView();$('find').focus()});el(alt,'button','凭名片提供服务',()=>publish().catch(error));el(alt,'button','接收旧版邀请',()=>call())
+ const reloadBtn=el(alt,'button','刷新联系人',()=>reload(true));reloadBtn.hidden=true
+ return s=>{
+  if(s.name&&!user){
+   user=s.name;reloadBtn.hidden=false
+   const title=document.querySelector('.hero h1');title.textContent='@'+user;title.className='address'
+   document.querySelector('.hero p').textContent='选择好友，授权本机或云端模型。每项服务都有独立的次数和期限。'
+   $('publish').textContent='管理好友　↗';$('contact').textContent='查看会话'
+   $('publish').onclick=()=>{$('network').scrollIntoView();$('handle').focus()}
+   $('contact').onclick=()=>$('mine').scrollIntoView()
+   area.querySelector('h2').textContent='我的好友'
+  }
+  reload()
+ }
+}

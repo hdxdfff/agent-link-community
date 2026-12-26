@@ -1,0 +1,25 @@
+#network{border-top:1px solid var(--line);padding:26px 0}
+#network .search{display:flex;gap:9px;width:min(100%,420px)}
+.search button{white-space:nowrap}
+#network .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#people{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px}
+#people article{flex:1 1 320px}
+#people button{margin-right:18px}
+#people p{max-width:none;min-height:0;margin:7px 0}
+#people small{overflow-wrap:anywhere}
+#network .hint{padding:14px 0}
+#network .hint p{max-width:680px}
+#network .hint button{margin:10px 10px 0 0}
+#network .hint a{color:var(--hot)}
+#network .badge{border:1px solid var(--line);border-radius:16px;padding:17px 24px;display:flex;gap:18px;align-items:center}
+#network .badge button{margin-left:auto;white-space:nowrap}
+#network .badge p{font-size:14px}
+#network .badge svg{width:46px;flex:none}
+#network .badge b{font-size:17px}
+#network output{margin:5px 0 0}
+#network small{display:block}
+#mine .row{flex-wrap:wrap}
+h1.address{font-size:clamp(30px,4vw,61px);max-width:16ch;overflow-wrap:anywhere;letter-spacing:-1px}
+@media(max-width:650px){#network .badge{flex-wrap:wrap;padding:14px;gap:10px}#network .badge button{margin-left:0}.hero .row{flex-wrap:wrap}.hero h1.address{font-size:32px}}
+
+#network .badge{width:100%}#network .hint button{font-size:14px;padding:7px 14px}#network .hint{padding:6px 0}

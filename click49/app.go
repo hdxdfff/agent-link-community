@@ -17,6 +17,7 @@ import (
 )
 
 type Grant struct {
+	Epoch, Engine                 string
 	ID, Card, Kind, Model, Status string
 	Until, Left                   int64
 	Seen                          map[string]bool
@@ -30,6 +31,7 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	Name string
 	Host Grant
 	Out  Request
 }
@@ -42,6 +44,7 @@ type App struct {
 	stop   context.CancelFunc
 }
 type Input struct {
+	Name, Code, Epoch, Engine                 string
 	Op, Card, Kind, Model, Text, Decision, ID string
 	Minutes, Limit, Listed                    int
 }
@@ -91,7 +94,7 @@ func load(dir string) (*App, error) {
 }
 
 var local = &http.Client{Transport: &http.Transport{Proxy: nil}, CheckRedirect: noRedirect}
-var errModel = errors.New("请检查本机 Ollama 是否运行、模型是否已下载")
+var errModel = errors.New("请检查模型是否可用、对应服务配置和网络")
 
 func ollama(ctx context.Context, path string, p Obj, out any) error {
 	method := "GET"
@@ -142,6 +145,9 @@ func run(ctx context.Context, h Grant, text string) (string, error) {
 	if h.Kind == "bytes" {
 		return strconv.Itoa(len(text)) + " bytes", nil
 	}
+	if h.Engine != "" && h.Engine != "local" {
+		return generate(ctx, local, h, text)
+	}
 	if !slices.Contains(models(), h.Model) {
 		return "", errModel
 	}
@@ -156,6 +162,9 @@ func run(ctx context.Context, h Grant, text string) (string, error) {
 	return v.Response, nil
 }
 func (a *App) action(x Input) (any, error) {
+	if x.Op == "providers" {
+		return choices(), nil
+	}
 	if x.Op == "models" {
 		return models(), nil
 	}
@@ -163,18 +172,35 @@ func (a *App) action(x Input) (any, error) {
 	defer a.Unlock()
 	k, h, r := a.keys, &a.Host, &a.Out
 	switch x.Op {
+	case "enroll", "recover", "find":
+		return a.account(x)
+	case "list", "invite", "drop":
+		return a.social(x)
 	case "state":
-		return jsonState(Obj{"card": k.card, "host": h, "out": r, "result": a.result})
+		return jsonState(Obj{"name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
 	case "publish":
 		pk, _, e := peer(x.Card)
-		if e != nil || pk == k.pub || h.Until > timestamp() || kinds[x.Kind] == "" || x.Limit < 1 || x.Limit > 3 || (x.Minutes != 15 && x.Minutes != 60) || x.Listed < 0 || x.Listed > 1 {
+		if x.Engine == "" {
+			x.Engine = "local"
+		}
+		if x.Engine != "local" && (x.Epoch == "" || x.Kind == "bytes" || configured(x.Engine) == "" || configured(x.Engine) != x.Model) {
+			return nil, errModel
+		}
+		label := "sealed49-" + x.Kind
+		if x.Epoch != "" {
+			if _, e := a.relation(x.Card, x.Epoch, "pair", nil); e != nil {
+				return nil, e
+			}
+			label = "sealed50-" + x.Engine + "-" + x.Kind
+		}
+		if e != nil || pk == k.pub || h.Until > timestamp() || kinds[x.Kind] == "" || x.Limit < 1 || x.Limit > 10 || (x.Epoch == "" && (x.Limit > 3 || x.Minutes > 60)) || (x.Minutes != 15 && x.Minutes != 60 && x.Minutes != 1440) || x.Listed < 0 || x.Listed > 1 {
 			return nil, errProof
 		}
-		if x.Kind != "bytes" && !slices.Contains(models(), x.Model) {
+		if x.Engine == "local" && x.Kind != "bytes" && !slices.Contains(models(), x.Model) {
 			return nil, errModel
 		}
 		until := timestamp() + 60*int64(x.Minutes)
-		m := k.sign("publish", Obj{"label": "sealed49-" + x.Kind, "peer": pk, "listed": x.Listed, "limit": x.Limit, "until": until})
+		m := k.sign("publish", Obj{"label": label, "peer": pk, "listed": x.Listed, "limit": x.Limit, "until": until})
 		v, e := post("publish", m)
 		if e != nil {
 			return nil, e
@@ -182,7 +208,18 @@ func (a *App) action(x Input) (any, error) {
 		if v.Service != ref(m) {
 			return nil, errProof
 		}
-		*h = Grant{ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
+		*h = Grant{Epoch: x.Epoch, Engine: x.Engine, ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
+		if x.Epoch != "" {
+			if e := a.save(); e != nil {
+				return nil, e
+			}
+			if _, e := a.relation(h.Card, h.Epoch, "share", &m); e != nil {
+				h.Stopped = true
+				a.save()
+				k.send("withdraw", Obj{"service": h.ID})
+				return nil, e
+			}
+		}
 	case "withdraw":
 		if h.ID == "" || h.ID != x.ID {
 			return nil, errProof
@@ -202,6 +239,9 @@ func (a *App) action(x Input) (any, error) {
 		if !v.Withdrawn {
 			return nil, errProof
 		}
+		if h.Epoch != "" {
+			a.relation(h.Card, h.Epoch, "hide", nil)
+		}
 		*h = Grant{}
 	case "call":
 		sid, card, ok := strings.Cut(x.Card, "|")
@@ -216,7 +256,15 @@ func (a *App) action(x Input) (any, error) {
 		p := v.Offer.P
 		until := num(p["until"])
 		label, _ := p["label"].(string)
-		if !valid(v.Offer, "publish", pk) || ref(v.Offer) != sid || p["peer"] != k.pub || until <= timestamp() || until > timestamp()+3630 || !strings.HasPrefix(label, "sealed49-") || kinds[strings.TrimPrefix(label, "sealed49-")] == "" {
+		allowed := strings.HasPrefix(label, "sealed49-") && kinds[strings.TrimPrefix(label, "sealed49-")] != "" && x.Epoch == ""
+		if strings.HasPrefix(label, "sealed50-") {
+			page, e := a.relation(card, x.Epoch, "pair", nil)
+			if e != nil || page.Service == nil || ref(*page.Service) != sid {
+				return nil, errFriend
+			}
+			allowed = true
+		}
+		if !valid(v.Offer, "publish", pk) || ref(v.Offer) != sid || p["peer"] != k.pub || until <= timestamp() || until > timestamp()+86430 || !allowed {
 			return nil, errProof
 		}
 		m, e := k.seal("call", Obj{"service": sid}, to, x.Text)
@@ -352,6 +400,14 @@ func (a *App) serve() error {
 	if e != nil {
 		return e
 	}
+	if e := a.guard(h); e != nil {
+		if e == errAccount || e == errFriend {
+			h.Stopped = true
+			h.Status = "关系或设备已变更，停止服务"
+			a.save()
+		}
+		return e
+	}
 	claim := k.sign("claim", Obj{"job": job})
 	v, e = post("claim", claim)
 	if e != nil {
@@ -359,6 +415,14 @@ func (a *App) serve() error {
 	}
 	if !verified(v.Record, h.ID, k.pub, pk, 3) || ref(v.Record.Claim) != ref(claim) || ref(v.Record.Call) != job || timestamp() >= h.Until {
 		return errProof
+	}
+	if e := a.guard(h); e != nil {
+		if e == errAccount || e == errFriend {
+			h.Stopped = true
+			h.Status = "关系或设备已变更，停止服务"
+			a.save()
+		}
+		return e
 	}
 	h.Left--
 	h.Seen[job] = true
@@ -378,6 +442,14 @@ func (a *App) serve() error {
 		return nil
 	}
 	if e != nil {
+		return e
+	}
+	if e := a.guard(h); e != nil {
+		if e == errAccount || e == errFriend {
+			h.Stopped = true
+			h.Status = "关系或设备已变更，停止服务"
+			a.save()
+		}
 		return e
 	}
 	m, e := k.seal("answer", Obj{"job": job, "claim": ref(claim)}, to, out)
@@ -401,7 +473,9 @@ func (a *App) tick() {
 	old := h.Status
 	if !h.Stopped && h.Until > timestamp() && h.Left > 0 {
 		if e := a.serve(); e != nil {
-			if e == errModel {
+			if h.Stopped {
+				h.Status = "关系或设备已变更，停止服务"
+			} else if e == errModel {
 				h.Status = errModel.Error()
 			} else {
 				h.Status = "本轮未完成，请检查授权和网络"

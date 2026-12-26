@@ -1,12 +1,14 @@
+import {setup} from './social.js'
+let syncAccount
 import {draw} from './art.js'
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 const host=location.hostname==='127.0.0.1'
-const root='https://github.com/hdxdfff/agent-link-community/releases/download/v4.9.1/'
+const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.0.1/'
 const official='https://agent-link-first.agentlink-lab.workers.dev/services'
 const kinds={summary:'一句话摘要',translate:'翻译成英语',bytes:'UTF-8 字节数'}
 const samples=[['延迟分布','中位数、P95 与最大延迟'],['清理重复行','合并相同记录，保持原顺序'],['事件频次','按出现次数排列事件']]
 const names=['latency','unique','counts']
-let tab='all',offers=[],online=false,previous='',secret,me,busy=false
+let tab='all',offers=[],online=null,previous='',secret,me,busy=false
 draw($('art'))
 function el(parent,tag,text,click){
  const o=document.createElement(tag);parent.append(o);o.textContent=text
@@ -22,10 +24,10 @@ $('close').onclick=()=>dlg.close()
 function note(t){$('notice').textContent=t}
 function download(){
  const p=show('安装本机客户端')
- el(p,'p','下载并解压对应版本，运行 Install。仅为当前用户安装并设为登录时运行。需要浏览器，无需 Python。')
+ el(p,'p','解压后运行 Install，登录时自动启动。Windows 使用独立窗口和 WebView2，macOS 与 Linux 通过本机浏览器操作。无需 Python。')
  for(const [os,arch] of [['Windows','x64'],['Windows','arm64'],['macOS','arm64'],['macOS','x64'],['Linux','x64'],['Linux','arm64']]){
   const a=el(p,'a',os+' · '+(os==='macOS'?(arch==='arm64'?'Apple 芯片':'Intel'):arch)+'　↓')
-  a.className='link';a.href=root+'AgentLink-4.9.1-'+os+'-'+arch+'.zip'
+  a.className='link';a.href=root+'AgentLink-5.0.1-'+os+'-'+arch+'.zip'
  }
  el(p,'p','预览版未做系统代码签名或公证。请遵循设备安全策略。模型服务需另备本机 Ollama，字节统计可以直接使用。')
  el(p,'a','下载 SHA256 校验清单 ↗').href=root+'SHA256SUMS'
@@ -110,6 +112,7 @@ function plot(a,i){
  }
 }
 function render(){
+ if(!$('list'))return
  const list=$('list');list.replaceChildren()
  const match=(...t)=>t.join(' ').toLowerCase().includes($('find').value.trim().toLowerCase())
  const active=offers.filter(o=>o.until*1000>Date.now())
@@ -133,7 +136,7 @@ function render(){
   const a=el(list,'article','');plot(a,i);el(a,'small','官方工具　/　0'+(i+1));el(a,'h3',n);el(a,'p',d)
   el(a,'button','在线试用　↗',()=>location.assign(official+'?tool='+names[i]))
  })
- $('more').textContent=(!list.children.length?'暂无匹配项目。 ':'')+(online?'目录中有 '+active.length+' 项加密服务。':'暂时无法读取加密目录，将自动重试。')+' 官方工具使用公开输入，请勿提交敏感信息。'
+ $('more').textContent=(!list.children.length?'暂无匹配项目。 ':'')+(online?'目录中有 '+active.length+' 项加密服务。':online===null?'正在读取加密目录。':'暂时无法读取加密目录，将自动重试。')+' 官方工具使用公开输入，请勿提交敏感信息。'
 }
 async function update(){
  try{
@@ -147,9 +150,9 @@ function activity(p,title,op,data,warning){
  run(b,async()=>{if(warning&&!confirm(warning))return;await api(op,data);await refresh()})
 }
 async function refresh(){
- const s=await api('state');me=s.card
+ const s=await api('state');me=s.card;syncAccount?.(s)
  const raw=JSON.stringify(s)+[s.out,s.host].map(x=>x.Until*1000>Date.now()).join()
- if(raw===previous)return
+ if(raw===previous||!$('activities'))return
  previous=raw;const box=$('activities');box.replaceChildren()
  for(const x of [s.host,s.out]){
   if(!x.ID)continue
@@ -158,7 +161,7 @@ async function refresh(){
   el(p,'h3',(h?kinds[x.Kind]:'我的请求')+' · '+(expired&&!x.Done?'已到期':x.Status))
   el(p,'p',x.ID.slice(0,12)+'… · '+date(x.Until)+' 到期'+(h?' · 本机剩余 '+x.Left+' 次':''))
   if(h&&!expired){
-   if(!x.Stopped)el(p,'button','复制邀请',()=>invitation(x))
+   if(!x.Stopped&&!x.Epoch)el(p,'button','复制邀请',()=>invitation(x))
    activity(p,'撤回','withdraw',{ID:x.ID},'将停止服务并清空此授权的在线任务，确认撤回？')
   }
   if(h)continue
@@ -172,7 +175,7 @@ async function refresh(){
    a.download='receipt-'+x.Job+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   })
  }
- if(!box.children.length)el(box,'p','复制自己的公开名片给服务提供方，或使用对方的名片发布服务。')
+ if(!box.children.length)el(box,'p','尚未授权任何服务。')
 }
 $('publish').onclick=()=>publish().catch(e=>{show('请重新打开客户端');note(e.message)})
 $('contact').onclick=()=>call()
@@ -187,7 +190,8 @@ if(host){
  if(location.hash){sessionStorage.setItem('local',location.hash.slice(1));history.replaceState(null,'',location.pathname)}
  secret=sessionStorage.getItem('local');$('mine').hidden=false;$('market').before($('mine'))
  $('who').textContent='我的名片'
- const check=async()=>{try{await refresh()}catch{previous='';$('activities').textContent='连接已关闭。请从本机客户端重新打开。'}}
+ syncAccount=setup({api,el,run,show,field,note,select,dlg,refresh,call,publish})
+ const check=async()=>{if(!$('activities'))return;try{await refresh()}catch{previous='';if($('activities'))$('activities').textContent='连接已关闭。请从本机客户端重新打开。'}}
  $('quit').onclick=async()=>{if(confirm('停止接单并退出本次运行？登录启动设置将保留。')){await api('quit');document.body.replaceChildren();el(document.body,'h2','已退出，可从应用菜单重新打开。')}}
  check();setInterval(()=>{if(!busy)check()},3000)
 }

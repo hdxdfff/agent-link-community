@@ -37,3 +37,18 @@ test('no decision from a receipt alone, wrong proposal or a new submission',()=>
  assert.throws(()=>c.refresh(v,'a'))
  assert.equal(c.display().current,'unknown')
 })
+test('a changed reason needs a later timestamp, rejected refresh preserves the decision',()=>{
+ const c=recover('T','alice')
+ c.getTask(intake,'alice')
+ const a=status('first','approved_for_discussion',2)
+ a.response.result.message.parts[0].data.reason='first reason'
+ c.refresh(a,'alice')
+ const b=status('second','approved_for_discussion',2)
+ b.response.result.message.parts[0].data.reason='changed reason'
+ assert.throws(()=>c.refresh(b,'alice'))
+ assert.equal(c.display().reason,'first reason')
+ b.request.params.message.messageId='third'
+ b.response.result.message.parts[0].data.updated=3
+ c.refresh(b,'alice')
+ assert.equal(c.display().reason,'changed reason')
+})

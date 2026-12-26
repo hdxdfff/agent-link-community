@@ -1,0 +1,10 @@
+{
+ "name":"agent-link-probe50",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-12-08",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":true,"preview_urls":false,
+ "durable_objects":{"bindings":[{"name":"BOX","class_name":"Probe"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["Probe"]}],
+ "vars":{"CONTROL":"MnyI4lwjtNbmci4TNz_34uJx4HEEvSmlTm3pBUaGlV8","PEER":"","URL":"","START":"0","END":"0"}
+}

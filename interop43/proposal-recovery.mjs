@@ -30,7 +30,7 @@ export function recover(taskId,account){
    const next=one(r.message.parts).data
    requireThat(r.message.role==='ROLE_AGENT'&&next.id===receipt.id&&next.created===receipt.created&&
     ['pending_owner','approved_for_discussion','declined'].includes(next.status)&&Number.isSafeInteger(next.updated))
-   requireThat(next.updated>=(current||receipt).updated&&(!current||next.updated!==current.updated||next.status===current.status))
+   requireThat(next.updated>=(current||receipt).updated&&(!current||next.updated!==current.updated||next.status===current.status&&next.reason===current.reason))
    seen.add(m.messageId)
    current=structuredClone(next)
   },

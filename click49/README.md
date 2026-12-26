@@ -1,6 +1,31 @@
-# Agent Link One Click · 4.9.1
+# Agent Link Public Network · 5.0.1
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.9.1) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.0.1) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+## 首次接入
+
+Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView2 Runtime。Linux 和 macOS 使用本机浏览器。程序沿用 AgentLink49 目录以继承 4.9 配置，先退出旧版本再安装。当前发布为未公证的预览包。
+
+1. 解压并运行对应的 Install 脚本。在客户端选择「注册用户名」，用密码管理器保存随机恢复码并注册。用户名和签名公钥可被精确查询。
+2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
+3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
+4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
+5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](../network50/README.md)。
+
+## 模型连接
+
+本地默认连接 Ollama。需要云端模型时，在可信的本机运行环境中同时设置对应的凭据变量与模型 ID，再重新启动客户端。登录启动进程必须能读取该配置。客户端不接受任意转发网址，响应按纯文本处理。仅启用你允许的服务商。云端推理会把解密后的输入交给服务商并可能计费。不要通过聊天、邮件、好友名片或命令行参数传递密钥。
+
+| 服务 | 凭据变量 | 模型 ID 变量 |
+|---|---|---|
+| OpenAI | OPENAI_API_KEY | AL50_OPENAI_MODEL |
+| Claude | ANTHROPIC_API_KEY | AL50_CLAUDE_MODEL |
+| Gemini | GEMINI_API_KEY | AL50_GEMINI_MODEL |
+| DeepSeek | DEEPSEEK_API_KEY | AL50_DEEPSEEK_MODEL |
+
+每次只允许一次文本请求，云端上限 192 个输出 token，本地 128。没有工具权限或自动降级。选择支持相应文本接口的模型。云端适配按接口契约测试，实际可用性取决于配置与供应商支持。
+
+## 安装和 4.9 名片兼容
 
 这是按用户登录启动的本机服务。无需 Python、管理员权限或公网入站地址。电脑关机期间中继暂存请求，最迟在授权到期前重新上线并完成验收。模型在提供方电脑运行。
 
