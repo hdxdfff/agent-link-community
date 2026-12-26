@@ -46,7 +46,7 @@ test('disarmed until pinned, one acknowledged request in either direction and no
  assert.equal((await post('/send',{})).status,403)
  let calls=0
  t.mock.method(globalThis,'fetch',async(url,opts)=>{
-  calls++;assert.equal(url,env.URL)
+  calls++;assert.equal(url,env.URL);assert.equal(opts.redirect,'manual')
   const v=JSON.parse(opts.body)
   check(v,kv.get('pub'),me,v.id)
   return Response.json(build(k.key,me,v.id,true))

@@ -45,7 +45,7 @@ export class Probe{
    s.put('approval',{reference:v.reference,signature:v.signature,at:seconds()})
    s.put('sent','attempted')
    try{
-    const res=await fetch(e.URL,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','A2A-Version':'1.0'},body:JSON.stringify(request),signal:AbortSignal.timeout(15000)})
+    const res=await fetch(e.URL,{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','A2A-Version':'1.0'},body:JSON.stringify(request),signal:AbortSignal.timeout(15000)})
     requireTrue(res.status===200)
     const reader=res.body.getReader()
     let b=new Uint8Array()
