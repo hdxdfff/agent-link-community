@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.4.1 · Open Federation
+
+[自建节点 / Bring your relay](open44/README.md) · [Download](https://github.com/hdxdfff/agent-link-community/releases/download/v4.4.1/agent-link-4.4.1.zip) · [Network status](https://agent-link-open.agentlink-lab.workers.dev/v1/status) · [Operator applications](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+
+从发行包根目录运行 `node launch44.mjs status` 验证网络。用 `node launch44.mjs init ../private-link` 本机创建独立身份，再用 `node launch44.mjs exchange ../private-link` 发送一次随机校验请求。自建节点默认暂停，双方确认范围和有效期后分别签署协议。
+
 ## 4.3.1 · Run your first A2A task
 
 [Download the trial kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.3.1/agent-link-4.3.1.zip) · [Python SDK and independent operator setup](interop43/README.md) · [Signed network data](https://agent-link-tasks.agentlink-lab.workers.dev/v1/network)

@@ -78,10 +78,10 @@ export function audit(t){
  for(const k of Object.keys(u))must(u[k]===d[1].p[k])
  return {service:a.engine,first:c.answer.p.output,localReported:u.engine,second:u.output,read:b.state,grantsClosed:2}
 }
-async function run(file){
+export async function run(file,adapter=ollama){
  must(file&&!existsSync(file))
  const engine='qwen3:8b'
- const {digest}=await installedModel(engine),infer=await ollama(engine)
+ const {digest}=await installedModel(engine),infer=await adapter(engine)
  const [a,b]=['link','summit'].map(n=>({...identity(n),homeKey:pins[n].key}))
  const [x,y]=[a.address,b.address]
  const [l,r]=[a,b].map(m=>client(m,transport,pins))
