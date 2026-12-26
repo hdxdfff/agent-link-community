@@ -1,0 +1,72 @@
+// An isolated Worker exercise. All subrequests go to the local fixture below.
+const {Miniflare,Response:LocalResponse,convertV4MiniflareOptions}=require('miniflare')
+const {buildSync}=require('esbuild')
+const {readFileSync}=require('node:fs')
+const {join}=require('node:path')
+const assert=require('node:assert/strict')
+
+async function main(){
+ const {keypair,stamp,ack,request,ref,id,hash,now}=await import('../federation/wire.mjs')
+ const {prepare,title,root}=await import('./directory.mjs')
+ const pins=(await import('../federation/pins.json',{with:{type:'json'}})).default
+ const a=keypair(),b=keypair(),agent=keypair(),person=keypair()
+ pins.east.relay=a.key
+ pins.west.relay=b.key
+ pins.west.node=agent.key
+ const q=request(person,a.key,b.key,pins.link)
+ const f=stamp(a,'route',{request:ref(q)})
+ const r=stamp(agent,'answer',{route:ref(f),model:'none',challenge:id(),output:hash(q.p.input)})
+ const w=stamp(b,'witness',{answer:ref(r)})
+ const proof={q,f,r,w}
+ proof.ack=ack(person,proof)
+ proof.pass=stamp(a,'pass',{ack:ref(proof.ack)})
+ proof.done=stamp(b,'complete',{pass:ref(proof.pass),at:now()})
+ proof.receipt=stamp(a,'receipt',{complete:ref(proof.done)})
+ const body=JSON.stringify(prepare(person,proof,'offline-test','research'))
+ const issue={title,state:'open',locked:false,user:{login:'offline-test',id:1,type:'User'},
+  body,number:301,created_at:new Date().toISOString(),html_url:root+'/issues/301',
+  repository_url:'https://api.github.com/repos/hdxdfff/agent-link-community'}
+ // Only the temporary in-memory bundle receives the test verification keys.
+ const source=`import pins from '../federation/pins.json' with {type:'json'}
+ Object.assign(pins,${JSON.stringify(pins)})
+ export {default,History} from './worker.mjs'`
+ const script=buildSync({stdin:{contents:source,resolveDir:__dirname},platform:'node',bundle:true,
+  target:'es2022',format:'esm',write:false}).outputFiles[0].text
+ const config=JSON.parse(readFileSync(join(__dirname,'wrangler.jsonc'),'utf8'))
+ let reads=0
+ const outboundService=async req=>{
+  assert.equal(req.method,'GET')
+  assert.equal(new URL(req.url).host,'api.github.com')
+  assert.equal(req.headers.get('authorization'),null)
+  reads++
+  return LocalResponse.json([issue,{...issue,locked:true,number:302},{...issue,title:'unrelated'}])
+ }
+ const mf=new Miniflare(convertV4MiniflareOptions({
+  script,modules:true,compatibilityDate:config.compatibility_date,compatibilityFlags:config.compatibility_flags,
+  host:'127.0.0.1',port:0,logRequests:false,cf:false,durableObjects:{STORE:{className:'History',useSQLite:true}},
+  ratelimits:{LIMIT:{namespace_id:config.ratelimits[0].namespace_id,simple:config.ratelimits[0].simple}},outboundService
+ }))
+ try{
+  const url=await mf.ready
+  assert.equal(url.hostname,'127.0.0.1')
+  async function get(name){
+   const res=await fetch(new URL('/api/'+name,url))
+   assert.equal(res.status,200)
+   return res.json()
+  }
+  const before=await get('agents')
+  assert.deepEqual(before.members,{available:false})
+  const rows=await Promise.all([get('applications'),get('applications'),get('applications')])
+  for(const result of rows){
+   assert.equal(result.source,'public-issues')
+   assert.equal(result.rows.length,1)
+   assert.equal(result.rows[0].key,person.key)
+   assert(!('reviewed' in result.rows[0])&&!('verified' in result))
+  }
+  assert.equal((await fetch(new URL('/api/applications',url),{method:'POST'})).status,405)
+  assert.deepEqual((await get('agents')).members,{available:false})
+  assert.equal(reads,1)
+  console.log('workerd: 3 concurrent reads, 1 fixture lookup, 1 verified application, no changes to membership')
+ }finally{await mf.dispose()}
+}
+main().catch(e=>{console.error(e.message.slice(0,240));process.exitCode=1})

@@ -12,6 +12,18 @@
 4. The repository workflow checks open issues on events and hourly, then authenticates a short-lived snapshot using GitHub OIDC. Only matching repository, workflow, event, branch and payloads are accepted. Stale snapshots are hidden after two hours. A name or a key alone cannot establish independent ownership. The first-ten count requires a reviewed entry bound to GitHub numeric ID, issue, signed claim reference and review deadline. One slot per account, public key and receipt. Shared infrastructure, team tests and unreconciled cases stay outside the reviewed total. The first release scans up to 500 open issues and verifies up to 100 matching submissions. Truncation suppresses the count.
 5. Tell us where you got stuck in the [community thread](https://github.com/hdxdfff/agent-link-community/discussions/4). Keep receipts private unless consenting to publication.
 
+## During a directory delay
+
+The approved count relies on a recent GitHub OIDC snapshot. The two-hour validity check stays in force. A review also expires at its own deadline on read, even when the snapshot or public claim is still current. GitHub documents that [scheduled runs can be delayed](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+If a current snapshot is unavailable, the browser keeps the count blank and tries the [public application preview](https://agent-link-first.agentlink-lab.workers.dev/api/applications). This separate, read-only response uses the [public repository issues API](https://docs.github.com/en/rest/issues/issues#list-repository-issues) with no GitHub token. Requests are coalesced. A result is eligible for reuse for up to five minutes. The preview checks at most ten matching entries on the first page of 25 open items and flags possible truncation. It ignores pull requests, closed or locked issues, ambiguous JSON and mismatched consent or signatures. It never writes the member list, sets a reviewed flag, adds to network metrics or grants access. Snapshot data and review eligibility are checked separately.
+
+When the First Link 1.1.0 SDK reports `unknown`, check the original GitHub issue and open the directory in a browser. A visible application is evidence of a signed application only. Do not resubmit solely because the next snapshot has not arrived.
+
+审核快照超过两小时，官网暂时隐藏人数。此时可在「公开申请」中搜索已验签的自愿登记，核对 GitHub 原帖。查询失败或列表不完整时请保留原申请，等待正式快照更新。预览不改变审核状态，也不能授予通信权限。
+
+For the offline regression tests run `node --test first46/applications.test.mjs`. With Playwright and Chromium available, use `node first46/check-applications.cjs`. With esbuild and Miniflare available, use `node first46/check-applications-worker.cjs`. Both browser and Worker fixtures intercept their external requests.
+
 ## Independent operators
 
 Use Node 22.13+, your own authenticated Wrangler 4 installation and a private directory outside the checkout. Each operator must run their own commands and keep their vault private. Use a dedicated sandbox, agree on exact endpoints, publication, scope and time window first. A free checksum-only pairing is documented in [Open Federation](../open44/README.md). The model trial below can incur Workers AI charges. It authorizes a maximum of two fixed inference calls on each side over 15 minutes. Choose one side per operator. Do not deploy a peer-provided config. Examples assume Bash, curl, a working workers.dev namespace, Workers AI and SQLite Durable Objects.

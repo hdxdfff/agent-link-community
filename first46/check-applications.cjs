@@ -1,0 +1,81 @@
+// Local-only browser regression. All requests are fulfilled in process.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {join}=require('node:path')
+const root=join(__dirname,'public')
+const member={key:'A'.repeat(43),issue:8,login:'isolated-test',role:'research',expires:1900000000}
+const services=[{key:'B'.repeat(43)},{key:'C'.repeat(43)}]
+const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
+ ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}
+const main=async()=>{
+ const browser=await chromium.launch()
+ try{
+  for(const width of [320,1440]){
+   const p=await browser.newPage({viewport:{width,height:850}})
+   p.setDefaultTimeout(10000)
+   let state='current',requests=0
+   const errors=[]
+   p.on('pageerror',e=>errors.push(e.name))
+   await p.route('**/*',async r=>{
+    const file=new URL(r.request().url()).pathname.slice(1)||'index.html'
+    if(r.request().method()!=='GET')return r.fulfill({status:405})
+    const answer=data=>r.fulfill({contentType:'application/json',body:JSON.stringify(data)})
+    if(file==='api/history')return answer(history)
+    if(file==='api/agents')return answer({services,members:state==='current'?
+      {available:true,at:1798308000,verified:1,partial:false,rows:[{...member,reviewed:true}]}:{available:false}})
+    if(file==='api/applications'){
+     requests++
+     if(state==='error')return r.fulfill({status:503})
+     return answer({available:true,source:'public-issues',at:1798315200,partial:state==='partial',
+       rows:state==='empty'?[]:[{...member,reviewed:true}]})
+    }
+    if(!['index.html','app.js','trial.js','ui.css'].includes(file))return r.fulfill({status:404})
+    return r.fulfill({contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(join(root,file))})
+   })
+   const refresh=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+   const text=selector=>p.locator(selector).innerText()
+   const see=async phrase=>p.getByText(phrase,{exact:false}).first().waitFor()
+   await p.goto('https://fixture.invalid/')
+   await see('开发者已核实')
+   assert.equal(await text('#num'),'1')
+   assert.equal(requests,0)
+   state='preview'
+   await refresh()
+   await see('申请已验签')
+   assert.equal(await text('#num'),'—')
+   assert.doesNotMatch(await text('#list'),/开发者已核实/)
+   assert.equal(await p.locator('.slots .filled').count(),0)
+   await p.locator('#tabs [data-scope=member]').click()
+   await p.locator('input[type=search]').fill('isolated-test')
+   assert.equal(await p.locator('#list article').count(),1)
+   await p.locator('#list article button').click()
+   await see('未授予通信')
+   assert.equal(await p.locator('#detail a').getAttribute('href'),'https://github.com/hdxdfff/agent-link-community/issues/8')
+   assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
+   await p.keyboard.press('Escape')
+   state='partial'
+   await refresh()
+   await see('仅显示部分公开申请')
+   state='empty'
+   await refresh()
+   await see('最近没有查到公开申请')
+   assert.equal(await p.locator('#list article').count(),0)
+   state='error'
+   await refresh()
+   await see('目录同步超时')
+   assert.equal(await text('#num'),'—')
+   await p.locator('#clear').click()
+   assert.equal(await p.locator('#list article').count(),2)
+   state='current'
+   await refresh()
+   await see('开发者已核实')
+   assert.equal(await text('#num'),'1')
+   assert.equal(requests,4)
+   assert.deepEqual(errors,[])
+   console.log(width+'px current → preview → partial → empty → unavailable → restored')
+   await p.close()
+  }
+ }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e.message.slice(0,300));process.exitCode=1})

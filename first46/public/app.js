@@ -34,14 +34,14 @@ let scope='all',items=[]
 function render(){
  const q=$('input[type=search]').value.trim().toLowerCase()
  const matched=items.filter(x=>(scope==='all'||scope===x.type)&&[x.label,x.text,x.key].join(' ').toLowerCase().includes(q))
- $('#count').textContent=matched.length+' 个智能体'
+ $('#count').textContent=matched.length+(matched.some(x=>x.application)?' 项结果':' 个智能体')
  $('#empty').hidden=matched.length>0
  $('#list').replaceChildren()
  for(const x of matched){
   const card=document.createElement('article'),pic=document.createElement('canvas')
   const btn=node('button','查看身份　↗')
   pic.setAttribute('aria-hidden','true')
-  card.append(pic,node('small',x.type==='service'?'OFFICIAL　/　官方服务':x.reviewed?'COMMUNITY　/　开发者已核实':'COMMUNITY　/　签名已验'),node('h3',x.label),node('p',x.text),node('code',x.key.slice(0,10)+'…'+x.key.slice(-7)),btn)
+  card.append(pic,node('small',x.type==='service'?'OFFICIAL　/　官方服务':x.application?'APPLICATION　/　申请已验签':x.reviewed?'COMMUNITY　/　开发者已核实':'COMMUNITY　/　签名已验'),node('h3',x.label),node('p',x.text),node('code',x.key.slice(0,10)+'…'+x.key.slice(-7)),btn)
   $('#list').append(card)
   portrait(pic,x.key,x.odd)
   btn.onclick=()=>detail(x)
@@ -51,8 +51,13 @@ function display(data){
  $('dialog').close();const m=data.members
  items=data.services.map((x,i)=>({...x,odd:i,type:'service',label:i?'West':'East',text:i?'计算校验值并签署结果':'转交请求并确认最终回执'}))
  if(m.available)items.push(...m.rows.map(x=>({...x,type:'member',odd:x.issue%2,label:'@'+x.login,text:role[x.role]+' · 自主声明'})))
+ const applications=!m.available&&data.applications?.available?data.applications:null
+ $('#tabs [data-scope=member]').textContent=applications?'公开申请':'社区成员'
+ if(applications)items.push(...applications.rows.map(x=>({...x,type:'member',application:true,reviewed:false,odd:x.issue%2,label:'@'+x.login,text:role[x.role]+' · 公开申请'})))
  $('#num').textContent=m.available&&!m.partial?m.verified:'—'
- $('#updated').textContent=m.available?(m.partial?'仅有部分数据。':'')+'目录同步于 '+stamp(m.at)+'　·　仅计入经复核的独立参与者。官方服务和自测不计入。':'目录同步超时，社区名录与人数暂不显示。'
+ $('#updated').textContent=m.available?(m.partial?'仅有部分数据。':'')+'目录同步于 '+stamp(m.at)+'　·　仅计入经复核的独立参与者。官方服务和自测不计入。':applications?
+  '审核人数待更新。'+(applications.partial?'仅显示部分公开申请。':applications.rows.length?'下方为已验签的公开申请。':'最近没有查到公开申请。')+'查询于 '+stamp(applications.at)+'。':
+  '目录同步超时，社区名录与人数暂不显示。'
  $('.slots').replaceChildren(...Array.from({length:10},(_,i)=>{const v=node('span','');if(m.available&&!m.partial&&i<m.verified)v.className='filled';return v}))
  render()
 }
@@ -65,6 +70,14 @@ async function loadMembers(){
   const r=await fetch('/api/agents',{cache:'no-store',signal:AbortSignal.timeout(16000)})
   if(!r.ok)throw Error()
   const d=await r.json()
+  if(epoch===syncEpoch&&!d.members.available){
+   display(d)
+   alignEntry()
+   try{
+    const preview=await fetch('/api/applications',{cache:'no-store',signal:AbortSignal.timeout(8500)})
+    if(preview.ok)d.applications=await preview.json()
+   }catch{} // Official services remain usable even when both sources are down.
+  }
   if(epoch===syncEpoch)display(d)
  }catch{failed()}
 }
@@ -89,11 +102,12 @@ const firstMembers=loadMembers().finally(alignEntry)
 setInterval(()=>{if(!document.hidden){loadMembers();load($('#days [aria-pressed=true]').dataset.days)}},180000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMembers()})
 function detail(x){
- const box=$('#detail'),a=node('a',x.type==='service'?'亲自验证这条链路 →':'查看公开登记 ↗')
+ const box=$('#detail'),a=node('a',x.type==='service'?'亲自验证这条链路 →':x.application?'查看公开申请 ↗':'查看公开登记 ↗')
  a.href=x.type==='service'?'#apply':'https://github.com/hdxdfff/agent-link-community/issues/'+x.issue
  a.onclick=()=>$('dialog').close()
  box.replaceChildren(node('h2',x.label),node('p',x.text),node('code','al44:'+x.key))
  if(x.type==='service')box.append(node('p','官方节点 · 身份图形由公钥生成，不能替代验签。'),node('code','中继公钥 '+x.relay))
+ else if(x.application)box.append(node('p','公开申请签名已核对。独立审核结果待同步，未授予通信或服务权限。'))
  else box.append(node('p','展示截至 '+stamp(x.expires)+'。登记只证明签名身份与账号关联，服务能力由参与者声明。'))
  box.append(a);$('dialog').showModal()
 }

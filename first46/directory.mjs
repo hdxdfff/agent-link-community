@@ -21,6 +21,20 @@ export function prepare(key,proof,login,role){
  verifyRecord(record,login,now())
  return record
 }
+function readClaim(text){
+ // Accept compact and indented drafts from either SDK. Never approve an
+ // ambiguous issue with duplicate fields or concealed alternate spellings.
+ const parsed=JSON.parse(text)
+ let compact='',quoted=false,escaped=false
+ for(const ch of text){
+  if(quoted||!' \t\n\r'.includes(ch))compact+=ch
+  if(escaped)escaped=false
+  else if(quoted&&ch==='\\')escaped=true
+  else if(ch==='"')quoted=!quoted
+ }
+ must(compact===JSON.stringify(parsed))
+ return parsed
+}
 export function directory(issues,reviews=[],at=now()){
  must(Array.isArray(issues)&&issues.length<=100)
  const rows=[],ids=new Set(),keys=new Set(),receipts=new Set()
@@ -30,11 +44,12 @@ export function directory(issues,reviews=[],at=now()){
    const {id,login}=i.user
    must(Number.isSafeInteger(i.number)&&i.number>0&&Number.isSafeInteger(id)&&id>0&&login.toLowerCase()!=='hdxdfff')
    must(i.html_url===root+'/issues/'+i.number&&typeof i.body==='string'&&i.body.length<6500)
-   const r=verifyRecord(JSON.parse(i.body),login,Math.floor(Date.parse(i.created_at)/1000),at)
+   const r=verifyRecord(readClaim(i.body),login,Math.floor(Date.parse(i.created_at)/1000),at)
    must(!ids.has(id)&&!keys.has(r.key)&&!receipts.has(r.receipt))
    ids.add(id);keys.add(r.key);receipts.add(r.receipt)
-   const reviewed=reviews.some(x=>x.actor===id&&x.issue===i.number&&x.digest===r.digest&&x.until>at&&x.independent===true)
-   rows.push({login,issue:i.number,role:r.role,key:r.key,expires:r.expires,digest:r.digest,reviewed})
+   const review=reviews.find(x=>x.actor===id&&x.issue===i.number&&x.digest===r.digest&&Number.isSafeInteger(x.until)&&x.until>at&&x.independent===true)
+   const reviewed=!!review
+   rows.push({login,issue:i.number,role:r.role,key:r.key,expires:r.expires,digest:r.digest,reviewed,...(reviewed?{reviewedUntil:Math.min(review.until,r.expires)}:{})})
   }catch{}
  }
  return {rows,verified:rows.filter(x=>x.reviewed).length,goal:10}

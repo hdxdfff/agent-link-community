@@ -1,3 +1,4 @@
+import {Applications,projectMembers} from './applications.mjs'
 import {sample,series,hour} from './history.mjs'
 import {authenticate} from './oidc.mjs'
 import {services} from './public/tools.mjs'
@@ -10,6 +11,7 @@ const address='https://agent-link-genesis.agentlink-lab.workers.dev/v1/sources'
 export class History{
  constructor(ctx,env){
   this.s=ctx.storage
+  this.applications=new Applications(this.s)
   ctx.blockConcurrencyWhile(async()=>{
    this.identity=await this.s.get('issuer47')
    if(!this.identity){this.identity=keypair();await this.s.put('issuer47',this.identity)}
@@ -67,10 +69,7 @@ export class History{
   if(retry<await this.s.getAlarm())await this.s.setAlarm(retry)
  }
  async members(){
-  const snap=await this.s.get('directory')
-  if(!snap||snap.at<now()-7200)return {available:false}
-  const rows=snap.rows.filter(r=>r.expires>now())
-  return {available:true,at:snap.at,partial:snap.partial||snap.limited,rows,verified:rows.filter(r=>r.reviewed).length,goal:10}
+  return projectMembers(await this.s.get('directory'))
  }
  async sync(req){
   try{
@@ -106,6 +105,7 @@ export class History{
   }
   if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)
+  if(url.pathname==='/api/applications')return send(await this.applications.read())
   if(url.pathname==='/api/agents'){
    const members=await this.members()
    return send({at:now(),members,services:['east','west'].map(side=>({name:side,key:pins[side].node,relay:pins[side].relay,url:pins[side].url}))})
@@ -147,7 +147,7 @@ export default {async fetch(req,env,ctx){
    ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
   return r
  }
- if(!['/api/history','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
+ if(!['/api/history','/api/applications','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'service'})).success)return send({},429)
  return env.STORE.get(env.STORE.idFromName('first-community')).fetch(req)
 }}
