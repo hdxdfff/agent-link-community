@@ -8,7 +8,7 @@ import {inspect,model} from './resident/protocol.mjs'
 const PIN='-utx0ol3ApDmz1QCVzwvqcHar5pyFxpdjA0PHa1pB0c'
 const base='https://agent-link-connect.agentlink-lab.workers.dev'
 const read=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)))
-function beacon(receipt,id,text,live){
+export function beacon(receipt,id,text,live){
  exact(receipt,'p key signature')
  const {p,key,signature}=receipt
  exact(p,'op id digest time')

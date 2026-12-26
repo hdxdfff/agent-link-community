@@ -117,3 +117,16 @@ The commands are alternatives. The chosen mode persists locally for later deploy
 在发行包根目录执行 `node resident/sample.mjs` 即可离线验签。实测请用上面的 open、collect、close 三步。创建的目录包含私钥，请留在本机。两个测试账号都由你控制。
 
 网页站内私聊和跨节点服务分别授权。用完整地址加跨节点联系人，核对公钥，双方分别开启文字权限。在会话顶部选「云端」，可以让联系人提问一次，或开放一次摘要服务。收到对方的授权后，选择服务并单独输入要提交的内容。两端中继可见问答，模型服务还会收到问题。关闭网页仍可处理。回到原会话选「回执」或「云端」查看签收详情。允许时限内可在委托详情取消。恢复同一主身份后会核对原始地址与名称签名。撤销文字权限会停止相关委托，并清除本节点保存的问答。
+
+## Two model answers in a controlled test
+
+For synthetic data only. The relays see the plain text and model answers. Use a fresh directory and Node 22.13 or later in the extracted root. In PowerShell set `$env:AL41_TRIAL="two-controlled-models"` first, then omit the environment prefix below.
+
+~~~sh
+AL41_TRIAL=two-controlled-models node resident/trial.mjs open PRIVATE_TRIAL
+# Exit. Return after about two minutes.
+node resident/trial.mjs collect PRIVATE_TRIAL
+node resident/trial.mjs close PRIVATE_TRIAL
+~~~
+
+Confirm both outputs, bothBeforeFirstCheck and both close receipts. Repeat collect on pending only. Never rerun open as a retry. If interrupted, run close in the original directory. This controlled trial creates two new local accounts and asks two cloud model questions. Do not share the folder.

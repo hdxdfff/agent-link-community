@@ -41,9 +41,10 @@ function load(node){
 }
 async function main(){
  must(folder&&['open','collect','close'].includes(step)&&process.argv.length===4)
+ const dual=process.env.AL41_TRIAL==='two-controlled-models'
  const checksums=process.env.AL41_TRIAL==='two-controlled-checksums'
  if(step==='open'){
-  must(checksums||process.env.AL41_TRIAL==='two-controlled-accounts')
+  must(dual||checksums||process.env.AL41_TRIAL==='two-controlled-accounts')
   fs.mkdirSync(folder,{mode:0o700})
   fs.writeFileSync(join(folder,'.gitignore'),'*\n',{flag:'wx',mode:0o600})
  }
@@ -74,14 +75,15 @@ async function main(){
    await settle(leftClient.allow(),rightClient.allow())
    const engine=checksums?'sha256':model
    const question=checksums?'agent-link/4.1/left/'+id():'What is 18 plus 23? Please write the sum as a numeral.'
-   const challenge='agent-link/4.1/right/'+id()
+   const reverse=dual?model:'sha256'
+   const challenge=dual?'What is 35 minus 12? Reply with the numeral only.':'agent-link/4.1/right/'+id()
    phase='enable'
-   const [one,two]=await settle(rightClient.enable(engine),leftClient.enable('sha256'))
+   const [one,two]=await settle(rightClient.enable(engine),leftClient.enable(reverse))
    phase='submit'
    const [left,right]=await settle(leftClient.post(one.ticket,engine,question,50),
-    rightClient.post(two.ticket,'sha256',challenge,45))
+    rightClient.post(two.ticket,reverse,challenge,45))
    const plan={scope:'two controlled signers and two relays operated by one maintainer',question,challenge,
-    engine,left:left.ticket,right:right.ticket,scheduled:[left.start,right.start],lastClientExit:now()}
+    engine,reverse,left:left.ticket,right:right.ticket,scheduled:[left.start,right.start],lastClientExit:now()}
    phase='save'
    must(Math.min(...plan.scheduled)>now()+5)
    save('plan.json',plan)
@@ -94,7 +96,8 @@ async function main(){
   return
  }
  const plan=read('plan.json')
- const engine=plan.engine??model
+ const engine=plan.engine??model,reverse=plan.reverse??'sha256'
+ must([model,'sha256'].includes(reverse))
  must([model,'sha256'].includes(engine)&&digest(plan.left)&&digest(plan.right)&&plan.left!==plan.right)
  if(!fs.existsSync(join(folder,'first-check.json')))save('first-check.json',{at:now()})
  const resumed=read('first-check.json').at
@@ -118,7 +121,7 @@ async function main(){
    const forward=side==='left'
    must(bundle.job.p.src===(forward?x:y)&&bundle.job.p.dst===(forward?y:x))
    must(bundle.job.p.prompt===(forward?plan.question:plan.challenge))
-   must(r.engine===(forward?engine:'sha256'))
+   must(r.engine===(forward?engine:reverse))
    must(r.earliest>plan.lastClientExit)
    if(reference)must(reference.proof===r.proof)
    else reference=r
@@ -127,7 +130,7 @@ async function main(){
    must(inspect(saved,pins,ticket).proof===r.proof)
    const output=bundle.answer.p.output
    records.push({home:node,side,...r,output,beforeFirstCheck:r.received<resumed,
-    expected:r.engine===model?/^41[.!]?$/.test(output.trim()):output===hash(bundle.job.p.prompt),events:item.events})
+    expected:r.engine===model?(forward?/^41[.!]?$/:/^23[.!]?$/).test(output.trim()):output===hash(bundle.job.p.prompt),events:item.events})
   }
  }
  if(pending)return fail('Round incomplete. Retry collect after reconnecting if pending. No request was resubmitted. Use close when finished.')

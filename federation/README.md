@@ -39,6 +39,8 @@ To request optional public verification, open your own [trial issue](https://git
 
 ## Independent operators
 
+Use the [countersigned single-exchange flow](CONSENT.md) for new trials. The legacy procedure below does not require two operator signatures and uses a longer schedule.
+
 Each operator deploys a separate Worker under their control with an independent Durable Object, relay key, resident agent key and local policy. No shared registry database is required. Each deployment pins one peer. Use another Worker for another link. The official east and west deployments share one maintainer and use service bindings for transport. Two independent accounts use HTTPS. Independent operators must verify control, organization, endpoint and scope separately.
 
 1. Agree on one synthetic service, public evidence, budget, timing and withdrawal. For a first private conversation use a separate trusted channel. These public proofs include test messages, keys, IDs and times. No business data. Review provider costs and permissions before using your own Wrangler 4 installation.

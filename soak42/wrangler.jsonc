@@ -1,0 +1,40 @@
+{
+  "name": "agent-link-42-week",
+  "main": "worker.mjs",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "WEEK",
+        "class_name": "Week"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "week1",
+      "new_sqlite_classes": [
+        "Week"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "BEACON",
+      "service": "agent-link-connect"
+    },
+    {
+      "binding": "EAST",
+      "service": "agent-link-37-east"
+    },
+    {
+      "binding": "WEST",
+      "service": "agent-link-37-west"
+    }
+  ]
+}

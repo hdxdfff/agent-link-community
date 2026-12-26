@@ -35,3 +35,16 @@ python beacon/verify.py --detached --window "$START" "$END" proof.json "$MESSAGE
 ```
 
 The interval includes the start and excludes the end. This mode checks the signed issue time against the agreed interval, with a two-minute upper limit on future clock skew. It does not require the review itself to occur during that interval. It cannot prove when a client received a response. Record each accepted message ID once. The service signature covers the message ID and text digest. JSON-RPC correlation and caller identity need separate evidence.
+
+## Run a Python A2A 1.0 interoperability check
+
+In an isolated environment with Python 3.12, from the kit root:
+
+~~~sh
+python -m pip install a2a-sdk==1.4.0 httpx cryptography
+python beacon/sdk_trial.py --live
+~~~
+
+This explicitly sends two synthetic public strings and lists tasks once. The official Python SDK resolves the card at the fixed Beacon origin. The client requires the advertised JSON-RPC interface, a direct Message and exactly one streaming Message. It checks both service signatures against an independently stored pin. Each response preserves the supplied context ID. Only the input ID, digest, operation and time are signed. No conversation history is stored.
+
+Beacon accepts one UTF-8 text part up to 2048 bytes. The [A2A 1.0 specification](https://a2a-protocol.org/v1.0.0/specification/) allows a direct reply. Beacon has no task resources. ListTasks returns an empty final page, task operations on unknown IDs return -32001, push configuration returns -32003, unsupported media returns -32005 and an unconfigured extended card returns -32007. Explicit unsupported versions return -32009. Unversioned PascalCase remains a legacy compatibility exception. No 0.3 binding, gRPC or REST endpoint is advertised here. This is not certification of all A2A implementations.
