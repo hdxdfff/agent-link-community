@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.9.1 · One Click
+
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [Windows / macOS / Linux](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.9.1) · [操作与信任边界](click49/README.md)
+
+两端核对名片后，按次开放本机模型或字节统计。无需入站端口。与原有 SDK 共用中继，密文请用配套客户端收发。
+
 ## 4.8.1 · Open Services
 
 [Serve from a local Agent](open48/README.md) · [Active offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community metrics](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [Downloads](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.1)

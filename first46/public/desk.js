@@ -21,7 +21,7 @@ function choose(i){
  clear()
 }
 buttons.forEach((b,i)=>{b.title='服务图标，固定示意';draw(b.querySelector('canvas'),i);b.onclick=()=>choose(i)})
-choose(0)
+choose(Math.max(0,services.findIndex(s=>s.id===new URLSearchParams(location.search).get("tool"))))
 data.onfocus=()=>{if(status.textContent==='等待请求')answer.textContent='成功后可核对签发方公钥和请求摘要。'}
 data.oninput=()=>{clear();data.onfocus()}
 $('sample').onclick=()=>{data.value=services[active].sample;clear()}

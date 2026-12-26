@@ -1,0 +1,437 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Grant struct {
+	ID, Card, Kind, Model, Status string
+	Until, Left                   int64
+	Seen                          map[string]bool
+	Stopped                       bool
+}
+type Request struct {
+	ID, Card, Job, Status string
+	Until                 int64
+	Done                  bool
+	Receipt               *Record
+	Pending               *Signed
+}
+type State struct {
+	Host Grant
+	Out  Request
+}
+type App struct {
+	sync.Mutex
+	State
+	dir    string
+	keys   *Keys
+	result string
+	stop   context.CancelFunc
+}
+type Input struct {
+	Op, Card, Kind, Model, Text, Decision, ID string
+	Minutes, Limit, Listed                    int
+}
+
+func (a *App) save() error {
+	path := filepath.Join(a.dir, "state.json")
+	b, e := json.Marshal(a.State)
+	if e != nil {
+		return e
+	}
+	tmp := path + "." + random(6)
+	if e = writePrivate(tmp, b); e != nil {
+		return e
+	}
+	return os.Rename(tmp, path)
+}
+func load(dir string) (*App, error) {
+	k, e := identity(dir)
+	if e != nil {
+		return nil, e
+	}
+	a := &App{dir: dir, keys: k}
+	b, e := os.ReadFile(filepath.Join(dir, "state.json"))
+	if os.IsNotExist(e) {
+		return a, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	if e = d.Decode(&a.State); e != nil {
+		return nil, e
+	}
+	r := a.Out
+	if r.Receipt != nil {
+		pk, _, e := peer(r.Card)
+		if e != nil || !verified(r.Receipt, r.ID, pk, k.pub, 5) || ref(r.Receipt.Call) != r.Job {
+			return nil, errProof
+		}
+		a.result, e = k.decrypt(r.Receipt.Answer)
+		if e != nil {
+			return nil, e
+		}
+	}
+	return a, nil
+}
+
+var local = &http.Client{Transport: &http.Transport{Proxy: nil}, CheckRedirect: noRedirect}
+var errModel = errors.New("请检查本机 Ollama 是否运行、模型是否已下载")
+
+func ollama(ctx context.Context, path string, p Obj, out any) error {
+	method := "GET"
+	var body io.Reader
+	if p != nil {
+		method = "POST"
+		b, _ := json.Marshal(p)
+		body = bytes.NewReader(b)
+	}
+	req, e := http.NewRequestWithContext(ctx, method, "http://127.0.0.1:11434/api/"+path, body)
+	if e != nil {
+		return errModel
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, e := local.Do(req)
+	if e != nil {
+		return errModel
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(out) != nil {
+		return errModel
+	}
+	return nil
+}
+func models() []string {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var v struct {
+		Models []struct {
+			Name   string
+			Remote string `json:"remote_model"`
+		}
+	}
+	list := []string{}
+	if ollama(ctx, "tags", nil, &v) == nil {
+		for _, m := range v.Models {
+			if m.Remote == "" && !strings.Contains(strings.ToLower(m.Name), "embed") && len(m.Name) > 0 && len(m.Name) < 120 && !strings.Contains(strings.ToLower(m.Name), "cloud") {
+				list = append(list, m.Name)
+			}
+		}
+	}
+	return list
+}
+
+var kinds = map[string]string{"summary": "用一句话概述输入。", "translate": "将输入翻译成英文。", "bytes": "UTF-8"}
+
+func run(ctx context.Context, h Grant, text string) (string, error) {
+	if h.Kind == "bytes" {
+		return strconv.Itoa(len(text)) + " bytes", nil
+	}
+	if !slices.Contains(models(), h.Model) {
+		return "", errModel
+	}
+	var v struct {
+		Response string
+		Done     bool
+	}
+	err := ollama(ctx, "generate", Obj{"model": h.Model, "prompt": text, "system": kinds[h.Kind] + "只输出结果。", "think": false, "stream": false, "options": Obj{"num_ctx": 1024, "num_predict": 128, "temperature": 0}}, &v)
+	if err != nil || !v.Done || len(v.Response) > 1400 || v.Response == "" {
+		return "", errModel
+	}
+	return v.Response, nil
+}
+func (a *App) action(x Input) (any, error) {
+	if x.Op == "models" {
+		return models(), nil
+	}
+	a.Lock()
+	defer a.Unlock()
+	k, h, r := a.keys, &a.Host, &a.Out
+	switch x.Op {
+	case "state":
+		return jsonState(Obj{"card": k.card, "host": h, "out": r, "result": a.result})
+	case "publish":
+		pk, _, e := peer(x.Card)
+		if e != nil || pk == k.pub || h.Until > timestamp() || kinds[x.Kind] == "" || x.Limit < 1 || x.Limit > 3 || (x.Minutes != 15 && x.Minutes != 60) || x.Listed < 0 || x.Listed > 1 {
+			return nil, errProof
+		}
+		if x.Kind != "bytes" && !slices.Contains(models(), x.Model) {
+			return nil, errModel
+		}
+		until := timestamp() + 60*int64(x.Minutes)
+		m := k.sign("publish", Obj{"label": "sealed49-" + x.Kind, "peer": pk, "listed": x.Listed, "limit": x.Limit, "until": until})
+		v, e := post("publish", m)
+		if e != nil {
+			return nil, e
+		}
+		if v.Service != ref(m) {
+			return nil, errProof
+		}
+		*h = Grant{ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
+	case "withdraw":
+		if h.ID == "" || h.ID != x.ID {
+			return nil, errProof
+		}
+		h.Stopped = true
+		h.Status = "本机已停止，等待撤下"
+		if a.stop != nil {
+			a.stop()
+		}
+		if e := a.save(); e != nil {
+			return nil, e
+		}
+		v, e := k.send("withdraw", Obj{"service": h.ID})
+		if e != nil {
+			return nil, e
+		}
+		if !v.Withdrawn {
+			return nil, errProof
+		}
+		*h = Grant{}
+	case "call":
+		sid, card, ok := strings.Cut(x.Card, "|")
+		pk, to, e := peer(card)
+		if !ok || e != nil || pk == k.pub || len(sid) != 64 || (!r.Done && r.Until > timestamp()) {
+			return nil, errProof
+		}
+		v, e := k.send("lookup", Obj{"service": sid})
+		if e != nil {
+			return nil, e
+		}
+		p := v.Offer.P
+		until := num(p["until"])
+		label, _ := p["label"].(string)
+		if !valid(v.Offer, "publish", pk) || ref(v.Offer) != sid || p["peer"] != k.pub || until <= timestamp() || until > timestamp()+3630 || !strings.HasPrefix(label, "sealed49-") || kinds[strings.TrimPrefix(label, "sealed49-")] == "" {
+			return nil, errProof
+		}
+		m, e := k.seal("call", Obj{"service": sid}, to, x.Text)
+		if e != nil {
+			return nil, e
+		}
+		*r = Request{ID: sid, Card: card, Job: ref(m), Status: "等待中继确认", Until: until, Pending: &m}
+		a.result = ""
+		if e = a.save(); e != nil {
+			return nil, e
+		}
+		v, e = post("call", m)
+		if e != nil {
+			return nil, e
+		}
+		if v.Job != r.Job {
+			return nil, errProof
+		}
+		r.Pending = nil
+		r.Status = "已入队"
+	case "cancel":
+		if x.ID != r.Job || r.Job == "" || r.Done {
+			return nil, errProof
+		}
+		v, e := k.send("cancel", Obj{"job": r.Job})
+		if e != nil {
+			return nil, e
+		}
+		if !v.Cancelled {
+			return nil, errProof
+		}
+		r.Done = true
+		r.Pending = nil
+		r.Status = "已取消"
+	case "confirm":
+		if r.Job == "" || x.ID != r.Job || r.Done || a.result == "" || (x.Decision != "accept" && x.Decision != "dispute") {
+			return nil, errProof
+		}
+		if e := a.read(x.Decision); e != nil {
+			return nil, e
+		}
+	default:
+		return nil, errProof
+	}
+	return true, a.save()
+}
+func jsonState(v Obj) (any, error) { b, e := json.Marshal(v); return json.RawMessage(b), e }
+func (a *App) read(decision string) error {
+	k, r := a.keys, &a.Out
+	pk, _, e := peer(r.Card)
+	if e != nil {
+		return e
+	}
+	v, e := k.send("read", Obj{"job": r.Job})
+	if e != nil {
+		return e
+	}
+	if !verified(v.Record, r.ID, pk, k.pub, 2) || ref(v.Record.Call) != r.Job {
+		return errProof
+	}
+	r.Pending = nil
+	if v.State == "cancelled" {
+		r.Pending = nil
+		r.Status = "已取消"
+		r.Done = true
+		return nil
+	}
+	if v.State == "queued" || v.State == "claimed" {
+		if decision != "" {
+			return errProof
+		}
+		r.Status = "排队中"
+		if v.State == "claimed" && verified(v.Record, r.ID, pk, k.pub, 3) {
+			r.Status = "提供方已签收"
+		}
+		return nil
+	}
+	if !verified(v.Record, r.ID, pk, k.pub, 4) {
+		return errProof
+	}
+	answer := ref(v.Record.Answer)
+	text, e := k.decrypt(v.Record.Answer)
+	if e != nil {
+		return e
+	}
+	if decision != "" {
+		if text != a.result {
+			return errProof
+		}
+		v, e = k.send("confirm", Obj{"job": r.Job, "answer": answer, "decision": decision})
+		if e != nil {
+			return e
+		}
+	} else if v.State != "closed" {
+		a.result = text
+		r.Status = "请验收"
+		return nil
+	}
+	if !verified(v.Record, r.ID, pk, k.pub, 5) || ref(v.Record.Answer) != answer {
+		return errProof
+	}
+	d := v.Record.Confirm.P["decision"]
+	if decision != "" && d != decision {
+		return errProof
+	}
+	r.Receipt = v.Record
+	r.Done = true
+	r.Status = "已确认争议"
+	if d == "accept" {
+		r.Status = "已验收"
+	}
+	a.result = text
+	return nil
+}
+func (a *App) serve() error {
+	k, h := a.keys, &a.Host
+	pk, to, e := peer(h.Card)
+	if e != nil {
+		return e
+	}
+	v, e := k.send("pull", Obj{"service": h.ID})
+	if e != nil || v.Record == nil {
+		return e
+	}
+	if !verified(v.Record, h.ID, k.pub, pk, 2) || h.Stopped || timestamp() >= h.Until {
+		return errProof
+	}
+	job := ref(v.Record.Call)
+	if h.Seen == nil || h.Seen[job] {
+		return errProof
+	}
+	text, e := k.decrypt(v.Record.Call)
+	if e != nil {
+		return e
+	}
+	claim := k.sign("claim", Obj{"job": job})
+	v, e = post("claim", claim)
+	if e != nil {
+		return e
+	}
+	if !verified(v.Record, h.ID, k.pub, pk, 3) || ref(v.Record.Claim) != ref(claim) || ref(v.Record.Call) != job || timestamp() >= h.Until {
+		return errProof
+	}
+	h.Left--
+	h.Seen[job] = true
+	h.Status = "已签收，正在本机处理"
+	if e = a.save(); e != nil {
+		return e
+	}
+	snap := *h
+	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(min(timestamp()+150, h.Until), 0))
+	a.stop = cancel
+	a.Unlock()
+	out, e := run(ctx, snap, text)
+	a.Lock()
+	cancel()
+	a.stop = nil
+	if h.Stopped || snap.ID != h.ID || timestamp() >= h.Until {
+		return nil
+	}
+	if e != nil {
+		return e
+	}
+	m, e := k.seal("answer", Obj{"job": job, "claim": ref(claim)}, to, out)
+	if e != nil {
+		return e
+	}
+	v, e = post("answer", m)
+	if e != nil {
+		return e
+	}
+	if !verified(v.Record, h.ID, k.pub, pk, 4) || ref(v.Record.Answer) != ref(m) {
+		return errProof
+	}
+	h.Status = "加密回答已提交"
+	return nil
+}
+func (a *App) tick() {
+	a.Lock()
+	defer a.Unlock()
+	h, r := &a.Host, &a.Out
+	old := h.Status
+	if !h.Stopped && h.Until > timestamp() && h.Left > 0 {
+		if e := a.serve(); e != nil {
+			if e == errModel {
+				h.Status = errModel.Error()
+			} else {
+				h.Status = "本轮未完成，请检查授权和网络"
+			}
+		}
+	}
+	if h.Status != old {
+		a.save()
+	}
+	if r.Until > timestamp() && !r.Done && a.result == "" {
+		prev := r.Status
+		if r.Pending != nil && num(r.Pending.P["at"]) > timestamp()-105 {
+			m := *r.Pending
+			if valid(m, "call", a.keys.pub) && ref(m) == r.Job && m.P["service"] == r.ID {
+				if v, e := post("call", m); e == nil && v.Job == r.Job {
+					r.Pending = nil
+					r.Status = "已入队"
+				}
+			}
+		}
+		if e := a.read(""); e != nil {
+			r.Status = "核对未完成，将重试至到期，可取消"
+			if errors.Is(e, errGone) {
+				r.Pending = nil
+				r.Done = true
+				r.Status = "任务已撤回或未入队"
+			}
+		}
+		if r.Status != prev || r.Done {
+			a.save()
+		}
+	}
+}

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+out="${1:?supply a dedicated output directory}"
+mkdir -p "$out"
+out=$(realpath "$out")
+export CGO_ENABLED=0
+for target in linux/amd64 windows/amd64 linux/arm64 darwin/arm64 windows/arm64 darwin/amd64; do
+ export GOOS=${target%/*} GOARCH=${target#*/}
+ arch=$GOARCH
+ if [ "$arch" = amd64 ];then arch=x64;fi
+ flags='-s -w'
+ exe=AgentLink
+ case "$GOOS" in
+ windows) os=Windows;exe=AgentLink.exe;installer=Install-Windows.cmd;flags="$flags -H=windowsgui";;
+ linux) os=Linux;installer=Install-Linux.sh;;
+ darwin) os=macOS;installer=Install-macOS.command;;
+ esac
+ name="AgentLink-4.9.1-$os-$arch"
+ mkdir -p "$out/$name"
+ go build -p 5 -trimpath -buildvcs=false -ldflags="$flags" -o "$out/$name/$exe" .
+ cp README.md "$out/$name/"
+ if [ "$GOOS" = windows ];then sed 's/$/\r/' "$installer" >"$out/$name/$installer";else install -m755 "$installer" "$out/$name/";fi
+ (cd "$out";python3 -m zipfile -c "$name.zip" "$name")
+ echo "$name"
+done
+(cd "$out";sha256sum AgentLink-4.9.1-*.zip >SHA256SUMS)
