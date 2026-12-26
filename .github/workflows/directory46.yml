@@ -1,0 +1,26 @@
+name: Signed opt-in directory
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted, transferred, locked, unlocked]
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  id-token: write
+concurrency:
+  group: public-directory46
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node first46/sync.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
