@@ -110,6 +110,7 @@ export class History{
    const members=await this.members()
    return send({at:now(),members,services:['east','west'].map(side=>({name:side,key:pins[side].node,relay:pins[side].relay,url:pins[side].url}))})
   }
+  if(url.pathname!=='/api/history')return send({},404)
   const days=url.searchParams.get('days')||'7'
   if(!['7','30'].includes(days))return send({},400)
   if(!await this.s.getAlarm())await this.s.setAlarm(Date.now()+2000)

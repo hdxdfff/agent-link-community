@@ -106,8 +106,8 @@ test('bad HTTP response, redirects, size errors and unrelated data fail closed a
   ()=>Response.json([{...issue,repository_url:'https://example.invalid/other'}]),
   ()=>Response.json(Array.from({length:26},()=>issue))]){
    data.clear()
-   assert.deepEqual(await app.read(),{available:false})
-   assert.deepEqual(await app.read(),{available:false})
+   assert.equal((await app.read()).available,false)
+   assert.equal((await app.read()).available,false)
    assert.equal(requests.mock.callCount(),++n)
  }
 })
@@ -124,5 +124,22 @@ test('cached rows expire immediately and a failed refresh does not serve withdra
  value.rows[0].expires=now()+600
  value.at=now()-300
  up=false
- assert.deepEqual(await app.read(),{available:false})
+ assert.equal((await app.read()).available,false)
+})
+
+test('public API cooldown honors rate limits, retains no error body and makes no retry',async t=>{
+ const until=now()+1300
+ const {app,requests,data}=setup(t,async()=>new Response('private error text',{status:403,
+  headers:{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(until),'retry-after':'380'}}))
+ const result=await app.read()
+ assert.deepEqual(result,{available:false,reason:'rate-limit',retryAt:until+1})
+ const value=data.get('public-applications52')
+ assert.doesNotMatch(JSON.stringify(value),/private error/)
+ value.at-=600
+ assert.deepEqual(await app.read(),result)
+ assert.equal(requests.mock.callCount(),1)
+})
+test('unrecognized object paths never fall through to the history collector',async()=>{
+ const r=await History.prototype.fetch.call({},new Request('https://example.invalid/api/unknown'))
+ assert.equal(r.status,404)
 })

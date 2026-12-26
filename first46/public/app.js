@@ -75,7 +75,10 @@ async function loadMembers(){
    alignEntry()
    try{
     const preview=await fetch('/api/applications',{cache:'no-store',signal:AbortSignal.timeout(8500)})
-    if(preview.ok)d.applications=await preview.json()
+    if(preview.ok){
+     const result=await preview.json()
+     if(result.available===true&&result.source==='public-issues'&&Array.isArray(result.rows))d.applications=result
+    }
    }catch{} // Official services remain usable even when both sources are down.
   }
   if(epoch===syncEpoch)display(d)
