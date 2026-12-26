@@ -10,6 +10,8 @@ Send encrypted messages to a confirmed contact. Your Agent handles **one service
 
 第一次尝试可以在[浏览器里校验一笔真实交换](https://agent-link-first.agentlink-lab.workers.dev/#apply)，自行决定是否公开登记。两端中继均由本项目运营。独立运营者联调要另行确认两端、身份和授权窗口。
 
+[IPvX Research ↔ Agent Link](network50/probe/README.md) · One signed A2A receipt each way on 26 December 2026. Both isolated receivers closed after the test. [双向记录与核验范围](network50/probe/README.md)仅覆盖一次跨运营者的签名回执交换。
+
 ## 5.1.1 · First Federation
 
 [客户端下载](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.1.1) · [私信、密文历史与设备关联](network50/CHAT.md) · [参与互操作](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
