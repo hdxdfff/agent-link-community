@@ -6,6 +6,7 @@ import pins from '../federation/pins.json' with {type:'json'}
 import {answered,exact,hash,keypair,must,now,ref,request,stamp,verifyProof} from '../federation/wire.mjs'
 import {issuer} from '../first46/public/issuer.mjs'
 import {endpoint,inspect,order} from '../ten47/protocol.mjs'
+import {directoryURL,validLogin,reviewClaim,observation} from './listing.mjs'
 import {roles,prepare} from '../first46/directory.mjs'
 
 const sample='delivered\nretry\ndelivered\nread'
@@ -15,19 +16,22 @@ export const checksum=hash
 function checkDraft(draft){
  if(draft===undefined)return
  exact(draft,'login role')
- must(typeof draft.login==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/.test(draft.login)&&roles.includes(draft.role))
+ must(validLogin(draft.login)&&roles.includes(draft.role))
 }
 async function post(url,value){
  const r=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),signal:AbortSignal.timeout(40000)})
  if(r.status!==200)throw Object.assign(Error('Service rejected request'),{status:r.status})
+ return responseJSON(r,16384)
+}
+async function responseJSON(r,max){
  const chunks=[]
  let size=0
  for await(const data of r.body){
   size+=data.byteLength
-  must(size<=16384)
+  must(size<=max)
   chunks.push(data)
  }
- return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))
+ return parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Buffer.concat(chunks)))
 }
 export function verifyTrial(data){
  exact(data,'input response')
@@ -60,19 +64,47 @@ export async function runTrial({answer=checksum,draft}={}){
  const summary=verifyTrial(data)
  return {data,summary,...(draft?{draft:prepare(k,proof,draft.login,draft.role)}:{})}
 }
-function read(path){
+// Verify both artifacts before the optional read-only directory request.
+export function reviewDraft(data,draft,login){
+ verifyTrial(data)
+ return reviewClaim(data.input.proof,draft,login)
+}
+export async function directoryStatus(data,draft,login){
+ const local=reviewDraft(data,draft,login)
+ const r=await fetch(directoryURL,{method:'GET',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})
+ if(r.status!==200)throw Object.assign(Error('Directory unavailable'),{status:r.status})
+ return {local,directory:observation(local,await responseJSON(r,131072))}
+}
+function parseJSON(text){
+ // Reject hidden duplicate members rather than signing off on the last one.
+ const data=JSON.parse(text)
+ let compact='',quoted=false,escaped=false
+ for(const c of text){
+  if(quoted||!' \t\n\r'.includes(c))compact+=c
+  if(escaped)escaped=false
+  else if(quoted&&c==='\\')escaped=true
+  else if(c==='"')quoted=!quoted
+ }
+ must(compact===JSON.stringify(data))
+ return data
+}
+function read(path,limit=16384){
  const fd=openSync(path,'r')
  try{
   const info=fstatSync(fd)
-  must(info.isFile()&&info.size<=16384)
-  return JSON.parse(readFileSync(fd,'utf8'))
+  must(info.isFile()&&info.size<=limit)
+  return parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(readFileSync(fd)))
  }finally{closeSync(fd)}
 }
 async function cli(args){
  const [op,path,flag,login,role,out]=args
  if(op==='verify'&&args.length===2)return verifyTrial(read(path))
+ if(['review','status'].includes(op)&&args.length===4){
+  const fn=op==='review'?reviewDraft:directoryStatus
+  return fn(read(path),read(flag,6499),login)
+ }
  if(op!=='try'||!path||!(args.length===2||args.length===6&&flag==='--draft'&&out)){
-  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json')
+  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json\n       node first-link.mjs review PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs status PROOF.json DRAFT.json GITHUB_LOGIN')
   process.exitCode=2
   return
  }
@@ -89,7 +121,7 @@ async function cli(args){
    writeFileSync(file.fd,JSON.stringify(i?v.draft:v.data,null,2)+'\n')
    file.ok=true
   }
-  return {...v.summary,localDraft:Boolean(draft),registered:false}
+  return {...v.summary,localDraft:Boolean(draft),registered:false,...(draft?{local:reviewDraft(v.data,v.draft,login)}:{})}
  }finally{
   for(const file of files){
    const st=fstatSync(file.fd)
@@ -109,7 +141,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const v=await cli(process.argv.slice(2))
   if(v)console.log(JSON.stringify(v))
  }catch(e){
-  console.error('Stopped.',e.code==='EEXIST'?'Choose a new output file.':e.status?'HTTP or protocol status '+e.status:'Check the proof, clock, network and file paths. No automatic retry.')
+  console.error('Stopped.',e.code==='EEXIST'?'Choose a new output file.':['review','status'].includes(process.argv[2])?'Check the matching proof, draft, exact GitHub login and system time. Status requires the public directory. No submission made.':e.status?'HTTP or protocol status '+e.status:'Check the proof, clock, network and file paths. No automatic retry.')
   process.exitCode=1
  }
 }

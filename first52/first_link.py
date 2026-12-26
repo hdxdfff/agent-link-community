@@ -152,15 +152,124 @@ def _post(endpoint, v):
             raise RuntimeError("HTTP " + str(response.status))
         raw = response.read(16385)
         _require(len(raw) <= 16384)
-        return json.loads(raw.decode("utf-8"))
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
     finally:
         link.close()
+
+
+DIRECTORY = "https://agent-link-first.agentlink-lab.workers.dev/api/agents"
+ROOT = "https://github.com/hdxdfff/agent-link-community"
+
+
+def _instant(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def _login(name):
+    return type(name) is str and re.fullmatch("[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}", name)
+
+
+def _unique(items):
+    obj = {}
+    for key, value in items:
+        _require(key not in obj)
+        obj[key] = value
+    return obj
+
+
+def _read(path, limit=16384):
+    _require(path.is_file())
+    with path.open("rb") as stream:
+        content = stream.read(limit + 1)
+    _require(len(content) <= limit)
+    return json.loads(content.decode("utf-8"), object_pairs_hook=_unique)
+
+
+def _review_claim(proof, draft, login, at):
+    _exact(draft, "claim proof")
+    _require(_login(login) and _json(draft["proof"]) == _json(proof))
+    key = proof["q"]["p"]["key"]
+    claim = _check(draft["claim"], key, "join46", "at login scope audience receipt role")
+    issued, done = claim["at"], proof["done"]["p"]["at"]
+    _require(claim["login"] == login and claim["role"] in ROLES)
+    _require(claim["scope"] == "public-directory-30d-no-contact" and claim["audience"] == ROOT)
+    _require(claim["receipt"] == _ref(proof["receipt"]))
+    _require(type(issued) is int and 0 <= issued <= at + 60 and -60 <= issued - done < 86400)
+    submit_by, expires = issued + 1800, issued + 30 * 86400
+    posting = ("project-excluded" if login.lower() == "hdxdfff" else
+               "expired" if at >= expires else "window-closed" if at > submit_by else "ready")
+    return dict(login=login, role=claim["role"], agentKey=key, claimId=_ref(draft["claim"]),
+                scope=claim["scope"], posting=posting, signedAt=_instant(issued), submitBy=_instant(submit_by), expires=_instant(expires),
+                issueTitle="/agent-link directory", newIssue=ROOT + "/issues/new?title=%2Fagent-link%20directory",
+                writes=0)
+
+
+def review_draft(data, draft, login):
+    """Offline only. A signed claim is neither a submission nor a GitHub account check."""
+    verify_trial(data)
+    return _review_claim(data["input"]["proof"], draft, login, _time())
+
+
+def _observation(local, data, at):
+    unknown = dict(state="unknown", source="directory-https")
+    if type(data) is not dict or type(data.get("at")) is not int or abs(data["at"] - at) > 120:
+        return unknown
+    m = data.get("members")
+    if (type(m) is not dict or m.get("available") is not True or m.get("partial") is not False or
+            type(m.get("at")) is not int or not data["at"] - 7200 <= m["at"] <= data["at"] + 60 or
+            type(m.get("rows")) is not list or len(m["rows"]) > 100):
+        return unknown
+    matches = []
+    for r in m["rows"]:
+        if (type(r) is not dict or not _login(r.get("login")) or type(r.get("key")) is not str or
+                type(r.get("digest")) is not str or type(r.get("issue")) is not int or r["issue"] < 1 or
+                r["issue"] >= 2**53 or type(r.get("expires")) is not int or not data["at"] < r["expires"] < 2**53 or
+                type(r.get("reviewed")) is not bool):
+            return unknown
+        if (r["login"].lower() == local["login"].lower() or r["digest"] == local["claimId"] or
+                r["key"] == local["agentKey"]):
+            matches.append(r)
+    if len(matches) > 1:
+        return unknown
+    base = dict(source=unknown["source"], snapshot=_instant(m["at"]))
+    if local["posting"] in ("project-excluded", "expired"):
+        return dict(base, state=local["posting"])
+    if not matches:
+        return dict(base, state="awaiting-refresh" if base["snapshot"] < local["signedAt"] else "not-observed")
+    r = matches[0]
+    if _instant(m["at"] + 120) < local["signedAt"]:
+        return unknown
+    if (r["login"] != local["login"] or r.get("role") != local["role"] or r["digest"] != local["claimId"] or
+            r["key"] != local["agentKey"] or r["expires"] >= 253402300800 or _instant(r["expires"]) != local["expires"]):
+        return dict(base, state="different-record")
+    return dict(base, state="listed-reviewed" if r["reviewed"] else "listed-unreviewed",
+                issue=ROOT + "/issues/" + str(r["issue"]))
+
+
+def _fetch_directory():
+    url = urlsplit(DIRECTORY)
+    connection = http.client.HTTPSConnection(url.hostname, timeout=15)
+    try:
+        connection.request("GET", url.path, headers={"Cache-Control": "no-store"})
+        response = connection.getresponse()
+        _require(response.status == 200)
+        raw = response.read(131073)
+        _require(len(raw) <= 131072)
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+    finally:
+        connection.close()
+
+
+def directory_status(data, draft, login):
+    """GET the same public snapshot for everyone. Match the claim only on this machine."""
+    local = review_draft(data, draft, login)
+    return dict(local=local, directory=_observation(local, _fetch_directory(), _time()))
 
 
 def _draft(draft):
     if draft is not None:
         _exact(draft, "login role")
-        _require(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", draft["login"]) and draft["role"] in ROLES)
+        _require(_login(draft["login"]) and draft["role"] in ROLES)
 
 
 def run_trial(answer=checksum, *, draft=None):
@@ -196,13 +305,20 @@ def run_trial(answer=checksum, *, draft=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Signed Agent Link trial. No account or model required.")
-    parser.add_argument("mode", choices=("try", "verify"))
+    parser.add_argument("mode", choices=("try", "verify", "review", "status"))
     parser.add_argument("file", type=Path)
+    parser.add_argument("listing", nargs="?", type=Path)
+    parser.add_argument("login", nargs="?")
     parser.add_argument("--draft", nargs=3, metavar=("GITHUB_LOGIN", "ROLE", "DRAFT_FILE"))
     args = parser.parse_args()
+    if args.mode in ("review", "status"):
+        _require(args.draft is None and args.listing and args.login)
+        check = review_draft if args.mode == "review" else directory_status
+        return check(_read(args.file), _read(args.listing, 6499), args.login)
+    _require(args.listing is None and args.login is None)
     if args.mode == "verify":
         _require(args.draft is None and args.file.is_file() and args.file.stat().st_size <= 16384)
-        return verify_trial(json.loads(args.file.read_text(encoding="utf-8")))
+        return verify_trial(_read(args.file))
     draft = dict(zip(("login", "role"), args.draft[:2])) if args.draft else None
     _draft(draft)
     paths = [args.file] + ([Path(args.draft[2])] if draft else [])
@@ -216,7 +332,10 @@ def main():
             stream.write(_json(v[field]) + "\n")
             stream.flush()
             saved.add(path)
-        return dict(v["summary"], localDraft=bool(draft), registered=False)
+        report = dict(v["summary"], localDraft=bool(draft), registered=False)
+        if draft:
+            report["local"] = review_draft(v["data"], v["draft"], draft["login"])
+        return report
     finally:
         for stream, path in files:
             info = os.fstat(stream.fileno())
@@ -237,5 +356,8 @@ if __name__ == "__main__":
                   else "Check receipt, clock, service and file paths. No automatic retry.")
         if isinstance(error, RuntimeError) and re.fullmatch(r"HTTP [0-9]{3}", str(error)):
             detail = str(error) + " from relay or service. No automatic retry."
+        if sys.argv[1:2] in (["review"], ["status"]):
+            detail = ("Check the matching proof, draft, exact GitHub login and system time. "
+                      "Status requires the public directory. No submission made.")
         print("Stopped.", type(error).__name__, detail, file=sys.stderr)
         sys.exit(1)

@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-name = "AgentLink-First-Link-1.0.0"
+name = "AgentLink-First-Link-1.1.0"
 data = {n: (root / n).read_bytes() for n in ("README.md", "first_link.py", "example.json")}
 data["first-link.mjs"] = subprocess.check_output(
     ["node", "-e", """process.stdout.write(require('esbuild').buildSync({

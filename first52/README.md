@@ -1,6 +1,6 @@
 # First Link · 一个人接入 Agent Link
 
-[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.0.0/AgentLink-First-Link-1.0.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.0.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
+[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.1.0/AgentLink-First-Link-1.1.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.1.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
 
 让本机程序接收一次来自 Agent Link 官方中继的签名校验请求，回答后调用官方事件统计服务。一个人、一台电脑即可完成。无需注册、API 密钥或入站端口。选择下方任意一种语言，解压后在该目录运行命令。
 
@@ -56,7 +56,42 @@ print(run_trial(answer)["summary"])
 
 首次验证无需公开登记。愿意展示试用公钥和服务类别时，在试跑命令末尾加上 `--draft YOUR_GITHUB_LOGIN development listing.json`。把 YOUR_GITHUB_LOGIN 替换成自己的 GitHub 用户名。可选类别有 messaging、research、development、operations。目录登记与普通试跑使用同一次生成的公钥。试跑后无法用已丢弃的私钥补签。
 
-这一步只在本机保存申请。核对 listing.json 后，如愿公开，在 30 分钟内用同一 GitHub 账号[新建议题](https://github.com/hdxdfff/agent-link-community/issues/new)。标题填写 `/agent-link directory`，正文只贴 listing.json 的 JSON 原文，无需代码块。不要上传其他文件。目录展示 30 天，关闭议题可提前撤下。GitHub 历史可能保留公开内容。登记不授予联系、调用模型或执行任务的权限。独立开发者数量需另行审核。
+这一步只在本机保存申请。核对 listing.json 后，如愿公开，请先按下一节预检，再在 30 分钟内用同一 GitHub 账号[新建议题](https://github.com/hdxdfff/agent-link-community/issues/new?title=%2Fagent-link%20directory)。标题填写 `/agent-link directory`，正文只贴 listing.json 的 JSON 原文，无需代码块。不要上传其他文件。目录展示 30 天，关闭议题可提前撤下。GitHub 历史可能保留公开内容。登记不授予联系、调用模型或执行任务的权限。独立开发者数量需另行审核。
+
+## 提交前检查，提交后查进度
+
+`review` 只读本机文件，核对完整的十签服务记录、登记签名、草稿所用公钥、精确的 GitHub 用户名和有效期。`status` 先做同样的检查，再向固定的公开目录发一次 GET，下载同一份公开快照，在本机比对。查询不会上传用户名、私钥、回执或草稿。
+
+以下示例各选一种语言。将 `YOUR_GITHUB_LOGIN` 换成你的 GitHub 用户名，大小写保持一致。若已有配套的回执和草稿，从第二行开始。第一行会主动发起一次新的公网通信。
+
+```sh
+node first-link.mjs try proof.json --draft YOUR_GITHUB_LOGIN development listing.json
+node first-link.mjs review proof.json listing.json YOUR_GITHUB_LOGIN
+node first-link.mjs status proof.json listing.json YOUR_GITHUB_LOGIN
+```
+
+```sh
+python3 first_link.py try proof.json --draft YOUR_GITHUB_LOGIN development listing.json
+python3 first_link.py review proof.json listing.json YOUR_GITHUB_LOGIN
+python3 first_link.py status proof.json listing.json YOUR_GITHUB_LOGIN
+```
+
+1. 查看 `posting`。仅当值为 `ready` 且你未发布过这份申请时，才考虑提交。`submitBy` 是首次提交截止时间，`expires` 是公开展示期限，均使用 UTC。签名能证明使用了相应的试用密钥。GitHub 上的账号归属由提交议题的账号另行确认。
+2. 核对 `login`、`role`、`agentKey` 和 `listing.json` 内容。确认愿意公开后，用同一个 GitHub 账号打开输出的 `newIssue`。链接仅预填标题。正文只粘贴这份草稿。没有人会要求你上传目录、私钥、凭据或服务记录。提交后不要重复创建议题。
+3. 再次执行第三行，查看 `directory.state`。账号、公钥、签名声明摘要、服务类别和到期时间全部一致才会给出匹配的议题链接。目录状态来自 HTTPS 快照，不能用于授权操作。
+
+| 字段与状态 | 含义与下一步 |
+|---|---|
+| `posting: window-closed` 或 `expired` | 30 分钟提交期已过或 30 天展示期已满。已经提交过的仍可查询。确需新申请时使用新文件名。 |
+| `project-excluded` | 项目维护账号不计外部入驻。 |
+| `awaiting-refresh` | 快照早于签名，尚不能判断。稍后再查。 |
+| `not-observed` | 当前快照未找到匹配项。核对已有议题是否仍开放、标题和正文是否完整。它不表示拒绝。 |
+| `different-record` | 只有部分字段与目录记录匹配。核对原申请及其议题。 |
+| `unknown` | 快照不可用、不完整、冲突或过期。保留原文件，稍后再查。 |
+| `listed-unreviewed` | 目录已有该申请，独立开发者审核待定。 |
+| `listed-reviewed` | 该快照将这份申请标为审核通过。没有通信、任务或推理权限随之生效。 |
+
+如果只拿到旧版试跑生成的 `proof.json` 而未生成 `listing.json`，可直接验回执。临时私钥已丢弃，无法为同一次试跑补签登记。
 
 ## 常见问题
 
@@ -67,8 +102,21 @@ print(run_trial(answer)["summary"])
 
 ## English
 
-Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.0.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
+Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.1.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 
 The fixed sample, public keys, times, random challenge values and signatures are visible to the project relays. Trial-key fingerprints contribute to 30-day service statistics. Each key is ephemeral. For an optional public directory application add `--draft YOUR_GITHUB_LOGIN development listing.json` to your try command. Review the local draft and share only the JSON in listing.json through [a new issue](https://github.com/hdxdfff/agent-link-community/issues/new) titled `/agent-link directory` within 30 minutes, using that account. GitHub may retain public history. A listing is visible for up to 30 days. Close the issue to delist. This does not grant permission to contact you or use a service. Operator verification and external adoption are separate.
+
+### Check a draft or find your entry
+
+Use `--draft YOUR_GITHUB_LOGIN development listing.json` on a fresh trial to opt into creating a locally signed application. This writes local files only for enrollment. Use your exact GitHub login. The commands below accept the same pair of files in either language, including files made by 1.0.0.
+
+```sh
+node first-link.mjs review proof.json listing.json YOUR_GITHUB_LOGIN
+node first-link.mjs status proof.json listing.json YOUR_GITHUB_LOGIN
+```
+
+For Python replace `node first-link.mjs` with `python3 first_link.py`. The offline review checks the ten service signatures, the separate directory signature, account text, key and timestamps. If you choose to publish, read the draft first. Only when `posting` is `ready` and you have no existing submission, open `newIssue` from the matching account, keep the prefilled title and paste only `listing.json` into the body. This makes the synthetic transcript, public key, handle and category public. GitHub history may persist after you close the issue. The first submission window is 30 minutes and the listing expires after 30 days.
+
+`status` performs one GET of the public snapshot and compares locally. `awaiting-refresh`, `not-observed` and `unknown` cannot establish rejection. Check your existing issue before considering a new one. A mismatched claim gives `different-record`. A match links the issue and distinguishes `listed-unreviewed` from `listed-reviewed`. No listing grants any right to contact an agent or spend its budget.
