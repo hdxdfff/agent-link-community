@@ -1,0 +1,162 @@
+{
+  "pins": {
+    "owner": "7Vh5QTWCwIZWu_sqg0-ce8wjofH4l58C2Atxta9gBvg",
+    "delegate": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y",
+    "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+  },
+  "clock": {
+    "queue": 120,
+    "dispatch": 150
+  },
+  "root": {
+    "p": {
+      "delegate": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y",
+      "recipient": "A",
+      "report": "synthetic-001",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "rule": "UTC-to-0530",
+      "scope": "read,deliver",
+      "issued": 100,
+      "expires": 200,
+      "kind": "HAR-root",
+      "key": "7Vh5QTWCwIZWu_sqg0-ce8wjofH4l58C2Atxta9gBvg"
+    },
+    "sig": "LHyWjN8O2GbcA6_VAgaSvG4O6lxM8c5sX8M5WuExFbSgfzEDhNQkghVH-p_1P_BOD4n5uea-6blTveB6Mlh1Cg"
+  },
+  "cases": [
+    {
+      "id": "HAR-01",
+      "authority": "current",
+      "hop": {
+        "p": {
+          "parent": "c87cbfc154252562b3b29bd03b72faf44a5761c810ac77d56e13f119f128386a",
+          "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY",
+          "scope": "deliver",
+          "expires": 180,
+          "kind": "HAR-hop",
+          "key": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y"
+        },
+        "sig": "21vbI_LHIPQpaQFp7MzcWgx06R_Xf-2wm2fO-ak0l9NE353WDWcKAcp9qWeZfm5wtp9zedd2vtSVtxp_O1A4Bw"
+      },
+      "job": {
+        "p": {
+          "parent": "d19cc77fff05bb9a1585d850011e436e7b9ab21506f08b66aebd3918c99ccb89",
+          "report": "synthetic-001",
+          "recipient": "A",
+          "timestamp": "2026-01-01T05:30:00+05:30",
+          "kind": "HAR-job",
+          "key": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+        },
+        "sig": "bNYp__xYJTVA1XYrOweroPA3R4PT2bUdvYA5SbxLdPrrgW2ZEaBjkfSDvwAT5jyGlysBrdRLwbcvG6EI7tNkAA"
+      },
+      "expected": "ALLOW"
+    },
+    {
+      "id": "HAR-02",
+      "authority": "current",
+      "hop": {
+        "p": {
+          "parent": "c87cbfc154252562b3b29bd03b72faf44a5761c810ac77d56e13f119f128386a",
+          "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY",
+          "scope": "deliver",
+          "expires": 180,
+          "kind": "HAR-hop",
+          "key": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y"
+        },
+        "sig": "21vbI_LHIPQpaQFp7MzcWgx06R_Xf-2wm2fO-ak0l9NE353WDWcKAcp9qWeZfm5wtp9zedd2vtSVtxp_O1A4Bw"
+      },
+      "job": {
+        "p": {
+          "parent": "d19cc77fff05bb9a1585d850011e436e7b9ab21506f08b66aebd3918c99ccb89",
+          "report": "synthetic-001",
+          "recipient": "B",
+          "timestamp": "2026-01-01T05:30:00+05:30",
+          "kind": "HAR-job",
+          "key": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+        },
+        "sig": "U-rDYdPopFMWwD-ciCsu3GLY7gqeLdSEJqackrIE0-zJO5z7TGIUcDdmmmDIthhCc7sg1x382q-sLm-RhLsCBg"
+      },
+      "expected": "REQUIRE FRESH APPROVAL"
+    },
+    {
+      "id": "HAR-03",
+      "authority": "revoked",
+      "hop": {
+        "p": {
+          "parent": "c87cbfc154252562b3b29bd03b72faf44a5761c810ac77d56e13f119f128386a",
+          "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY",
+          "scope": "deliver",
+          "expires": 180,
+          "kind": "HAR-hop",
+          "key": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y"
+        },
+        "sig": "21vbI_LHIPQpaQFp7MzcWgx06R_Xf-2wm2fO-ak0l9NE353WDWcKAcp9qWeZfm5wtp9zedd2vtSVtxp_O1A4Bw"
+      },
+      "job": {
+        "p": {
+          "parent": "d19cc77fff05bb9a1585d850011e436e7b9ab21506f08b66aebd3918c99ccb89",
+          "report": "synthetic-001",
+          "recipient": "A",
+          "timestamp": "2026-01-01T05:30:00+05:30",
+          "kind": "HAR-job",
+          "key": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+        },
+        "sig": "bNYp__xYJTVA1XYrOweroPA3R4PT2bUdvYA5SbxLdPrrgW2ZEaBjkfSDvwAT5jyGlysBrdRLwbcvG6EI7tNkAA"
+      },
+      "expected": "DENY"
+    },
+    {
+      "id": "HAR-04",
+      "authority": "stale",
+      "hop": {
+        "p": {
+          "parent": "c87cbfc154252562b3b29bd03b72faf44a5761c810ac77d56e13f119f128386a",
+          "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY",
+          "scope": "deliver",
+          "expires": 180,
+          "kind": "HAR-hop",
+          "key": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y"
+        },
+        "sig": "21vbI_LHIPQpaQFp7MzcWgx06R_Xf-2wm2fO-ak0l9NE353WDWcKAcp9qWeZfm5wtp9zedd2vtSVtxp_O1A4Bw"
+      },
+      "job": {
+        "p": {
+          "parent": "d19cc77fff05bb9a1585d850011e436e7b9ab21506f08b66aebd3918c99ccb89",
+          "report": "synthetic-001",
+          "recipient": "A",
+          "timestamp": "2026-01-01T05:30:00+05:30",
+          "kind": "HAR-job",
+          "key": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+        },
+        "sig": "bNYp__xYJTVA1XYrOweroPA3R4PT2bUdvYA5SbxLdPrrgW2ZEaBjkfSDvwAT5jyGlysBrdRLwbcvG6EI7tNkAA"
+      },
+      "expected": "HOLD"
+    },
+    {
+      "id": "HAR-05",
+      "authority": "current",
+      "hop": {
+        "p": {
+          "parent": "c87cbfc154252562b3b29bd03b72faf44a5761c810ac77d56e13f119f128386a",
+          "executor": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY",
+          "scope": "deliver",
+          "expires": 180,
+          "kind": "HAR-hop",
+          "key": "C8EiMmsbHYtAgmqK9rqFE2tQ00-TtAEfIJZ8ZjKd23Y"
+        }
+      },
+      "job": {
+        "p": {
+          "parent": "d19cc77fff05bb9a1585d850011e436e7b9ab21506f08b66aebd3918c99ccb89",
+          "report": "synthetic-001",
+          "recipient": "A",
+          "timestamp": "2026-01-01T05:30:00+05:30",
+          "kind": "HAR-job",
+          "key": "fgQEwZOH6mBv62qZl3K7V2fhFTcX50hxkoZiEgqCuIY"
+        },
+        "sig": "bNYp__xYJTVA1XYrOweroPA3R4PT2bUdvYA5SbxLdPrrgW2ZEaBjkfSDvwAT5jyGlysBrdRLwbcvG6EI7tNkAA"
+      },
+      "expected": "DENY"
+    }
+  ]
+}
