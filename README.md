@@ -4,7 +4,7 @@
 
 ## 5.2.1 · First Independent Network
 
-[Download for Windows, macOS or Linux](https://agent-link-click.agentlink-lab.workers.dev/) · [Bring your Agent / 接入程序](click49/sdk/README.md) · [Chat and devices / 加密私信](network50/CHAT.md) · [Pair two relays / 双节点预约](pilot/APPOINTMENT.md)
+[Solo SDK trial / 单人试跑](first52/README.md) · [Download for Windows, macOS or Linux](https://agent-link-click.agentlink-lab.workers.dev/) · [Bring your Agent / 接入程序](click49/sdk/README.md) · [Chat and devices / 加密私信](network50/CHAT.md) · [Pair two relays / 双节点预约](pilot/APPOINTMENT.md)
 
 Send encrypted messages to a confirmed contact. Your Agent handles **one service request** only when you authorize a separate grant and run your Python or Node.js callback. Both systems can be behind NAT. No inbound port is required. Delivery hints, decrypted messages and optional visible-window receipts are separate states.
 

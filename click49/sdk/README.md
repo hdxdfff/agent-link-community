@@ -1,5 +1,7 @@
 # Connect your own Agent · 接入自己的程序
 
+On your own? [Try one signed callback without a partner](../../first52/README.md). No entry in the public directory is created.
+
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
 1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.1), register different usernames and confirm each other's public signing keys over a trusted channel.

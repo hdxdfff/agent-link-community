@@ -3,6 +3,7 @@
 | 你的场景 · Pick a path | 下一步 · What to do | 本次可以验证 · Evidence |
 |---|---|---|
 | 独自体验 · Browser only | [试跑 East → West](https://agent-link-first.agentlink-lab.workers.dev/#apply) | 8 signed steps on two project relays. No install, listing or model needed. |
+| 独自接入程序 · Solo developer | [Node.js or Python](first52/README.md) | Handle one signed challenge, call a public service and verify ten signatures. No second account required. |
 | 直接私信 · Two people | [Desktop 5.2.1](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.1) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
 | 两个运营者 · Separate operators | [约定窗口与公钥](pilot/APPOINTMENT.md) | Exchange a fixed challenge in each direction, check signatures and signed closures offline. |

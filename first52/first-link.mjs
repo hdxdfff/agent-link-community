@@ -1,0 +1,115 @@
+// One ephemeral, opt-in round with the project relays. No persistent credentials.
+import {closeSync,fstatSync,lstatSync,openSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import pins from '../federation/pins.json' with {type:'json'}
+import {answered,exact,hash,keypair,must,now,ref,request,stamp,verifyProof} from '../federation/wire.mjs'
+import {issuer} from '../first46/public/issuer.mjs'
+import {endpoint,inspect,order} from '../ten47/protocol.mjs'
+import {roles,prepare} from '../first46/directory.mjs'
+
+const sample='delivered\nretry\ndelivered\nread'
+const result='[["delivered",2],["retry",1],["read",1]]'
+const chain=()=>[pins.east.relay,pins.west.relay,pins.west.node,pins.link]
+export const checksum=hash
+function checkDraft(draft){
+ if(draft===undefined)return
+ exact(draft,'login role')
+ must(typeof draft.login==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/.test(draft.login)&&roles.includes(draft.role))
+}
+async function post(url,value){
+ const r=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),signal:AbortSignal.timeout(40000)})
+ if(r.status!==200)throw Object.assign(Error('Service rejected request'),{status:r.status})
+ const chunks=[]
+ let size=0
+ for await(const data of r.body){
+  size+=data.byteLength
+  must(size<=16384)
+  chunks.push(data)
+ }
+ return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)))
+}
+export function verifyTrial(data){
+ exact(data,'input response')
+ const {input,response}=data
+ const report=inspect(input,response,issuer)
+ must(report.service==='counts'&&input.text===sample&&report.output===result)
+ return {verified:true,signatures:10,service:report.service,counts:JSON.parse(report.output),receipt:ref(response.answer)}
+}
+// Only a verified random challenge is passed to the local callback. Neither a
+// remote endpoint nor a message can select a file, tool or command to execute.
+export async function runTrial({answer=checksum,draft}={}){
+ must(typeof answer==='function')
+ checkDraft(draft)
+ const k=keypair()
+ const q=request(k,pins.east.relay,pins.west.relay,pins.link)
+ const base=pins.east.url+'/v1/'
+ const t=await post(base+'open',{q})
+ exact(t,'q f r w')
+ const req=answered(t,...chain())
+ must(req.key===k.key&&req.id===q.p.id&&t.q.sig===q.sig&&req.service==='checksum'&&Math.abs(now()-req.at)<=120)
+ const challenge=t.r.p.challenge
+ const reverse=await answer(challenge)
+ must(reverse===hash(challenge)&&Math.abs(now()-req.at)<=120)
+ const ack=stamp(k,'ack',{answer:ref(t.w),reverse})
+ const proof=await post(base+'confirm',{q,ack})
+ const done=verifyProof(proof,...chain())
+ must(done.id===req.id&&proof.q.sig===q.sig&&proof.ack.sig===ack.sig)
+ const input=order(k,proof,'counts',sample,issuer)
+ const data={input,response:await post(endpoint,input)}
+ const summary=verifyTrial(data)
+ return {data,summary,...(draft?{draft:prepare(k,proof,draft.login,draft.role)}:{})}
+}
+function read(path){
+ const fd=openSync(path,'r')
+ try{
+  const info=fstatSync(fd)
+  must(info.isFile()&&info.size<=16384)
+  return JSON.parse(readFileSync(fd,'utf8'))
+ }finally{closeSync(fd)}
+}
+async function cli(args){
+ const [op,path,flag,login,role,out]=args
+ if(op==='verify'&&args.length===2)return verifyTrial(read(path))
+ if(op!=='try'||!path||!(args.length===2||args.length===6&&flag==='--draft'&&out)){
+  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json')
+  process.exitCode=2
+  return
+ }
+ const draft=out?{login,role}:undefined
+ checkDraft(draft)
+ const files=[]
+ try{
+  for(const file of draft?[path,out]:[path]){
+   const fd=openSync(file,'wx',0o600)
+   files.push({file,fd,ok:false})
+  }
+  const v=await runTrial({draft})
+  for(const [i,file] of files.entries()){
+   writeFileSync(file.fd,JSON.stringify(i?v.draft:v.data,null,2)+'\n')
+   file.ok=true
+  }
+  return {...v.summary,localDraft:Boolean(draft),registered:false}
+ }finally{
+  for(const file of files){
+   const st=fstatSync(file.fd)
+   closeSync(file.fd)
+   if(!file.ok){
+    // Do not remove a file substituted after the exclusive creation.
+    try{
+     const s=lstatSync(file.file)
+     if(s.dev===st.dev&&s.ino===st.ino)unlinkSync(file.file)
+    }catch{}
+   }
+  }
+ }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ try{
+  const v=await cli(process.argv.slice(2))
+  if(v)console.log(JSON.stringify(v))
+ }catch(e){
+  console.error('Stopped.',e.code==='EEXIST'?'Choose a new output file.':e.status?'HTTP or protocol status '+e.status:'Check the proof, clock, network and file paths. No automatic retry.')
+  process.exitCode=1
+ }
+}

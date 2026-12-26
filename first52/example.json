@@ -1,0 +1,108 @@
+{
+  "input": {
+    "proof": {
+      "q": {
+        "p": {
+          "a": "dr060K2KJnl_bKyI0o6PgmKZp8kZs5-TxJF_L8kCdtA",
+          "b": "9-WX-xjmIzf8TP0XJXbbZct9xQu-2i-WrxmfNM1fs6A",
+          "link": "1e69dded773d5b16318d43dbd1a34463",
+          "input": "48dc20027e295a9a76db151f2ace84d9",
+          "at": 1798297506,
+          "id": "dd68a81b12055f7e7b13ce8b849f3925",
+          "service": "checksum",
+          "kind": "ask",
+          "key": "bPAF1_0rA4dM2_syHBz7O9WKd8l9jnYvon3Nkpafsds"
+        },
+        "sig": "7im3Pu_Qsb2euImhnZZRDRauE7KP2e1nM-fOaFJOhLhypS2IlkisM0Y-U96YQ7tyS9V8oiP25A0I4GB41qjqAA"
+      },
+      "f": {
+        "p": {
+          "request": "5c346513ef37c26617131543c04b51759efd1631e49fed6fcc3aae1c5f41507e",
+          "kind": "route",
+          "key": "dr060K2KJnl_bKyI0o6PgmKZp8kZs5-TxJF_L8kCdtA"
+        },
+        "sig": "8Clk-xLvlFpVEVpRZciqxPMLb-7XkXfYecTq3HU8Nmq-dYzSEz05H6A5ZhUCWfloW1GadcqpXY4SqFgJmjksAA"
+      },
+      "r": {
+        "p": {
+          "route": "423e969a9be9a6bb61ae3b31e8a596a785d6ef15e48ebd3fb0ec01a6ba057c24",
+          "output": "75b845bc1908c2e6084da0518c4ce37c0a7fff9ab8166a4adf15749df28b1e53",
+          "challenge": "54695eb27aed1ea1f2c85b8c2b3fb4df",
+          "model": "none",
+          "kind": "answer",
+          "key": "JTYvG8wlfM2dHDVBrLFc_dRZNYbhG0EERq7brnMPsG8"
+        },
+        "sig": "1TklQjKPXohNY6IVMO8CFAJX9L9li8ywWpD7olTdbuO5XKBKdEoJUM4sxJB2XnypMpdSj0ffbACgKYYcGR8wAw"
+      },
+      "w": {
+        "p": {
+          "answer": "2dc4b086ce4138b3141197a9ed534d003eb8cd1e0869aca70f0078394bda9575",
+          "kind": "witness",
+          "key": "9-WX-xjmIzf8TP0XJXbbZct9xQu-2i-WrxmfNM1fs6A"
+        },
+        "sig": "6xSY7vz87g62alPXeZxYWm6_eExLBR6hbV9-7YXRm3b77r1irUhryNhgyjZyI1lcq8On_CHuWl4166fWsHr1CQ"
+      },
+      "ack": {
+        "p": {
+          "answer": "1409c2172c2233a65c2fc781ed2a2e2c77f91d071310fe6c3b84078f770b309b",
+          "reverse": "ca1cb5efc319b79ec3a36a19cbd0b075b956e01585ad0f984345f137f2af0829",
+          "kind": "ack",
+          "key": "bPAF1_0rA4dM2_syHBz7O9WKd8l9jnYvon3Nkpafsds"
+        },
+        "sig": "18yxU_g_Vdngn70YwyY9fZ-G-hBEWXkZYycMTbkiFbtTpXTiJeUDElJwDlcDsSTlZwa0TnTtPX214kg-ObTCBQ"
+      },
+      "pass": {
+        "p": {
+          "ack": "3352d04f37830d9b7d72d5dbf8258b9c29c9d34c4a60fa13d44b152f08db9d20",
+          "kind": "pass",
+          "key": "dr060K2KJnl_bKyI0o6PgmKZp8kZs5-TxJF_L8kCdtA"
+        },
+        "sig": "g1k-SlQ5UyHxRED-ufKIJ0UzmbUGV2QAiElgiryPGDA_AsTNhv4FvT8HVC2FOWGfckpqwQ18U4NRjM4LxwYLBw"
+      },
+      "done": {
+        "p": {
+          "pass": "35b69430195f46e846d25ae030c8babd34ab1f7c76a9f7e28f845719d9331a79",
+          "at": 1798297508,
+          "kind": "complete",
+          "key": "9-WX-xjmIzf8TP0XJXbbZct9xQu-2i-WrxmfNM1fs6A"
+        },
+        "sig": "8wzk0orhdH0b5NRfbmPeAHXq8eLe2MUSNolG1N0rANfF8RIJrZh2hKURulr2v5zNx27UCLZ8QZPv3evRk2eYBA"
+      },
+      "receipt": {
+        "p": {
+          "complete": "74ccfcd2171136fe84e6f9806db0fbc92070823e7c9af7280c1c828bec2a74e0",
+          "kind": "receipt",
+          "key": "dr060K2KJnl_bKyI0o6PgmKZp8kZs5-TxJF_L8kCdtA"
+        },
+        "sig": "FanGTA3BEbYlOaV-oaBJ9vzIZMf6eV-E-XV4KiF-RdgSKlnr-FGPXTctkcoBOHETH43NP0R9VB68mXh0emdEDw"
+      }
+    },
+    "text": "delivered\nretry\ndelivered\nread",
+    "call": {
+      "p": {
+        "at": 1798297508,
+        "id": "356cde0ffd2a80137e52efa136b62cec",
+        "receipt": "724b7936640d7bc26366d325b72d4170f617f473a2e70b7fb4a8f7719b3b95d3",
+        "service": "counts",
+        "body": "0f23d078e044bae156e97611c6f2cf7ef03d1aaefb6746f0914ba3362d2f1dea",
+        "to": "Ym2nLLtYKrNEE3FCqlK5QGjDLuWngGBqEnxIYTAiCBY",
+        "kind": "call47",
+        "key": "bPAF1_0rA4dM2_syHBz7O9WKd8l9jnYvon3Nkpafsds"
+      },
+      "sig": "8CJ_NFjHjjuv_HEYQwFJKxq2im9yLcrz0_WVdLbxcBmzv8y2_3heXvkD2F7zoXt4zYAFmq3cybfJWo_4oCStAg"
+    }
+  },
+  "response": {
+    "output": "[[\"delivered\",2],[\"retry\",1],[\"read\",1]]",
+    "answer": {
+      "p": {
+        "at": 1798297509,
+        "request": "f49ac470329f7e505c987c43e9772f7b3aef0e91bcf2bbc8247fe5fcf31a835f",
+        "result": "8324f86eb5b429b2408e3ebe60da5ff89a8d9bf15d0780168cc76babf15b418c",
+        "kind": "answer47",
+        "key": "Ym2nLLtYKrNEE3FCqlK5QGjDLuWngGBqEnxIYTAiCBY"
+      },
+      "sig": "WskXvZxmCyX5l6dg1IUjFKqW1wiOWWRLzA5Omqgs3MEjLLsZmepXPRX4CyBuF_shW6JMcZZCsZvQTiZh1NiaDw"
+    }
+  }
+}
