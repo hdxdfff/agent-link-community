@@ -1,0 +1,24 @@
+{
+  "format": "agent-link/data-plan/1",
+  "run": "offline-103d8abad6e34210878e1525da676ec2",
+  "path": "offline-fixture",
+  "gateway": "none",
+  "left": {
+    "id": "lab-left",
+    "publicKey": "YV_ho2pcSJYxJ1HfgmuA9f90PLQdNXY5vcMCFQ-IOa0"
+  },
+  "right": {
+    "id": "lab-right",
+    "publicKey": "6MBnxPQj7MXFECVs2LIKsUbj_6uhwEOBj6L4yU96P5k"
+  },
+  "requests": [
+    {
+      "id": "67ea029c-b71b-4c58-bf89-4c53ed369c3a",
+      "from": "left"
+    },
+    {
+      "id": "fd36364c-6432-43bb-b0d9-4c0c46eaacad",
+      "from": "right"
+    }
+  ]
+}

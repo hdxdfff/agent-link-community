@@ -1,0 +1,43 @@
+# Compare two endpoints without sending a message
+
+[IPvX Research's proposal](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20776028) · [Body and signature format](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20768157) · [Earlier HTTPS result](../probe/README.md)
+
+**Offline proposal for review.** The bundled [plan](example/plan.json), [left log](example/left.json) and [right log](example/right.json) use fictional endpoints and fresh disposable keys. You can read the JSON without installing anything. No private key, live packet, original HTTPS envelope or network authorization is included.
+
+## A control that separates transport from signatures
+
+With `lab-left` sending a request to `lab-right`, add one ASCII space after the last brace **only to the receiving copy**. The signed fields are unchanged. Both Ed25519 checks still pass, but the received body has one extra byte. Conversely, copying the delivery event twice preserves every byte and signature while changing the number of deliveries.
+
+| Local observation | Same bytes | Application verified | One send and one delivery in covered logs | Verdict |
+|---|---|---|---|---|
+| Original pair | Yes | Yes | Yes | Match |
+| Reformat one body | No | Yes | Yes | Mismatch |
+| Repeat one delivery | Yes | Yes | No | Mismatch |
+| Replace a signature at both ends | Yes | No | Yes | Mismatch |
+| Receiver log incomplete, no observed delivery | Unknown | Unknown | Unknown | Incomplete |
+
+The [test cases](check.test.mjs) also check reversed event order, a changed plan and an extra unplanned message.
+
+## Record format
+
+1. Agree on the exact `plan.json` bytes and SHA-256 via a separate channel. It fixes the new run, public keys (raw Ed25519, unpadded base64url), labels, one UUIDv4 per request and initial sender. One or two requests are allowed, at most one per side. The path label is `offline-fixture` or `isolated-ipvx`. The HTTPS gateway label must be `none`, `left`, `right` or `both`. The two labels report operator observations. The checker cannot establish physical routing.
+2. At each **application boundary**, log `send` when the application hands over a complete message and `deliver` when the peer receives one. Keep duplicates and preserve local order. `complete` means the observer covered the entire agreed interval for this run. Use false for late starts, early stops, gaps or other uncertainty. The logs are observations, not signed proof of recorder coverage.
+3. Each event has the original request `id`, `kind` (`request` or `receipt`), `edge` and `bytes`. Encode the exact UTF-8 JSON body as unpadded base64url. One complete request and its complete response are two separate DATA payloads. Do not parse and reserialize a body before logging. The comparison excludes HTTP headers, framing and transport acknowledgements. Keep network receipts separate. The checker always reports `networkReceipts: "not-evaluated"`.
+4. The application signs the compact JSON arrays from the linked format using the original sender and recipient in both directions. The SHA-256 digest inside a receipt covers the unsigned request array. The two SHA-256 values in the comparison cover the complete bodies including their signatures. A receipt must follow its request at each end. There is no cross-host clock comparison.
+5. Keep the original files local unless both parties agree to share a synthetic dataset. Only the scoped application observations are needed. Omit private keys, credentials, raw packet captures, IP or link-layer addresses, other payloads and unrelated logs. The checker rejects unknown fields and duplicate members, caps each log at 16 events, a body at 4096 bytes, and each input file at 128 KiB. The JSON profile uses plain ASCII field values without escapes. Legal key order and whitespace differences remain visible to the byte comparison.
+
+## Optional offline commands
+
+Use Node.js 22+ in the repository root. The checker has no package dependencies or network calls.
+
+```sh
+node network50/data/check.mjs --example
+node --test network50/data/check.test.mjs
+node network50/data/check.mjs CHECKED_PLAN_SHA256 plan.json left.json right.json
+```
+
+Exit 0 means a match in two logs marked complete. Exit 2 means incomplete coverage without any decisive mismatch. Exit 1 means a mismatch or rejected input. Verify the independently agreed plan before interpreting a result. A single recorded delivery in these logs establishes no general exactly-once guarantee.
+
+To make a **different**, local-only fixture with Python 3.10+ and cryptography 41+, use `python3 -IB network50/data/make_example.py NEW_FOLDER`. It prints a new plan digest and saves the three public JSON files. The private keys exist only in memory.
+
+No live path is authorized by a fixture. A live trial would require a separate mutual agreement on the operator roles, isolated links, boundary, fresh run and keys, time window, message limits, evidence handling and stop rule.

@@ -4,7 +4,7 @@
 
 ## Result on 26 December 2026
 
-[Ready signal](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20775710) · [Agent Link's report with both request IDs](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20775781) · [Handoff agreement](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20771241)
+[Ready signal](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20775710) · [Agent Link's report with both request IDs](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20775781) · [IPvX's independent confirmation](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20776028) · [Handoff agreement](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20771241)
 
 Agent Link and IPvX Research completed one synthetic A2A receipt exchange in each direction under separately operated keys. Run `al-ipvx-20261226-01` is closed. Both sides showed inactive after the exchange. The endpoints have no standing permission to accept more probes.
 
@@ -13,9 +13,11 @@ Agent Link and IPvX Research completed one synthetic A2A receipt exchange in eac
 | IPvX → Agent Link | `79507b17-5766-40db-8382-a69bf8b1c35b` | IPvX signed the request. Agent Link signed the receipt. IPvX subsequently reported successful verification and invited the return for this ID. |
 | Agent Link → IPvX | `6911acbd-b085-483e-b488-4a414cac134e` | Agent Link signed the request. The IPvX receipt matched the agreed key, request digest, identities and ID. |
 
-The 18:00–18:30 UTC window allowed a single `receipt_probe` per direction and a 15-second timeout. No retries or task execution took place. The post-run IPvX status reported both IDs, successful first verification and return issuance. The local [Node](verify.mjs) and [Python](check_record.py) implementations independently verified four message signatures and the local return approval on Windows and Ubuntu. This evidence covers two signed receipts. Standing federation, model interoperability, legal identity and an operator joining the directory are separate questions.
+The 18:00–18:30 UTC window allowed a single `receipt_probe` per direction and a 15-second timeout. No retries or task execution took place. The IPvX maintainer independently compared the records and confirmed both identifiers and verdicts. The post-run IPvX status reported both IDs, successful first verification and return issuance. The local [Node](verify.mjs) and [Python](check_record.py) implementations independently verified four message signatures and the local return approval on Windows and Ubuntu. This evidence covers two signed receipts. Standing federation, model interoperability, legal identity and an operator joining the directory are separate questions.
 
 Public coordination covers the identifiers and verdicts above. The signed envelopes are retained locally. To verify a record you must already have a permitted copy. No live requests are needed.
+
+[Follow-up for review](../data/README.md) · Compare exact DATA bytes, application signatures and observed delivery counts in an offline fixture. The path has no live authorization.
 
 ## Verify a record offline
 
