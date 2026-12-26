@@ -1,0 +1,51 @@
+{
+  "name": "agent-link-tasks",
+  "main": "worker.mjs",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRIAL",
+        "class_name": "Trial"
+      },
+      {
+        "name": "SINK",
+        "class_name": "Sink"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "tasks43",
+      "new_sqlite_classes": [
+        "Trial",
+        "Sink"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "EAST",
+      "service": "agent-link-37-east"
+    },
+    {
+      "binding": "WEST",
+      "service": "agent-link-37-west"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "423143",
+      "simple": {
+        "limit": 90,
+        "period": 60
+      }
+    }
+  ]
+}

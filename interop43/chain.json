@@ -1,0 +1,180 @@
+{
+  "cloud": {
+    "lease": {
+      "p": {
+        "id": "61dbbe913ce88c88418e3aff9cdc9daa",
+        "at": 1798273063,
+        "src": "al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM",
+        "dst": "al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY",
+        "rev": 1,
+        "other": 1,
+        "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "until": 1798273363,
+        "kind": "cloud.enable",
+        "key": "OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8"
+      },
+      "sig": "p7EIuiyPgb4ojNJXtcvnBR6hST9tNnqDzNjYUs5cJ1qq1VqxygwUGK5wkWHy_jSRj9GsjakCaDeTaIQvvTthDw"
+    },
+    "job": {
+      "p": {
+        "id": "ffef65046170b1fcd7055084edaa65a3",
+        "at": 1798273067,
+        "src": "al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY",
+        "dst": "al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM",
+        "rev": 1,
+        "ticket": "217875f944084406d8fbd04666b8fcd667fc7e4625af1fcd782ce830c060556d",
+        "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "start": 1798273087,
+        "until": 1798273363,
+        "prompt": "What is 19 plus 24? Reply with the numeral only.",
+        "kind": "cloud.post",
+        "key": "X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o"
+      },
+      "sig": "paukdpxtcNkZ4SBKCbpHBZTj7X_TMhRTafHXlw4EMjUWJlo2Q8wwy-CWDSy6bDVJQ0aLaK1CVr9u58jO8iDLCg"
+    },
+    "ready": {
+      "p": {
+        "ticket": "217875f944084406d8fbd04666b8fcd667fc7e4625af1fcd782ce830c060556d",
+        "task": "cf8f24031c09905c3c8cfd0cf211789f78cc87f48c8e08a8bc14069383abb2ad",
+        "at": 1798273087,
+        "kind": "cloud.ready",
+        "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+      },
+      "sig": "LSh3JEWZz8q4oGoFec0jJKq2n7Iy5qUsthyJXVjGYrmFajYhrMjhO-3iz7-zM12ivXAwFvfVxlLLlJ0f8RMvCA"
+    },
+    "gate": {
+      "p": {
+        "ticket": "217875f944084406d8fbd04666b8fcd667fc7e4625af1fcd782ce830c060556d",
+        "ready": "736d7530d15ff3ee70c7651cfbd8a1b565460a7433569648ce999ebd88f4c398",
+        "at": 1798273089,
+        "kind": "cloud.live",
+        "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+      },
+      "sig": "oiCpYMPmbzMA0WZsx9-gbH21Vk-1qfh7ZMF128xWiBziHUZR7QwOf0AproZmg5GnvAWHHjl9t3fS7CV34b_7BQ"
+    },
+    "answer": {
+      "p": {
+        "task": "cf8f24031c09905c3c8cfd0cf211789f78cc87f48c8e08a8bc14069383abb2ad",
+        "ticket": "217875f944084406d8fbd04666b8fcd667fc7e4625af1fcd782ce830c060556d",
+        "gate": "a669e0f4d2e0908994f815966745dbbd492083b1cebf9f1b73f564e0b8151668",
+        "engine": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "started": 1798273089,
+        "at": 1798273089,
+        "output": "43",
+        "kind": "cloud.answer",
+        "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+      },
+      "sig": "jYJL4s_33ooK99QiuQp5PcaqjvTioodvpcfDr4lpaBN25YTFaaz9siQ5uubHRNGQa8M-ZtRj5Z8iaGCjdNgDCQ"
+    },
+    "ack": {
+      "p": {
+        "ticket": "217875f944084406d8fbd04666b8fcd667fc7e4625af1fcd782ce830c060556d",
+        "answer": "808c113a733be0d6bf6e7a80024ecb4777c7670bcdc260f026505654790edfc2",
+        "at": 1798273090,
+        "kind": "cloud.ack",
+        "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+      },
+      "sig": "i9_fvdVxWdSZgsrmktucUuoCPTjCFiGvNU8AihkabdOW9hdV4PhJowM1s_3COVSnxgDO_H3P1-TdA2lwqXmLCA"
+    }
+  },
+  "local": {
+    "query": {
+      "p": {
+        "id": "a4e9e620b3cc9eafca58e3e05bbaf98b",
+        "at": 1798273120,
+        "src": "al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY",
+        "dst": "al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM",
+        "target": "337db0bf6ef555bd50cde53c29db9939",
+        "kind": "agent.receipt",
+        "key": "X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o"
+      },
+      "sig": "QLaAbl0UnHyM9B9sTTvcDQCG7lrq5fAOWwmDQo5y6te9O74pqq55hT7NgBRyfJ3G6d5A79Kzuay-8PxbqiSiDA"
+    },
+    "receipt": {
+      "p": {
+        "for": "4b53dbdb87502f20461fae5682d863e5250474e66679413c8fc8b361b914af40",
+        "at": 1798273122,
+        "body": "{\"target\":\"337db0bf6ef555bd50cde53c29db9939\",\"tag\":\"726ab746b0685c7f1f37d481e3e33e4d853ecc76a7f90479dc3badbbcf634680\",\"reply\":\"cd2e40f6106dc2bc299f2c8414f164f7\",\"answerTag\":\"1ee995c4ff45376477c97801f04be6eba84d3c555a59a29e72a0d8a939d1910d\",\"started\":1798273105,\"deadline\":1798273258,\"notice\":{\"p\":{\"op\":\"ack\",\"from\":\"summit\",\"to\":\"link\",\"at\":1798273120,\"nonce\":\"92b557b4b38df39d5e815f8dcc37dc0a\",\"tag\":\"1ee995c4ff45376477c97801f04be6eba84d3c555a59a29e72a0d8a939d1910d\",\"version\":1,\"claim\":\"{\\\"p\\\":{\\\"id\\\":\\\"eae1e76d9683c8e6748c36d31e283252\\\",\\\"at\\\":1798273120,\\\"src\\\":\\\"al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM\\\",\\\"dst\\\":\\\"al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY\\\",\\\"target\\\":\\\"cd2e40f6106dc2bc299f2c8414f164f7\\\",\\\"kind\\\":\\\"read\\\",\\\"key\\\":\\\"OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8\\\"},\\\"sig\\\":\\\"CMAkBiu61s67C06igOaslQFJEAf8imk9UxhrYfJInFkKuqZ2j_VL_0hl1AlHIQVpKyZkQcBc8hCi5oRak_o-BA\\\"}\",\"kind\":\"hop\",\"key\":\"14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI\"},\"sig\":\"w05itwKqTr7q0Tarulx4WZc6ESTPkXrvhc5FzfrxbIzq9_a3C-uOltkG_wkdU9P7FAoFrccWRH7WN67gG324AA\"}}",
+        "kind": "proof",
+        "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+      },
+      "sig": "IskP0Xf70lligGH7c1ILOQS1F33_iCNMC-un23yTBKcLs9v_jcRQ2PnjDjfjeP-z-llapJyfJvDSe8rsHiNBAw"
+    }
+  },
+  "declarations": [
+    {
+      "p": {
+        "previous": "42f4f831d9cae65e97d8e5b36a54faf13ab1c367cc61f19665d08aed430468fa",
+        "code": "e1fbb2432c08223ae03efaca0630e474655af08b05f73b8fa91d979ba9965c8b",
+        "question": "A service counted 43 boxes. Nine more arrive. How many now? Answer with just the number.",
+        "engine": "qwen3:8b",
+        "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "output": "52",
+        "kind": "exchange43",
+        "key": "X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o"
+      },
+      "sig": "yQliTsVmWmFV1cpc03-gDSPWNoUwIAFzKhxehubAnPHeEJnYgXVX7gah3cbER_oGqWzxc3opRP5rghw6aYeMCg"
+    },
+    {
+      "p": {
+        "previous": "42f4f831d9cae65e97d8e5b36a54faf13ab1c367cc61f19665d08aed430468fa",
+        "code": "e1fbb2432c08223ae03efaca0630e474655af08b05f73b8fa91d979ba9965c8b",
+        "question": "A service counted 43 boxes. Nine more arrive. How many now? Answer with just the number.",
+        "engine": "qwen3:8b",
+        "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "output": "52",
+        "kind": "exchange43",
+        "key": "OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8"
+      },
+      "sig": "FJZRRUqPp-9tKkYUPYsP2aeo94xr1aXgRxXzHiifincklYVVp7IH7VDqU8wwZO8C5dsjAR5U8c3PRA4mNHerDQ"
+    }
+  ],
+  "closures": [
+    {
+      "query": {
+        "p": {
+          "id": "1d51742d6edb3b83cc414be80bda7c5e",
+          "at": 1798273128,
+          "src": "al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY",
+          "dst": "al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM",
+          "kind": "grant",
+          "key": "X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o"
+        },
+        "sig": "YQ4afHSj2APvS0VMLE8_2DRaYvSHXprOwfQ9aykySD7mde9EsP-X1Fu3PkeN9-l_laoV_1XlEUVlW7cbdvC7BQ"
+      },
+      "receipt": {
+        "p": {
+          "for": "e1f297063a8eb5bbb22a8e1ab9f142ff0b85236966ecb0ef51bd6073f4e6e085",
+          "at": 1798273129,
+          "body": "{\"rev\":2,\"until\":0,\"mask\":0}",
+          "kind": "proof",
+          "key": "Gw7n5Od5ENNdGCMPZ963cZlBNYG6QQOgRR2B96hiWpQ"
+        },
+        "sig": "CeTWdL6Thw_lbCTSPxclAO1rGML7kxa96RW7kHeS0pUHNxiAcMU7xyvdNO1BxHVRZ8O2ykhmRn0opTFLWCUiAw"
+      }
+    },
+    {
+      "query": {
+        "p": {
+          "id": "b354c7a294234b4ca1268f918971008c",
+          "at": 1798273126,
+          "src": "al38:summit:OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8:i3jfaTd-eIWr5awtHWAwnmZ4jJ48LFfiN2M71QWaYCM",
+          "dst": "al38:link:X6C2x8Y0hT33y5toQhIjPncSJmSDIh1tZKVxBFK9b7o:fGBxTjzFpBehyT30TkhDxfFGXDdrCOPn5T_Yxy8s_gY",
+          "kind": "grant",
+          "key": "OEEDaOkYAg3-cAPQm7czRHQ-xV_Gmaqm_Nno0YfUrW8"
+        },
+        "sig": "3otRGY8snCN1LcNHH9Ia9h7k0mJikBEcFpai5u-dgm_VnMFcgrKFhlW2yOp1MioAWmtnMXrrzrRZ3juHY5zqAg"
+      },
+      "receipt": {
+        "p": {
+          "for": "cdc5c7f9dc22dae9f1369174727a01785a46da776b99eddfa62ea3e229f61563",
+          "at": 1798273127,
+          "body": "{\"rev\":2,\"until\":0,\"mask\":0}",
+          "kind": "proof",
+          "key": "14G8Ed0rh2oL_15EBpEG67BIRqvZ6PdXipjm3Sr_4tI"
+        },
+        "sig": "arSgAzWRkXRrLdKuDRuKP-VkwAedQePyHNCPFQUqmpJ3a6uymcDv6tAR4PTvKntoAmfH261dXvUNFWiIaSHjDw"
+      }
+    }
+  ]
+}

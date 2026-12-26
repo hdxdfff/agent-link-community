@@ -18,3 +18,5 @@ Please send the public test guide in an automated reply on this issue.
 This issue is public. Leave out credentials, private keys, trial folders, customer content and recovery files. We will agree on the scope before any connection. Close the issue to stop replies.
 
 中文可直接说明测试环境、期望结果和方便的时段。请勿在公开讨论中附上整个联调目录。
+
+For the optional signed operator-interest comment, see the [4.3.1 guide](https://github.com/hdxdfff/agent-link-community/tree/main/interop43). The signed request only starts a discussion. Do not paste deployment files or private keys.

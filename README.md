@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.3.1 · Run your first A2A task
+
+[Download the trial kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.3.1/agent-link-4.3.1.zip) · [Python SDK and independent operator setup](interop43/README.md) · [Signed network data](https://agent-link-tasks.agentlink-lab.workers.dev/v1/network)
+
+解压后使用 Node.js 22.13+ 运行 `node launch43.mjs --live`。无需注册，即可检查一次异步任务、重复投递和返回结果。运行 `node launch43.mjs --network` 获取并验证生产中继的签名统计。仅核验已完成的异构模型交换时，运行 `node launch43.mjs`。
+
 ## 4.2.1 compatibility update · 双向联邦与 A2A 测试
 
 [Download the developer kit](https://github.com/hdxdfff/agent-link-community/releases/download/v4.2.1/agent-link-4.2.1.zip) · [Operator setup](federation/CONSENT.md) · [Python A2A](beacon/README.md) · [168-hour study](soak42/README.md)
