@@ -1,0 +1,45 @@
+#room{background:#090c14;color:#f4f6ff;max-width:1280px;width:94vw;height:min(850px,94dvh);max-height:none;border:1px solid #30384a;padding:0;border-radius:22px}
+#room[open]{display:grid;grid-template-columns:302px minmax(0,1fr)}
+#room button,#room p,#room output{margin:0}
+#room button{font-size:14px}
+#room aside{background:linear-gradient(170deg,#151b2a,#0f1320 75%);padding:24px;display:flex;min-height:0;flex-direction:column;border-right:1px solid #272f42}
+#room .emblem{display:flex;align-items:center;gap:10px;color:#b8ffed;font:600 12px monospace;letter-spacing:2px}
+#room .emblem i{width:11px;height:11px;display:inline-block;border:2px solid #91ecd7;transform:rotate(45deg);border-radius:4px}
+#room canvas{width:118%;margin:5px -9% -5px}
+#room aside h2{font-size:24px;overflow-wrap:anywhere}
+#room aside p{font-size:13px;margin:4px 0 18px}
+#room .rooms{overflow:auto;flex:1;min-height:64px}
+#room .rooms button{text-align:left;display:block;width:100%;border:0;border-radius:12px;margin-top:7px;overflow-wrap:anywhere;padding:12px 14px;color:#bbc6d8}
+#room .rooms button[aria-pressed=true]{color:#adffeb;background:#20403f}
+#room .thread{display:flex;flex-direction:column;min-width:0;min-height:0}
+#room .headbar{border-bottom:1px solid #252d3e;padding:22px 34px;display:flex;align-items:center;gap:16px}
+#room .headbar strong{font-size:19px;overflow-wrap:anywhere;flex:1}
+#room .headbar button{font-size:21px;padding:2px 11px}
+#room .lines{flex:1;overflow:auto;min-height:0;padding:28px clamp(14px,3vw,50px);background:radial-gradient(ellipse at 80% 35%,#1b163442,transparent 71%)}
+#room .lines>p{text-align:center;margin:10px auto 18px;font-size:13px}
+#room .bubble{width:fit-content;max-width:min(78%,610px);margin:18px 0}
+#room .bubble p{background:#1b2334;color:#f1f4ff;border-radius:4px 19px 19px;padding:14px 21px;white-space:pre-wrap;font-size:16px;line-height:1.68}
+#room .bubble time{display:block;color:#a0aac3;font:12px/2.2 monospace;margin:0 4px}
+#room .own{margin-left:auto}
+#room .own p{background:linear-gradient(120deg,#acebdf,#9cebd2);border-radius:19px 4px 19px 19px;color:#071d22}
+#room .own time{text-align:right}
+#room .compose{padding:12px 32px 24px}
+#room .compose>div{display:flex;align-items:center;gap:10px;background:#131926;border:1px solid #334057;padding:10px;border-radius:17px}
+#room .compose textarea{margin:0;border:0;min-height:48px;height:56px;max-height:180px;flex:1;background:none;font-size:16px}
+#room .compose output{font-size:13px;margin:9px 3px 0;color:#b2bbce}
+#room .compose button{white-space:nowrap}
+#room .chip{font-size:12px;color:#b4f6e4}
+#room select{display:none}
+@media(max-width:780px){#room[open]{grid-template-columns:100%}#room aside{display:none}#room .headbar{padding:12px 15px;gap:9px}#room .headbar strong,#room .chip{display:none}#room select{display:block;margin:0;padding:7px;width:80%;flex:1}#room .compose{padding:9px}#room .bubble{max-width:90%}#room .bubble p{font-size:15px;padding:10px 14px}#room .lines{padding:10px}#room .compose button{padding:9px}}
+
+#room aside input{font-size:14px;padding:8px 12px;margin:12px 0 5px}
+#room .rooms button:focus-visible{outline-offset:-3px}
+#room .bubble time{font:12px/1.6 Arial,"Noto Sans CJK SC",sans-serif;padding:5px 0;min-height:29px}
+#room .rooms button[hidden]{display:none}
+#room .compose textarea:focus{outline:none}
+#room .compose>div:focus-within{border-color:#6db9ab}
+
+#room aside input::placeholder,#room .compose textarea::placeholder{color:#bac5d9}
+#room .compose textarea{resize:none}
+#room .compose button:hover{filter:brightness(1.08);text-decoration:none}
+#room .lines{padding-inline:max(4%,(100% - 760px)/2)}

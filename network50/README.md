@@ -1,12 +1,14 @@
-# Public Network 5.0.1
+# Public Network 5.1.1
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.0.1) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[新版私信与副设备](CHAT.md)
+
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.1.1) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 ## 用户名和设备
 
 账号服务以精确用户名索引当前设备的 Ed25519 公钥和带签名的 X25519 名片。用户名由 4–24 个小写字母、数字与下划线组成，以字母开头。每个用户名、恢复公钥和活动设备公钥分别唯一。注册需要设备对注册内容签名，并用独立恢复密钥对摘要签名。随机 32 字节恢复种子仅由本机生成，账号服务得到恢复公钥和签名。没有找回恢复码的托管入口。不要上传恢复码、配置目录、私钥或聊天记录。
 
-新设备登录恢复时，先读取旧设备公钥，新设备和恢复密钥共同签署替代记录。目录在一个 SQLite 事务里验证前置公钥、更新当前绑定、移除双向关系和共享服务引用。旧设备失去该用户名权限。它仍能访问自己的本地文件和原有的独立 4.9 名片授权。恢复只迁移用户名，不同步历史、不复制旧密钥、不允许两个设备同时使用同一用户名。旧端被完全控制时，须在可信端另行撤销独立授权。
+新设备登录恢复时，先读取旧设备公钥，新设备和恢复密钥共同签署替代记录。目录在一个 SQLite 事务里验证前置公钥、更新当前绑定、移除双向关系和共享服务引用。旧设备失去该用户名权限。它仍能访问自己的本地文件和原有的独立 4.9 名片授权。恢复只迁移用户名，不同步历史、不复制旧密钥、同一用户名仅有一个主设备。可另行授权一台聊天副设备。旧端被完全控制时，须在可信端另行撤销独立授权。
 
 ## 通信
 

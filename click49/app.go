@@ -31,9 +31,10 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
-	Name string
-	Host Grant
-	Out  Request
+	Linked string
+	Name   string
+	Host   Grant
+	Out    Request
 }
 type App struct {
 	sync.Mutex
@@ -44,6 +45,7 @@ type App struct {
 	stop   context.CancelFunc
 }
 type Input struct {
+	After                                     int64
 	Name, Code, Epoch, Engine                 string
 	Op, Card, Kind, Model, Text, Decision, ID string
 	Minutes, Limit, Listed                    int
@@ -171,13 +173,18 @@ func (a *App) action(x Input) (any, error) {
 	a.Lock()
 	defer a.Unlock()
 	k, h, r := a.keys, &a.Host, &a.Out
+	if a.Linked != "" && x.Op != "state" && x.Op != "threads" && x.Op != "devices" && x.Op != "history" && x.Op != "line" {
+		return nil, errAccount
+	}
 	switch x.Op {
+	case "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line":
+		return a.chat(x)
 	case "enroll", "recover", "find":
 		return a.account(x)
 	case "list", "invite", "drop":
 		return a.social(x)
 	case "state":
-		return jsonState(Obj{"name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
+		return jsonState(Obj{"linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {

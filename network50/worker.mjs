@@ -1,10 +1,11 @@
+import {fields51,initChat,chat,forget,revoke} from './chat.mjs'
 import {check,now,ref,must,raw,hex} from '../federation/wire.mjs'
 import {validate} from '../open48/protocol.mjs'
 import {createPublicKey,verify} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 export const origin='https://agent-link-names.agentlink-lab.workers.dev'
 const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
-const ops={enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target'}
+const ops={...fields51,enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target'}
 function proof(msg,op,t){
  must(Object.hasOwn(ops,op))
  const p=check(msg,msg.p.key,op+'50','aud at nonce '+ops[op])
@@ -23,6 +24,7 @@ export class Names{
    'seen(id TEXT PRIMARY KEY,expiry INTEGER)',
    'rates(bucket TEXT PRIMARY KEY,expiry INTEGER,n INTEGER)'
   ])this.sql('CREATE TABLE IF NOT EXISTS '+spec)
+  initChat(this)
   this.sql('CREATE INDEX IF NOT EXISTS inbound ON edges(b)')
  }
  one(q,...args){return this.sql(q,...args)[0]}
@@ -34,10 +36,13 @@ export class Names{
   const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
   this.sql('DELETE FROM seen WHERE expiry<?',t)
   this.sql('DELETE FROM rates WHERE expiry<?',t)
+  if(op==='line'&&this.one('SELECT id FROM messages WHERE id=?',id))return {id}
   must(!this.one('SELECT id FROM seen WHERE id=?',id),409)
   this.sql('INSERT INTO seen VALUES(?,?)',id,t+125)
   const user=this.one('SELECT * FROM users WHERE name=?',p.name)
+  if(Object.hasOwn(fields51,op))return chat(this,op,msg,user,t,ip)
   if(op==='enroll'){
+   must(!this.one('SELECT owner FROM linked WHERE guest=? AND expires>?',k,t),409)
    const [ver,who,box,sig,...extra]=p.card.split('.')
    must(ver==='al49'&&!extra.length&&who===k&&k!==p.root)
    raw(box)
@@ -48,6 +53,7 @@ export class Names{
    must(!this.one('SELECT k FROM users WHERE k=?',k),409)
    if(user){
     must(user.root===p.root&&p.prior===user.k,409)
+    revoke(this,user)
     this.sql('DELETE FROM edges WHERE a=? OR b=?',user.k,user.k)
     this.sql('DELETE FROM users WHERE k=?',user.k)
    }else{
@@ -73,6 +79,7 @@ export class Names{
   const remote=this.one('SELECT * FROM users WHERE k=?',b)
   must(remote,404)
   if(op==='drop'){
+   forget(this,k,b)
    this.sql('DELETE FROM edges WHERE (a=? AND b=?) OR (a=? AND b=?)',k,b,b,k)
    return {ok:true}
   }
@@ -92,8 +99,14 @@ export class Names{
   }
   return details(remote,edge(k,b),edge(b,k))
  }
+ async alarm(){
+  const t=now()
+  for(const table of ['messages','pairings','linked'])this.sql('DELETE FROM '+table+' WHERE expires<=?',t)
+  if(this.one('SELECT seq FROM messages LIMIT 1')||this.one('SELECT guest FROM linked LIMIT 1')||this.one('SELECT code FROM pairings LIMIT 1'))await this.db.setAlarm(Date.now()+3600000)
+ }
  async fetch(req){
   try{
+   if(!await this.db.getAlarm())await this.db.setAlarm(Date.now()+3600000)
    const body=await req.json()
    return json(this.db.transactionSync(()=>this.apply(new URL(req.url).pathname.slice(4),body,now(),req.headers.get('X-Bucket'))))
   }catch(e){return json({error:'rejected'},e.status||400)}
@@ -103,7 +116,7 @@ export default {async fetch(req,env){
  const u=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'unknown'
  if(req.method==='GET'&&u.pathname==='/')return Response.redirect('https://github.com/hdxdfff/agent-link-community/tree/main/network50')
  if(req.method!=='POST'||!u.pathname.startsWith('/v1/')||req.headers.has('origin')||u.search||req.headers.get('content-type')!=='application/json')return json({},403)
- if(!/^[1-9]\d{0,3}$/.test(req.headers.get('content-length'))||+req.headers.get('content-length')>5600)return json({},413)
+ if(!/^[1-9]\d{0,4}$/.test(req.headers.get('content-length'))||+req.headers.get('content-length')>10800)return json({},413)
  if(!(await env.LIMIT.limit({key:ip})).success)return json({},429)
  const r=new Request(req);r.headers.set('X-Bucket',ip)
  return env.NAMES.get(env.NAMES.idFromName('names-v1')).fetch(r)

@@ -19,7 +19,7 @@ func desktop(dir string) bool {
 	if e != nil || !strings.HasPrefix(string(buf), "http://127.0.0.1:") {
 		return true
 	}
-	w := web.NewWithOptions(web.WebViewOptions{DataPath: filepath.Join(dir, "WebView"), AutoFocus: true, WindowOptions: web.WindowOptions{Title: "Agent Link · Public Network", Width: 1200, Height: 850, Center: true}})
+	w := web.NewWithOptions(web.WebViewOptions{DataPath: filepath.Join(dir, "WebView"), AutoFocus: true, WindowOptions: web.WindowOptions{Title: "Agent Link · First Federation", Width: 1200, Height: 850, Center: true}})
 	if w == nil {
 		return true
 	}

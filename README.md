@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 5.1.1 · First Federation
+
+[客户端下载](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.1.1) · [私信、密文历史与设备关联](network50/CHAT.md) · [参与互操作](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+
+双方确认好友后可以直接聊天，无需推理。已授权的副设备独立收发。公测版本名不代表已实现独立运营者长期联邦。
+
 ## 5.0.1 · Public Network
 
 [安装客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.0.1) · [用户名与会话](network50/README.md) · [模型设置](click49/README.md) · [申请外部联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)

@@ -1,10 +1,11 @@
+import {chat,devicePanel} from './conversation.js'
 import {home,initial} from './network.js'
 const $=id=>document.getElementById(id)
 const engines={local:'提供方本机',openai:'OpenAI',claude:'Claude',gemini:'Gemini',deepseek:'DeepSeek'}
 const names={summary:'一句话摘要',translate:'翻译成英语',bytes:'字节统计'}
 export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publish}){
  const area=home();initial(area)
- let user='',prev='',last=0,working=false
+ let linked=false,user='',prev='',last=0,working=false
  const code=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').slice(0,43)
  const error=e=>{if($('feedback'))$('feedback').textContent=e.message}
  const banner=t=>$('feedback').textContent=t
@@ -74,7 +75,7 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
   if(!$('people')||!user||working||(!force&&Date.now()-last<20000))return
   last=Date.now();working=true
   try{
-   const rows=await api('list'),hash=JSON.stringify(rows)
+   const rows=await api(linked?'threads':'list'),hash=JSON.stringify(rows)
    if(!$('people')||prev===hash&&!force)return
    prev=hash;$('people').replaceChildren();banner('')
    if(!rows.length)initial(area)
@@ -83,6 +84,8 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
     el(p,'small',f.epoch?'双方已确认':f.incoming?'收到好友申请':'等待对方确认')
     el(p,'h3','@'+f.name);el(p,'p',f.card.split('.')[1].slice(0,16)+'…')
     if(f.epoch){
+     el(p,'button','聊天',()=>chat(api,user,rows.filter(x=>x.epoch),f))
+     if(linked)continue
      run(el(p,'button','授权服务'),()=>grant(f))
      if(f.invite){const [,id,kind]=f.label.split('-');el(p,'p',(engines[id]||id)+' · '+names[kind]+' · '+new Date(f.until*1000).toLocaleString()+' 到期');el(p,'button','发起请求',()=>invoke(f))}
     }else if(f.incoming)el(p,'button','核对并接受',()=>inspect(f))
@@ -97,16 +100,23 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
  $('contact').onclick=()=>register(true)
  const alt=el(area,'div','');alt.className='hint'
  el(alt,'button','找服务',()=>{$('market').scrollIntoView();$('find').focus()});el(alt,'button','凭名片提供服务',()=>publish().catch(error));el(alt,'button','接收旧版邀请',()=>call())
+ const devices=el(alt,'button','关联已有账号',()=>devicePanel({api,el,show,field,run,dlg,refresh,note},user))
  const reloadBtn=el(alt,'button','刷新联系人',()=>reload(true));reloadBtn.hidden=true
  return s=>{
   if(s.name&&!user){
-   user=s.name;reloadBtn.hidden=false
+   user=s.name;linked=s.linked;reloadBtn.hidden=false;devices.textContent='设备管理'
+   if(linked){area.querySelector('.search').hidden=true;alt.querySelectorAll('button').forEach(b=>b.hidden=b!==devices&&b!==reloadBtn);$('who').textContent='设备管理';$('who').onclick=devices.onclick}
    const title=document.querySelector('.hero h1');title.textContent='@'+user;title.className='address'
    document.querySelector('.hero p').textContent='选择好友，授权本机或云端模型。每项服务都有独立的次数和期限。'
    $('publish').textContent='管理好友　↗';$('contact').textContent='查看会话'
    $('publish').onclick=()=>{$('network').scrollIntoView();$('handle').focus()}
    $('contact').onclick=()=>$('mine').scrollIntoView()
    area.querySelector('h2').textContent='我的好友'
+   $('publish').textContent='打开聊天　↗'
+   $('publish').onclick=async()=>{try{const f=await api('threads');if(f.length)chat(api,user,f,f[0]);else{banner('还没有双方确认的联系人。');area.scrollIntoView()}}catch(e){error(e);area.scrollIntoView()}}
+   $('contact').textContent='设备管理';$('contact').onclick=devices.onclick
+   document.querySelector('.hero p').textContent=linked?'聊天副设备，配对后的消息会加密同步。':'选择好友开始加密对话。调用模型需要单独授权。'
+
   }
   reload()
  }

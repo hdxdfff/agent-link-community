@@ -1,6 +1,10 @@
-# Agent Link Public Network · 5.0.1
+# Agent Link First Federation · 5.1.1
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.0.1) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.1.1) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+## 开始聊天
+
+在双方确认好友后点「聊天」。配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。详见 [聊天与设备说明](../network50/CHAT.md)。
 
 ## 首次接入
 

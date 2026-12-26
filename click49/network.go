@@ -25,6 +25,10 @@ type Person struct {
 	Service        *Signed
 }
 type Page struct {
+	Card, ID, Roster string
+	Remote           Entry
+	Devices          []Signed
+	Lines            []Line
 	Person
 	People []Person
 }
@@ -59,10 +63,32 @@ func (k *Keys) names(op string, p Obj, recovery ed25519.PrivateKey, service *Sig
 	if service != nil {
 		body["service"] = service
 	}
+	page, e = k.postName(op, body)
+	if e != nil {
+		return page, e
+	}
+	if op == "list" {
+		for _, v := range page.People {
+			if !v.Entry.ok() {
+				return page, errProof
+			}
+		}
+	} else if op == "find" || op == "enroll" {
+		if !page.Entry.ok() || page.Entry.Msg.P["name"] != p["name"] {
+			return page, errAccount
+		}
+	} else if op == "pair" || op == "share" || op == "hide" || op == "invite" {
+		if !page.Entry.ok() || page.Entry.Msg.P["key"] != p["target"] {
+			return page, errFriend
+		}
+	}
+	return page, nil
+}
+func (k *Keys) postName(op string, body Obj) (page Page, e error) {
 	b, _ := json.Marshal(body)
 	r, e := remote.Post(directory+"/v1/"+op, "application/json", bytes.NewReader(b))
 	if e != nil {
-		return page, errors.New("请检查网络，账号服务连接失败")
+		return page, errChatNetwork
 	}
 	defer r.Body.Close()
 	if r.StatusCode == http.StatusNotFound {
@@ -74,31 +100,10 @@ func (k *Keys) names(op string, p Obj, recovery ed25519.PrivateKey, service *Sig
 	if r.StatusCode != 200 {
 		return page, errAccount
 	}
-	d := json.NewDecoder(io.LimitReader(r.Body, 220000))
+	d := json.NewDecoder(io.LimitReader(r.Body, 1350000))
 	d.UseNumber()
 	if e = d.Decode(&page); e != nil {
 		return page, e
-	}
-	if op == "drop" {
-		return page, nil
-	}
-	if op == "list" {
-		for _, v := range page.People {
-			if !v.Entry.ok() {
-				return page, errProof
-			}
-		}
-	} else {
-		if !page.Entry.ok() {
-			return page, errProof
-		}
-		if op == "find" || op == "enroll" {
-			if page.Entry.Msg.P["name"] != p["name"] {
-				return page, errAccount
-			}
-		} else if page.Entry.Msg.P["key"] != p["target"] {
-			return page, errFriend
-		}
 	}
 	return page, nil
 }
