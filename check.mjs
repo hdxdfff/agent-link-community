@@ -52,16 +52,16 @@ export async function runCheck(args,request=fetch,write=console.log){
   must(card.supportedInterfaces.some(x=>x.url===base+'/a2a'&&x.protocolVersion==='1.0'&&x.protocolBinding==='JSONRPC'))
   must(card.capabilities.extensions.some(x=>x.uri===base+'/.well-known/beacon-receipt-v1.json'&&x.required===false&&x.params?.pin===PIN))
   step='A2A SendMessage'
-  const id=randomUUID(),text='agent-link-public-trial-'+randomUUID()
-  const body={jsonrpc:'2.0',id,method:'SendMessage',params:{message:{messageId:id,role:'ROLE_USER',parts:[{text}]}}}
+  const id=randomUUID(),messageId=randomUUID(),text='agent-link-public-trial-'+randomUUID()
+  const body={jsonrpc:'2.0',id,method:'SendMessage',params:{message:{messageId,role:'ROLE_USER',parts:[{text}]}}}
   const reply=await get(request,'/a2a',{method:'POST',headers:{'content-type':'application/json','a2a-version':'1.0'},body:JSON.stringify(body)})
-  must(reply.id===id&&reply.jsonrpc==='2.0'&&!reply.error&&!reply.result.task)
+  must(reply.id===id&&reply.jsonrpc==='2.0'&&!Object.hasOwn(reply,'error')&&!Object.hasOwn(reply.result,'task'))
   const msg=reply.result.message
   must(msg.role==='ROLE_AGENT'&&msg.parts.length===1&&typeof msg.parts[0].text==='string')
   const receipt=JSON.parse(msg.parts[0].text)
-  beacon(receipt,id,text,true)
+  beacon(receipt,messageId,text,true)
   log('LIVE  One random public checksum received and verified. No inference.','公网  已验证一条新生成的随机文本摘要，未调用模型。')
-  write(JSON.stringify({marker:text,inputId:id,receipt}))
+  write(JSON.stringify({marker:text,inputId:messageId,rpcId:id,receipt}))
  }else log('Offline only. No data sent. Use --live to send one random test string to Beacon.',
    '本次只做离线核验。添加 --live 可向 Beacon 发送一条随机测试字符串。')
  log('These relays have one operator. For a two-person check, open joint/README.md.',

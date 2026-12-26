@@ -12,6 +12,32 @@ TEXT = "Agent Link · Beacon 你好 🍃"
 
 
 class TestBeacon(unittest.TestCase):
+
+    def test_preagreed_window(self):
+        when = json.loads(SAMPLE)["p"]["time"]
+        result = verify_receipt(SAMPLE, ID, TEXT, window=(when, when+1))
+        self.assertEqual(result["mode"], "window")
+        for window in [(when-1, when), (when+1, when+2), (when, when), (False, when+1)]:
+            with self.assertRaises(ValueError):
+                verify_receipt(SAMPLE, ID, TEXT, window=window)
+        with self.assertRaises(ValueError):
+            verify_receipt(SAMPLE, ID, TEXT, window=(when, when+1), archive=True)
+        with patch("verify.time.time", return_value=when-121), self.assertRaises(ValueError):
+            verify_receipt(SAMPLE, ID, TEXT, window=(when, when+1))
+
+    def test_detached_uses_only_the_preexisting_pin(self):
+        obj = json.loads(SAMPLE)
+        del obj["key"]
+        raw = json.dumps(obj).encode()
+        self.assertTrue(verify_receipt(raw, ID, TEXT, archive=True, detached=True)["verified"])
+        for data, mode, expected, text in [(raw, False, ID, TEXT), (SAMPLE, True, ID, TEXT),
+                                             (raw, True, "wrong", TEXT), (raw, True, ID, TEXT+" ")]:
+            with self.assertRaises(ValueError):
+                verify_receipt(data, expected, text, archive=True, detached=mode)
+        obj["p"]["time"] += 1
+        with self.assertRaises(InvalidSignature):
+            verify_receipt(json.dumps(obj).encode(), ID, TEXT, archive=True, detached=True)
+
     def test_archive(self):
         result = verify_receipt(SAMPLE, ID, TEXT, archive=True)
         self.assertEqual(result["mode"], "archived")
