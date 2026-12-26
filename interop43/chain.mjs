@@ -60,7 +60,7 @@ function closed(o,src,dst){
  const g=JSON.parse(v.body)
  must(g.rev===2&&g.mask===0&&g.until===0)
 }
-export function audit(t){
+export function audit(t,target=null){
  exact(t,'cloud local declarations closures')
  const {cloud:c,local:r,declarations:d,closures:e}=t
  const j=c.job.p,x=j.src,y=j.dst
@@ -71,17 +71,17 @@ export function audit(t){
  for(const [i,src] of [x,y].entries()){
   const v=check(d[i],address(src)[2],'exchange43','previous code question engine digest output')
   must(v.previous===a.proof&&v.code===b.code&&v.question===second(c.answer.p.output))
-  must(v.engine==='qwen3:8b'&&/^[a-f0-9]{64}$/.test(v.digest)&&/^52[.!]?$/.test(v.output))
+  must((target?v.engine===target.engine&&v.digest===target.digest:v.engine==='qwen3:8b')&&/^[a-f0-9]{64}$/.test(v.digest)&&/^52[.!]?$/.test(v.output))
   closed(e[i],src,i?x:y)
  }
  const {key,...u}=d[0].p
  for(const k of Object.keys(u))must(u[k]===d[1].p[k])
- return {service:a.engine,first:c.answer.p.output,localReported:u.engine,second:u.output,read:b.state,grantsClosed:2}
+ return {service:a.engine,first:c.answer.p.output,[target?'clientReported':'localReported']:u.engine,second:u.output,read:b.state,grantsClosed:2}
 }
-export async function run(file,adapter=ollama){
+export async function run(file,adapter=ollama,target=null){
  must(file&&!existsSync(file))
- const engine='qwen3:8b'
- const {digest}=await installedModel(engine),infer=await adapter(engine)
+ const engine=target?.engine??'qwen3:8b'
+ const {digest}=target??await installedModel(engine),infer=await adapter(engine)
  const [a,b]=['link','summit'].map(n=>({...identity(n),homeKey:pins[n].key}))
  const [x,y]=[a.address,b.address]
  const [l,r]=[a,b].map(m=>client(m,transport,pins))
@@ -148,7 +148,7 @@ export async function run(file,adapter=ollama){
   must(close.every(v=>v.status==='fulfilled'))
   round.closures=close.map(v=>v.value)
  }
- const report=audit(round)
+ const report=audit(round,target)
  writeFileSync(file,JSON.stringify(round,null,2)+'\n',{flag:'wx',mode:0o600})
  return report
 }

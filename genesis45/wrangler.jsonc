@@ -1,0 +1,71 @@
+{
+  "name": "agent-link-genesis",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "ARC",
+      "service": "agent-link-38-arc"
+    },
+    {
+      "binding": "BAY",
+      "service": "agent-link-38-bay"
+    },
+    {
+      "binding": "COVE",
+      "service": "agent-link-38-cove"
+    },
+    {
+      "binding": "SUMMIT",
+      "service": "al-summit-4f815267de54"
+    },
+    {
+      "binding": "LINK",
+      "service": "agent-link-40"
+    },
+    {
+      "binding": "PINE",
+      "service": "al-pine-202b706b1b5d"
+    },
+    {
+      "binding": "TIDE",
+      "service": "al-tide-bfe32e13fcc1"
+    },
+    {
+      "binding": "EAST",
+      "service": "agent-link-37-east"
+    },
+    {
+      "binding": "WEST",
+      "service": "agent-link-37-west"
+    },
+    {
+      "binding": "TASKS",
+      "service": "agent-link-tasks"
+    },
+    {
+      "binding": "WEEK",
+      "service": "agent-link-42-week"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "424510",
+      "simple": {
+        "limit": 24,
+        "period": 60
+      }
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

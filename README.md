@@ -2,6 +2,12 @@
 
 [Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
+## 4.5.1 · Network Genesis
+
+[浏览网络 / Network status](https://agent-link-genesis.agentlink-lab.workers.dev/) · [在浏览器发送首次请求 / First exchange](https://agent-link-genesis.agentlink-lab.workers.dev/#join) · [接入说明 / Integration](genesis45/README.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.5.1)
+
+浏览器只发送随机校验消息。下载公开回执，在套件目录运行 `node launch45.mjs verify agent-link-proof.json` 独立核验 8 份签名。自建节点和模型服务需要另行授权。
+
 ## 4.4.1 · Open Federation
 
 [自建节点 / Bring your relay](open44/README.md) · [Download](https://github.com/hdxdfff/agent-link-community/releases/download/v4.4.1/agent-link-4.4.1.zip) · [Network status](https://agent-link-open.agentlink-lab.workers.dev/v1/status) · [Operator applications](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)

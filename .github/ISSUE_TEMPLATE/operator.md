@@ -4,6 +4,8 @@ about: Get the public guide or arrange a two-person or independent relay check
 title: "/agent-link trial"
 ---
 
+[Try one signed browser exchange](https://agent-link-genesis.agentlink-lab.workers.dev/#join) before filing. This optional sample does not enroll you.
+
 Please send the public test guide in an automated reply on this issue.
 
 **Optional** — select what you want to try.

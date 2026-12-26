@@ -1,3 +1,4 @@
+import {submission,match} from '../genesis45/pair.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {attest,inspectReport} from './claim.mjs'
@@ -36,6 +37,20 @@ test('issue reports bind to both directions, age, approvals, issue and author. N
  const rows=[{user:{type:'Bot',login:'github-actions[bot]'},body:'<!-- agent-link-35-welcome -->'},
   {user,id:100,body:'/agent-link report44\n'+JSON.stringify(entry)}]
  assert.match(decide(issue,rows).body,/Shared deployment namespace/)
+ const report=(id,who,key,num,r=record)=>{
+  const user={id,type:'User',login:who}
+  const posted=issue.created_at
+  return submission({...issue,user,number:num,comments:1},[{id:id+7,user,created_at:posted,updated_at:posted,
+   issue_url:'https://api.github.com/repos/hdxdfff/agent-link-community/issues/'+num,
+   body:'/agent-link report44\n'+JSON.stringify(attest(r,key,who,num,d))}])
+ }
+ const one=report(10,'alice',a.o,10),two=report(12,'bob',b.o,11)
+ assert.equal(match(one,two).disposition,'shared-namespace')
+ assert.equal(match(one,two).verifiedIndependent,false)
+ assert.throws(()=>match(one,report(10,'alice',b.o,12)))
+ assert.throws(()=>match(one,report(12,'bob',a.o,11)))
+ assert.throws(()=>match(one,report(12,'bob',b.o,11,{...record,left:stats(a,b)})))
+ assert.throws(()=>match(one,{...two,links:two.links.slice().reverse()}))
  issue.number++
  assert.match(decide(issue,rows).body,/Verification failed/)
 })
