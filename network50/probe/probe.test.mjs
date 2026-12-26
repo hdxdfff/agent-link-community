@@ -2,9 +2,12 @@ import {auditRecord} from './verify.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {generateKeyPairSync,randomUUID} from 'node:crypto'
-import {me,peer,check,build,returnGrant,makeSignature,run} from './protocol.mjs'
+import {me,peer,check,build,handoff,handoffRule,returnGrant,makeSignature,run} from './protocol.mjs'
 import {Probe} from './worker.mjs'
-const reference='https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-12345678'
+const reference=handoffRule
+function statusFor(config,first,at=first.at){
+ return {operator:peer,run,pub:config.PEER,action:'receipt_probe',firstRequestId:first.request.id,active:true,firstVerified:true,returnReady:true,observedAt:at}
+}
 function keys(){
  const k=generateKeyPairSync('ed25519')
  return {pub:k.publicKey.export({format:'jwk'}).x,key:k.privateKey}
@@ -38,7 +41,11 @@ test('disarmed until pinned, one acknowledged request in either direction and no
  const res=await post('/a2a',q)
  assert.ok(check(await res.json(),kv.get('pub'),peer,q.id,true))
  assert.equal((await post('/a2a',q)).status,403)
- const ctlBody={reference,signature:makeSignature(ctl.key,returnGrant(env,kv.get('pub'),kv.get('in'),reference))}
+ const signal=statusFor(env,kv.get('in'))
+ const ctlBody={reference,signal,signature:makeSignature(ctl.key,returnGrant(env,kv.get('pub'),kv.get('in'),reference,signal))}
+ for(const change of [{active:false},{active:1},{firstVerified:'true'},{returnReady:false},{firstRequestId:randomUUID()},{pub:ctl.pub},{observedAt:signal.observedAt+1}]){
+  assert.equal((await post('/send',{...ctlBody,signal:{...signal,...change}})).status,403)
+ }
  const legacy={signature:makeSignature(ctl.key,[run,'/send',kv.get('pub'),k.pub,env.URL,env.START,env.END])}
  assert.equal((await post('/send',legacy)).status,403)
  assert.equal((await post('/send',{...ctlBody,reference:reference+'1'})).status,403)
@@ -65,7 +72,8 @@ test('rejected receipt stops this run',async t=>{
  const q=build(k.key,peer,randomUUID())
  const r=await box.fetch(new Request('https://a.invalid/a2a',{method:'POST',headers:{'A2A-Version':'1.0'},body:JSON.stringify(q)}))
  assert.equal(r.status,200)
- const body=JSON.stringify({reference,signature:makeSignature(ctl.key,returnGrant(env,kv.get('pub'),kv.get('in'),reference))})
+ const signal=statusFor(env,kv.get('in'))
+ const body=JSON.stringify({reference,signal,signature:makeSignature(ctl.key,returnGrant(env,kv.get('pub'),kv.get('in'),reference,signal))})
  const res=await box.fetch(new Request('https://a.invalid/send',{method:'POST',body}))
  assert.equal(res.status,502)
  assert.equal(box.active(),false)
@@ -112,8 +120,12 @@ test('offline evidence reports one or both directions and rejects changed scope,
  const incoming=row(b,a,peer,1010),outgoing=row(a,b,me,1020)
  assert.equal(auditRecord({incoming},pins).directions,1)
  assert.throws(()=>auditRecord({incoming,outgoing},pins))
- const approval={at:1015,reference,signature:makeSignature(c.key,returnGrant(pins,a.pub,incoming,reference))}
+ const signal=statusFor(pins,incoming,1014)
+ const approval={at:1015,reference,signal,signature:makeSignature(c.key,returnGrant(pins,a.pub,incoming,reference,signal))}
  const full={incoming,approval,outgoing}
+ for(const change of [{firstVerified:false},{returnReady:false},{active:1},{firstRequestId:randomUUID()},{pub:a.pub},{observedAt:1011}]){
+  assert.throws(()=>auditRecord({...full,approval:{...approval,signal:{...signal,...change}}},pins))
+ }
  assert.equal(auditRecord(full,pins).wireSignatures,4)
  assert.throws(()=>auditRecord(full))
  assert.throws(()=>auditRecord(full,{...pins,URL:'https://other.invalid/a2a'}))
@@ -121,4 +133,15 @@ test('offline evidence reports one or both directions and rejects changed scope,
  assert.throws(()=>auditRecord({...full,outgoing:row(a,b,me,1020,incoming.request.id)},pins))
  assert.throws(()=>auditRecord({...full,outgoing:{...outgoing,at:2800}},pins))
  assert.throws(()=>auditRecord({...full,incoming:{...incoming,at:1050}},pins))
+})
+
+test('HTTPS handoff requires the verified first UUID and all three positive booleans',()=>{
+ const config={PEER:keys().pub,START:'900',END:'2700'},first={request:{id:randomUUID()},at:1000}
+ const status=statusFor(config,first,1010)
+ assert.deepEqual(handoff(config,first,{...status,storageVerified:true},1010),status)
+ for(const change of [{active:false},{firstVerified:1},{returnReady:'true'},{firstRequestId:randomUUID()},{operator:'other'},{run:'wrong'},{pub:keys().pub},{action:'execute'},{returnIssued:true}]){
+  assert.throws(()=>handoff(config,first,{...status,...change},1010))
+ }
+ assert.throws(()=>handoff(config,first,status,979))
+ assert.throws(()=>handoff(config,first,status,2700))
 })

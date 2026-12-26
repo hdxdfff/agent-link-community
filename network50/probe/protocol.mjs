@@ -47,12 +47,26 @@ export function check(v,pub,sender,id,reply=false){
 
 // The return permission is separate from the probe. It is issued locally
 // only after the peer has verified the inbound receipt and invited a return.
-export function returnGrant(config,local,incoming,reference){
+export const handoffRule='https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20771241'
+// The control signer is attesting to an observation over HTTPS. This is
+// separate from the four independently checkable Ed25519 wire signatures.
+export function handoff(config,incoming,status,observedAt){
+ const {operator,run:rid,pub,action,firstRequestId,active,firstVerified,returnReady}=status
+ requireTrue(operator===peer&&rid===run&&pub===config.PEER&&action==='receipt_probe')
+ requireTrue(firstRequestId===incoming.request.id&&active===true&&firstVerified===true&&returnReady===true)
+ requireTrue(status.returnIssued!==true)
+ requireTrue(Number.isSafeInteger(observedAt)&&observedAt>=+config.START&&observedAt<+config.END&&observedAt+5>=incoming.at)
+ return {operator,run:rid,pub,action,firstRequestId,active,firstVerified,returnReady,observedAt}
+}
+export function returnGrant(config,local,incoming,reference,signal){
  const {PEER,URL,START,END}=config
  requireTrue(typeof reference==='string'&&/^https:\/\/github\.com\/a2aproject\/A2A\/discussions\/2406#discussioncomment-[0-9]{6,12}$/.test(reference))
  requireTrue(incoming&&incoming.at>=+START&&incoming.at<+END)
+ requireTrue(reference===handoffRule)
+ fields(signal,'operator run pub action firstRequestId active firstVerified returnReady observedAt')
+ const proof=handoff(config,incoming,signal,signal.observedAt)
  const id=incoming.request.id
  check(incoming.request,PEER,peer,id)
  check(incoming.response,local,peer,id,true)
- return [run,'/send',local,PEER,URL,START,END,id,incoming.response.result.message.parts[0].data.digest,reference]
+ return [run,'/send',local,PEER,URL,START,END,id,incoming.response.result.message.parts[0].data.digest,reference,new globalThis.URL('/status',URL).href,proof.observedAt,proof.active,proof.firstVerified,proof.returnReady]
 }

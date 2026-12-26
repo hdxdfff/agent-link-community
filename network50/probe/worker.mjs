@@ -35,14 +35,15 @@ export class Probe{
     s.put('in',{request:v,response,at:seconds()})
     return json(response)
    }
-   const grant=path==='/send'?returnGrant(e,pub,s.get('in'),v.reference):[run,path,pub,e.PEER,e.URL,e.START,e.END]
+   const grant=path==='/send'?returnGrant(e,pub,s.get('in'),v.reference,v.signal):[run,path,pub,e.PEER,e.URL,e.START,e.END]
    verifySignature(e.CONTROL,grant,v.signature)
    if(path==='/stop'){s.put('halt',true);return json({stopped:true})}
    if(path==='/record')return json({incoming:s.get('in'),outgoing:s.get('out'),approval:s.get('approval')})
    requireTrue(path==='/send'&&this.active()&&!s.get('sent')&&seconds()+16<+e.END)
+   requireTrue(v.signal.observedAt<=seconds()+5&&seconds()-v.signal.observedAt<=30)
    const id=crypto.randomUUID()
    const request=build(key(),me,id)
-   s.put('approval',{reference:v.reference,signature:v.signature,at:seconds()})
+   s.put('approval',{reference:v.reference,signal:v.signal,signature:v.signature,at:seconds()})
    s.put('sent','attempted')
    try{
     const res=await fetch(e.URL,{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','A2A-Version':'1.0'},body:JSON.stringify(request),signal:AbortSignal.timeout(15000)})

@@ -31,7 +31,8 @@ export function auditRecord(record,pins=agreed){
  if(approval){
   checkTime(approval.at)
   requireTrue(approval.at>=incoming.at&&approval.at+16<Number(END))
-  verifySignature(CONTROL,returnGrant(pins,local,incoming,approval.reference),approval.signature)
+  requireTrue(approval.signal.observedAt<=approval.at+5&&approval.at-approval.signal.observedAt<=30)
+  verifySignature(CONTROL,returnGrant(pins,local,incoming,approval.reference,approval.signal),approval.signature)
  }
  if(outgoing){
   requireTrue(approval&&approval.at<=outgoing.at&&outgoing.request.id!==incoming.request.id)

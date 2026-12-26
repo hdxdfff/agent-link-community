@@ -23,7 +23,7 @@ function frame(k,parts,reply=false){
  return {jsonrpc:'2.0',id:requestId,...(reply?{result:inner}:{method:'SendMessage',params:inner})}
 }
 async function runTrial(redirect){
- const {run,returnGrant}=await import('../probe/protocol.mjs')
+ const {run,handoffRule,returnGrant}=await import('../probe/protocol.mjs')
  const {auditRecord}=await import('../probe/verify.mjs')
  const source=join(__dirname,'../probe/worker.mjs')
  const script=buildSync({entryPoints:[source],bundle:true,format:'esm',platform:'node',write:false}).outputFiles[0].text
@@ -71,8 +71,10 @@ async function runTrial(redirect){
   assert.equal((await post('/a2a',first)).status,403)
   const inbound=await (await control('/record')).json()
   assert.equal(auditRecord(inbound,scope).directions,1)
-  const reference='https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-12345678'
-  const permit={reference,signature:signature(operator.key,returnGrant(bindings,local,inbound.incoming,reference))}
+  const reference=handoffRule
+  const signal={operator:'ipvx',run,pub:external.pub,action:'receipt_probe',firstRequestId:id,active:true,firstVerified:true,returnReady:true,observedAt:Math.floor(Date.now()/1000)}
+  const permit={reference,signal,signature:signature(operator.key,returnGrant(bindings,local,inbound.incoming,reference,signal))}
+  assert.equal((await post('/send',{...permit,signal:{...signal,firstVerified:false}})).status,403)
   assert.equal((await post('/send',{...permit,reference:reference+'1'})).status,403)
   assert.equal(sent,0)
   const second=await post('/send',permit)
