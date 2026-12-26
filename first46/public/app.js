@@ -145,7 +145,7 @@ async function run(send){
   const row=await store('get')
   if(row?.proof){await validate(row.proof,row.q,true);ready(row)}
   else if(row)trial.textContent='继续上次请求'
- }catch(e){out.textContent=e.message==='expired'?'原请求已过期，请使用命令行创建新身份。':'无法完成验签，请检查浏览器存储权限和网络后重试。'}
+ }catch(e){out.textContent=e.message==='expired'?'请求已过期。再次点击校验，使用本机原身份更新回执。':'无法完成验签，请检查浏览器存储权限和网络后重试。'}
  finally{trial.disabled=false}
 }
 trial.onclick=()=>run(true)

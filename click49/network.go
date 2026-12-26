@@ -25,6 +25,8 @@ type Person struct {
 	Service        *Signed
 }
 type Page struct {
+	Inbox            []Hint
+	Proofs           []Proof
 	Card, ID, Roster string
 	Remote           Entry
 	Devices          []Signed
@@ -91,6 +93,9 @@ func (k *Keys) postName(op string, body Obj) (page Page, e error) {
 		return page, errChatNetwork
 	}
 	defer r.Body.Close()
+	if r.StatusCode >= 500 || r.StatusCode == http.StatusRequestTimeout {
+		return page, errChatNetwork
+	}
 	if r.StatusCode == http.StatusNotFound {
 		return page, errors.New("请核对用户名，未找到当前设备")
 	}
@@ -100,7 +105,7 @@ func (k *Keys) postName(op string, body Obj) (page Page, e error) {
 	if r.StatusCode != 200 {
 		return page, errAccount
 	}
-	d := json.NewDecoder(io.LimitReader(r.Body, 1350000))
+	d := json.NewDecoder(io.LimitReader(r.Body, 2000000))
 	d.UseNumber()
 	if e = d.Decode(&page); e != nil {
 		return page, e
@@ -165,6 +170,19 @@ func (a *App) social(x Input) (any, error) {
 	v, e := a.keys.names(x.Op, p, nil, nil)
 	if e != nil {
 		return nil, e
+	}
+	if x.Op == "drop" && a.Host.Epoch != "" && a.Host.Card == x.Card {
+		a.Host.Stopped = true
+		a.Host.Status = "好友关系已解除，停止服务"
+		if a.stop != nil {
+			a.stop()
+		}
+		if a.session != nil {
+			a.clearSession()
+		}
+		if err := a.save(); err != nil {
+			return nil, err
+		}
 	}
 	if x.Op != "list" {
 		return true, nil

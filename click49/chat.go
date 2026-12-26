@@ -235,7 +235,7 @@ func (a *App) chat(x Input) (any, error) {
 			return Obj{"key": pk, "card": v.Card}, nil
 		}
 		return true, nil
-	case "history", "line":
+	case "history", "line", "sync":
 		b, _, e := peer(x.Card)
 		if e != nil || len(x.Epoch) != 129 || x.After < 0 {
 			return nil, errFriend
@@ -243,7 +243,15 @@ func (a *App) chat(x Input) (any, error) {
 		params["target"] = b
 		params["epoch"] = x.Epoch
 		params["after"] = x.After
-		v, e := k.names("history", params, nil, nil)
+		op := "history"
+		if x.Op == "line" {
+			// Ask only for the current authenticated roster, not all prior ciphertext.
+			params["after"] = int64(9007199254740991)
+		}
+		if x.Op == "sync" {
+			op = "sync"
+		}
+		v, e := k.names(op, params, nil, nil)
 		if e != nil {
 			return nil, e
 		}
@@ -270,6 +278,17 @@ func (a *App) chat(x Input) (any, error) {
 			}
 			return ack.ID, nil
 		}
+		stages := map[string]string{}
+		confirmed := map[string]string{}
+		for _, r := range v.Proofs {
+			if s := proofStage(r, owner, b, x.Epoch); s != "" {
+				if r.Msg.P["target"] == owner {
+					stages[r.ID] = s
+				} else {
+					confirmed[r.ID] = s
+				}
+			}
+		}
 		rows := []Obj{}
 		cursor := x.After
 		for _, l := range v.Lines {
@@ -283,10 +302,14 @@ func (a *App) chat(x Input) (any, error) {
 				continue
 			}
 			if plain != "" {
-				rows = append(rows, Obj{"text": plain, "mine": l.Msg.P["sender"] == owner, "at": num(l.Msg.P["at"]), "seq": cursor})
+				id := ref(l.Msg)
+				if l.Msg.P["sender"] != owner {
+					a.observe(id, x, l)
+				}
+				rows = append(rows, Obj{"id": id, "text": plain, "mine": l.Msg.P["sender"] == owner, "at": num(l.Msg.P["at"]), "seq": cursor})
 			}
 		}
-		return Obj{"rows": rows, "after": cursor}, nil
+		return Obj{"rows": rows, "stages": stages, "confirmed": confirmed, "after": cursor}, nil
 	}
 	return nil, errProof
 }

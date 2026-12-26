@@ -1,3 +1,4 @@
+import {watchAuth,accept,notify,wake} from './live.mjs'
 import {fields51,initChat,chat,forget,revoke} from './chat.mjs'
 import {check,now,ref,must,raw,hex} from '../federation/wire.mjs'
 import {validate} from '../open48/protocol.mjs'
@@ -16,6 +17,7 @@ function proof(msg,op,t){
 }
 export class Names{
  constructor(ctx){
+  this.ctx=ctx
   this.db=ctx.storage
   this.sql=(q,...args)=>this.db.sql.exec(q,...args).toArray()
   for(const spec of [
@@ -36,7 +38,7 @@ export class Names{
   const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
   this.sql('DELETE FROM seen WHERE expiry<?',t)
   this.sql('DELETE FROM rates WHERE expiry<?',t)
-  if(op==='line'&&this.one('SELECT id FROM messages WHERE id=?',id))return {id}
+  if(op==='line'&&this.one('SELECT id FROM messages WHERE id=?',id))return {id,duplicate:true}
   must(!this.one('SELECT id FROM seen WHERE id=?',id),409)
   this.sql('INSERT INTO seen VALUES(?,?)',id,t+125)
   const user=this.one('SELECT * FROM users WHERE name=?',p.name)
@@ -101,23 +103,46 @@ export class Names{
  }
  async alarm(){
   const t=now()
+  const expired=this.sql('SELECT owner FROM linked WHERE expires<=?',t)
   for(const table of ['messages','pairings','linked'])this.sql('DELETE FROM '+table+' WHERE expires<=?',t)
+  for(const {owner} of expired)wake(this,owner,'devices')
   if(this.one('SELECT seq FROM messages LIMIT 1')||this.one('SELECT guest FROM linked LIMIT 1')||this.one('SELECT code FROM pairings LIMIT 1'))await this.db.setAlarm(Date.now()+3600000)
  }
+ webSocketMessage(ws){ws.close(1008,'')}
+ webSocketClose(ws,code){try{ws.close(code===1000?1000:4000,'')}catch{}}
+ webSocketError(ws){try{ws.close(1011,'')}catch{}}
  async fetch(req){
   try{
    if(!await this.db.getAlarm())await this.db.setAlarm(Date.now()+3600000)
-   const body=await req.json()
-   return json(this.db.transactionSync(()=>this.apply(new URL(req.url).pathname.slice(4),body,now(),req.headers.get('X-Bucket'))))
+   const op=new URL(req.url).pathname.slice(4)
+   const body=op==='live'?watchAuth(req):await req.json()
+   const result=this.db.transactionSync(()=>this.apply(op,body,now(),req.headers.get('X-Bucket')))
+   if(op==='live'){
+    const [client,server]=Object.values(new WebSocketPair())
+    accept(this,result,server)
+    return new Response(null,{status:101,webSocket:client})
+   }
+   // Never turn a committed send into a reported failure if an idle socket closed.
+   try{notify(this,op,body.msg.p,result)}catch{}
+   return json(result)
   }catch(e){return json({error:'rejected'},e.status||400)}
  }
 }
 export default {async fetch(req,env){
  const u=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'unknown'
  if(req.method==='GET'&&u.pathname==='/')return Response.redirect('https://github.com/hdxdfff/agent-link-community/tree/main/network50')
- if(req.method!=='POST'||!u.pathname.startsWith('/v1/')||req.headers.has('origin')||u.search||req.headers.get('content-type')!=='application/json')return json({},403)
- if(!/^[1-9]\d{0,4}$/.test(req.headers.get('content-length'))||+req.headers.get('content-length')>10800)return json({},413)
- if(!(await env.LIMIT.limit({key:ip})).success)return json({},429)
+ if(!u.pathname.startsWith('/v1/')||req.headers.has('origin')||u.search)return json({},403)
+ if(u.pathname==='/v1/live'){
+  if(req.method!=='GET'||req.headers.get('upgrade')?.toLowerCase()!=='websocket')return json({},403)
+ }else{
+  if(req.method!=='POST'||req.headers.get('content-type')!=='application/json')return json({},403)
+  if(!/^[1-9]\d{0,4}$/.test(req.headers.get('content-length'))||+req.headers.get('content-length')>10800)return json({},413)
+ }
+ // Never charge acknowledgements or synchronization to the account-management
+ // budget. Only allowlisted routes can select a fixed extra bucket.
+ const route=u.pathname.slice(4)
+ const bucket=['inbox','sync','confirm'].includes(route)?route+'/':''
+ if(!(await env.LIMIT.limit({key:bucket+ip})).success)return json({},429)
  const r=new Request(req);r.headers.set('X-Bucket',ip)
  return env.NAMES.get(env.NAMES.idFromName('names-v1')).fetch(r)
 }}

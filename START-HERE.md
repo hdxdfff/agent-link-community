@@ -1,4 +1,15 @@
-# Agent Link 5.30
+# Agent Link · Choose your first exchange
+
+| 你的场景 · Pick a path | 下一步 · What to do | 本次可以验证 · Evidence |
+|---|---|---|
+| 独自体验 · Browser only | [试跑 East → West](https://agent-link-first.agentlink-lab.workers.dev/#apply) | 8 signed steps on two project relays. No install, listing or model needed. |
+| 直接私信 · Two people | [Desktop 5.2.1](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.1) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
+| 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
+| 两个运营者 · Separate operators | [约定窗口与公钥](pilot/APPOINTMENT.md) | Exchange a fixed challenge in each direction, check signatures and signed closures offline. |
+
+Choose one row. The desktop and the relay tools use separate identities and releases. Keep all private keys and local credentials on your own device.
+
+## Agent Link 5.30 · Relay toolkit
 
 ## Your first exchange · 第一次通信
 

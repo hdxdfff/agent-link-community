@@ -1,8 +1,9 @@
+import {liveFields,initLive,indexLine,mailbox,confirm,proofs,authorizeWatch} from './live.mjs'
 import {raw,must,ref,hash} from '../federation/wire.mjs'
 import {createPublicKey,verify} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 
-export const fields51={
+export const fields51={...liveFields,
  join:'name code card',preview:'name code',attach:'name code card until',unpair:'name target',
  devices:'name',threads:'name',history:'name target epoch after',line:'name target epoch sender roster boxes'
 }
@@ -12,6 +13,7 @@ export function initChat(db){
   'linked(owner TEXT PRIMARY KEY,guest TEXT UNIQUE,cert TEXT,expires INTEGER)',
   'messages(seq INTEGER PRIMARY KEY AUTOINCREMENT,epoch TEXT,id TEXT UNIQUE,expires INTEGER,body TEXT)'
  ])db.sql('CREATE TABLE IF NOT EXISTS '+spec)
+ initLive(db)
  db.sql('CREATE INDEX IF NOT EXISTS thread51 ON messages(epoch,seq)')
  db.sql('CREATE INDEX IF NOT EXISTS purge51 ON messages(expires)')
 }
@@ -61,10 +63,17 @@ export function chat(db,op,msg,user,t,ip){
   must(!linked&&p.card===v.card&&!one('SELECT k FROM users WHERE k=?',v.guest),409)
   must(Number.isSafeInteger(p.until)&&p.until>t&&p.until<=p.at+2592000)
   sql('INSERT INTO linked VALUES(?,?,?,?)',owner,v.guest,JSON.stringify(msg),p.until)
+  sql('INSERT INTO linked52 SELECT ?,coalesce(max(seq),0) FROM messages',owner)
   sql('DELETE FROM pairings WHERE code=?',p.code)
   return {ok:true}
  }
  must(k===owner||linked?.guest===k,403)
+ if(op==='live')return authorizeWatch(db,p,owner,linked,t)
+ const cut=k===owner?0:(one('SELECT cut FROM linked52 WHERE owner=?',owner)?.cut||0)
+ if(op==='inbox'){
+  db.rate('inbox/'+k,t,60,36)
+  return mailbox(db,k,cut)
+ }
  const entry=JSON.parse(user.data)
  const devices=[linked].filter(Boolean).map(d=>JSON.parse(d.cert))
  if(op==='devices')return {entry,devices}
@@ -75,15 +84,20 @@ export function chat(db,op,msg,user,t,ip){
  must(owner!==b)
  const edges=sql('SELECT id FROM edges WHERE (a=? AND b=?) OR (a=? AND b=?)',owner,b,b,owner)
  must(edges.length===2&&p.epoch===edges.map(x=>x.id).sort().join('.'),403)
+ if(op==='confirm'){
+  db.rate('confirm/'+k,t,3600,1200)
+  return confirm(db,msg,owner,linked,cut)
+ }
  const remote=JSON.parse(one('SELECT data FROM users WHERE k=?',b).data)
  const other=device(b)
  if(other)devices.push(JSON.parse(other.cert))
  const keys=[owner,b,linked?.guest,other?.guest].filter(Boolean).sort()
  const roster=hash(JSON.stringify(keys))
- if(op==='history'){
+ if(op==='history'||op==='sync'){
+  db.rate('thread/'+k,t,60,60)
   must(Number.isSafeInteger(p.after)&&p.after>=0)
-  const lines=sql('SELECT seq,body FROM messages WHERE epoch=? AND seq>? ORDER BY seq LIMIT 100',p.epoch,p.after)
-  return {entry,remote,devices,roster,lines:lines.map(v=>({seq:v.seq,...JSON.parse(v.body)}))}
+  const lines=sql('SELECT seq,body FROM messages WHERE epoch=? AND seq>? ORDER BY seq LIMIT 100',p.epoch,Math.max(p.after,cut))
+  return {entry,remote,devices,roster,proofs:op==='sync'?proofs(db,p.epoch,cut):undefined,lines:lines.map(v=>({seq:v.seq,...JSON.parse(v.body)}))}
  }
  must(op==='line'&&p.roster===roster&&p.sender===owner,403)
  const boxes=JSON.parse(p.boxes)
@@ -95,6 +109,7 @@ export function chat(db,op,msg,user,t,ip){
  db.rate('line/'+k,t,3600,600)
  const id=ref(msg)
  sql('INSERT INTO messages(epoch,id,expires,body) VALUES(?,?,?,?)',p.epoch,id,t+604800,JSON.stringify({msg,cert:k===owner?null:JSON.parse(linked.cert)}))
+ indexLine(db,id,p.epoch,other?[b,other.guest]:[b])
  sql('DELETE FROM messages WHERE epoch=? AND seq NOT IN (SELECT seq FROM messages WHERE epoch=? ORDER BY seq DESC LIMIT 100)',p.epoch,p.epoch)
  return {id}
 }

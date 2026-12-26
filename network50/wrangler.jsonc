@@ -1,6 +1,6 @@
 {
  "name":"agent-link-names",
- "main":"worker.mjs",
+ "main":"entry.mjs",
  "workers_dev":true,"preview_urls":false,
  "compatibility_date":"2026-12-08","compatibility_flags":["nodejs_compat"],
  "durable_objects":{"bindings":[{"name":"NAMES","class_name":"Names"}]},

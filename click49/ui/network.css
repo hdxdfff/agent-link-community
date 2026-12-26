@@ -23,3 +23,8 @@ h1.address{font-size:clamp(30px,4vw,61px);max-width:16ch;overflow-wrap:anywhere;
 @media(max-width:650px){#network .badge{flex-wrap:wrap;padding:14px;gap:10px}#network .badge button{margin-left:0}.hero .row{flex-wrap:wrap}.hero h1.address{font-size:32px}}
 
 #network .badge{width:100%}#network .hint button{font-size:14px;padding:7px 14px}#network .hint{padding:6px 0}
+
+#sheet label.preference{display:flex;align-items:center;gap:12px;margin-top:25px;font-weight:bold}
+#sheet .preference input{width:18px;height:18px;accent-color:#a8f9dd;margin:0}
+#sheet .preference+p{margin:4px 0 12px 30px;font-size:14px}
+#network .socket{color:#b3c4d7;font-size:13px;margin:7px 0}

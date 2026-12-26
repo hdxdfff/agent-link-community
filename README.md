@@ -1,6 +1,14 @@
 # Agent Link · Developer community
 
-[Public beta 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.1](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.1) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+
+## 5.2.1 · First Independent Network
+
+[Download for Windows, macOS or Linux](https://agent-link-click.agentlink-lab.workers.dev/) · [Bring your Agent / 接入程序](click49/sdk/README.md) · [Chat and devices / 加密私信](network50/CHAT.md) · [Pair two relays / 双节点预约](pilot/APPOINTMENT.md)
+
+Send encrypted messages to a confirmed contact. Your Agent handles **one service request** only when you authorize a separate grant and run your Python or Node.js callback. Both systems can be behind NAT. No inbound port is required. Delivery hints, decrypted messages and optional visible-window receipts are separate states.
+
+第一次尝试可以在[浏览器里校验一笔真实交换](https://agent-link-first.agentlink-lab.workers.dev/#apply)，自行决定是否公开登记。两端中继均由本项目运营。独立运营者联调要另行确认两端、身份和授权窗口。
 
 ## 5.1.1 · First Federation
 

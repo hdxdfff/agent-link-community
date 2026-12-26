@@ -31,12 +31,19 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
-	Linked string
-	Name   string
-	Host   Grant
-	Out    Request
+	Read     map[string]int64
+	Prefs    Preferences
+	Notified int64
+	Linked   string
+	Name     string
+	Host     Grant
+	Out      Request
 }
 type App struct {
+	port     int
+	session  *providerSession
+	liveFeed *feed
+	observed map[string]viewedItem
 	sync.Mutex
 	State
 	dir    string
@@ -45,6 +52,8 @@ type App struct {
 	stop   context.CancelFunc
 }
 type Input struct {
+	Items                                     []string
+	Alerts, ReadReceipts                      bool
 	After                                     int64
 	Name, Code, Epoch, Engine                 string
 	Op, Card, Kind, Model, Text, Decision, ID string
@@ -68,7 +77,7 @@ func load(dir string) (*App, error) {
 	if e != nil {
 		return nil, e
 	}
-	a := &App{dir: dir, keys: k}
+	a := &App{dir: dir, keys: k, liveFeed: newFeed()}
 	b, e := os.ReadFile(filepath.Join(dir, "state.json"))
 	if os.IsNotExist(e) {
 		return a, nil
@@ -80,6 +89,11 @@ func load(dir string) (*App, error) {
 	d.UseNumber()
 	if e = d.Decode(&a.State); e != nil {
 		return nil, e
+	}
+	if a.Host.Engine == "sdk" {
+		a.clearSession()
+		a.Host.Stopped = true
+		a.Host.Status = "客户端已重启，程序接入已停用，请撤回后重新授权"
 	}
 	r := a.Out
 	if r.Receipt != nil {
@@ -173,24 +187,35 @@ func (a *App) action(x Input) (any, error) {
 	a.Lock()
 	defer a.Unlock()
 	k, h, r := a.keys, &a.Host, &a.Out
-	if a.Linked != "" && x.Op != "state" && x.Op != "threads" && x.Op != "devices" && x.Op != "history" && x.Op != "line" {
+	if a.Linked != "" && !slices.Contains([]string{"state", "threads", "devices", "history", "sync", "line", "inbox", "prefs", "opened", "shown"}, x.Op) {
 		return nil, errAccount
 	}
 	switch x.Op {
-	case "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line":
+	case "prefs":
+		return a.setPrefs(x)
+	case "opened", "shown":
+		return a.acknowledge(x)
+	case "inbox":
+		counts, _, e := a.pending()
+		return counts, e
+	case "sync", "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line":
 		return a.chat(x)
 	case "enroll", "recover", "find":
 		return a.account(x)
 	case "list", "invite", "drop":
 		return a.social(x)
 	case "state":
-		return jsonState(Obj{"linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
+		return jsonState(Obj{"prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {
 			x.Engine = "local"
 		}
-		if x.Engine != "local" && (x.Epoch == "" || x.Kind == "bytes" || configured(x.Engine) == "" || configured(x.Engine) != x.Model) {
+		if x.Engine == "sdk" {
+			if x.Epoch == "" || x.Kind != "agent" || x.Model != "" || x.Listed != 0 || x.Minutes > 60 || x.Limit > 3 || a.port == 0 {
+				return nil, errProof
+			}
+		} else if x.Kind == "agent" || x.Engine != "local" && (x.Epoch == "" || x.Kind == "bytes" || configured(x.Engine) == "" || configured(x.Engine) != x.Model) {
 			return nil, errModel
 		}
 		label := "sealed49-" + x.Kind
@@ -200,7 +225,7 @@ func (a *App) action(x Input) (any, error) {
 			}
 			label = "sealed50-" + x.Engine + "-" + x.Kind
 		}
-		if e != nil || pk == k.pub || h.Until > timestamp() || kinds[x.Kind] == "" || x.Limit < 1 || x.Limit > 10 || (x.Epoch == "" && (x.Limit > 3 || x.Minutes > 60)) || (x.Minutes != 15 && x.Minutes != 60 && x.Minutes != 1440) || x.Listed < 0 || x.Listed > 1 {
+		if e != nil || pk == k.pub || h.Until > timestamp() || (kinds[x.Kind] == "" && x.Engine != "sdk") || x.Limit < 1 || x.Limit > 10 || (x.Epoch == "" && (x.Limit > 3 || x.Minutes > 60)) || (x.Minutes != 15 && x.Minutes != 60 && x.Minutes != 1440) || x.Listed < 0 || x.Listed > 1 {
 			return nil, errProof
 		}
 		if x.Engine == "local" && x.Kind != "bytes" && !slices.Contains(models(), x.Model) {
@@ -215,15 +240,24 @@ func (a *App) action(x Input) (any, error) {
 		if v.Service != ref(m) {
 			return nil, errProof
 		}
+		if a.session != nil {
+			a.clearSession()
+		}
 		*h = Grant{Epoch: x.Epoch, Engine: x.Engine, ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
 		if x.Epoch != "" {
 			if e := a.save(); e != nil {
+				a.abortPublish("未能保存授权，已停止服务")
 				return nil, e
 			}
+			if x.Engine == "sdk" {
+				if e := a.openSession(); e != nil {
+					a.abortPublish("未能启用本机服务文件，请检查配置目录")
+					return nil, e
+				}
+				h.Status = "等待本机程序领取请求"
+			}
 			if _, e := a.relation(h.Card, h.Epoch, "share", &m); e != nil {
-				h.Stopped = true
-				a.save()
-				k.send("withdraw", Obj{"service": h.ID})
+				a.abortPublish("服务未能共享，已停止服务")
 				return nil, e
 			}
 		}
@@ -233,6 +267,9 @@ func (a *App) action(x Input) (any, error) {
 		}
 		h.Stopped = true
 		h.Status = "本机已停止，等待撤下"
+		if a.session != nil {
+			a.clearSession()
+		}
 		if a.stop != nil {
 			a.stop()
 		}
@@ -396,7 +433,7 @@ func (a *App) serve() error {
 	if e != nil || v.Record == nil {
 		return e
 	}
-	if !verified(v.Record, h.ID, k.pub, pk, 2) || h.Stopped || timestamp() >= h.Until {
+	if !verified(v.Record, h.ID, k.pub, pk, 2) || h.Stopped || h.Left <= 0 || timestamp() >= h.Until {
 		return errProof
 	}
 	job := ref(v.Record.Call)
@@ -437,6 +474,14 @@ func (a *App) serve() error {
 	if e = a.save(); e != nil {
 		return e
 	}
+	if h.Engine == "sdk" {
+		if a.session == nil || a.session.grant != h.ID || timestamp() >= h.Until {
+			return errProof
+		}
+		a.session.current = &localJob{job: job, claim: ref(claim), text: text, until: min(timestamp()+150, h.Until)}
+		h.Status = "本机程序已领取"
+		return nil
+	}
 	snap := *h
 	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(min(timestamp()+150, h.Until), 0))
 	a.stop = cancel
@@ -473,12 +518,32 @@ func (a *App) serve() error {
 	h.Status = "加密回答已提交"
 	return nil
 }
+
+// Roll back failed setup. Keep a stopped grant for manual withdrawal if
+// the relay did not positively confirm it, never an active local processor.
+func (a *App) abortPublish(reason string) {
+	if a.session != nil {
+		a.clearSession()
+	}
+	h := &a.Host
+	h.Stopped = true
+	h.Status = reason
+	a.save()
+	v, e := a.keys.send("withdraw", Obj{"service": h.ID})
+	if e == nil && v.Withdrawn {
+		*h = Grant{}
+		a.save()
+	}
+}
 func (a *App) tick() {
 	a.Lock()
 	defer a.Unlock()
 	h, r := &a.Host, &a.Out
 	old := h.Status
-	if !h.Stopped && h.Until > timestamp() && h.Left > 0 {
+	if a.session != nil && (h.Stopped || h.Until <= timestamp()) {
+		a.clearSession()
+	}
+	if h.Engine != "sdk" && !h.Stopped && h.Until > timestamp() && h.Left > 0 {
 		if e := a.serve(); e != nil {
 			if h.Stopped {
 				h.Status = "关系或设备已变更，停止服务"

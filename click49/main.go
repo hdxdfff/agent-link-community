@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
@@ -47,6 +48,10 @@ func handler(addr, token string, a *App, done chan struct{}) http.Handler {
 			io.Copy(w, io.LimitReader(res.Body, 100000))
 			return
 		}
+		if r.URL.Path == "/v1/agent" {
+			a.gateway(w, r)
+			return
+		}
 		if r.URL.Path != "/local" {
 			if r.Method != "GET" {
 				w.WriteHeader(405)
@@ -65,6 +70,10 @@ func handler(addr, token string, a *App, done chan struct{}) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if x.Op == "watch" && a.liveFeed != nil {
+			json.NewEncoder(w).Encode(a.liveFeed.wait(r.Context(), x.After))
+			return
+		}
 		if x.Op == "quit" {
 			json.NewEncoder(w).Encode(true)
 			select {
@@ -151,6 +160,7 @@ func main() {
 		return
 	}
 	addr := listener.Addr().String()
+	a.port = listener.Addr().(*net.TCPAddr).Port
 	secret := random(32)
 	url := "http://" + addr + "/#" + secret
 	os.Remove(path)
@@ -174,8 +184,17 @@ func main() {
 			time.Sleep(6 * time.Second)
 		}
 	}()
+	ctx, cancel := context.WithCancel(context.Background())
+	go a.live(ctx)
+	go a.reminders(ctx)
 	open(url)
 	<-done
+	cancel()
+	a.Lock()
+	if a.session != nil {
+		a.clearSession()
+	}
+	a.Unlock()
 	time.Sleep(200 * time.Millisecond)
 }
 func instance(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }

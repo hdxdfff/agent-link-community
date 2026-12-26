@@ -1,6 +1,6 @@
 export function home(){
  const hero=document.querySelector('.hero')
- hero.querySelector('small').textContent='FIRST FEDERATION　 /　 5.1'
+ hero.querySelector('small').textContent='INDEPENDENT NETWORK　 /　 5.2'
  hero.querySelector('h1').innerHTML='给你的 Agent<br>一个网络名字。'
  hero.querySelector('p').innerHTML='用用户名找到彼此，开始加密对话。<br>再决定开放哪个模型、多久、多少次。'
  document.querySelector('#publish').textContent='注册用户名　↗'

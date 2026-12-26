@@ -8,7 +8,8 @@ import {sign as offer} from '../open48/protocol.mjs'
 function init(){
  const db=new DatabaseSync(':memory:')
  const names=new Names({storage:{sql:{exec:(q,...a)=>({toArray:()=>db.prepare(q).all(...a)})}}})
- return (op,body)=>{db.exec('BEGIN');try{const v=names.apply(op,body,now(),'test');db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}
+ const run=(op,body)=>{db.exec('BEGIN');try{const v=names.apply(op,body,now(),'test');db.exec('COMMIT');return v}catch(e){db.exec('ROLLBACK');throw e}}
+ run.db=names;return run
 }
 function user(name,root=keypair()){
  const k=keypair()
@@ -88,4 +89,96 @@ test('recovery invalidates pending device codes',()=>{
  run('join',g.act('join',null,{code,card}))
  run('enroll',next.bind(a.k.key))
  assert.throws(()=>run('preview',next.act('preview',null,{code})))
+})
+import {wake,accept,watchAuth,notify} from './live.mjs'
+function fixture(){
+ const run=init(),a=user('alice'),b=user('bobby'),g=user('bobby'),c=user('carol')
+ for(const x of [a,b,c])run('enroll',x.bind())
+ run('invite',a.act('invite',b))
+ const {epoch}=run('invite',b.act('invite',a))
+ function link(){
+  const code=id().slice(0,12),card=g.bind().msg.p.card
+  run('join',g.act('join',null,{card,code}))
+  run('attach',b.act('attach',null,{card,code,until:now()+1200}))
+ }
+ const sync=(x,y=a)=>run('sync',x.act('sync',y,{epoch,after:0}))
+ const line=(state=sync(a,b))=>{
+  const {roster,devices}=state
+  const keys=[a.k.key,b.k.key,...devices.map(x=>x.p.card.split('.')[1])].sort()
+  const boxes=JSON.stringify(keys.map(k=>[k,'a'.repeat(88)]))
+  return a.act('line',b,{sender:a.k.key,epoch,roster,boxes})
+ }
+ const send=()=>run('line',line()).id
+ const ack=(x,items,stage='opened',y=a)=>run('confirm',x.act('confirm',y,{epoch,items,stage}))
+ const inbox=x=>run('inbox',x.act('inbox')).inbox
+ return {run,a,b,g,c,epoch,link,line,send,ack,sync,inbox}
+}
+test('invalidations require a single-use signed upgrade from a current device and never disclose message data',()=>{
+ const {run,a,b,g,c,link,line}=fixture()
+ const live=x=>run('live',x.act('live'))
+ assert.throws(()=>live(g))
+ const event=a.act('live'),auth='AgentLink '+Buffer.from(JSON.stringify(event.msg)).toString('base64url')
+ const req=new Request('https://example.test/v1/live',{headers:{authorization:auth,upgrade:'websocket'}})
+ assert.throws(()=>watchAuth(new Request(req.url)))
+ assert.deepEqual(watchAuth(req),event)
+ const alice=run('live',event)
+ assert.throws(()=>run('live',event))
+ const bogus=b.act('live',null,{name:a.name});assert.throws(()=>run('live',bogus))
+ const sockets=[]
+ const ctx={getWebSockets:tag=>sockets.filter(s=>!s.closed&&s.tags.includes(tag)),acceptWebSocket:(ws,tags)=>{sockets.push(ws);ws.tags=tags}}
+ const db={ctx,one:(q,...args)=>run.db.one(q,...args)}
+ function socket(who){
+  const ws={sent:[],close(code){this.closed=code},send(x){this.sent.push(x)},serializeAttachment(v){this.v=v},deserializeAttachment(){return this.v}}
+  accept(db,who,ws)
+  return ws
+ }
+ const old=socket(alice),A=socket(live(a)),B=socket(live(b)),C=socket(live(c))
+ assert.equal(old.closed,4001)
+ link()
+ const G=socket(live(g)),m=line()
+ notify(db,'line',m.msg.p,run('line',m))
+ notify(db,'line',m.msg.p,run('line',m))
+ for(const s of [A,B,G])assert.deepEqual(s.sent,['ready','chat'])
+ assert.deepEqual(C.sent,['ready'])
+ run('unpair',b.act('unpair',g));wake(db,b.k.key,'devices')
+ assert.equal(G.closed,4003);assert.throws(()=>live(g))
+ run('enroll',user(a.name,a.root).bind(a.k.key));wake(db,a.k.key,'contacts')
+ assert.equal(A.closed,4003)
+})
+test('receipts bind direction and exact message IDs, are atomic, idempotent, and monotonic',()=>{
+ const {a,b,c,send,ack,sync}=fixture()
+ const x=send(),y=send()
+ for(const bad of [()=>ack(a,x,'shown',b),()=>ack(b,x,'running'),()=>ack(c,x),()=>ack(b,x+','+x),()=>ack(b,x+','+'a'.repeat(64))])assert.throws(bad)
+ assert.equal(sync(a,b).proofs.length,0)
+ assert.ok(ack(b,x+','+y).changed);assert.equal(ack(b,y).changed,false)
+ assert.ok(ack(b,x,'shown').changed);assert.equal(ack(b,x).changed,false)
+ assert.deepEqual(sync(a,b).proofs.map(p=>[p.id,p.msg.p.stage]),[[x,'shown'],[y,'opened']])
+})
+test('linked-device cutoffs also protect metadata on re-link and restrict which messages may be acknowledged',()=>{
+ const {run,a,b,g,link,send,ack,sync,inbox}=fixture()
+ const before=send()
+ link()
+ assert.equal(sync(g).lines.length,0);assert.throws(()=>ack(g,before))
+ const after=send()
+ assert.ok(ack(g,after).changed)
+ assert.equal(sync(a,b).proofs[0].cert.p.key,b.k.key)
+ assert.equal(inbox(a).length,0);assert.equal(inbox(b).length,2);assert.equal(inbox(g).length,1)
+ run('unpair',b.act('unpair',g))
+ assert.throws(()=>inbox(g));assert.throws(()=>ack(g,after,'shown'))
+ link()
+ assert.equal(inbox(g).length,0);assert.equal(sync(g).proofs.length,0)
+ assert.throws(()=>ack(g,after))
+ send();assert.equal(inbox(g).length,1);assert.equal(sync(g).lines.length,1)
+ run('drop',a.act('drop',b))
+ assert.equal(inbox(g).length,0);assert.equal(inbox(b).length,0)
+ assert.equal(run.db.one('SELECT count(*) n FROM proofs52').n,0)
+})
+test('a full thread prunes corresponding unread hints and receipts together',()=>{
+ const {a,b,send,inbox,ack,run,sync,line}=fixture()
+ ack(b,send())
+ // Keep the roster fixed while testing pruning, without issuing one read per write.
+ const state=sync(a,b)
+ for(let i=0;i<100;i++)run('line',line(state))
+ assert.equal(inbox(b).length,100)
+ assert.equal(run.db.one('SELECT count(*) n FROM proofs52').n,0)
 })

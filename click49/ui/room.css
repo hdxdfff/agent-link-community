@@ -1,45 +1,79 @@
-#room{background:#090c14;color:#f4f6ff;max-width:1280px;width:94vw;height:min(850px,94dvh);max-height:none;border:1px solid #30384a;padding:0;border-radius:22px}
-#room[open]{display:grid;grid-template-columns:302px minmax(0,1fr)}
+#room{max-width:1240px;width:94vw;height:min(850px,94dvh);max-height:none;background:#0b0e17;border:1px solid #31374a;padding:0;border-radius:25px;box-shadow:0 38px 110px #0007}
+#room[open]{display:grid;grid-template-columns:304px minmax(0,1fr)}
 #room button,#room p,#room output{margin:0}
 #room button{font-size:14px}
-#room aside{background:linear-gradient(170deg,#151b2a,#0f1320 75%);padding:24px;display:flex;min-height:0;flex-direction:column;border-right:1px solid #272f42}
-#room .emblem{display:flex;align-items:center;gap:10px;color:#b8ffed;font:600 12px monospace;letter-spacing:2px}
-#room .emblem i{width:11px;height:11px;display:inline-block;border:2px solid #91ecd7;transform:rotate(45deg);border-radius:4px}
-#room canvas{width:118%;margin:5px -9% -5px}
-#room aside h2{font-size:24px;overflow-wrap:anywhere}
-#room aside p{font-size:13px;margin:4px 0 18px}
-#room .rooms{overflow:auto;flex:1;min-height:64px}
-#room .rooms button{text-align:left;display:block;width:100%;border:0;border-radius:12px;margin-top:7px;overflow-wrap:anywhere;padding:12px 14px;color:#bbc6d8}
-#room .rooms button[aria-pressed=true]{color:#adffeb;background:#20403f}
+#room aside{background:linear-gradient(165deg,#192334 0%,#151a29 40%,#101522 100%);padding:23px;min-height:0;display:flex;flex-direction:column;border-right:1px solid #2a3040;overflow:auto}
+#room .emblem{display:flex;align-items:center;gap:10px;color:#c9fff5;font:600 12px monospace;letter-spacing:2px}
+#room .emblem i{width:12px;height:12px;display:inline-block;border:2px solid #91ecd7;transform:rotate(45deg);border-radius:4px}
+#room .orbit{width:114%;margin:4px -7% -4px;flex:none}
+#room aside h2{font-size:22px;line-height:1.3;overflow-wrap:anywhere;margin:0;order:2}
+#room .me{color:#adc0ce;font-size:12px;order:1;margin-bottom:3px}
+#room aside label{order:3;display:block;margin:23px 0 8px;font-size:13px;color:#c1cadf}
+#room aside input{font-size:14px;padding:10px 13px;margin:10px 0 3px;background:#0b101e7a;border:1px solid #384152;border-radius:12px}
+#room .rooms{order:4;overflow:auto;flex:1;min-height:75px}
+#room .rooms button{display:flex;align-items:center;gap:11px;text-align:left;width:100%;border:0;border-radius:13px;margin-top:6px;overflow-wrap:anywhere;padding:13px 11px;color:#cfdaed}
+#room .rooms span{min-width:0}
+#room .rooms canvas{width:34px;height:34px}
+#room .rooms button[aria-pressed=true]{color:#c0fff5;background:#1d3c40;box-shadow:inset 0 0 0 1px #7dffe324}
+#room .rooms button:focus-visible{outline-offset:-3px}
+#room .rooms button[hidden]{display:none}
+#room .rooms b,.newmsg{border-radius:16px;background:#a1f6de;font-size:12px;color:#051b16;padding:0 7px;margin-left:auto}
+#room #back{order:5;font-size:13px;color:#b6c2d5;border:0}
 #room .thread{display:flex;flex-direction:column;min-width:0;min-height:0}
-#room .headbar{border-bottom:1px solid #252d3e;padding:22px 34px;display:flex;align-items:center;gap:16px}
-#room .headbar strong{font-size:19px;overflow-wrap:anywhere;flex:1}
-#room .headbar button{font-size:21px;padding:2px 11px}
-#room .lines{flex:1;overflow:auto;min-height:0;padding:28px clamp(14px,3vw,50px);background:radial-gradient(ellipse at 80% 35%,#1b163442,transparent 71%)}
-#room .lines>p{text-align:center;margin:10px auto 18px;font-size:13px}
-#room .bubble{width:fit-content;max-width:min(78%,610px);margin:18px 0}
-#room .bubble p{background:#1b2334;color:#f1f4ff;border-radius:4px 19px 19px;padding:14px 21px;white-space:pre-wrap;font-size:16px;line-height:1.68}
-#room .bubble time{display:block;color:#a0aac3;font:12px/2.2 monospace;margin:0 4px}
+#room .headbar{border-bottom:1px solid #262c3b;padding:19px 32px;display:flex;align-items:center;gap:24px}
+#room .headbar .peer{display:flex;gap:13px;align-items:center;text-align:left;min-width:0;padding:0;border:0}
+#room .headbar canvas{width:42px;height:42px}
+#room .headbar strong{font-size:20px;letter-spacing:-.4px;overflow-wrap:anywhere}
+#room .dismiss{font:24px/1 Arial;padding:6px 11px;flex:none}
+#room .chip{margin-left:auto;font-size:12px;white-space:nowrap;color:#ffe0a7}
+#room .chip.live{color:#9df4d9}
+#room .chip:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:8px;vertical-align:1px;box-shadow:0 0 13px currentColor}
+#room .lines{overflow:auto;flex:1;padding:24px max(5%,(100% - 710px)/2);background:radial-gradient(ellipse at 90% 100%,#18273955,transparent 70%)}
+#room .lines>p{text-align:center;padding:3px 0 10px;font-size:13px;letter-spacing:.4px;color:#9daac6}
+#room .bubble{width:fit-content;max-width:min(79%,570px);margin:15px 0}
+#room .bubble p{background:#1c2436;color:#f1f4ff;border-radius:5px 19px 19px;padding:14px 21px;white-space:pre-wrap;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
+#room .bubble time{display:block;color:#acb8cd;font:13px/1.75 Arial,"Noto Sans CJK SC",sans-serif;margin:4px 6px 0}
 #room .own{margin-left:auto}
-#room .own p{background:linear-gradient(120deg,#acebdf,#9cebd2);border-radius:19px 4px 19px 19px;color:#071d22}
+#room .own p{background:linear-gradient(120deg,#baf7ed,#96ead4);border-radius:19px 5px 19px 19px;color:#081f22}
 #room .own time{text-align:right}
-#room .compose{padding:12px 32px 24px}
-#room .compose>div{display:flex;align-items:center;gap:10px;background:#131926;border:1px solid #334057;padding:10px;border-radius:17px}
-#room .compose textarea{margin:0;border:0;min-height:48px;height:56px;max-height:180px;flex:1;background:none;font-size:16px}
+#room .own time.verified{color:#91d9cc}
+#room .compose{padding:16px 32px 23px}
+#room .compose>div{display:flex;align-items:center;gap:10px;background:#141b28;border:1px solid #394359;padding:10px;border-radius:17px}
+#room .compose textarea{margin:0;border:0;min-height:46px;height:50px;max-height:158px;flex:1;background:none;font-size:16px;resize:none;min-width:0;padding:12px 14px}
 #room .compose output{font-size:13px;margin:9px 3px 0;color:#b2bbce}
 #room .compose button{white-space:nowrap}
-#room .chip{font-size:12px;color:#b4f6e4}
-#room select{display:none}
-@media(max-width:780px){#room[open]{grid-template-columns:100%}#room aside{display:none}#room .headbar{padding:12px 15px;gap:9px}#room .headbar strong,#room .chip{display:none}#room select{display:block;margin:0;padding:7px;width:80%;flex:1}#room .compose{padding:9px}#room .bubble{max-width:90%}#room .bubble p{font-size:15px;padding:10px 14px}#room .lines{padding:10px}#room .compose button{padding:9px}}
-
-#room aside input{font-size:14px;padding:8px 12px;margin:12px 0 5px}
-#room .rooms button:focus-visible{outline-offset:-3px}
-#room .bubble time{font:12px/1.6 Arial,"Noto Sans CJK SC",sans-serif;padding:5px 0;min-height:29px}
-#room .rooms button[hidden]{display:none}
 #room .compose textarea:focus{outline:none}
-#room .compose>div:focus-within{border-color:#6db9ab}
-
-#room aside input::placeholder,#room .compose textarea::placeholder{color:#bac5d9}
-#room .compose textarea{resize:none}
+#room .compose>div:focus-within{border-color:#77d2c1}
+#room aside input::placeholder,#room .compose textarea::placeholder{color:#b3bfd2}
 #room .compose button:hover{filter:brightness(1.08);text-decoration:none}
-#room .lines{padding-inline:max(4%,(100% - 760px)/2)}
+#room .identity code{overflow-wrap:anywhere;display:block;background:#0b101c;padding:14px;color:#aeffe9;font-size:16px}
+#room .identity p{margin:14px 0}
+#room select{display:none}
+@media(max-height:740px){#room .orbit{width:74%;margin:0 auto}#room aside label{margin-top:10px}}
+@media(max-height:540px){#room .orbit,#room .emblem{display:none}}
+@media(max-width:780px){#room[open]{grid-template-columns:100%}#room aside{display:none}#room .headbar{padding:12px 14px;gap:9px}#room .headbar strong{display:none}#room .headbar canvas{width:32px;height:32px}#room .chip{font-size:11px}#room .chip:before{margin-right:4px}#room select{display:block;margin:0;padding:7px 4px;min-width:0;flex:1;font-size:14px}#room .compose{padding:10px}#room .bubble{max-width:90%}#room .bubble p{font-size:15px;padding:11px 15px}#room .lines{padding:12px}#room .compose button{padding:9px 13px}#room .compose textarea{padding:10px 5px}#room .dismiss{padding:4px 9px}}
+/* A common time axis keeps the order stable for bursts from either side. */
+@media(min-width:920px){
+ #room[open]{grid-template-columns:minmax(0,1fr) 292px;background:#0d0c18}
+ #room aside{grid-column:2;grid-row:1;background:linear-gradient(#2c2045,#141523 68%);border:none;border-left:1px solid #3d3453}
+ #room .thread{grid-column:1;grid-row:1}
+ #room .orbit{width:100%;margin:15px auto}
+ #room .headbar{padding-left:34px;border-color:#342c49}
+ #room .headbar strong{font-size:23px}
+ #room .lines{padding:23px 36px;background:radial-gradient(ellipse at 40% 0,#271b45,transparent 70%)}
+ #room .lines>p{padding:0 0 22px}
+ #room .bubble{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:1fr 42px 1fr;grid-template-rows:auto auto;padding:4px 0 9px;position:relative}
+ #room .bubble:before,#room .bubble:after{content:"";position:absolute}
+ #room .bubble:after{top:0;bottom:0;left:50%;width:1px;background:#574879}
+ #room .bubble:nth-child(2):after{top:29px}
+ #room .bubble:last-child:after{bottom:calc(100% - 29px)}
+ #room .bubble:before{width:10px;height:10px;top:24px;left:calc(50% - 4.5px);border-radius:50%;background:#c6a5ff;box-shadow:0 0 15px #b595ff99;z-index:1}
+ #room .own:before{background:#a0ebd4;box-shadow:0 0 15px #6ce6bb9c}
+ #room .bubble p,#room .bubble time{grid-column:1;min-width:0}
+ #room .bubble p{border:1px solid #574775;background:#392e534d;border-radius:16px 2px 16px 16px;padding:13px 18px}
+ #room .own p,#room .own time{grid-column:3}
+ #room .own p{border-radius:2px 16px 16px 16px;background:#173e42;color:#c1fff0;border-color:#367271}
+ #room .rooms button[aria-pressed=true]{color:#f3edff;background:#ffffff12;box-shadow:inset 0 0 0 1px #a68be47d}
+ #room .compose>div{background:#1b1a2d}
+}
+@media(min-width:920px) and (max-height:740px){#room .orbit{width:66%;margin:0 auto}}

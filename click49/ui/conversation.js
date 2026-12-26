@@ -1,58 +1,127 @@
 import {view,paint} from './thread.js'
-export function chat(api,user,friends,current){
+export function chat(api,user,friends,current,feed){
+ if(document.querySelector('#room[open]'))return
  const {q,room}=view(user,friends,current)
- let timer,busy=false,rows=[],cursor=0,force=false,sending=false
+ let timer,pushTimer,busy=false,rows=[],cursor=0,force=false,sending=false,locked=false
  const message=q('.compose textarea'),button=q('.compose button'),note=q('output')
  const opts=()=>({Card:current.card,Epoch:current.epoch,After:cursor})
  const status=t=>{note.textContent=t}
- const baseline='密文保留 7 天，最多 100 条。已入队表示中继收到。'
+ const baseline='密文保留 7 天，最多 100 条。点击对方图标核对公钥。'
+ const group=new AbortController()
+ const listen=(el,kind,fn)=>el.addEventListener(kind,fn,{signal:group.signal})
+ const sent={opened:new Set(),shown:new Set()}
+ let viewTimer
+ async function acknowledge(op,batch){
+  const ids=batch.filter(r=>!r.mine&&!sent[op].has(r.id)).map(r=>r.id)
+  for(const id of ids)sent[op].add(id)
+  for(let i=0;i<ids.length;i+=20){
+   if(locked||!room.open)return
+   const Items=ids.slice(i,i+20)
+   try{await api(op,{...opts(),Items})}
+   catch{for(const id of Items)sent[op].delete(id)}
+  }
+ }
+ function foreground(){
+  return document.visibilityState==='visible'&&document.hasFocus()&&room.open&&!locked&&!q('.identity').open
+ }
+ function observed(){
+  clearTimeout(viewTimer)
+  if(!foreground())return
+  viewTimer=setTimeout(()=>{
+   if(!foreground())return
+   const root=q('.lines').getBoundingClientRect()
+   const visible=new Set()
+   for(const el of room.querySelectorAll('.bubble:not(.own)')){
+    const r=el.getBoundingClientRect()
+    const pixels=Math.min(root.bottom,r.bottom)-Math.max(root.top,r.top)
+    if(pixels>=Math.min(r.height,root.height)*.65)visible.add(+el.dataset.seq)
+   }
+   acknowledge('shown',rows.filter(r=>visible.has(r.seq)))
+  },600)
+ }
+ function clear(text){
+  locked=true;rows=[];cursor=0
+  q('.lines').replaceChildren()
+  if(q('.identity').open)q('.identity').close()
+  button.disabled=true;message.readOnly=true;status(text)
+ }
+ function connection(){
+  const c=q('.chip')
+  c.textContent=feed.label()
+  c.classList.toggle('live',feed.online)
+  c.title='本机与消息中继的连接状态，不表示好友在线'
+  if(feed.revoked)clear('本设备已失去访问权限。请返回联系人。')
+ }
  async function sync(){
-  if(busy||!room.open)return
+  if(busy){force=true;return}
+  if(!room.open||feed.revoked)return
   clearTimeout(timer);busy=true
+  let retry=feed.online?60000:6500
   try{
-   const v=await api('history',opts())
-   if(!room.open)return
+   const v=await api('sync',opts())
+   if(!room.open||feed.revoked)return
+   if(locked){locked=false;button.disabled=sending;message.readOnly=sending}
    const min=Date.now()/1000-604800
    const next=rows.concat(v.rows).filter(r=>!r.invalid&&r.at>min).slice(-100)
-   if(!cursor||cursor!==v.after||rows.length!==next.length){rows=next;paint(q,rows)}
+   let changed=false
+   for(const r of next){
+    const stage=r.mine?v.stages[r.id]:undefined
+    if(r.stage!==stage){r.stage=stage;changed=true}
+   }
+   if(!cursor||cursor!==v.after||rows.length!==next.length||changed){rows=next;paint(q,rows)}
    cursor=v.after
+   acknowledge('opened',rows.filter(r=>!v.confirmed[r.id]))
+   observed()
    if(!sending&&!message.value)status(v.rows.some(x=>x.invalid)?'已隔离无效签名或异常密文。':baseline)
   }catch(e){
    if(!room.open)return
-   if(e.message.includes('设备')||e.message.includes('用户')){rows=[];cursor=0;q('.lines').replaceChildren();button.disabled=true}
-   status(e.message+'。正在重新检查授权。')
+   const rejected=/设备|用户|身份|签名|授权|好友/.test(e.message)
+   if(rejected)clear('无法确认本次会话的权限。请返回联系人。')
+   else status(e.message+'。将自动重试，输入内容保留在本窗口。')
+   retry=rejected||e.message.includes('频繁')?30000:7500
   }finally{
    busy=false
-   if(room.open)timer=setTimeout(sync,force?50:4000)
+   if(room.open&&!feed.revoked)timer=setTimeout(sync,force?110:retry)
    force=false
   }
  }
  button.onclick=async()=>{
-  if(sending||!message.value.trim())return
+  if(locked||sending||!message.value.trim())return
   if(new TextEncoder().encode(message.value).length>1400){status('消息超过 1400 字节，请分开发送。');return}
   sending=true;button.disabled=true;message.readOnly=true
   const text=message.value
   status('正在确认接收设备并加密…')
   try{
    await api('line',{...opts(),Text:text})
-   message.value='';status('已入队，正在同步。')
+   clearTimeout(pushTimer);message.value='';status('已入队，正在同步。')
    q('.lines').scrollTop=q('.lines').scrollHeight
-   if(busy)force=true;else await sync()
+   await sync()
   }catch(e){status(e.message+'。草稿已保留。重发前请检查记录。')}
-  finally{sending=false;button.disabled=false;message.readOnly=false;message.focus()}
+  finally{sending=false;button.disabled=locked;message.readOnly=locked;message.focus()}
  }
  message.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();button.click()}}
  const move=f=>{
-  if(f!==current&&!sending&&(!message.value||confirm('切换会丢弃当前草稿，继续？'))){
-   room.close();chat(api,user,friends,f)
+  if(f&&f!==current&&!sending&&(!message.value||confirm('切换会丢弃当前草稿，继续？'))){
+   room.close();room.remove();chat(api,user,friends,f,feed)
   }else q('select').value=current.name
  }
  q('select').onchange=e=>move(friends.find(f=>f.name===e.target.value))
  const filter=q('aside input'),buttons=[...room.querySelectorAll('.rooms button')]
  buttons.forEach((b,i)=>b.onclick=()=>move(friends[i]))
  filter.oninput=()=>buttons.forEach((b,i)=>b.hidden=!('@'+friends[i].name).includes(filter.value.toLowerCase().trim()))
- room.onclose=()=>{clearTimeout(timer);rows=[];room.remove()}
- message.focus();sync()
+ function counts(){
+  friends.forEach((f,i)=>{
+   const n=feed.counts[f.epoch],tag=buttons[i].querySelector('b')
+   tag.hidden=!n;tag.textContent=n?String(n):''
+   q('select').options[i].text='@'+f.name+(n?' · '+n:'')
+  })
+ }
+ room.onclose=()=>{group.abort();clearTimeout(timer);clearTimeout(pushTimer);clearTimeout(viewTimer);rows=[];room.remove()}
+ listen(feed.bus,'connection',connection);listen(feed.bus,'thread',()=>{clearTimeout(pushTimer);pushTimer=setTimeout(sync,100)});listen(feed.bus,'counts',counts)
+ listen(q('.lines'),'scroll',observed);listen(document,'visibilitychange',observed)
+ listen(window,'focus',observed);listen(window,'blur',observed)
+ listen(q('.identity'),'close',observed)
+ connection();counts();message.focus();sync()
 }
 
 export function devicePanel({api,el,show,field,run,dlg,refresh,note},user){
