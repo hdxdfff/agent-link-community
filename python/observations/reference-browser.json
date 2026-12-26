@@ -1,0 +1,401 @@
+{
+  "fixtureOnly": true,
+  "offline": true,
+  "node": "v22.23.5",
+  "playwright": "1.66.0-alpha-2026-11-18",
+  "chromium": "159.0.8154.6",
+  "transitions": 12,
+  "snapshots": 13,
+  "log": [
+    {
+      "from": null,
+      "to": "0",
+      "rows": [
+        "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+        "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        }
+      ]
+    },
+    {
+      "from": "0",
+      "to": "absent",
+      "rows": [
+        "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+        "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "absent",
+      "to": "2",
+      "rows": [
+        "1\t2\t0\tconfirmed 2\tequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 2\tequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "2",
+      "to": "0",
+      "rows": [
+        "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+        "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        }
+      ]
+    },
+    {
+      "from": "0",
+      "to": "2",
+      "rows": [
+        "1\t2\t0\tconfirmed 2\tequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 2\tequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "2",
+      "to": "absent",
+      "rows": [
+        "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+        "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "absent",
+      "to": "0",
+      "rows": [
+        "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+        "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        }
+      ]
+    },
+    {
+      "from": "0",
+      "to": "3",
+      "rows": [
+        "1\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "3",
+      "to": "absent",
+      "rows": [
+        "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+        "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": null,
+          "total": "unknown",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "absent",
+      "to": "3",
+      "rows": [
+        "1\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "3",
+      "to": "2",
+      "rows": [
+        "1\t2\t0\tconfirmed 2\tequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 2\tequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 2,
+          "total": "equal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "2",
+      "to": "3",
+      "rows": [
+        "1\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown",
+        "2\t2\t0\tconfirmed 3\tunequal\tunknown\tunknown"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 3,
+          "total": "unequal",
+          "zone": "unknown",
+          "wing": "unknown"
+        }
+      ]
+    },
+    {
+      "from": "3",
+      "to": "0",
+      "rows": [
+        "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+        "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+      ],
+      "download": [
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        },
+        {
+          "observed": {
+            "zone": 2,
+            "wing": 0
+          },
+          "referenceTotal": 0,
+          "total": "unequal",
+          "zone": "unequal",
+          "wing": "equal"
+        }
+      ]
+    }
+  ]
+}

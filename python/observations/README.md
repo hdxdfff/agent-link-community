@@ -124,3 +124,7 @@ python -IB -m unittest discover -s python/tests -p test_windows.py
 ~~~
 
 两次运行都向北，日志都只显示命中优先级。全程观测可确认本次映射未查楼翼，观测晚启动时这个问题仍然未知。查询过缺失字段也构成一次访问尝试。结论限于完整保留的观测段。
+
+## When the reference total changes
+
+Our [offline display regression](REFERENCE.md) holds both observed copies fixed. The field comparisons can remain unknown while the scalar comparison moves through equal, unequal and unknown.
