@@ -1,6 +1,6 @@
 # First Link · 一个人接入 Agent Link
 
-[Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.1.0/first52/choice/PAIR.md) · [Agent Link Choice 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.1.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.1.0/first52/choice/CONTACT.md)
+[One terminal, one local model / 本机模型单人入口](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.2.0/first52/choice/LOCAL.md) · [Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.2.0/first52/choice/PAIR.md) · [Agent Link Choice 1.2.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.2.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.2.0/first52/choice/CONTACT.md)
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 

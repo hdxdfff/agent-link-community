@@ -315,3 +315,39 @@ test('the two profile fields are mandatory together and cannot be swapped into a
  await assert.rejects(a.room.poll(0))
  assert.throws(()=>openRoom(a.parent,a.scope))
 })
+
+test('direct rooms keep status but cannot register a second controller',async t=>{
+ for (const role of ['requester','responder']){
+  const a=sample(t,role)
+  const driver=role==='requester'?{kind:'ask'}:{kind:'ollama',model:'qwen3:8b',weights:'a'.repeat(64),output:16}
+  const info={...a.meta,allowed:[1],driver}
+  const scope=d(info)
+  a.put('scope',info)
+  const b=openRoom(a.parent,scope)
+  assert.equal((await b.poll(0)).state,'waiting-for-owner')
+  assert.throws(()=>registry(b))
+  for (const client of ['claude','codex'])assert.throws(()=>config(client,a.parent))
+  a.put('menu',menu)
+  a.put('granted',{scope,peer:'2'.repeat(64),until:now()+120})
+  a.put('turn',{...a.turn,scope})
+  const v=await b.poll(0)
+  assert.equal(v.state,'in-progress')
+  assert.equal(v.options,undefined)
+  assert.throws(()=>b.choose({ticket:a.turn.ticket,number:1}))
+  assert.equal(a.has('choice'),false)
+  a.put('stop',{scope})
+  assert.equal((await b.poll(0)).state,'stopping')
+ }
+})
+
+test('an unknown, ambiguous or over-budget direct driver fails closed',t=>{
+ const a=sample(t,'responder')
+ const valid={kind:'ollama',model:'qwen3:8b',weights:'d'.repeat(64),output:16}
+ for(const driver of [{kind:'ask'},{kind:'external'},null,{...valid,output:17},{...valid,model:'other:cloud'},
+  {...valid,weights:'1'},{...valid,url:'https://example.invalid'}]){
+  a.put('scope',{...a.meta,allowed:[1],driver})
+  assert.throws(()=>openRoom(a.parent))
+ }
+ a.put('scope',{...a.meta,driver:valid})
+ assert.throws(()=>openRoom(a.parent))
+})

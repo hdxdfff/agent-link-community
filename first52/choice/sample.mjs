@@ -63,7 +63,7 @@ async function run(path){
  const call=async(name,args)=>(await rpc('tools/call',{name,arguments:args})).structuredContent
  try{
   const init=await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},
-   clientInfo:{name:'agent-link-deterministic-sample',version:'1.1.0'}})
+   clientInfo:{name:'agent-link-deterministic-sample',version:'1.2.0'}})
   need(init.serverInfo.name==='agent-link-choice'&&init.protocolVersion==='2025-11-25')
   write({method:'notifications/initialized'})
   const {tools}=await rpc('tools/list',{})

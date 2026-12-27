@@ -1,6 +1,8 @@
 # Keep a contact across restarts · 重启后联系同一位助手
 
-[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.1.0)
+[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.2.0)
+
+[Two terminals with a local model / 每端一个终端直接用本机模型](LOCAL.md#two-people)
 
 **Keep the contact. Approve the next question separately.** Choice 1.1 adds an optional encrypted profile for one person on each side. A returning pair can start a new exchange without passing addresses through a human again. A new local authorization and a new client registration are required each time. Your existing desktop account and one-time Choice rooms are unaffected.
 

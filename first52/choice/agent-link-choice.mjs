@@ -51,8 +51,20 @@ function file(dir,name){
 const get=(dir,name)=>parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(file(dir,name)))
 function session(dir){
  const v=get(dir,'scope')
- const retained=Object.hasOwn(v,'contact')
- exact(v,'version role id owner policy allowed created expires'+(retained?' contact previous':''))
+ const retained=Object.hasOwn(v,'contact'),direct=Object.hasOwn(v,'driver')
+ exact(v,'version role id owner policy allowed created expires'+(retained?' contact previous':'')+(direct?' driver':''))
+ if(direct){
+  const d=v.driver
+  must(v.allowed?.length===1)
+  if(d.kind==='ask'){
+   exact(d,'kind')
+   must(v.role==='requester')
+  }else{
+   exact(d,'kind model weights output')
+   must(v.role==='responder'&&d.kind==='ollama'&&hex(d.weights)&&d.output===16)
+   must(typeof d.model==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,65}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,48}$/.test(d.model)&&!/cloud/i.test(d.model))
+  }
+ }
  if(retained)must(hex(v.contact)&&v.contact!==v.owner&&integer(v.previous,0,Number.MAX_SAFE_INTEGER-5)&&v.previous%2===0)
  must(v.version===version&&['responder','requester'].includes(v.role))
  must(hex(v.owner)&&hex(v.policy)&&hex(v.id,32)&&tick(v.created)&&v.expires===v.created+900)
@@ -119,7 +131,7 @@ export function openRoom(parent,expected){
  const closed=()=>has('stop')||has('terminal')||has('cut')
  const stage=()=>{
   check()
-  must(!expired()&&!closed()&&!has('result')&&!has('choice')&&!has('accepted'))
+  must(!scope.driver&&!expired()&&!closed()&&!has('result')&&!has('choice')&&!has('accepted'))
   const g=grant(),v=record('turn')
   exact(v,'scope ticket question issued expires')
   must(hex(v.ticket,12)&&tick(v.issued)&&tick(v.expires)&&v.issued>=scope.created)
@@ -186,6 +198,7 @@ export function openRoom(parent,expected){
   if(has('choice'))return {...info,state:has('accepted')?'in-progress':'choice-recorded'}
   const v=record('turn')
   if(!tick(v.expires)||v.expires<=now())return {...info,state:'expired'}
+  if(scope.driver)return {...info,state:'in-progress'}
   return stage()
  }
  async function poll(seconds,signal){
@@ -200,7 +213,7 @@ export function openRoom(parent,expected){
    await wait(Math.min(260,left),null,{signal})
   }
  }
- return {poll,choose,anchor,role:scope.role,policy:scope.policy,questions:[...scope.allowed],
+ return {poll,choose,anchor,direct:!!scope.driver,role:scope.role,policy:scope.policy,questions:[...scope.allowed],
   permitted:asking?[...scope.allowed]:undefined}
 }
 
@@ -212,6 +225,7 @@ function display(value){
 }
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false})
 export function registry(room){
+ must(!room.direct)
  const task=room.role==='requester'?'question':'reply'
  let viewed
  const check={name:'agent_link_check',
@@ -222,7 +236,7 @@ export function registry(room){
   description:'Select one approved '+task+' by number after agent_link_check returns ready in this connection. This instructs the owner console to send once. Check delivery separately. Never retry.',
   inputSchema:schema({number:{type:'integer',minimum:1,maximum:6,...(room.permitted?{enum:room.permitted}:{})}},['number']),
   annotations:{readOnlyHint:false,openWorldHint:true,destructiveHint:false,idempotentHint:false}}
- return {info:{name:'agent-link-choice',version:'1.1.0'},tools:[check,select],
+ return {info:{name:'agent-link-choice',version:'1.2.0'},tools:[check,select],
   failed:()=>({isError:true,content:[{type:'text',text:'No verified update. Check local status. Do not submit another selection.'}]}),
   bind(name,params){
    if(name===check.name){
@@ -250,6 +264,7 @@ export function registry(room){
 
 export function config(client,root){
  const path=location(resolve(root)),room=openRoom(path)
+ must(!room.direct)
  const script=realpathSync(fileURLToPath(import.meta.url))
  const command=process.execPath,args=[script,'serve',path,room.anchor]
  must([command,...args].every(v=>v.isWellFormed()&&!/[\x00-\x1f\x7f]/.test(v)))
@@ -296,7 +311,7 @@ async function main(args){
  if(op==='serve'&&args.length===3)return runStdio(registry(openRoom(x,y)))
  if(op==='status'&&args.length===2)return JSON.stringify(display(await openRoom(x).poll(0)))
  if(!args.length||args.length===1&&op==='--help')return [
-  'Agent Link • One choice per room • 1.1.0',
+  'Agent Link • One choice per room • 1.2.0',
   'Start the owner console first. See PAIR.md.',
   'node agent-link-choice.mjs config codex ROOM',
   'node agent-link-choice.mjs config claude ROOM',

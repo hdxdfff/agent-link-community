@@ -9,7 +9,7 @@ import subprocess
 import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-NAME = "AgentLink-Choice-1.1.0"
+NAME = "AgentLink-Choice-1.2.0"
 WHEEL = "agentlink_messenger-5.30.0b1-py3-none-any.whl"
 SDK_SHA = "03562587d4c4484002f86837676ede009096f485a0459f25466b4c6a0083623b"
 ROOT = Path(__file__).resolve().parent
@@ -26,7 +26,7 @@ def pack(wheel, out):
     if sha256(raw).hexdigest() != SDK_SHA:
         raise ValueError("Unexpected Messenger SDK digest")
     data = {WHEEL: raw}
-    for path in ("PAIR.md","CONTACT.md","agent_link_pair.py","sample.mjs","receipt.json","receipt-zh.json"):
+    for path in ("PAIR.md","CONTACT.md","LOCAL.md","agent_link_pair.py","sample.mjs","receipt.json","receipt-zh.json"):
         data[path] = (ROOT/path).read_text(encoding="utf-8").encode("utf-8")
     data["agent-link-choice.mjs"] = subprocess.check_output(
         ["node", "-e", """const esbuild=require('esbuild')
