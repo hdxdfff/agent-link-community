@@ -1,63 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {fileURLToPath,pathToFileURL} from 'node:url'
-import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
-import {mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs'
+import {readFileSync,writeFileSync,existsSync} from 'node:fs'
+import {localPair} from './check/local.mjs'
 
-// This harness starts a fresh client and two fresh Trial instances for every
-// command, preserving only SQLite and the CLI's private files between steps.
-const cli=fileURLToPath(new URL('./cli.mjs',import.meta.url))
 function offline(t){
- const root=mkdtempSync(join(tmpdir(),'al-appointment-'))
- t.after(()=>rmSync(root,{recursive:true,force:true}))
- // All simulated relays and their CLI processes share one test clock.
- // Boundary cases below move it explicitly, including a backwards step.
- writeFileSync(join(root,'clock.in'),String(Math.floor(Date.now()/1000)))
- const boot=join(root,'isolated.mjs')
- const source=[
-  "import {DatabaseSync} from 'node:sqlite'",
-  "import {readFileSync,appendFileSync,existsSync} from 'node:fs'",
-  "if(existsSync('clock.in')){const ms=1000*Number(readFileSync('clock.in','utf8'));Date.now=()=>ms}",
-  "import assert from 'node:assert/strict'",
-  'import {Trial} from '+JSON.stringify(new URL('./worker.mjs',import.meta.url).href),
-  "const phases=['left','right'],parse=JSON.parse,nodes=[]",
-  "const read=p=>parse(readFileSync(p+'/node.json','utf8'))",
-  "const pair=phases.map(read)",
-  "const origins=pair.map(n=>'https://'+n.script+'.appointment-test.workers.dev')",
-  "function deliver(url,init){",
-  " const i=origins.indexOf(new URL(url).origin)",
-  " assert(i===0||i===1)",
-  " if(url.endsWith('/hop'))appendFileSync('hops.log',parse(init.body).p.mode+'\\n')",
-  " const response=nodes[i].fetch(new Request(url,init))",
-  " if(i===1&&url.endsWith('/hop')&&parse(init.body).p.mode==='ack'&&existsSync('crash.in')){",
-  "  return response.then(r=>{assert(r.ok);process.exit(72)})",
-  " }",
-  " return response",
-  "}",
-  "for(const [i,n] of pair.entries()){",
-  " const db=new DatabaseSync(phases[i]+'.sqlite')",
-  " const storage={sql:{exec:(s,...a)=>({toArray:()=>db.prepare(s).all(...a)})}}",
-  " const env={NAME:n.name,SCRIPT:n.script,OWNER:n.owner,TEST_URL:origins[1-i],TEST_PEER:{fetch:deliver}}",
-  " nodes.push(new Trial({storage},env))",
-  "}",
-  "globalThis.fetch=deliver"
- ].join('\n')
- writeFileSync(boot,source,{flag:'wx',mode:0o600})
- function call(args,expected=0){
-  const options=['init','history'].includes(args[0])?[]:['--import',pathToFileURL(boot).href]
-  const p=spawnSync(process.execPath,[...options,cli,...args],{cwd:root,encoding:'utf8',timeout:15000})
-  assert.equal(p.status,expected,args[0]+' '+p.stderr)
-  if(p.status===0)return JSON.parse(p.stdout)
-  return p.stderr
- }
- const options=['left','right'].map(name=>call(['init',name,name]))
- const origins=options.map(n=>'https://'+n.script+'.appointment-test.workers.dev')
- return {root,call,origins,
-  at:second=>{assert(Number.isSafeInteger(second));writeFileSync(join(root,'clock.in'),String(second))},
-  read:p=>JSON.parse(readFileSync(join(root,p),'utf8')),
-  count:()=>existsSync(join(root,'hops.log'))?readFileSync(join(root,'hops.log'),'utf8').split('\n').filter(s=>s==='ask').length:0}
+ const pair=localPair()
+ t.after(pair.dispose)
+ return pair
 }
 function arrange(w){
  const {origins,call}=w

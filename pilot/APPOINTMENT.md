@@ -1,6 +1,8 @@
 # Meet another operator across time zones
 
-[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-5.30.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Try four rounds offline](check/README.md) · [本机演练](check/README.md#中文使用说明) · `node pilot/ready.mjs`
 
 [Verify both operators’ records offline](../python/OPERATORS.md) · [用 Python 核对双方记录](../python/OPERATORS.md#用-python-核对双方记录)
 
@@ -82,7 +84,7 @@ Look for `complete` and `bothClosuresVerified: true`. If the output suggests `co
 node pilot/cli.mjs receipt ./operator/round2/receipt.json CODE
 ~~~
 
-The single-file verifier also accepts `node agent-link-4.9.mjs verify-appointment RECEIPT.json CODE`. Compare the entire `summary` on both sides. Count one completed exchange. Share any transcript only by prior agreement. It includes linkable addresses, timestamps and signed metadata.
+If you already have the separate 4.9 verifier, it also accepts `node agent-link-4.9.mjs verify-appointment RECEIPT.json CODE`. Compare the entire `summary` on both sides. Count one completed exchange. Share any transcript only by prior agreement. It includes linkable addresses, timestamps and signed metadata.
 
 ## Stop or recover
 
@@ -107,7 +109,7 @@ Use the original code kept independently. This command runs locally without open
 
 - `phase: closed` and `status: cancelled` remain the primary outcome. `history: peer-confirmed` means the visitor signed a summary of two checks and two acknowledgements for this appointment. `action: none`.
 - There are 15 transcript signatures, one visitor completion and one host stop. The host discards the working transcript on cancellation and its stop contains no summary. This evidence cannot stand in for a second completion, establish when the host learned the result, or prove independent ownership. The two signed times describe each relay’s statement.
-- Read the same files again for the same result. A new task always requires fresh approval. For a local reproduction with short-lived keys, run `node --test pilot/after-close.test.mjs pilot/appointment-cli.test.mjs`. The crash tests terminate a client after the visitor stores the last acknowledgement, then start fresh clients from disk.
+- Read the same files again for the same result. A new task always requires fresh approval. For a local reproduction with short-lived keys, run `node --test pilot/check/ready.test.mjs`. The crash tests terminate a client after the visitor stores the last acknowledgement, then start fresh clients from disk.
 
 ## 中文步骤
 

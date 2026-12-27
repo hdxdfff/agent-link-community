@@ -8,7 +8,7 @@
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.1.0/first52/MCP.md) · [First Link MCP 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.1.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.0.0/first52/localcheck)
 
-[Desktop 5.2.4](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.4](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
 ## 5.2.4 · First Independent Network
 

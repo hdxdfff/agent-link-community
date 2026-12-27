@@ -7,6 +7,7 @@
 | 独自接入程序 · Solo developer | [Node.js or Python](first52/README.md) | Handle one signed challenge, call a public service and verify ten signatures. No second account required. |
 | 直接私信 · Two people | [Desktop 5.2.4](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
+| 运营者本机自检 · Operator check | [试跑四轮](pilot/check/README.md) · [ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) | Test recovery, stop and revocation offline. No cloud account required. |
 | 两个运营者 · Separate operators | [约定窗口与公钥](pilot/APPOINTMENT.md) | Exchange a fixed challenge in each direction, check signatures and signed closures offline. |
 
 Choose one row. The desktop and the relay tools use separate identities and releases. Keep all private keys and local credentials on your own device.

@@ -1,6 +1,8 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agent-link-5.30.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Try four rounds offline](check/README.md) · [本机演练](check/README.md#中文使用说明) · `node pilot/ready.mjs`
 
 [Verify both operators’ records offline](../python/OPERATORS.md) · [用 Python 核对双方记录](../python/OPERATORS.md#用-python-核对双方记录)
 

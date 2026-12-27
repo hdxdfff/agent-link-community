@@ -1,7 +1,7 @@
 // Read only the public record(s), never a key or a live relay. No fallback
 // from a rejected second record to a one-sided result.
 import {fileURLToPath} from 'node:url'
-import {realpathSync} from 'node:fs'
+import {existsSync,realpathSync} from 'node:fs'
 import {check,exact,must} from '../../mesh/wire.mjs'
 import {read} from '../read.mjs'
 import {agreement,appointment,verifyBundle,verifyClosed} from '../protocol.mjs'
@@ -54,7 +54,7 @@ export function classify(expected,record,other=undefined){
   independentOperatorConfirmed:false,workAuthorized:false,action:'none'}
 }
 
-if(typeof AGENT_LINK_MCP_BUILD==='undefined'&&process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
+if(typeof AGENT_LINK_MCP_BUILD==='undefined'&&process.argv[1]&&existsSync(process.argv[1])&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
  try{
   const [code,path,...extra]=process.argv.slice(2)
   must(code&&path&&extra.length<=1)
