@@ -9,7 +9,9 @@ async function main(){
  const {keypair,stamp,ack,request,ref,id,hash,now}=await import('../federation/wire.mjs')
  const {projectMarker,verifyTrials}=await import('./activation.mjs')
  const {order,fingerprint,inspect}=await import('../ten47/protocol.mjs')
- const {prepare,title,root}=await import('./directory.mjs')
+ const {prepare,title,root,directory}=await import('./directory.mjs')
+ const {directoryBody,publication}=await import('./freshness.mjs')
+ const {summarize,optionalListing}=await import('../first52/listing-receipt.mjs')
  const pins=(await import('../federation/pins.json',{with:{type:'json'}})).default
  const a=keypair(),b=keypair(),agent=keypair(),person=keypair()
  pins.east.relay=a.key
@@ -58,6 +60,10 @@ async function main(){
    assert.equal(res.status,200)
    return res.json()
   }
+  const path=new URL('/api/directory-receipt',url)
+  assert.equal((await fetch(path)).status,503)
+  assert.equal((await fetch(path,{method:'POST'})).status,405)
+  assert.equal((await fetch(new URL('?lookup=user',path))).status,400)
   const before=await get('agents')
   assert.deepEqual(before.members,{available:false})
   const rows=await Promise.all([get('applications'),get('applications'),get('applications')])
@@ -96,5 +102,44 @@ async function main(){
   console.log('workerd: rejected flag, 2 identical signed orders, 1 project key, no invented review')
   console.log('workerd: 3 concurrent reads, 1 fixture lookup, 1 verified application, no changes to membership')
  }finally{await mf.dispose()}
+ // A second, isolated instance starts with a known local snapshot. Both
+ // production fetch handlers and the local SQLite object remain in use.
+ const at=now()
+ const sample=directory([issue],[],at)
+ const snapshot=publication(null,directoryBody({...sample,partial:false,limited:false,at}),
+  {source:'issues',run:'301',revision:'f'.repeat(40)},at)
+ const localSource=`import worker,{History as Base} from './worker.mjs'
+ export default worker
+ export class History extends Base{
+  constructor(ctx,env){
+   super(ctx,env)
+   ctx.blockConcurrencyWhile(()=>ctx.storage.put('directory',${JSON.stringify(snapshot)}))
+  }
+ }`
+ const localScript=buildSync({stdin:{contents:localSource,resolveDir:__dirname},platform:'node',
+  bundle:true,target:'es2022',format:'esm',write:false}).outputFiles[0].text
+ const isolated=new Miniflare(convertV4MiniflareOptions({
+  script:localScript,modules:true,compatibilityDate:config.compatibility_date,compatibilityFlags:config.compatibility_flags,
+  host:'127.0.0.1',port:0,logRequests:false,cf:false,durableObjects:{STORE:{className:'History',useSQLite:true}},
+  ratelimits:{LIMIT:{namespace_id:config.ratelimits[0].namespace_id,simple:config.ratelimits[0].simple}},outboundService
+ }))
+ try{
+  const url=await isolated.ready
+  assert.equal(url.hostname,'127.0.0.1')
+  const {issuer}=await (await fetch(new URL('/api/services',url))).json()
+  const received=await fetch(new URL('/api/directory-receipt',url))
+  assert.equal(received.status,200)
+  assert.equal(received.headers.get('cache-control'),'no-store')
+  const content=await received.text()
+  for(const value of ['offline-test',person.key,'research'])assert.ok(!content.includes(value))
+  const packet=JSON.parse(content)
+  const result=summarize(packet,optionalListing(JSON.parse(body),'offline-test'),true,issuer)
+  assert.equal(result.stateAtObservation,'listed-unreviewed')
+  assert.equal(result.reviewedAtObservation,0)
+  assert.equal(result.claimSignatures,9)
+  assert.equal(result.authorization,'none')
+  assert.equal(reads,1)
+  console.log('workerd: local signed listing, one exact match, zero reviews, zero extra external requests')
+ }finally{await isolated.dispose()}
 }
 main().catch(e=>{console.error(e.message.slice(0,240));process.exitCode=1})

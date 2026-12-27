@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,writeFileSync,readFileSync,rmSync,readdirSync} from 'node:fs'
+import {mkdtempSync,writeFileSync,readFileSync,rmSync,readdirSync,symlinkSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -74,4 +74,24 @@ test('failed transport never retries and does not submit a private credential',a
  })
  await assert.rejects(runTrial({draft:{login:'example',role:'research'}}),{status:429})
  assert.equal(calls,1)
+})
+
+test('directory CLI preserves output and rejects redirected or oversized local evidence',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'first-directory-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const existing=join(dir,'signed.json'),alias=join(dir,'alias')
+ writeFileSync(existing,JSON.stringify(sample))
+ function cli(...args){
+  return spawnSync(process.execPath,[fileURLToPath(new URL('./first-link.mjs',import.meta.url)),...args],{encoding:'utf8',timeout:8000})
+ }
+ assert.match(cli('directory',existing).stderr,/Choose a new output/)
+ assert.equal(cli('verify',existing).status,0)
+ if(process.platform!=='win32'){
+  symlinkSync(existing,alias)
+  assert.equal(cli('verify',alias).status,1)
+ }
+ assert.equal(cli('check-directory',dir).status,1)
+ writeFileSync(join(dir,'long'),JSON.stringify(sample)+' '.repeat(16384))
+ assert.equal(cli('verify',join(dir,'long')).status,1)
+ assert.deepEqual(JSON.parse(readFileSync(existing,'utf8')),sample)
 })

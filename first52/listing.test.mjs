@@ -137,3 +137,70 @@ test('an issue check is one fixed GET without cookies, redirects, authorization,
  }
  assert.equal(seen,6)
 })
+
+import {signDirectory,receiptURL} from '../first46/directory-receipt.mjs'
+import {publication} from '../first46/freshness.mjs'
+import {checkDirectory,captureDirectory} from './first-link.mjs'
+import {summarize,optionalListing} from './listing-receipt.mjs'
+
+function archive(t){
+ const {login,draft,issue,at,local}=setup(t)
+ const signer=keypair()
+ const selected=optionalListing(draft,login)
+ const candidate={actor:issue.user.id,issue:issue.number,digest:local.claimId,independent:true,until:at+10}
+ function make(issues=[issue],reviews=[candidate],snap=at,issued=snap+1){
+  const body={...directory(issues,reviews,snap),at:snap,limited:false,partial:false}
+  const origin={source:'schedule',run:'27',revision:'f'.repeat(40)}
+  return signDirectory(signer,publication(null,body,origin,snap),issued)
+ }
+ function status(packet){return summarize(packet,selected,false,signer.key)}
+ return {selected,login,draft,issue,at,local,signer,candidate,make,status}
+}
+test('verify personal historical membership, review and lapse without the service text',t=>{
+ const {selected,login,draft,issue,at,local,signer,candidate,make,status}=archive(t)
+ const packet=make()
+ const result=status(packet)
+ assert.equal(result.stateAtObservation,'listed-reviewed')
+ assert.equal(result.claimSignatures,9)
+ assert.equal(result.historyOnly,true)
+ assert.equal(result.issue,issue.html_url)
+ assert.equal(result.reviewExpires,at+10)
+ assert.equal(result.listingExpires,draft.claim.p.at+30*86400)
+ assert.equal(result.authorization,'none')
+ assert.equal(status(make([issue],[])).stateAtObservation,'listed-unreviewed')
+ assert.equal(status(make([issue],[candidate],at,at+10)).stateAtObservation,'listed-unreviewed')
+ assert.equal(status(make([],[],at-2)).stateAtObservation,'awaiting-refresh')
+ assert.equal(status(make([],[])).stateAtObservation,'not-observed')
+ assert.throws(()=>optionalListing(draft,login.toUpperCase()))
+ assert.throws(()=>optionalListing({...draft,proof:sample.input.proof},login))
+ assert.throws(()=>checkDirectory(packet,draft,login)) // the fixture issuer is not trusted in the shipped SDK
+ assert.ok(!JSON.stringify(result).includes(local.agentKey))
+ const different=summarize(packet,{...selected,tag:'a'.repeat(64)},false,signer.key)
+ assert.equal(different.stateAtObservation,'not-observed')
+})
+test('no invalid claim reaches the network and the fixed GET cannot disclose the selected local claim',async t=>{
+ const {login,draft,make}=archive(t)
+ const calls=[]
+ const mock=t.mock.method(globalThis,'fetch',async (url,opts)=>{
+  calls.push({url,opts})
+  return Response.json(make())
+ })
+ await assert.rejects(captureDirectory(draft,'bad--login'))
+ await assert.rejects(captureDirectory(draft,'other'))
+ await assert.rejects(captureDirectory(null,login))
+ assert.equal(calls.length,0)
+ await assert.rejects(captureDirectory(draft,login))
+ assert.equal(calls.length,1)
+ const {url,opts}=calls[0]
+ assert.equal(url,receiptURL)
+ assert.equal(opts.method,'GET')
+ assert.equal(opts.credentials,'omit')
+ assert.equal(opts.redirect,'error')
+ assert.deepEqual(Object.keys(opts).sort(),['cache','credentials','method','redirect','signal'])
+ for(const r of [new Response('{}',{status:503}),new Response('{}'),Response.json(['x'.repeat(32768)]),
+     new Response('{"seal":1,"seal":1}',{headers:{'content-type':'application/json'}})]){
+  mock.mock.mockImplementationOnce(async()=>r)
+  await assert.rejects(captureDirectory())
+ }
+ assert.equal(calls.length,1)
+})

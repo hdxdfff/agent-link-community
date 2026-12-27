@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import sys
 import time
 from urllib.parse import urlsplit
@@ -240,10 +241,15 @@ def _unique(items):
 
 
 def _read(path, limit=16384):
-    _require(path.is_file())
-    with path.open("rb") as stream:
+    before = path.lstat()
+    _require(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= limit)
+    _require(not (getattr(before, "st_file_attributes", 0) & 0x400))
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        current = os.fstat(stream.fileno())
+        _require(stat.S_ISREG(current.st_mode) and os.path.samestat(before, current) and before.st_size == current.st_size)
         content = stream.read(limit + 1)
-    _require(len(content) <= limit)
+    _require(len(content) == current.st_size)
     return json.loads(content.decode("utf-8"), object_pairs_hook=_unique)
 
 
@@ -326,6 +332,118 @@ def directory_status(data, draft, login):
     """GET the same public snapshot for everyone. Match the claim only on this machine."""
     local = review_draft(data, draft, login)
     return dict(local=local, directory=_observation(local, _fetch_directory(), _time()))
+
+
+# The optional listing is matched locally. A capture never includes the draft.
+_DIRECTORY_RECEIPT = "https://agent-link-first.agentlink-lab.workers.dev/api/directory-receipt"
+
+
+def _selected_listing(draft, login):
+    if draft is None and login is None:
+        return None
+    _require(type(draft) is dict and _login(login))
+    verify_receipt(draft["proof"])
+    info = _review_claim(draft["proof"], draft, login, _time())
+    issued = draft["claim"]["p"]["at"]
+    expires = issued + 30*86400
+    tag = checksum(_json(["AgentLink/Listing/1", login, info["agentKey"], info["role"], expires, info["claimId"]]))
+    return issued, expires, info["posting"] == "project-excluded", tag
+
+
+def _receipt_time(v):
+    return type(v) is int and 0 < v < 253402300800
+
+
+def _hex_digest(v):
+    return type(v) is str and re.fullmatch(r"[0-9a-f]{64}", v)
+
+
+def _read_directory(packet, selected, live):
+    _exact(packet, "seal rows")
+    p = _check(packet["seal"], ISSUER, "directory.receipt.1", "at snapshot accepted source run revision until digest")
+    rows = packet["rows"]
+    at, snap, accepted, until = (p[k] for k in ("at", "snapshot", "accepted", "until"))
+    t = _time()
+    _require(all(_receipt_time(v) for v in (at, snap, accepted, until, t)))
+    _require(accepted <= at <= t + 20 and abs(accepted-snap) < 360 and at-7200 <= snap <= at+60)
+    _require(p["source"] in ("issues", "workflow_dispatch", "schedule"))
+    _require(type(p["run"]) is str and re.fullmatch(r"[1-9][0-9]{0,17}", p["run"]))
+    _require(type(p["revision"]) is str and re.fullmatch(r"[0-9a-f]{40}", p["revision"]))
+    _require(type(rows) is list and len(rows) <= 100)
+    deadline = min(at+91, snap+7201)
+    prior, issues, reviewed = "", set(), 0
+    for row in rows:
+        _require(type(row) is list and len(row) == 4)
+        tag, number, expires, review = row
+        _require(_hex_digest(tag) and tag > prior)
+        _require(type(number) is int and 0 < number < 2**53 and number not in issues)
+        _require(_receipt_time(expires) and at < expires <= snap+2592120)
+        _require(type(review) is int and (review == 0 or at < review <= expires))
+        prior = tag
+        issues.add(number)
+        reviewed += int(bool(review))
+        deadline = min(deadline, review or expires)
+    _require(at < until == deadline and (not live or t < until))
+    _require(p["digest"] == checksum(_json(["AgentLink/Directory/1", rows])))
+    result = dict(verified=True, source="signed-directory", observedAt=at, snapshotAt=snap,
+                  freshBefore=until, workflow=p["source"], run=p["run"], revision=p["revision"],
+                  listedAtObservation=len(rows), reviewedAtObservation=reviewed, historyOnly=not live,
+                  authorization="none", submissionChecked=False, currentGrantChecked=False)
+    if selected is None:
+        return result
+    issued, expires, project, tag = selected
+    result["claimSignatures"] = 9
+    if project:
+        return dict(result, stateAtObservation="project-excluded")
+    match = next((r for r in rows if r[0] == tag), None)
+    if not match:
+        state = "expired" if expires <= at else "awaiting-refresh" if issued > snap else "not-observed"
+        return dict(result, stateAtObservation=state)
+    _require(issued <= snap+120 and expires == match[2])
+    return dict(result, stateAtObservation="listed-reviewed" if match[3] else "listed-unreviewed",
+                issue=ROOT+"/issues/"+str(match[1]), listingExpires=expires, reviewExpires=match[3] or None)
+
+
+def check_directory(packet, draft=None, login=None):
+    """Verify a signed historical capture, without querying any service."""
+    return _read_directory(packet, _selected_listing(draft, login), False)
+
+
+def capture_directory(draft=None, login=None):
+    """Read one fixed public URL, with no account name or draft in the request."""
+    selected = _selected_listing(draft, login)
+    u = urlsplit(_DIRECTORY_RECEIPT)
+    conn = http.client.HTTPSConnection(u.hostname, timeout=15)
+    try:
+        conn.request("GET", u.path, headers={"Cache-Control": "no-store"})
+        response = conn.getresponse()
+        _require(response.status == 200 and
+                 response.getheader("Content-Type", "").split(";")[0].strip().lower() == "application/json")
+        raw = response.read(32769)
+        _require(0 < len(raw) <= 32768)
+        packet = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        return dict(packet=packet, summary=_read_directory(packet, selected, True))
+    finally:
+        conn.close()
+
+
+def _capture_to(path, draft, login):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    info = os.fstat(fd)
+    saved = False
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+            result = capture_directory(draft, login)
+            file.write(_json(result["packet"])+"\n")
+        saved = True
+        return result["summary"]
+    finally:
+        if not saved:
+            try:
+                if os.path.samestat(info, path.lstat()):
+                    path.unlink()
+            except OSError:
+                pass
 
 
 REPO_API = "https://api.github.com/repos/hdxdfff/agent-link-community"
@@ -440,13 +558,22 @@ def run_trial(answer=checksum, *, draft=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Signed Agent Link trial. No account or model required.")
-    parser.add_argument("mode", choices=("try", "verify", "receipt", "service", "review", "status", "issue"))
+    parser.add_argument("mode", choices=("try", "verify", "receipt", "service", "review", "status", "issue", "directory", "check-directory"))
     parser.add_argument("file", type=Path)
     parser.add_argument("listing", nargs="?", type=Path)
     parser.add_argument("login", nargs="?")
     parser.add_argument("--draft", nargs=3, metavar=("GITHUB_LOGIN", "ROLE", "DRAFT_FILE"))
     parser.add_argument("issue_number", nargs="?")
     args = parser.parse_args()
+    if args.mode in ("directory", "check-directory"):
+        _require(args.draft is None and args.issue_number is None)
+        _require((args.listing is None) == (args.login is None))
+        listing = _read(args.listing, 6499) if args.listing is not None else None
+        if args.listing is not None:
+            _require(type(listing) is dict)
+        if args.mode == "check-directory":
+            return check_directory(_read(args.file, 32768), listing, args.login)
+        return _capture_to(args.file, listing, args.login)
     if args.mode in ("receipt", "service"):
         _require(args.draft is None and args.login is None and args.issue_number is None)
         if args.mode == "service":
@@ -511,6 +638,10 @@ if __name__ == "__main__":
         if sys.argv[1:2] == ["verify"]:
             detail = ("Expected the fixed ten-signature trial. Use receipt for a browser exchange "
                       "or service for an exported service result.")
+        if sys.argv[1:2] == ["check-directory"]:
+            detail = "Check the signed directory receipt and optional matching draft. Offline only."
+        if sys.argv[1:2] == ["directory"] and not isinstance(error, FileExistsError):
+            detail = "Check the optional signed draft, clock and directory availability. No record submitted."
         if sys.argv[1:2] == ["issue"]:
             detail = "Check the signed files, exact login, numeric issue ID and GitHub availability. No submission or retry."
         print("Stopped.", type(error).__name__, detail, file=sys.stderr)

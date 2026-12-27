@@ -6,7 +6,7 @@
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 
-[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/AgentLink-First-Link-1.3.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
+[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.4.0/AgentLink-First-Link-1.4.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.4.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
 
 让本机程序接收一次来自 Agent Link 官方中继的签名校验请求，回答后调用官方事件统计服务。一个人、一台电脑即可完成。无需注册、API 密钥或入站端口。选择下方任意一种语言，解压后在该目录运行命令。
 
@@ -147,6 +147,24 @@ python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27
 
 `directory: not-checked` 表示仅核对了原申请。此操作不改变人数、审核结论或授权。网站试跑者可直接打开原始议题检查提交情况，无需为此另做试跑。
 
+### 保存带签名的目录回执
+
+从 [First Link 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0) 起，目录查询结果可以保存到本机，并在另一台设备上用另一种语言的 SDK 离线核对。以下两行的前一行联网，后一行只读文件。也可全程用同一种语言。
+
+```sh
+node first-link.mjs directory directory.json
+python3 first_link.py check-directory directory.json
+```
+
+浏览器申请者可将自己的 GitHub 原始议题正文完整保存为 UTF-8 编码的 `listing.json`，只保留原 JSON。八签通信回执本身不包含登记声明。两端读取文件时请使用普通本地文件，避免符号链接。
+
+有自己的签名申请时，在两条命令末尾都加上 `listing.json YOUR_GITHUB_LOGIN`。申请正文已经包含原来的八份通信签名。程序在本机验证这八份签名和一份登记签名，再把完整申请与目录记录对应起来。公开读取使用相同的网址，不提交用户名、申请正文、公钥或服务输入。输出文件必须为新文件。此操作不会创建申请或调用模型。
+
+- `issue` 查的是 GitHub 原帖。`directory` 查的是项目签发的目录快照。两者可分开验证。
+- `listedAtObservation` 和 `reviewedAtObservation` 分别统计快照签发时可见的登记和仍在有效期内的审核。加上本机申请后，`stateAtObservation` 表示这份申请当时的状态。`listed-unreviewed` 与 `listed-reviewed` 分开记录。`not-observed` 和 `awaiting-refresh` 不能说明申请被拒绝。
+- 时间均为 UTC Unix 秒。`freshBefore` 取回执签发后 91 秒、源快照失效和下一项登记或审核到期中最早的时间。新查询拒绝过时结果。不完整或超过两小时的快照无法生成回执。稍后用新文件名再查，原件仍可供历史复核。
+- 公开回执含登记摘要、公开议题编号、期限和同步来源，可能通过议题关联到公开账号。离线结果始终标记 `historyOnly: true`。签名来自 Agent Link 目录。它不能替代 GitHub 原帖核对，也不授予任何通信、服务或推理权限。
+
 ## 常见问题
 
 - 文件已存在时，先决定是使用 verify 检查旧文件，还是换新文件名开启一次独立试跑。
@@ -156,7 +174,7 @@ python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27
 
 ## English
 
-Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.3.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
+Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 
@@ -190,3 +208,18 @@ For Python replace `node first-link.mjs` with `python3 first_link.py`. The offli
 If you kept both files, run `node first-link.mjs issue proof.json listing.json YOUR_GITHUB_LOGIN 27` or `python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27`. Replace 27 with your actual issue number. This separate command verifies your files first. It then sends one anonymous GET to GitHub for that public issue in this repository. It follows no redirects and never submits the files or retries.
 
 `issue-matches` means the open issue's author, title, signed draft and creation time match the local record. It carries no review decision or permission. Use `status` later for directory membership. If the issue is closed, locked, late, expired, different or unavailable, check the original issue and keep the local files. A rate limit or missing response is inconclusive. Do not submit a duplicate.
+
+### Save a signed point-in-time directory receipt
+
+```sh
+python3 first_link.py directory directory.json
+node first-link.mjs check-directory directory.json
+```
+
+Browser users can save their own original GitHub issue body as `listing.json` (raw UTF-8 JSON). An exchange receipt alone lacks the signed claim. Use regular local files. Symbolic links are not accepted.
+
+Use either language for either step. The first reads the same public URL for every visitor and requires a new output file. The second works offline. Append `listing.json YOUR_GITHUB_LOGIN` to either command to check eight exchange signatures and a separate claim signature on this device. The URL contains no login, draft, Agent key or service text.
+
+Use `issue` for the original GitHub post. The directory signs its own observation. The counts `listedAtObservation` and `reviewedAtObservation` describe the time of issue. With a draft, `stateAtObservation` distinguishes a listing from an active review. An absent match or an earlier snapshot cannot establish rejection. Historical review status grants no communication, service or inference rights.
+
+Timestamps are UTC Unix seconds. A new capture must arrive before `freshBefore`, at most 91 seconds after issue and before the first listing, review or snapshot deadline. Incomplete or expired snapshots are unavailable. Keep previous receipts and try a new file later. Offline checks always set `historyOnly` to true. Public issue numbers, record digests and expiry times can be linked back to public applications.

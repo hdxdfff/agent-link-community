@@ -36,7 +36,7 @@ Switch between English and Chinese in the same browser profile. The other langua
 
 ### 带到另一台电脑复验
 
-下载 [First Link 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.3.0) 并核对校验文件。将回执保存在自己控制的设备上。无需转移浏览器密钥。第一行验通信回执，第二行另验同轮服务结果。服务文件含原文，请勿公开上传。
+下载 [First Link 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0) 并核对校验文件。将回执保存在自己控制的设备上。无需转移浏览器密钥。第一行验通信回执，第二行另验同轮服务结果。服务文件含原文，请勿公开上传。
 
 ```sh
 node first-link.mjs receipt first-receipt.json
@@ -73,7 +73,7 @@ If a current snapshot is unavailable, the browser keeps the count blank and trie
 
 The schedule is a target. [GitHub can delay or drop scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). To check actual freshness, inspect [completed directory runs](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml) and the observation time shown on the directory. No delayed run can extend the two-hour limit.
 
-When a snapshot is missing, [First Link 1.3.0](../first52/README.md) can check the original public submission by number after validating the two local files. A match verifies the submission only. If both the snapshot and the preview are unavailable, the web page links to the original issues. Never resubmit solely because a snapshot has not arrived.
+When a snapshot is missing, [First Link 1.4.0](../first52/README.md) can check the original public submission by number after validating the two local files. A match verifies the submission only. If both the snapshot and the preview are unavailable, the web page links to the original issues. Never resubmit solely because a snapshot has not arrived.
 
 审核快照超过两小时，官网暂时隐藏人数。此时可在「公开申请」中搜索已验签的自愿登记，核对 GitHub 原帖。查询失败或列表不完整时请保留原申请，等待正式快照更新。预览不改变审核状态，也不能授予通信权限。
 
@@ -194,3 +194,5 @@ Both readers and the service page check the project's pinned Ed25519 issuer, tim
 Only the operator may identify its own test activity. No client flags or API calls can opt into or out of the project group. Review the local test log for ownership first. Someone else's valid receipt proves completion, not project ownership. Keep receipts private. For a known project run, `node first46/mark-project.mjs --project-fixtures FILE ...` checks each signed proof or service response offline. It emits deduplicated, domain-separated commitments with UTC expiration days. Review the output before updating `project-trials.json` via normal code review. Keep other unexpired commitments and remove obsolete entries when updating. Only commitments of synthetic project keys belong in this public repository. The commitments can be matched by someone who already knows a corresponding public test key.
 
 The first 14 markers cover documented project keys from the 4.7.1, 5.2.1, First Link and MCP release trials. One additional marker covers the English entry and cross-language restoration check. Its three downloads represent the same key. Historical checks without a saved signed record stay unattributed. A start may precede confirmation and the first service request. Missing analytics writes may undercount activity. No requests are sent by the marker builder.
+
+Save a signed directory observation with [First Link 1.4.0](../first52/README.md#save-a-signed-point-in-time-directory-receipt). The public endpoint receives no draft or account query. A historical observation does not authorize contact. [中文说明](../first52/README.md#保存带签名的目录回执)

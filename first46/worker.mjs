@@ -1,3 +1,4 @@
+import {signDirectory} from './directory-receipt.mjs'
 import {Applications,projectMembers} from './applications.mjs'
 import {observation,publication,directoryBody} from './freshness.mjs'
 import {sample,series,hour} from './history.mjs'
@@ -107,6 +108,14 @@ export class History{
   if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)
   if(url.pathname==='/api/applications')return send(await this.applications.read())
+  if(url.pathname==='/api/directory-receipt'){
+   if(url.search||req.method!=='GET')return send({},400)
+   try{
+    const {publication:meta,...body}=await this.s.get('directory')
+    const snap=directoryBody(body)
+    return send(signDirectory(this.identity,{...snap,publication:meta}))
+   }catch{return send({available:false},503)}
+  }
   if(url.pathname==='/api/directory-health'){
    if(url.search)return send({},400)
    return send(observation(this.identity,await this.s.get('directory')))
@@ -153,7 +162,7 @@ export default {async fetch(req,env,ctx){
    ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
   return r
  }
- if(!['/api/history','/api/applications','/api/directory-health','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
+ if(!['/api/history','/api/applications','/api/directory-receipt','/api/directory-health','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'service'})).success)return send({},429)
  return env.STORE.get(env.STORE.idFromName('first-community')).fetch(req)
 }}

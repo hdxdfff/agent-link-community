@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-name = "AgentLink-First-Link-1.3.0"
+name = "AgentLink-First-Link-1.4.0"
 data = {n: (root / n).read_bytes() for n in ("README.md", "first_link.py", "example.json")}
 exchange = json.loads(data["example.json"])["input"]["proof"]
 data["first-receipt.example.json"] = (json.dumps(exchange, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
