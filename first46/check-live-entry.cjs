@@ -7,14 +7,15 @@ const {join}=require('node:path')
 const origin='https://agent-link-first.agentlink-lab.workers.dev'
 ;(async()=>{
  const dest=process.argv[3]
- if(process.argv[2]!=='--live'||!dest||process.argv.length!==4)throw Error('Pass --live and the name of a new local evidence directory.')
+ const en=process.argv[4]==='--en',home=origin+(en?'/en/':'/')
+ if(process.argv[2]!=='--live'||!dest||process.argv.length!==(en?5:4))throw Error('Pass --live and the name of a new local evidence directory. Add --en for the English entry.')
  const {verifyTrial}=await import('../first52/first-link.mjs')
  const {verifyProof}=await import('../federation/wire.mjs')
  const pins=require('../federation/pins.json')
  fs.mkdirSync(dest,{mode:0o700})
  const b=await chromium.launch()
  try{
-  const p=await b.newPage({viewport:{width:1440,height:900},locale:'zh-CN',acceptDownloads:true})
+  const p=await b.newPage({viewport:{width:1440,height:900},locale:en?'en-US':'zh-CN',acceptDownloads:true})
   const posts=[],errors=[],blocked=[]
   p.setDefaultTimeout(30000)
   p.on('pageerror',e=>errors.push(e.name))
@@ -36,9 +37,11 @@ const origin='https://agent-link-first.agentlink-lab.workers.dev'
   }
   const shot=name=>p.screenshot({path:join(dest,name+'.png')})
   const text=(selector,want)=>p.waitForFunction(([selector,want])=>document.querySelector(selector).textContent.includes(want),[selector,want])
-  await p.goto(origin+'/#apply',{waitUntil:'load'})
+  await p.goto(home+'#apply',{waitUntil:'load'})
   await p.waitForFunction(()=>!document.querySelector('#try').disabled&&document.querySelector('#tickets').textContent==='0')
   await p.evaluate(()=>document.fonts.ready)
+  assert.equal(await p.locator('html').getAttribute('lang'),en?'en':'zh-CN')
+  if(en)assert.match(await p.innerText('#try'),/Run the check/)
   assert.equal(await p.isVisible('#consent'),false)
   assert.equal(await p.locator('.resources a').count(),4)
   assert.equal(await p.locator('.tracks .verified').count(),0)
@@ -59,13 +62,13 @@ const origin='https://agent-link-first.agentlink-lab.workers.dev'
   await text('#proofStatus','8 / 8')
   await p.fill('#login','hdxdfff')
   await p.click('#publish')
-  await text('#explain','维护账号')
+  await text('#explain',en?'maintainer account':'维护账号')
   assert.equal(await p.locator('#listingActions a').count(),0)
   await p.fill('#login','')
   await p.reload()
   await p.locator('#proof').waitFor()
   await p.setViewportSize({width:390,height:844})
-  await p.goto(origin+'/#apply')
+  await p.goto(home+'#apply')
   await p.locator('#apply').evaluate(e=>e.scrollIntoView())
   await p.waitForTimeout(650)
   await shot('restored')
@@ -73,7 +76,15 @@ const origin='https://agent-link-first.agentlink-lab.workers.dev'
   const again=await receive('#proof','restored.json')
   assert.deepEqual(again,proof)
   assert.deepEqual(posts,['/trial/open','/trial/confirm'])
-  await p.goto(origin+'/services?tool=counts')
+  // Reopen the same trial in the other language. No new exchange is allowed.
+  await p.goto(origin+(en?'/#apply':'/en/#apply'))
+  await p.locator('#proof').waitFor()
+  assert.equal(await p.locator('html').getAttribute('lang'),en?'zh-CN':'en')
+  assert.deepEqual(await receive('#proof','other-language.json'),proof)
+  assert.deepEqual(posts,['/trial/open','/trial/confirm'])
+  await p.goto(home+'services?tool=counts')
+  assert.equal(await p.locator('html').getAttribute('lang'),en?'en':'zh-CN')
+  await text('#name',en?'Frequency':'事件频次')
   await p.click('#go')
   await p.locator('#download').waitFor()
   const service=await receive('#download','counts.json')
@@ -84,7 +95,7 @@ const origin='https://agent-link-first.agentlink-lab.workers.dev'
   assert.deepEqual(posts,['/trial/open','/trial/confirm','/api/run'])
   assert.deepEqual(blocked,[])
   assert.deepEqual(errors,[])
-  const report={at:new Date().toISOString(),source:origin,trialMs:elapsed,trialSignatures:8,restored:true,
+  const report={at:new Date().toISOString(),source:home,otherLanguageRestored:true,trialMs:elapsed,trialSignatures:8,restored:true,
    serviceSignatures:v.signatures,counts:v.counts,posts,directoryPosts:0,projectExcluded:true,modelCalls:0}
   fs.writeFileSync(join(dest,'public-report.json'),JSON.stringify(report,null,2)+'\n')
   console.log(JSON.stringify(report))

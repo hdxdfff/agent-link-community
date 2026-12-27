@@ -5,7 +5,9 @@ const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const {join}=require('node:path')
 const source=join(__dirname,'public')
-const saved=process.argv[2]
+const english=process.argv.includes('--en')
+const saved=process.argv.slice(2).find(x=>x!=='--en')
+const word=(zh,en)=>english?en:zh
 async function screenshot(page,label){
  if(saved)await page.screenshot({path:join(saved,label+'.png')})
 }
@@ -17,7 +19,7 @@ async function screenshot(page,label){
  Object.assign(pins,{east:{relay:a.key},west:{relay:b.key,node:west.key},link:id()})
  const browser=await chromium.launch()
  try{
- const context=await browser.newContext({viewport:{width:1440,height:900},locale:'zh-CN'})
+ const context=await browser.newContext({viewport:{width:1440,height:900},locale:word('zh-CN','en-US')})
  const errors=[],posts=[],external=[],queries=[]
  let trial=null,mode='initial',row,hold,fail=true,outage=false,pending=null
  const origin='https://isolated.invalid'
@@ -28,7 +30,7 @@ async function screenshot(page,label){
  await context.route('**/*',async r=>{
   const req=r.request(),url=new URL(req.url())
   if(url.origin!==origin){external.push(url.origin);return r.abort()}
-  const path=url.pathname.slice(1)||'index.html'
+  const path=url.pathname==='/en/'?'en/index.html':url.pathname.slice(1)||'index.html'
   const send=json=>r.fulfill({json})
   if(req.method()==='POST'){
    posts.push(path)
@@ -66,7 +68,7 @@ async function screenshot(page,label){
    const members=mode==='missing'?{available:false}:{available:true,partial:false,at:now(),rows,verified:+(mode==='reviewed')}
    return send({members,at:now(),services:[]})
   }
-  if(!['index.html','app.js','trial.js','ui.css','join.css','join.mjs','listing.mjs'].includes(path))return r.fulfill({status:404})
+  if(!['index.html','en/index.html','locale.mjs','app.js','trial.js','ui.css','join.css','join.mjs','listing.mjs'].includes(path))return r.fulfill({status:404})
   let content=fs.readFileSync(join(source,path),'utf8')
   if(path==='trial.js')content=content.replace(/const pins=\{[\s\S]*?\n\}/,'const pins='+JSON.stringify(pins))
   const type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript'
@@ -79,9 +81,10 @@ async function screenshot(page,label){
   await text('#tickets',String(n))
   assert.equal(await el('.tracks .verified').count(),n)
  }
- await p.goto(origin+'/#apply')
+ await p.goto(origin+word('/#apply','/en/#apply'))
+ assert.equal(await p.locator('html').getAttribute('lang'),word('zh-CN','en'))
  await el('#try').click()
- await text('#ticketStage','未完成')
+ await text('#ticketStage',word('未完成','Incomplete'))
  await count(0)
  assert.equal(await el('#consent').isVisible(),false)
  assert.deepEqual(posts,['trial/open'])
@@ -116,11 +119,17 @@ async function screenshot(page,label){
   await p.waitForFunction(()=>document.querySelector('#explain').textContent.length>0)
   assert.equal(await el('#listingActions a').count(),0)
  }
- const p2=await context.newPage()
- await p2.goto(origin+'/#apply')
+ // Switch language through the production control. A second tab must restore
+ // the exact same signed receipt, with no POST or exported private material.
+ const [p2]=await Promise.all([context.waitForEvent('page'),el('.jnBar .lang').click()])
  await p2.locator('#consent').waitFor()
+ assert.equal(await p2.locator('html').getAttribute('lang'),word('en','zh-CN'))
+ assert.equal(await p2.locator('#agentKey').innerText(),await el('#agentKey').innerText())
+ const [again]=await Promise.all([p2.waitForEvent('download'),p2.locator('#proof').click()])
+ assert.deepEqual(JSON.parse(fs.readFileSync(await again.path(),'utf8')),downloaded)
+ assert.equal(posts.length,3)
  await Promise.all([fill(p,login),fill(p2,login)])
- await text('#listingState','本机签名')
+ await text('#listingState',word('本机签名','Signed locally'))
  await p2.locator('#listingActions a').waitFor()
  const localURL=await el('#listingActions a').getAttribute('href')
  assert.equal(await p2.locator('#listingActions a').getAttribute('href'),localURL)
@@ -138,7 +147,7 @@ async function screenshot(page,label){
  assert.equal(row.login,login)
  await screenshot(p,'draft-ready')
  await p.reload()
- await text('#listingState','本机签名')
+ await text('#listingState',word('本机签名','Signed locally'))
  assert.equal(await el('#listingActions a').getAttribute('href'),localURL)
  assert.equal(posts.length,3)
  await p.evaluate(()=>{
@@ -146,9 +155,9 @@ async function screenshot(page,label){
   a.addEventListener('click',e=>e.preventDefault(),{once:true})
   a.click()
  })
- await text('#listingActions','重新打开草稿')
+ await text('#listingActions',word('重新打开草稿','Reopen the draft'))
  await p.reload()
- await text('#listingActions','重新打开草稿')
+ await text('#listingActions',word('重新打开草稿','Reopen the draft'))
  await el('#nextLink').click()
  const refresh=async(state,message)=>{
   mode=state
@@ -156,16 +165,16 @@ async function screenshot(page,label){
   await p.waitForFunction(()=>!document.querySelector('#syncStatus').disabled)
   await text('#listingState',message)
  }
- await refresh('preview','已找到公开申请')
+ await refresh('preview',word('已找到公开申请','Public application found'))
  assert.equal(await el('#listingActions a').getAttribute('href'),mock.html_url)
  await screenshot(p,'found')
- await refresh('listed','尚未通过')
- await refresh('reviewed','独立审核通过')
+ await refresh('listed',word('尚未通过','awaiting independent'))
+ await refresh('reviewed',word('独立审核通过','independently reviewed'))
  await screenshot(p,'reviewed')
- await refresh('different','另一份登记')
+ await refresh('different',word('另一份登记','different listing'))
  assert.equal(await el('#listingActions a').count(),0)
- await refresh('missing','暂时无法')
- await refresh('removed','尚未找到')
+ await refresh('missing',word('暂时无法','Directory unavailable'))
+ await refresh('removed',word('尚未找到','No matching'))
  assert.equal(await el('#listingActions a').count(),0)
  await p.setViewportSize({width:320,height:740})
  await el('#reviewDraft').scrollIntoViewIfNeeded()
@@ -180,7 +189,7 @@ async function screenshot(page,label){
  await fill(p,'Example-Changed')
  await text('#listingIdentity','Example-Changed')
  await clear(p2)
- await p2.locator('#explain').filter({hasText:'变化'}).waitFor()
+ await p2.locator('#explain').filter({hasText:word('draft changed','变化')}).waitFor()
  await p.reload()
  await text('#listingIdentity','Example-Changed')
  const draftState=await p.evaluate(async()=>{
@@ -194,7 +203,7 @@ async function screenshot(page,label){
  })
  assert.deepEqual(draftState,{extractable:false,proof:true})
  await p.reload()
- await text('#explain','不匹配')
+ await text('#explain',word('不匹配','another identity'))
  assert.equal(await el('#listingActions a').count(),0)
  await clear(p)
  await el('#draftForm').waitFor()
@@ -207,11 +216,11 @@ async function screenshot(page,label){
  outage=true
  await p.addInitScript(()=>{const real=Date.now;Date.now=()=>real()+86500000})
  await p.reload()
- await text('#recheck','更新回执')
+ await text('#recheck',word('更新回执','Refresh with'))
  await el('#recheck').click()
- await text('#proofStatus','保留')
+ await text('#proofStatus',word('保留','remains visible'))
  await p.reload()
- await text('#out','更新尚未完成')
+ await text('#out',word('更新尚未完成','resume the interrupted'))
  const [retained]=await Promise.all([p.waitForEvent('download'),el('#proof').click()])
  assert.deepEqual(JSON.parse(fs.readFileSync(await retained.path(),'utf8')),downloaded)
  outage=false
@@ -223,6 +232,6 @@ async function screenshot(page,label){
  assert.deepEqual(external,[])
  assert.ok(queries.every(path=>['/api/agents','/api/history?days=7','/api/applications'].includes(path)))
  assert.deepEqual(errors,[])
- console.log(JSON.stringify({isolated:true,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['preview','listed','reviewed','different','missing','removed'],staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
+ console.log(JSON.stringify({isolated:true,bilingual:true,english,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['preview','listed','reviewed','different','missing','removed'],staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.name,e.message.split('\n')[0].slice(0,92),e.stack.split('\n').filter(x=>x.includes('check-visitor.cjs')).at(-1));process.exitCode=1})

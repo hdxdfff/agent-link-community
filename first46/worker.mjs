@@ -149,7 +149,7 @@ export default {async fetch(req,env,ctx){
  if(req.method!=='GET'&&req.method!=='HEAD')return send({},405)
  if(!u.pathname.startsWith('/api/')){
   const r=await env.ASSETS.fetch(req)
-  if(req.method==='GET'&&['/','/services'].includes(u.pathname)&&r.ok)
+  if(req.method==='GET'&&['/','/services','/en/','/en/services'].includes(u.pathname)&&r.ok)
    ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
   return r
  }

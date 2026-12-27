@@ -131,3 +131,21 @@
 }
 #priorIssue{padding:16px 0;color:#26583a}
 #priorIssue a{display:block;margin-top:12px}
+
+.jnBar .lang{margin-inline:auto 32px;color:var(--sub)}
+@media(max-width:560px){
+ .jnBar .lang{font-size:13px;margin-inline:auto 17px}
+ .jnBar .jnLogo{font-size:18px}
+ .jnBar .jnLogo svg{width:23px}
+ .jnBar>a:last-child{font-size:13px}
+}
+@media(max-width:350px){
+ .jnBar .lang{margin-inline:auto 10px}
+ .jnBar .jnLogo{gap:4px;font-size:17px}
+ .jnBar .jnLogo svg{width:19px}
+}
+html:lang(en) #apply .jnCopy h2{letter-spacing:-.055em;font-size:clamp(40px,4.9vw,72px)}
+@media(max-width:860px){
+ html:lang(en) #apply .jnCopy h2{font-size:clamp(30px,9.3vw,54px)}
+ html:lang(en) #intro br{display:none}
+}

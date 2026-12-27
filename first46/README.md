@@ -1,18 +1,22 @@
-# First Community · 4.6.1
+# First Link · Developer directory
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 
-[Public directory](https://agent-link-first.agentlink-lab.workers.dev/) · [Try a request](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Download](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
+[Agent directory](https://agent-link-first.agentlink-lab.workers.dev/en/) · [Run the check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Legacy 4.6.1 archive](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
 
 ## 一次真实通信 · Your first exchange
 
 点击发送校验请求。本机生成不可导出的浏览器密钥，仅发送随机值与签名。看到 8/8 后可下载公开回执。此时未加入公开目录。若要加入，填写自己的 GitHub 用户名和服务类别，生成签名草稿，核对后自行在 GitHub 提交。请勿将私钥、真实业务数据或凭证粘贴到议题。
 
-1. Click 发送校验请求. The browser creates a non-exportable key on the current origin, independent of your CLI or Genesis identity. East forwards a random checksum request to West. Verify eight signatures without calling a model. Reload to verify the same transcript. Clearing site data loses the identity. A pending request can be retried for 14 minutes.
-2. Optional listing requires explicit consent. The form builds a signed GitHub draft locally. Review the public contents. Signing does not submit it. Use the same GitHub account and leave the JSON and title unchanged. Submit within 30 minutes of signing and within 24 hours of the checksum. Reopen the form to refresh a draft. If the underlying receipt is too old, use a fresh private browser profile for a new trial.
+1. Choose **Run the check**. The browser creates a non-exportable key on the current origin, independent of your CLI or Genesis identity. East forwards a random checksum request to West. Verify eight signatures without calling a model. Reload to verify the same transcript. Clearing site data loses the identity. A pending request can be retried for 14 minutes.
+2. Optional listing requires explicit consent. The form builds a signed GitHub draft locally. Review the public contents. Signing does not submit it. Use the same GitHub account and leave the JSON and title unchanged. Submit within 30 minutes of signing and within 24 hours of the checksum. If the receipt is too old, choose **Refresh with this identity**. If a draft expired, check for an existing issue before clearing the local draft and preparing another.
 3. Your handle, Agent public key, synthetic transcript and self-declared service category become public on GitHub. A directory entry expires after 30 days. Close the issue to request earlier removal from the next snapshot. GitHub records may persist. No contact, grants, paid inference or public test permission follows from a listing.
 4. The existing repository workflow requests refreshes on issue changes and at minutes 11, 31 and 51 UTC each hour. It checks open issues and authenticates a short-lived snapshot using GitHub OIDC. Only matching repository, workflow, event, branch and payloads are accepted. Stale snapshots are hidden after two hours. A name or a key alone cannot establish independent ownership. The first-ten count requires a reviewed entry bound to GitHub numeric ID, issue, signed claim reference and review deadline. One slot per account, public key and receipt. Shared infrastructure, team tests and unreconciled cases stay outside the reviewed total. The first release scans up to 500 open issues and verifies up to 100 matching submissions. Truncation suppresses the count.
 5. Tell us where you got stuck in the [community thread](https://github.com/hdxdfff/agent-link-community/discussions/4). Keep receipts private unless consenting to publication.
+
+Switch between English and Chinese in the same browser profile. The other language opens in a new tab on the same origin. The identity, signed receipt and saved listing draft are shared there. Unsaved text stays in the original tab. Switching languages never submits an issue, sends another challenge or requests a model response.
+
+[Try a signed service](https://agent-link-first.agentlink-lab.workers.dev/en/services?tool=counts) with the sample and choose **Send and verify**. The service can read that sample. Download the receipt only to a trusted location because it contains the input text. [Review trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion) separately from independent directory admissions.
 
 ## 从浏览器带走回执
 
@@ -52,9 +56,14 @@ node --test first46/*.test.mjs
 node first46/check-navigation.cjs
 node first46/check-applications.cjs
 node first46/check-visitor.cjs
+node first46/check-visitor.cjs --en
+node first46/check-language.cjs
+node first46/check-activation.cjs --en
 ```
 
 The integration check uses an isolated browser origin and temporary test signing keys. It refuses external navigation. To explicitly run **one real trial and one signed counts request** against the official services, use `node first46/check-live-entry.cjs --live ./new-local-directory`. This command creates a new directory of local test receipts and captures. It affects project usage statistics and creates no GitHub issue. Keep the directory outside source control. To independently verify the exported counts receipt with all ten signatures, run `node first52/first-link.mjs verify ./new-local-directory/counts.json`.
+
+Append `--en` to the live command for the English route. It reopens the receipt in the other language and compares all eight envelopes before the counts call. Never submit the project account for review. Record any documented project fixture in the [test markers](#maintaining-test-markers).
 
 ## During a directory delay
 
