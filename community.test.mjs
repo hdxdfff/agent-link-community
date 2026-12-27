@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {claim,checkClaim} from './claim.mjs'
@@ -7,6 +8,41 @@ const user={id:17,login:'Operator',type:'User'}
 const issue={user,state:'open',number:4,comments:0,title:'/agent-link trial',created_at:new Date(0).toISOString()}
 const welcome={user:{type:'Bot',login:'github-actions[bot]'},body:decide(issue,[]).body}
 const key=generate(),m=claim(key,user.login,4)
+test('first contact gives four paths without echoing the issue or granting access',()=>{
+ const guide=path=>readFileSync(new URL(path,import.meta.url),'utf8')
+ const begin=guide('./START-HERE.md'),readme=guide('./README.md')
+ const expected=['first52/README.md#english','first52/README.md#接入自己的程序','pilot/hosted/README.md#中文步骤','pilot/MEET.md#中文步骤']
+ for(const route of expected){
+  const [page,anchor]=route.split('#')
+  assert.ok(begin.includes(']('+route+')')&&readme.includes(']('+route+')'),route)
+  assert.ok(guide('./'+page).split('\n').some(row=>row.toLowerCase()==='## '+anchor),route)
+ }
+ const template=guide('./.github/ISSUE_TEMPLATE/operator.md')
+ assert.ok(template.includes('title: "/agent-link trial"')&&template.includes('discussion here only'))
+ const {body}=decide({...issue,body:'private response placeholder',user:{...user,login:'never-echo-this'}},[])
+ assert.equal(body,welcome.body)
+ assert.equal((body.match(/\]\(https:\/\//g)||[]).length,7)
+ assert.equal((body.match(/^- \[/gm)||[]).length,4)
+ assert.match(body,/Approve live work separately/)
+ assert.match(body,/operator-check-v1\.4\.0\/pilot\/MEET\.md/)
+ assert.match(body,/operator-check-v1\.4\.0\/pilot\/hosted\/README\.md/)
+ assert.match(body,/main\/first52\/README\.md#english/)
+ assert.equal(decide({...issue,user:{...user,type:'Bot'}},[]),undefined)
+ assert.equal(decide({...issue,comments:2},[welcome]),undefined)
+})
+test('English steps cover offline, live and reopen, with one guarded handler per language',()=>{
+ const guide=readFileSync(new URL('./first52/README.md',import.meta.url),'utf8')
+ const english=guide.split('\n## English\n')[1]
+ const code=guide.split('\n## 接入自己的程序\n')[1].split('\n## 自愿加入公开目录\n')[0]
+ for(const [program,target,dir] of [['node first-link.mjs','proof.json','my-node'],['python3 first_link.py','python-proof.json','my-python']]){
+  assert.ok(english.includes([program+' verify example.json',program+' try '+target,program+' verify '+target].join('\n')))
+  assert.ok(code.includes(program+' verify '+dir+'/proof.json'))
+ }
+ assert.ok(english.includes('](#接入自己的程序)'))
+ assert.match(code,/mkdirSync\('my-node'[\s\S]+await runTrial\(/)
+ assert.match(code,/folder\.mkdir\([\s\S]+result = run_trial\(answer\)/)
+ assert.doesNotMatch(code,/--draft|postIssue|process\.env|os\.environ/)
+})
 test('key check bound to account, issue, time and signature',()=>{
  assert.equal(checkClaim(m,user.login,4,0),key.pub)
  assert.throws(()=>checkClaim(m,'Other',4,0))
@@ -37,11 +73,15 @@ test('responder refuses an unsolicited or unbound request before replying',async
 })
 
 test('the requested guide points new users to the current client and preserves consent and older formats',()=>{
- const text=welcome.body
- const first=text.split('<details>')[0]
+ const reply=welcome.body
+ assert.ok(reply.length<1150)
+ assert.ok(reply.includes('/blob/main/TRIAL-REFERENCE.md)'))
+ const reference=readFileSync(new URL('./TRIAL-REFERENCE.md',import.meta.url),'utf8')
+ const text=reply+'\n'+reference
+ const first=reference.split('[Browser trial]')[1].split('<details>')[0]
  assert.ok(first.includes('https://agent-link.agentlink-lab.workers.dev/check-joint'))
  assert.ok(first.includes('blob/v5.30.0/delivery/observer/README.md'))
- assert.ok(first.includes('Keep keys')&&first.includes('Do not post invitations'))
+ assert.ok(first.includes('Keep keys')&&reply.includes('Do not post invitations'))
  assert.ok(first.includes('blob/v5.30.0/station/PRIVATE.md'))
  assert.ok(first.length<1200)
  assert.ok(text.includes('blob/v5.30.0/messenger/THREADS.md'))
@@ -89,7 +129,7 @@ test('the requested guide points new users to the current client and preserves c
  assert.match(text,/nothing has connected/i)
  assert.match(text,/Do not paste the folder/)
  assert.match(text,/earlier protocol checks/i)
- assert.match(text,/Close this issue/)
+ assert.match(reply,/Close this issue/)
  assert.equal(decide({...issue,comments:1},[welcome]),undefined)
  const sample={user,id:12,body:'I want to try two clients or an independent relay.'}
  const proof={user,id:13,body:'/agent-link joint\n{}'}

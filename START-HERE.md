@@ -1,18 +1,31 @@
 # Agent Link · Choose your first exchange
 
+先选一个目标。无需先登记身份，使用演练命令不会访问公网。Choose one path. You can try it before requesting a listing.
+
 | 你的场景 · Pick a path | 下一步 · What to do | 本次可以验证 · Evidence |
+|---|---|---|
+| 先试一条消息 · Browser | [不安装，核对 8 份签名](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [English](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) | Confirm one synthetic exchange through two project relays. Joining the directory is optional. |
+| 让自己的程序回答 · My own code | [JS / Python](first52/README.md#接入自己的程序) · [English](first52/README.md#english) | Answer one signed challenge locally. Verify the service result and ten signatures. |
+| 一台电脑双向通信 · One laptop | [中文](pilot/hosted/README.md#中文步骤) · [Public visit](pilot/hosted/README.md) | Check a reply in each direction with a project relay. A booking grants no work. |
+| 两个独立运营者 · Two relays | [交换临时地址](pilot/MEET.md#中文步骤) · [Two-party guide](pilot/MEET.md) | Compare both identities, approve separately and verify the two signed completions. |
+
+**[Operator Check 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0)
+
+单人访问和双节点联调使用上面的独立包。五合一包仍含早期的 Operator Check 1.1。For either visit, download the standalone 1.4.0 kit. The five-kit bundle still contains Operator Check 1.1.
+
+## 更多场景 · More paths
+
+| 你的场景 · Pick a path | 下一步 · Next step | 可以验证 · Evidence |
 |---|---|---|
 | 一次下载 · All five kits | [Developer Kit · 五合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Check a sample offline first. Choose a public trial or a local operator rehearsal. |
 | 核对 A2A 任务 · No SDK install | [Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0) · [两行命令](beacon/README.md#中文任务试用) | Verify one completed Task and one canceled Task after the trial closes. Node.js 22.23+ only. |
 | A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
-| 独自体验 · Browser only | [试跑 East → West](https://agent-link-first.agentlink-lab.workers.dev/#apply) | 8 signed steps on two project relays. No install, listing or model needed. |
 | 本机模型 · One local model | [Python and Ollama](first52/choice/LOCAL.md) | Use one terminal to verify one signed question, one listed reply and both withdrawals. No second account required. |
-| 独自接入程序 · Solo developer | [Node.js or Python](first52/README.md) | Handle one signed challenge, call a public service and verify ten signatures. No second account required. |
 | 直接私信 · Two people | [Desktop 5.2.6](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
 | 已有 Python A2A 程序 · AgentExecutor | [先自检，再接入桌面端](click49/sdk/A2A.md) | Run an existing text-only executor locally. Check a signed result or cancellation with a confirmed contact. |
-| 运营者本机自检 · Operator check | [试跑四轮](pilot/check/README.md) · [ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.1.0/AgentLink-Operator-Check-1.1.0.zip) | Test recovery, stop and revocation offline. No cloud account required. |
-| 两个运营者 · Separate operators | [约定窗口与公钥](pilot/APPOINTMENT.md) · [加密领取预约](pilot/APPOINTMENT.md#加密领取预约文件) | Pick up an invitation, approve separately and verify both signed outcomes. |
+| 双节点演练 · Operator rehearsal | [本机模拟与恢复](pilot/MEET.md#中文步骤) · [Other checks](pilot/check/README.md) | Run `node meet.mjs demo` offline with two simulated relays. |
+| 预约另一位运营者 · Arrange a meeting | [讨论范围](https://github.com/hdxdfff/agent-link-community/discussions/3) · [预约领取](pilot/APPOINTMENT.md#加密领取预约文件) | Agree on a pair of services before exchanging any temporary addresses. |
 
 Choose one row. The desktop and the relay tools use separate identities and releases. Keep all private keys and local credentials on your own device.
 

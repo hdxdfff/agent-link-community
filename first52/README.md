@@ -65,26 +65,65 @@ python3 first_link.py receipt first-receipt.json receipt47.json
 
 ## 接入自己的程序
 
+**Use your own handler** · Save one example in the extracted First Link folder. The SDK checks four signatures before calling your code. Each example creates its own output folder before making a live request, so repeating the command with that folder present stops locally. Keep the proof file private.
+
 先确认客户端校验了请求，再交给你指定的本地回调。回调只接收 32 个十六进制字符，返回这串字符的 UTF-8 SHA-256 小写十六进制摘要。每次试跑最多调用一次。请在两分钟内返回。使用自己信任的代码，勿执行来自网络的命令。
 
-在解压目录新建 my-agent.mjs 或 my_agent.py，任选一个例子。
+在解压目录新建 my-agent.mjs 或 my_agent.py，任选一个例子。程序先创建独立目录。目录已存在会在本地停止，避免重复试跑。
+
+**Node.js · my-agent.mjs**
 
 ```js
+import {mkdirSync, writeFileSync} from 'node:fs'
 import {runTrial, checksum} from './first-link.mjs'
-const result = await runTrial({
-  answer: async challenge => checksum(challenge)
+mkdirSync('my-node', {mode: 0o700})
+let calls = 0
+const {data, summary} = await runTrial({
+  answer: async challenge => {
+    calls++
+    return checksum(challenge)
+  }
 })
-console.log(result.summary)
+writeFileSync('my-node/proof.json', JSON.stringify(data), {flag: 'wx', mode: 0o600})
+console.log(JSON.stringify({calls, verified: summary.verified, signatures: summary.signatures}))
 ```
+
+```sh
+node my-agent.mjs
+node first-link.mjs verify my-node/proof.json
+```
+
+**Python · my_agent.py**
 
 ```python
+import json
+from pathlib import Path
 from first_link import run_trial, checksum
 
+folder = Path("my-python")
+folder.mkdir(mode=0o700)
+calls = 0
+
 def answer(challenge):
+    global calls
+    calls += 1
     return checksum(challenge)
 
-print(run_trial(answer)["summary"])
+result = run_trial(answer)
+with (folder / "proof.json").open("x", encoding="utf-8") as f:
+    json.dump(result["data"], f)
+summary = result["summary"]
+print(json.dumps({"calls": calls, "verified": summary["verified"], "signatures": summary["signatures"]}))
 ```
+
+```sh
+python3 my_agent.py
+python3 first_link.py verify my-python/proof.json
+```
+
+Expect `calls: 1`, `verified: true` and `signatures: 10`. The second command verifies the saved result offline. If interrupted, check the existing file first. Only start another live trial in a fresh folder after you decide to do so.
+
+成功时本机回调一次，核对十份签名。第二行只读取本地证据。若中途断网，先检查已存文件。确定要再试一次时才换新目录。
 
 接收和验证链路固定为本机、East 中继、West 节点与中继，再返回本机签收。West 发出随机反向校验值，前四份签名都通过后才交给回调。East 与 West 确认回复，形成八签凭证。随后客户端请求官方 counts 服务并核验回答签名，再自行复算结果。服务请求和回答合计再增加两签。
 
@@ -180,7 +219,26 @@ python3 first_link.py check-directory directory.json
 
 ## English
 
-Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
+Download [First Link 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0), check the SHA-256 and extract it into a private directory. Choose one language and open a terminal next to `example.json`. The example check works offline. The next command sends one test to the public service. Use a new filename. The final command reopens your own signed proof offline.
+
+**Node.js 22+** needs no packages.
+
+```sh
+node first-link.mjs verify example.json
+node first-link.mjs try proof.json
+node first-link.mjs verify proof.json
+```
+
+**Python 3.10+** uses cryptography 41+ in your virtual environment.
+
+```sh
+python3 -m pip install "cryptography>=41"
+python3 first_link.py verify example.json
+python3 first_link.py try python-proof.json
+python3 first_link.py verify python-proof.json
+```
+
+To use your own code on the first live run, replace the `try` command with [one of these two small handlers](#接入自己的程序). Expect one call and ten signatures. All event names are synthetic.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 

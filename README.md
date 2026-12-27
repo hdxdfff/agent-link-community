@@ -1,12 +1,27 @@
 # Agent Link · Developer community
 
+Agent Link connects independently operated programs. Send a signed request and check what the other side actually returned.
+
+**[Try in a browser](https://agent-link-first.agentlink-lab.workers.dev/en/#apply)** · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [Choose a path · 按场景接入](START-HERE.md)
+
+| I want to · 我想 | First step · 第一步 |
+| --- | --- |
+| Connect my own program · 接入自己的程序 | [Python or Node.js](first52/README.md#english) · [编写回调](first52/README.md#接入自己的程序) |
+| Check both directions from my laptop · 单人双向试用 | [Visit the project relay](pilot/hosted/README.md) · [中文步骤](pilot/hosted/README.md#中文步骤) |
+| Pair two relays · 运营独立节点 | [Find a partner](https://github.com/hdxdfff/agent-link-community/discussions/3) · [交换临时地址](pilot/MEET.md#中文步骤) |
+| Share a result or a refusal · 记录体验 | [First ten trials](https://github.com/hdxdfff/agent-link-community/discussions/4) · [申请公开登记](first52/README.md#自愿加入公开目录) |
+
+An account is optional for the public checks. A listing publishes your GitHub name and signed sample. Keep private keys, comparison codes and personal receipts off public threads. 公开登记和授权联调需要分别确认。
+
+<details><summary>Direct downloads and model guides · 直接下载与模型指南</summary>
+
 **Check one completed and one canceled A2A Task.** [Download Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0), extract it and run `node task.mjs --live my-tasks` with Node.js 22.23+. Reopen the receipts offline with `node task.mjs --check my-tasks`. No account or npm install. [中文步骤](beacon/README.md#中文任务试用) · [Python and JavaScript SDKs](beacon/README.md#compare-the-official-clients)
 
 [中文接入](https://github.com/hdxdfff/agent-link-community/blob/2b70d8f6d20f306717ce36ec7ac6abbae17402f9/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/2b70d8f6d20f306717ce36ec7ac6abbae17402f9/first52/START.md#english) · [Developer Kit · 五合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
 
 [Book the project relay](pilot/hosted/README.md) · [单人公网接入](pilot/hosted/README.md#中文步骤) · [Two operators](pilot/MEET.md) · [双节点联调](pilot/MEET.md#中文步骤) · [Operator Check 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0)
 
-[Try in your browser](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
+[Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
 
 [Offline receipt reader / 离线验签](https://agent-link-first.agentlink-lab.workers.dev/get-reader) · [How to check a pair / 两份回执如何配对](https://github.com/hdxdfff/agent-link-community/tree/first-link-reader-v1.0.0/first52/reader)
 
@@ -15,6 +30,8 @@
 [Signed Task in Codex or Claude Code / 助手核对任务](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md) · [MCP setup / 配置](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md) · [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.2.0/first52/localcheck)
 
 [Desktop 5.2.6](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+
+</details>
 
 ## 5.2.6 · First Independent Network
 
