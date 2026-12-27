@@ -14,6 +14,7 @@ from ._wire import (address, digest, dumps, exact, hex_id, integer, load_exact_b
 
 _TRIAL = "AgentLink/OperatorTrial/1"
 _SLOT = "AgentLink/OperatorAppointment/1"
+_LOCAL = "AgentLink/LocalVisit/1"
 _WINDOW = 600
 _HOST = r"[a-z0-9][a-z0-9-]{0,61}[a-z0-9]"
 _ORIGIN = re.compile(r"https://" + _HOST + r"\." + _HOST + r"\.workers\.dev")
@@ -42,7 +43,11 @@ class OperatorReview:
     host: int | None
     earliest: int
     expires: int
-    same_namespace: bool
+    same_namespace: bool | None
+
+    @property
+    def public_relays(self) -> int:
+        return 1 if self.protocol == _LOCAL else 2
 
     @property
     def work_authorized(self) -> bool:
@@ -57,9 +62,13 @@ class OperatorReceipt:
     summary: str
     active_from: int
     active_until: int
-    same_namespace: bool
+    same_namespace: bool | None
     reserved_at: int | None
     hosted: tuple[str, ...]
+
+    @property
+    def public_relays(self) -> int:
+        return 1 if self.protocol == _LOCAL else 2
 
     @property
     def published_sample(self) -> bool:
@@ -91,12 +100,16 @@ def _time(value, lo, hi):
     require(stamp_time(value) and lo <= value <= hi)
 
 
-def _offer(o):
+def _offer(o, *, local=False):
     exact(o, "card binding")
     card = exact(o["card"], "p sig")
     c = exact(card["p"], "kind key at origin name operator")
-    signed(card, c["key"], "trial.card", "at origin name operator")
-    require(type(c["origin"]) is str and _ORIGIN.fullmatch(c["origin"]))
+    visitor = local and c["kind"] == "trial.local.card"
+    signed(card, c["key"], "trial.local.card" if visitor else "trial.card", "at origin name operator")
+    if visitor:
+        require(c["origin"] == "urn:agentlink:local:" + c["key"])
+    else:
+        require(type(c["origin"]) is str and _ORIGIN.fullmatch(c["origin"]))
     name = c["name"]
     require(type(name) is str and re.fullmatch("[a-z][a-z0-9-]{1,23}", name)
             and name not in ("constructor", "prototype"))
@@ -105,7 +118,12 @@ def _offer(o):
     binding = exact(o["binding"], "p sig")
     require(type(binding["p"]) is dict)
     scheduled = "wait" in binding["p"]
-    p = signed(binding, c["operator"], "trial.offer", "id at agent card" + (" wait" if scheduled else ""))
+    if local:
+        p = signed(binding, c["operator"], "trial.local.offer", "id at agent card wait endpoint")
+        require(type(p["endpoint"]) is str and _ORIGIN.fullmatch(p["endpoint"]))
+        require((p["wait"] == 0) == visitor and (visitor or p["endpoint"] == c["origin"]))
+    else:
+        p = signed(binding, c["operator"], "trial.offer", "id at agent card" + (" wait" if scheduled else ""))
     require(hex_id(p["id"]) and p["card"] == tag(card))
     address(p["agent"], {name: None})
     _time(p["at"], c["at"] - 75, c["at"] + 75)
@@ -114,8 +132,8 @@ def _offer(o):
     return OperatorNode(name, c["origin"], c["key"], c["operator"], p["agent"], p["at"], p.get("wait"))
 
 
-def _deal(offers, ordered=False):
-    paired = [(_offer(o), o) for o in _two(offers)]
+def _deal(offers, ordered=False, *, local=False):
+    paired = [(_offer(o, local=local), o) for o in _two(offers)]
     if ordered:
         require(paired[0][0].name < paired[1][0].name)
     paired.sort(key=lambda item: item[0].name)
@@ -128,17 +146,23 @@ def _deal(offers, ordered=False):
     if l.wait_seconds is not None or r.wait_seconds is not None:
         host = 0 if l.wait_seconds else 1
         require(nodes[host].wait_seconds and nodes[1-host].wait_seconds == 0)
-    protocol = _TRIAL if host is None else _SLOT
-    # Joint orders full addresses. The offer protocol orders relay names.
-    # The two orders differ when a name is a prefix followed by '-' on its peer.
-    peers = [[n.name, n.origin, n.relay_key, n.agent] for n in sorted(nodes, key=lambda item: item.agent)]
-    trial = sha(dumps(["AgentLink/Joint/1", "two checksums", _WINDOW, peers]))
+    if local:
+        require(host is not None and all(o["binding"]["p"]["endpoint"] == nodes[host].origin for _, o in paired))
+        protocol = _LOCAL
+        peers = [[n.name, n.origin, n.relay_key, n.agent] for n in nodes]
+        trial = sha(dumps([protocol, host, *peers]))
+    else:
+        protocol = _TRIAL if host is None else _SLOT
+        # Joint orders full addresses. The offer protocol orders relay names.
+        # The two orders differ when a name is a prefix followed by '-' on its peer.
+        peers = [[n.name, n.origin, n.relay_key, n.agent] for n in sorted(nodes, key=lambda item: item.agent)]
+        trial = sha(dumps(["AgentLink/Joint/1", "two checksums", _WINDOW, peers]))
     code = sha(dumps([protocol, "one fixed sha256 per side", _WINDOW, trial,
                       *(tag(o["binding"]) for _, o in paired)]))
     earliest, expires = max(l.issued_at, r.issued_at), min(l.issued_at, r.issued_at) + 86_400
     require(earliest < expires and stamp_time(expires))
     return OperatorReview(code, protocol, nodes, host, earliest, expires,
-                          l.origin.split(".", 1)[1] == r.origin.split(".", 1)[1])
+                          None if local else l.origin.split(".", 1)[1] == r.origin.split(".", 1)[1])
 
 
 def review_operator_offers(first: bytes, second: bytes) -> OperatorReview:
@@ -219,10 +243,10 @@ def _leg(deal, votes, i, leg, start, end):
     return ack["at"]
 
 
-def _verify(bundle, closures, expected_code, *, unordered=False):
+def _verify(bundle, closures, expected_code, *, unordered=False, local=False):
     require(digest(expected_code), "Confirm the full comparison code separately")
     exact(bundle, "version offers votes legs")
-    deal = _deal(bundle["offers"], ordered=True)
+    deal = _deal(bundle["offers"], ordered=True, local=local)
     require(bundle["version"] == deal.protocol and deal.code == expected_code, "Operator agreement mismatch")
     votes, legs = _two(bundle["votes"]), _two(bundle["legs"])
     slot = _slot(deal, votes)
@@ -263,6 +287,17 @@ def verify_operator_receipt(data: bytes, *, expected_code: str) -> OperatorRecei
     else:
         exact(obj, "bundle closures")
     return _verify(obj["bundle"], obj["closures"], expected_code)
+
+
+def review_local_visit(first: bytes, second: bytes) -> OperatorReview:
+    """LocalVisit/1 only. One relay is outbound-only. No live endpoint is queried."""
+    return _deal([load_exact_bytes(first, 8192), load_exact_bytes(second, 8192)], local=True)
+
+
+def verify_local_visit(data: bytes, *, expected_code: str) -> OperatorReceipt:
+    """One public host, one local visitor. This evidence never enters the two-public-relay ledger."""
+    obj = exact(load_exact_bytes(data, 64_000), "bundle closures")
+    return _verify(obj["bundle"], obj["closures"], expected_code, local=True)
 
 
 def operator_sample(*, appointment: bool = False) -> OperatorReceipt:

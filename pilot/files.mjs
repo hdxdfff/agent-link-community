@@ -6,7 +6,8 @@ import {randomInt} from 'node:crypto'
 import {exact,must,raw,stamp,check,id,keypair} from '../mesh/wire.mjs'
 import {identity} from '../mesh/agent.mjs'
 import {getCard,review} from './client.mjs'
-import {validName,validOrigin,issueOffer,inspectOffer,checkPermit} from './protocol.mjs'
+import {localID,localVisit,validName,validOrigin,issueOffer,inspectOffer,checkPermit} from './protocol.mjs'
+import {initializeLocal,checkLocal,localCard,localControl,visitorLock,verifyLocalStore} from './visitor.mjs'
 import {read} from './read.mjs'
 export {read}
 
@@ -57,17 +58,44 @@ export function createNode(folder,name){
  save(join(folder,'wrangler.json'),station(node))
  return node
 }
+export function createVisitor(folder,name){
+ validName(name);init(folder)
+ const owner=keypair()
+ const node=initializeLocal(folder,name,owner.key)
+ save(join(folder,'operator.key'),owner)
+ save(join(folder,'node.json'),node)
+ save(join(folder,'relay.json'),{url:localID(node.key),key:node.key,owner:node.owner})
+ return node
+}
 function operator(folder){
  directory(folder)
  const owner=read(join(folder,'operator.key'),true),node=read(join(folder,'node.json'),true)
- station(node)
+ if(node.local===true)checkLocal(node)
+ else station(node)
  must(owner.key===node.owner,403)
  const q=stamp(owner,'trial.self',{id:id()})
  check(q,node.owner,'trial.self','id')
  return {owner,node}
 }
-export async function offer(folder,origin,transport=fetch,wait){
+function localPin(root,node){
+ const pin=read(join(root,'relay.json'),true)
+ exact(pin,'url key owner')
+ must(pin.url===localID(node.key)&&pin.key===node.key&&pin.owner===node.owner,403)
+ return pin
+}
+export function offerFromLocal(folder,hostOrigin){
  const root=dirname(resolve(folder)),{owner,node}=operator(root)
+ checkLocal(node);validOrigin(hostOrigin)
+ const lock=visitorLock(root)
+ try{
+  localPin(root,node)
+  const card=localCard(root,node)
+  return saveOffer(folder,node,owner,card,0,hostOrigin)
+ }finally{lock.close()}
+}
+export async function offer(folder,origin,transport=fetch,wait,forLocal=false){
+ const root=dirname(resolve(folder)),{owner,node}=operator(root)
+ must(!node.local&&(!forLocal||wait>0),403)
  validOrigin(origin)
  must(new URL(origin).hostname.split('.')[0]===node.script,403)
  const pinned=join(root,'relay.json')
@@ -75,8 +103,11 @@ export async function offer(folder,origin,transport=fetch,wait){
  if(previous)must(previous.url===origin&&previous.owner===node.owner,403)
  const card=await getCard(origin,{...node,key:previous?.key},transport)
  if(!previous)save(pinned,{url:origin,key:card.p.key,owner:node.owner})
+ return saveOffer(folder,node,owner,card,wait,forLocal?origin:undefined)
+}
+function saveOffer(folder,node,owner,card,wait,hostEndpoint){
  const agent=identity(node.name)
- const data=issueOffer(card,owner,agent.address,wait)
+ const data=issueOffer(card,owner,agent.address,wait,hostEndpoint)
  init(folder)
  save(join(folder,'agent.key'),agent.signing)
  save(join(folder,'offer.json'),data)
@@ -89,24 +120,28 @@ export function withTrial(folder,fn){
   const m=lstatSync(lock)
   must(m.isFile()&&m.nlink===1,403)
  }
- const db=new DatabaseSync(lock)
+ const db=node.local?visitorLock(root):new DatabaseSync(lock)
  return (async()=>{
   try{
-   db.exec('BEGIN EXCLUSIVE')
+   if(!node.local)db.exec('BEGIN EXCLUSIVE')
    const get=n=>read(join(path,n),true),has=n=>existsSync(join(path,n))
    const put=(n,v,replace=false)=>save(join(path,n),v,replace)
-   const mine=get('offer.json'),agent=get('agent.key'),pin=read(join(root,'relay.json'),true)
+   const mine=get('offer.json'),agent=get('agent.key')
+   const pin=node.local?localPin(root,node):read(join(root,'relay.json'),true)
+   if(node.local)verifyLocalStore(root,node)
    const summary=inspectOffer(mine)
    must(summary.key===pin.key&&summary.url===pin.url&&node.owner===summary.owner&&
     node.name===summary.name&&agent.key===summary.agent.split(':')[2],403)
    const prepare=other=>{
     const {deal,i}=review(mine,other)
     must(deal.nodes[i].owner===owner.key,403)
+    must((node.local===true)===(deal.protocol===localVisit&&i!==deal.host),403)
     const vote=has('approval.json')?get('approval.json'):null
     if(vote)checkPermit(deal,i,vote)
     return {deal,i,vote}
    }
-   return await fn({owner,agent,mine,get,has,put,prepare})
+   const control=node.local?(deal,i,q)=>localControl(root,node,deal,i,q):undefined
+   return await fn({owner,agent,mine,get,has,put,prepare,control})
   }finally{db.close()}
  })()
 }

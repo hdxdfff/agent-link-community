@@ -1,4 +1,4 @@
-"""Build Operator Check 1.1.0 offline. Input is an explicit public source list."""
+"""Build Operator Check 1.2.0 offline. Input is an explicit public source list."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -8,8 +8,8 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "AgentLink-Operator-Check-1.1.0"
-WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.1.0/"
+NAME = "AgentLink-Operator-Check-1.2.0"
+WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.2.0/"
 FILES = """
 mesh/vendor/LICENSE mesh/vendor/nacl-fast.cjs mesh/wire.mjs mesh/agent.mjs
 resident/verify.mjs resident/protocol.mjs joint/evidence.mjs
@@ -19,6 +19,8 @@ pilot/read.mjs pilot/protocol.mjs pilot/ready.mjs pilot/reconcile/read.mjs
 pilot/check/README.md pilot/check/local.mjs pilot/check/records.mjs
 pilot/check/process.mjs pilot/check/rehearse.mjs pilot/check/ready.test.mjs
 pilot/check/destinations.mjs pilot/check/pickup.test.mjs pilot/pickup.mjs
+pilot/LOCAL.md pilot/visitor.mjs pilot/check/visit.mjs pilot/check/visitor.test.mjs
+pilot/check/verify_visit.py python/agentlink_messenger/_wire.py python/agentlink_messenger/operator_trial.py
 """.split()
 
 
@@ -40,6 +42,7 @@ def assemble():
                 raw = raw.replace(("](" + ref).encode(), ("](" + WEB + target).encode())
         data[name] = raw
     data["README.md"] = data["pilot/check/README.md"].replace(b"](../", b"](pilot/")
+    data["python/agentlink_messenger/__init__.py"] = b'"""Offline operator evidence subset, not the full Messenger SDK."""\n'
     for name, raw in data.items():
         if not name.endswith(".md"):
             continue

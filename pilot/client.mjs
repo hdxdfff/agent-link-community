@@ -1,5 +1,5 @@
 import {check,exact,must,now,id,proof,stamp,ref} from '../mesh/wire.mjs'
-import {validOrigin,cardIdentity,agreement,verifyBundle,verifyClosed,positive,checkSlot,appointment} from './protocol.mjs'
+import {validOrigin,cardIdentity,agreement,verifyBundle,verifyClosed,positive,checkSlot,scheduled} from './protocol.mjs'
 import {pickupLimit} from './pickup.mjs'
 export async function getCard(origin,expected,transport=fetch){
  const r=await transport(validOrigin(origin)+'/v1/pilot/card',{redirect:'error',signal:AbortSignal.timeout(12000)})
@@ -13,7 +13,7 @@ export async function getCard(origin,expected,transport=fetch){
 }
 export function signedControl(deal,i,owner,op,vote){
  must(owner.key===deal.nodes[i].owner&&['open','step','close','status','collect','share-slot','slot-status'].includes(op),403)
- if(['share-slot','slot-status'].includes(op))must(deal.protocol===appointment&&i===deal.host,403)
+ if(['share-slot','slot-status'].includes(op))must(scheduled(deal.protocol)&&i===deal.host,403)
  must(op==='open'?!!vote:vote===undefined)
  return stamp(owner,'trial.admin',{code:deal.code,side:i,at:now(),op,id:id(),body:JSON.stringify(vote?{offers:deal.entries,vote}:{})})
 }
@@ -21,7 +21,7 @@ export function checkView(view,deal,i){
  const {code,side,until,phase}=view
  must(code===deal.code&&i===side&&positive(until),403)
  if(phase==='active'){
-  const waiting=deal.protocol===appointment&&i===deal.host&&!view.paired
+  const waiting=scheduled(deal.protocol)&&i===deal.host&&!view.paired
   const enabled=Object.hasOwn(view,'pickupsRemaining')
   if(enabled)must(waiting&&Number.isInteger(view.pickupsRemaining)&&view.pickupsRemaining>=0&&view.pickupsRemaining<=pickupLimit,403)
   exact(view,'code side until phase paired received sent'+(waiting?' invitation':'')+(enabled?' pickupsRemaining':''))
@@ -33,7 +33,7 @@ export function checkView(view,deal,i){
   }else must(until>now()-5&&until<=now()+660,410)
  }else{
   const shared=Object.hasOwn(view,'remote')
-  if(shared)must(phase==='complete'&&deal.protocol===appointment,403)
+  if(shared)must(phase==='complete'&&scheduled(deal.protocol),403)
   exact(view,'code side until phase closed'+(phase==='complete'?' bundle':'')+(shared?' remote':''))
   const v=check(view.closed,deal.nodes[i].key,'trial.closed','at code side until state summary')
   must(['complete','closed','expired'].includes(phase)&&v.code===code&&v.side===i&&v.until===until&&v.state===phase&&positive(v.at),403)

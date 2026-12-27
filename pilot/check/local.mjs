@@ -10,7 +10,7 @@ import {read} from '../read.mjs'
 import {must} from '../../mesh/wire.mjs'
 
 const runner=fileURLToPath(new URL('./process.mjs',import.meta.url))
-export function localPair(separate=false){
+export function localPair(separate=false,visitorName=null){
  const root=mkdtempSync(join(tmpdir(),'agent-link-offline-'))
  let disposed=false
  const dispose=()=>{
@@ -38,8 +38,8 @@ export function localPair(separate=false){
    if(expected===0)return JSON.parse(p.stdout)
    return p.stderr
   }
-  const options=['left','right'].map(name=>call(['init',name,name]))
-  const origins=options.map((n,i)=>origin(n,i,separate))
+ const options=['left','right'].map((name,i)=>i&&visitorName?call(['init-local',name,visitorName]):call(['init',name,name]))
+ const origins=options.map((n,i)=>n.local?null:origin(n,i,separate))
   const log=join(root,'hops.log')
   function hops(){
    return existsSync(log)?readFileSync(log,'utf8').trim().split('\n'):[]

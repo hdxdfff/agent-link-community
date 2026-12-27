@@ -1,6 +1,6 @@
 // Dedicated disposable test nodes. No Messenger database, arbitrary mail or AI binding.
 import {check,exact,hash,hex,id,keypair,must,now,raw,ref,stamp,proof,D} from '../mesh/wire.mjs'
-import {appointment,slotFor,verifyClosed,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
+import {scheduled,localVisit,slotFor,verifyClosed,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
 import {encryptPickup,pickupLimit,verifyPickup,waiting} from './pickup.mjs'
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
@@ -56,6 +56,7 @@ export class Trial{
  self(deal,side,origin){
   must(side===0||side===1)
   const n=deal.nodes[side]
+  must((this.env.LOCAL_VISITOR===true)===(deal.protocol===localVisit&&side!==deal.host),403)
   must(n.owner===this.env.OWNER&&n.name===this.env.NAME&&n.key===this.key.key&&n.url===origin,403)
  }
  match(r,origin){
@@ -82,7 +83,7 @@ export class Trial{
   must(!this.db("SELECT 1 FROM cases WHERE phase='active' LIMIT 1").length,409)
   must(this.db('SELECT count(*) n FROM cases')[0].n<48,429)
   const votes=[null,null];votes[i]=body.vote
-  const standby=deal.protocol===appointment&&i===deal.host
+  const standby=scheduled(deal.protocol)&&i===deal.host
   const slot=standby?slotFor(deal,this.key,body.vote):null
   this.write({code:deal.code,protocol:deal.protocol,...(slot?{slot}:{}),offers:deal.entries,votes,legs:[null,null],side:i,until:p.until,retain:now()+2*D,phase:'active',sent:false})
  }
@@ -110,7 +111,7 @@ export class Trial{
  // Only a matching terminal receipt may cross the closed boundary. It cannot
  // reopen a trial, issue a challenge or create another computation.
  acceptClosed(r,deal,remote){
-  must(deal.protocol===appointment,403)
+  must(scheduled(deal.protocol),403)
   if(r.remote)same(r.remote,remote)
   let closed=r.closed
   if(r.phase==='active'){
@@ -133,8 +134,9 @@ export class Trial{
  async collect(r,origin){
   must(r.phase==='complete',409)
   const deal=this.match(r,origin)
-  must(deal.protocol===appointment,403)
+  must(scheduled(deal.protocol),403)
   if(r.remote)return
+  must(deal.protocol!==localVisit||r.side!==deal.host,409)
   const d=await this.contact(r,deal,'closed',{closed:r.closed})
   exact(d,'closed')
   const current=this.load(r.code,true)
@@ -159,7 +161,7 @@ export class Trial{
    this.finish(r,'complete',v.summary)
   }else this.write(r)
  }
- hop(message,origin){
+ hop(message,origin,wire){
   const p=message.p
   must(digest(p.code))
   const r=this.load(p.code,true)
@@ -169,6 +171,12 @@ export class Trial{
   fresh(h)
   must(h.side===i&&typeof h.body==='string'&&h.body.length<5800,403)
   const data=parse(h.body)
+  if(deal.protocol===localVisit){
+   must(r.side===deal.host&&['ready','ask','ack','pull','return','closed'].includes(h.mode),403)
+   must((wire===undefined||wire===encode(message))&&encode(data)===h.body,400)
+   must(!this.db('SELECT 1 FROM used WHERE id=?',h.id).length,409)
+   this.db('INSERT INTO used VALUES(?,?)',h.id,h.at)
+  }
   if(h.mode==='closed'){
    exact(data,'closed')
    this.acceptClosed(r,deal,data.closed)
@@ -189,6 +197,36 @@ export class Trial{
    return seal(this.key,message,{vote:r.votes[r.side]})
   }
   must(r.votes[i],403)
+  if(h.mode==='pull'||h.mode==='return'){
+   must(deal.protocol===localVisit&&r.side===deal.host&&r.legs[i]?.ack&&!r.sent,403)
+   const side=r.side
+   if(h.mode==='pull'){
+    exact(data,'ack')
+    must(data.ack===ref(r.legs[i].ack),403)
+    if(!r.legs[side]){
+     const challenge=stamp(this.key,'trial.challenge',{code:r.code,side,at:now(),
+      request:ref(r.votes[side].job),remote:ref(r.votes[i].owner)})
+     checkLeg(deal,r.votes,side,{challenge},'challenge')
+     r.legs[side]={challenge}
+     this.write(r)
+    }
+    return seal(this.key,message,{challenge:r.legs[side].challenge})
+   }
+   exact(data,'answer')
+   const partial=r.legs[side]
+   must(partial?.challenge,409)
+   if(partial.ack)same(partial.answer,data.answer)
+   else{
+    const leg={challenge:partial.challenge,answer:data.answer}
+    checkLeg(deal,r.votes,side,leg,'answer')
+    leg.ack=stamp(this.key,'trial.ack',{at:now(),answer:ref(data.answer)})
+    checkLeg(deal,r.votes,side,leg)
+    r.legs[side]=leg
+    // Keep this side pending until the visitor returns a signed completion.
+    this.write(r)
+   }
+   return seal(this.key,message,{ack:r.legs[side].ack})
+  }
   if(h.mode==='assist'){
    // This separate operator permission allows only the reverse leg already
    // signed by this agent. A nested step never issues a second assist.
@@ -223,22 +261,67 @@ export class Trial{
  }
  async contact(r,deal,mode,body){
   const i=r.side,node=deal.nodes[1-i]
-  if(mode==='closed')must(r.phase==='complete'&&deal.protocol===appointment&&now()<r.retain,410)
+  if(deal.protocol===localVisit){
+   must(this.env.LOCAL_VISITOR===true&&i!==deal.host&&node.url===deal.nodes[i].endpoint,403)
+   must(['ready','ask','ack','pull','return','closed'].includes(mode),403)
+  }
+  if(mode==='closed')must(r.phase==='complete'&&scheduled(deal.protocol)&&now()<r.retain,410)
   else must(now()<r.until&&r.phase==='active',410)
   // Both approved public profiles are pinned. Neither query strings nor arbitrary paths are accepted.
   const request=stamp(this.key,'trial.hop',{code:r.code,side:i,id:id(),at:now(),mode,body:encode(body)})
   const path=validOrigin(node.url)+'/v1/pilot/hop'
-  const options={method:'POST',redirect:'manual',headers:{'content-type':'application/json'},body:encode(request),signal:AbortSignal.timeout(9000)}
+  const options={method:'POST',redirect:'manual',credentials:'omit',cache:'no-store',headers:{'content-type':'application/json'},body:encode(request),signal:AbortSignal.timeout(9000)}
   let response
   if(deal.commonNamespace){
    must(this.env.TEST_PEER&&node.url===this.env.TEST_URL,403)
    response=await this.env.TEST_PEER.fetch(path,options)
   }else response=await fetch(path,options)
-  must(response.ok,response.status===404?425:response.status===410?410:502)
-  must(Number(response.headers.get('content-length')||0)<9500,502)
-  const s=await response.text()
-  must(s.length<9500,502)
-  return proof(parse(s),node.key,'proof',request)
+  if(deal.protocol===localVisit&&[400,401,403,404,409,410,429].includes(response.status)){
+   await response.body?.cancel()
+   must(false,response.status)
+  }
+  must(response.ok&&!response.redirected,response.status===404?425:response.status===410?410:502)
+  must(Number(response.headers.get('content-length')||0)<9500&&response.body,502)
+  const decoder=new TextDecoder('utf8',{fatal:true,ignoreBOM:true})
+  let s='',count=0
+  for await(const part of response.body){
+   count+=part.byteLength
+   must(count<9500,502)
+   s+=decoder.decode(part,{stream:true})
+  }
+  s+=decoder.decode()
+  const value=parse(s)
+  if(deal.protocol===localVisit){
+   must(response.status===200&&response.headers.get('content-type')?.split(';')[0].trim()==='application/json',403)
+   must(encode(value)===s,403)
+  }
+  const reply=proof(value,node.key,'proof',request)
+  if(deal.protocol===localVisit)must(encode(reply)===value.p.body,403)
+  return reply
+ }
+ // The guest has no inbound socket. Each return step is requested by the
+ // locally approved guest. Persist the answer before any packet can leave.
+ async pullReturn(code,origin){
+  let r=this.load(code)
+  const deal=this.match(r,origin),i=r.side,j=1-i
+  must(deal.protocol===localVisit&&i!==deal.host&&r.sent&&r.legs[i]?.ack,403)
+  if(!r.legs[j]){
+   const packet=await this.contact(r,deal,'pull',{ack:ref(r.legs[i].ack)})
+   exact(packet,'challenge')
+   r=this.load(code)
+   checkLeg(deal,r.votes,j,packet,'challenge')
+   const answer=stamp(this.key,'trial.answer',{at:now(),challenge:ref(packet.challenge),output:hash(marker(deal,j))})
+   r.legs[j]={challenge:packet.challenge,answer}
+   checkLeg(deal,r.votes,j,r.legs[j],'answer')
+   this.write(r)
+  }
+  const packet=await this.contact(r,deal,'return',{answer:r.legs[j].answer})
+  exact(packet,'ack')
+  r=this.load(code)
+  const leg={...r.legs[j],ack:packet.ack}
+  checkLeg(deal,r.votes,j,leg)
+  r.legs[j]=leg
+  this.progress(r,deal)
  }
  async step(code,origin){
   must(!this.active.has(code),409)
@@ -247,6 +330,7 @@ export class Trial{
    let r=this.load(code,true)
    if(r.phase!=='active')return
    const deal=this.match(r,origin),i=r.side
+   must(deal.protocol!==localVisit||i!==deal.host,403)
    if(i===deal.host)must(r.votes[1-i]&&r.legs[1-i]?.ack,403)
    if(!r.votes[1-i]){
     const reply=await this.contact(r,deal,'ready',{vote:r.votes[i]})
@@ -273,6 +357,7 @@ export class Trial{
     r.sent=true
     this.progress(r,deal)
    }
+   if(deal.protocol===localVisit&&r.phase==='active')await this.pullReturn(code,origin)
   }finally{this.active.delete(code)}
  }
  // No await between checking the signed waiting state and persisting the
@@ -349,7 +434,7 @@ export class Trial{
     must(text.length<=1600&&text===encode(q),400)
     return json(this.pickup(q,origin))
    }
-   return json(url.pathname.endsWith('/admin')?await this.control(q,origin):await this.hop(q,origin))
+   return json(url.pathname.endsWith('/admin')?await this.control(q,origin):await this.hop(q,origin,text))
   }catch(e){return fail(e.status>=400&&e.status<=599?e.status:400)}
  }
 }

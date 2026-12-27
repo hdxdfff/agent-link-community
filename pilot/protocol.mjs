@@ -5,6 +5,10 @@ import {pairing} from '../joint/evidence.mjs'
 export const version='AgentLink/OperatorTrial/1'
 export const maxWindow=600
 export const appointment='AgentLink/OperatorAppointment/1'
+export const localVisit='AgentLink/LocalVisit/1'
+export const localScope=Object.freeze({route:'outbound-only-visitor',publicRelays:1,independentOperatorConfirmed:false})
+export const scheduled=v=>v===appointment||v===localVisit
+export const localID=key=>{raw(key);return 'urn:agentlink:local:'+key}
 export const maxWait=12*3600
 const validWait=s=>must(Number.isSafeInteger(s)&&s>=0&&s<=maxWait&&s%3600===0,403)
 export const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s)
@@ -20,16 +24,21 @@ export function validName(s){
  return s
 }
 export function cardIdentity(card){
- const p=check(card,card.p.key,'trial.card','at origin name operator')
- validOrigin(p.origin);validName(p.name);raw(p.operator)
+ const local=card.p.kind==='trial.local.card'
+ const p=check(card,card.p.key,local?'trial.local.card':'trial.card','at origin name operator')
+ if(local)must(p.origin===localID(p.key),403)
+ else validOrigin(p.origin)
+ validName(p.name);raw(p.operator)
  must(positive(p.at)&&p.key!==p.operator,403)
  return p
 }
-export function issueOffer(card,operator,agent,wait){
+export function issueOffer(card,operator,agent,wait,localTarget){
  if(wait!==undefined)validWait(wait)
  const c=cardIdentity(card)
  must(c.operator===operator.key&&Math.abs(c.at-now())<=75&&home(agent)===c.name,403)
- const offer={card,binding:stamp(operator,'trial.offer',{card:ref(card),agent,at:now(),id:id(),...(wait===undefined?{}:{wait})})}
+ const choice=localTarget===undefined?{}:{endpoint:validOrigin(localTarget)}
+ const offer={card,binding:stamp(operator,localTarget===undefined?'trial.offer':'trial.local.offer',
+  {card:ref(card),agent,at:now(),id:id(),...(wait===undefined?{}:{wait}),...choice})}
  inspectOffer(offer)
  return offer
 }
@@ -37,26 +46,43 @@ export function inspectOffer(offer){
  exact(offer,'card binding')
  const c=cardIdentity(offer.card)
  const later=Object.hasOwn(offer.binding.p,'wait')
- const b=check(offer.binding,c.operator,'trial.offer','id at agent card'+(later?' wait':''))
+ const local=offer.binding.p.kind==='trial.local.offer'
+ const b=check(offer.binding,c.operator,local?'trial.local.offer':'trial.offer',
+  'id at agent card'+(later?' wait':'')+(local?' endpoint':''))
  if(later)validWait(b.wait)
+ if(local){
+  validOrigin(b.endpoint)
+  must(later&&(b.wait===0?c.kind==='trial.local.card':c.kind==='trial.card'&&b.endpoint===c.origin),403)
+ }else must(c.kind==='trial.card',403)
  must(hex(b.id)&&b.card===ref(offer.card)&&home(b.agent)===c.name,403)
  time(b.at,c.at-75,c.at+75)
- return {name:c.name,url:c.origin,key:c.key,owner:c.operator,agent:b.agent,at:b.at,expires:b.at+D,...(later?{wait:b.wait}:{})}
+ return {name:c.name,url:c.origin,key:c.key,owner:c.operator,agent:b.agent,at:b.at,expires:b.at+D,
+  ...(later?{wait:b.wait}:{}),...(local?{endpoint:b.endpoint}:{})}
 }
 export function agreement(offers){
  two(offers)
  const ordered=offers.map(offer=>({node:inspectOffer(offer),offer})).sort((a,b)=>a.node.name<b.node.name?-1:1)
  const nodes=ordered.map(x=>x.node),entries=ordered.map(x=>x.offer)
- const pins=Object.fromEntries(nodes.map(n=>[n.name,{url:n.url,key:n.key}]))
- const pair=pairing(pins,nodes[0].agent,nodes[1].agent)
  const keys=nodes.flatMap(n=>[n.owner,n.key,...address(n.agent).slice(2)])
  must(new Set(keys).size===8,403)
- const scheduled=nodes.some(n=>Object.hasOwn(n,'wait'))
+ const planned=nodes.some(n=>Object.hasOwn(n,'wait'))
  const host=nodes.findIndex(n=>n.wait>0)
- if(scheduled)must(host>=0&&nodes[1-host].wait===0,403)
- const protocol=scheduled?appointment:version
- const code=hash(JSON.stringify([protocol,'one fixed sha256 per side',maxWindow,pair.trial,...entries.map(x=>ref(x.binding))]))
- const commonNamespace=nodes[0].url.split('.').slice(1).join('.')===nodes[1].url.split('.').slice(1).join('.')
+ if(planned)must(host>=0&&nodes[1-host].wait===0,403)
+ const local=nodes.some(n=>Object.hasOwn(n,'endpoint'))
+ let trial
+ if(local){
+  // The participant behind NAT has an opaque identity, never a callable URL.
+  // Both offers must explicitly select this mode and the very same public relay.
+  must(planned&&nodes[0].name!==nodes[1].name&&nodes.every(n=>n.endpoint===nodes[host].url),403)
+  must(nodes[1-host].url===localID(nodes[1-host].key),403)
+  trial=hash(JSON.stringify([localVisit,host,...nodes.map(n=>[n.name,n.url,n.key,n.agent])]))
+ }else{
+  const pins=Object.fromEntries(nodes.map(n=>[n.name,{url:n.url,key:n.key}]))
+  trial=pairing(pins,nodes[0].agent,nodes[1].agent).trial
+ }
+ const protocol=local?localVisit:planned?appointment:version
+ const code=hash(JSON.stringify([protocol,'one fixed sha256 per side',maxWindow,trial,...entries.map(x=>ref(x.binding))]))
+ const commonNamespace=local?null:nodes[0].url.split('.').slice(1).join('.')===nodes[1].url.split('.').slice(1).join('.')
  return {code,nodes,entries,protocol,host,commonNamespace,earliest:Math.max(...nodes.map(n=>n.at)),latest:Math.min(...nodes.map(n=>n.expires))}
 }
 export const marker=(deal,i)=>deal.protocol+'/'+deal.code+'/'+i
@@ -75,7 +101,7 @@ export function permit(deal,i,operator,agent,seconds=maxWindow,hosted=false){
 // An appointment is a separate bilateral mode. A slot is never a work permit.
 // The guest approval pins the host's node signature and the exact reservation.
 export function reserve(deal,i,operator,agent){
- must(deal.protocol===appointment&&i===deal.host,403)
+ must(scheduled(deal.protocol)&&i===deal.host,403)
  const at=now(),until=at+deal.nodes[i].wait
  must(until<=deal.latest,410)
  return approval(deal,i,operator,agent,at,until)
@@ -91,7 +117,7 @@ function approval(deal,i,operator,agent,at,until,slot){
 }
 export function slotFor(deal,key,vote){
  const i=deal.host
- must(deal.protocol===appointment&&key.key===deal.nodes[i].key,403)
+ must(scheduled(deal.protocol)&&key.key===deal.nodes[i].key,403)
  const p=checkPermit(deal,i,vote)
  const at=now()
  time(at,p.at,p.until-1)
@@ -99,7 +125,7 @@ export function slotFor(deal,key,vote){
 }
 export function checkSlot(deal,slot,reservation){
  const i=deal.host
- must(deal.protocol===appointment,403)
+ must(scheduled(deal.protocol),403)
  const p=check(slot,deal.nodes[i].key,'trial.slot','code side at until owner job')
  must(p.code===deal.code&&p.side===i&&digest(p.owner)&&digest(p.job),403)
  time(p.until,deal.earliest,deal.latest)
@@ -111,7 +137,7 @@ export function checkSlot(deal,slot,reservation){
  return p
 }
 export function visit(deal,i,operator,agent,invitation,seconds=maxWindow){
- must(deal.protocol===appointment&&i===1-deal.host,403)
+ must(scheduled(deal.protocol)&&i===1-deal.host,403)
  exact(invitation,'reservation slot')
  must(invitation.reservation&&Number.isSafeInteger(seconds)&&seconds>=30&&seconds<=maxWindow,403)
  const p=checkSlot(deal,invitation.slot,invitation.reservation)
@@ -139,7 +165,7 @@ function checkAppointment(deal,i,vote){
  return p
 }
 export function checkPermit(deal,i,vote){
- if(deal.protocol===appointment)return checkAppointment(deal,i,vote)
+ if(scheduled(deal.protocol))return checkAppointment(deal,i,vote)
  exact(vote,'owner job')
  const n=deal.nodes[i]
  const hosted=Object.hasOwn(vote.owner.p,'hosted')
@@ -155,7 +181,7 @@ export function checkPermit(deal,i,vote){
 export function windowOf(deal,votes){
  two(votes)
  const p=votes.map((v,i)=>checkPermit(deal,i,v))
- if(deal.protocol===appointment)checkSlot(deal,votes[1-deal.host].slot,votes[deal.host])
+ if(scheduled(deal.protocol))checkSlot(deal,votes[1-deal.host].slot,votes[deal.host])
  const from=Math.max(p[0].at,p[1].at),until=Math.min(p[0].until,p[1].until)
  must(from<until,410)
  return {from,until}
@@ -186,13 +212,14 @@ export function transcript(deal,votes,legs){
 }
 export function verifyBundle(bundle,expected){
  exact(bundle,'version offers votes legs')
- must([version,appointment].includes(bundle.version)&&digest(expected))
+ must([version,appointment,localVisit].includes(bundle.version)&&digest(expected))
  const deal=agreement(bundle.offers)
  must(bundle.version===deal.protocol&&deal.code===expected&&ref(deal.entries[0].binding)===ref(bundle.offers[0].binding),403)
  const details=transcript(deal,bundle.votes,bundle.legs)
- const scheduled=deal.protocol===appointment
- return {...details,signatures:scheduled?15:14,...(scheduled?{
-  protocol:appointment,reservedAt:bundle.votes[1-deal.host].slot.p.at,
+ const planned=scheduled(deal.protocol)
+ return {...details,signatures:planned?15:14,...(planned?{
+  ...(deal.protocol===localVisit?localScope:{}),
+  protocol:deal.protocol,reservedAt:bundle.votes[1-deal.host].slot.p.at,
   activeSeconds:details.until-details.from,waitingSeconds:details.from-bundle.votes[1-deal.host].slot.p.at,
   independentOperatorConfirmed:false,modelCalls:0}:{}),engines:['sha256','sha256'],sameNamespace:deal.commonNamespace,
   hosted:deal.nodes.filter((n,i)=>bundle.votes[i].owner.p.hosted===1).map(n=>n.name),

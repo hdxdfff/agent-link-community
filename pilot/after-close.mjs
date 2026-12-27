@@ -2,7 +2,7 @@
 // substitute for the second completion in verifyClosed(), even on a match.
 import {isDeepStrictEqual as equal} from 'node:util'
 import {check,exact,must} from '../mesh/wire.mjs'
-import {agreement,appointment,positive,verifyBundle} from './protocol.mjs'
+import {agreement,scheduled,localVisit,localScope,positive,verifyBundle} from './protocol.mjs'
 
 export function verifyAfterClose(local,visitorRecord,expected){
  exact(local,'offer approval slot closing closure')
@@ -11,7 +11,7 @@ export function verifyAfterClose(local,visitorRecord,expected){
  exact(local.slot,'reservation slot')
  exact(visitorRecord,'bundle closed')
  const {bundle,closed}=visitorRecord
- must(bundle?.version===appointment&&local.closing.code===expected,403)
+ must(scheduled(bundle?.version)&&local.closing.code===expected,403)
  const v=verifyBundle(bundle,expected),deal=agreement(bundle.offers)
  const h=deal.host,g=1-h
  must(equal(local.offer,bundle.offers[h])&&equal(local.approval,bundle.votes[h])&&
@@ -26,7 +26,7 @@ export function verifyAfterClose(local,visitorRecord,expected){
  const stop=terminal(local.closure.closed,h),peer=terminal(closed,g)
  must(stop.state==='closed'&&stop.summary===''&&peer.state==='complete'&&peer.summary===v.summary,403)
  must(peer.at>=bundle.legs[h].ack.p.at-10,403)
- return {phase:'closed',status:'cancelled',history:'peer-confirmed',code:v.code,
+ return {...(deal.protocol===localVisit?localScope:{}),phase:'closed',status:'cancelled',history:'peer-confirmed',code:v.code,
   peerTranscript:v.summary,hostClosedAt:stop.at,peerSignedAt:peer.at,
   signatures:v.signatures+2,checks:2,acknowledgements:2,completionClosures:1,
   bothClosuresVerified:false,workAuthorized:false,independentOperatorConfirmed:false,

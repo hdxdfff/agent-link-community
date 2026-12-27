@@ -4,13 +4,13 @@ import {fileURLToPath} from 'node:url'
 import {existsSync,realpathSync} from 'node:fs'
 import {check,exact,must} from '../../mesh/wire.mjs'
 import {read} from '../read.mjs'
-import {agreement,appointment,verifyBundle,verifyClosed} from '../protocol.mjs'
+import {agreement,scheduled,localVisit,localScope,verifyBundle,verifyClosed} from '../protocol.mjs'
 
 export function classify(expected,record,other=undefined){
  const paired=Object.hasOwn(record,'closures')
  exact(record,paired?'bundle closures':'bundle closed')
  const {bundle}=record
- must(bundle.version===appointment)
+ must(scheduled(bundle.version))
  const v=verifyBundle(bundle,expected),deal=agreement(bundle.offers)
  const h=deal.host,g=1-h
  let ends=[null,null]
@@ -48,7 +48,7 @@ export function classify(expected,record,other=undefined){
  const complete=host==='complete'&&visitor==='complete'
  if(complete&&!paired)verifyClosed(bundle,expected,ends)
  const status=complete?'complete':host==='closed'?'cancelled':host==='unknown'?'visitor-only':'host-only'
- return {status,host,visitor,code:expected,transcript:v.summary,
+ return {...(deal.protocol===localVisit?localScope:{}),status,host,visitor,code:expected,transcript:v.summary,
   signatures:v.signatures+ends.filter(Boolean).length,checks:2,acknowledgements:2,
   completionClosures:[host,visitor].filter(x=>x==='complete').length,jointCompletion:complete,
   independentOperatorConfirmed:false,workAuthorized:false,action:'none'}

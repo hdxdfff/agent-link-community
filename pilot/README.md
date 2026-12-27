@@ -1,6 +1,8 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.1.0/AgentLink-Operator-Check-1.1.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.2.0/AgentLink-Operator-Check-1.2.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+**Only one public relay?** [Visit from a laptop](LOCAL.md) · [访客无需云账号](LOCAL.md#中文步骤) · `node pilot/check/visit.mjs`
 
 [Try four rounds offline](check/README.md) · [本机演练](check/README.md#中文使用说明) · `node pilot/ready.mjs`
 

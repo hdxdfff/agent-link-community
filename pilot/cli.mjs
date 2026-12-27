@@ -3,10 +3,10 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
 import {isDeepStrictEqual} from 'node:util'
 import {join} from 'node:path'
-import {read,save,station,createNode,offer,withTrial,directory} from './files.mjs'
+import {read,save,station,createNode,createVisitor,offerFromLocal,offer,withTrial,directory} from './files.mjs'
 import {verifyAfterClose} from './after-close.mjs'
 import {exact,must,now} from '../mesh/wire.mjs'
-import {permit,verifyClosed,appointment,reserve,visit,checkSlot} from './protocol.mjs'
+import {permit,verifyClosed,scheduled,localVisit,localScope,reserve,visit,checkSlot} from './protocol.mjs'
 import {signedControl,sendControl} from './client.mjs'
 import {receiveSlot} from './pickup.mjs'
 const [op,path,arg,extra]=process.argv.slice(2)
@@ -16,6 +16,9 @@ const help=[
  'node pilot/cli.mjs sample',
  'node pilot/cli.mjs sample-appointment',
  'node pilot/cli.mjs init NEW_OPERATOR_DIR NAME',
+ 'node pilot/cli.mjs init-local NEW_PRIVATE_DIR NAME',
+ 'node pilot/cli.mjs offer-local-host HOST/NEW_ROUND OWN_ORIGIN WAIT_HOURS_1_TO_12',
+ 'node pilot/cli.mjs offer-local-visit LOCAL/NEW_ROUND AGREED_HOST_ORIGIN',
  'node pilot/cli.mjs offer OPERATOR/NEW_ROUND OWN_ORIGIN',
  'node pilot/cli.mjs offer-wait OPERATOR/NEW_ROUND OWN_ORIGIN WAIT_HOURS_1_TO_12',
  'node pilot/cli.mjs offer-visit OPERATOR/NEW_ROUND OWN_ORIGIN',
@@ -65,21 +68,23 @@ async function main(){
   args(3)
   const r=read(path)
   exact(r,'bundle closures')
-  must(r.bundle.version===appointment,403)
+  must(scheduled(r.bundle.version),403)
   return say(verifyClosed(r.bundle,arg,r.closures))
  }
  if(op==='verify'){args(4);return compare(read(path),read(arg),extra)}
  if(op==='init'){args(3);return say(createNode(path,arg))}
+ if(op==='init-local'){args(3);return say(createVisitor(path,arg))}
+ if(op==='offer-local-visit'){args(3);return say(offerFromLocal(path,arg))}
  if(op==='config'){
   args(3,4)
   save(arg,station(read(path),extra))
   return say({written:arg})
  }
  if(op==='offer'){args(3);return say(await offer(path,arg))}
- if(op==='offer-wait'){
+ if(op==='offer-wait'||op==='offer-local-host'){
   args(4)
   must(/^(?:[1-9]|1[012])$/.test(extra))
-  return say(await offer(path,arg,fetch,Number(extra)*3600))
+  return say(await offer(path,arg,fetch,Number(extra)*3600,op==='offer-local-host'))
  }
  if(op==='offer-visit'){args(3);return say(await offer(path,arg,fetch,0))}
  if(op==='visit')args(4,5)
@@ -90,12 +95,14 @@ async function main(){
   const {owner,agent,get,has,put,prepare}=folder
   const other=op==='review'?read(arg):get('peer.json')
   const {deal,i,vote:previous}=prepare(other)
-  const planned=deal.protocol===appointment
+  const planned=scheduled(deal.protocol)
   const hosting=planned&&deal.host===i
+  const local=deal.protocol===localVisit
+  const scope=local?{...localScope,protocol:localVisit}:{}
   if(op==='review'){
    if(has('peer.json'))must(isDeepStrictEqual(other,get('peer.json')),409)
    else put('peer.json',other)
-   return say({code:deal.code,local:i,parties:deal.nodes,commonNamespace:deal.commonNamespace,
+   return say({...scope,code:deal.code,local:i,parties:deal.nodes,commonNamespace:deal.commonNamespace,
     ...(planned?{role:hosting?'reserve':'visit',waitHours:deal.nodes[deal.host].wait/3600,latest:new Date(deal.latest*1000).toISOString()}:{}),
     scope:planned?'One fixed SHA-256 request each. No chat or inference. Both parties may exchange signed closures while retained. Execution requires a separate visit for at most 600 seconds.':'One fixed synthetic SHA-256 request in each direction. No chat or inference. Both approvals expire within 600 seconds.',
     next:'Check both public keys, domains, control and the full code independently before approving.'})
@@ -106,12 +113,12 @@ async function main(){
    exact(invitation,'reservation slot')
    must(invitation.reservation,403)
    const s=checkSlot(deal,invitation.slot,invitation.reservation)
-   return say({code:deal.code,signatureVerified:true,receiptFrom:deal.nodes[deal.host].url,
+   return say({...scope,code:deal.code,signatureVerified:true,receiptFrom:deal.nodes[deal.host].url,
     reservedUntil:new Date(s.until*1000).toISOString(),secondsRemaining:Math.max(0,s.until-now()),
     liveStatusChecked:false,granted:false,
     scope:'One fixed SHA-256 per direction for up to 600 seconds. No inference. Closures may be shared. The other operator may already have revoked.'})
   }
-  const perform=(action,vote)=>sendControl(deal,i,signedControl(deal,i,owner,action,vote))
+  const perform=(action,vote)=>(folder.control??sendControl)(deal,i,signedControl(deal,i,owner,action,vote))
   function store(view){
    if(view.invitation){
     must(hosting&&isDeepStrictEqual(view.invitation.reservation,get('approval.json')),403)
@@ -152,7 +159,7 @@ async function main(){
    }
    if(closed)state.nodeClosureVerified=true
    if(bundle){state.transcript=closed.p.summary;state.file='record.json'}
-   say(state)
+   say({...scope,...state})
   }
   if(op==='status')return display(store(await perform('status')))
   if(op==='slot-status'){
@@ -181,7 +188,7 @@ async function main(){
    must(!has('received-slot.json'),409)
    const invitation=await receiveSlot(deal,i,owner,agent,arg)
    put('received-slot.json',invitation)
-   return say({phase:'received',file:'received-slot.json',signatureVerified:true,
+   return say({...scope,phase:'received',file:'received-slot.json',signatureVerified:true,
     reservedUntil:new Date(invitation.slot.p.until*1000).toISOString(),workAuthorized:false,
     next:'Inspect the saved slot. Only a separate visit approval can start the two checksums.'})
   }
@@ -230,7 +237,7 @@ async function main(){
      if(view.phase==='active')throw e
      break
     }
-    if(e.status&&![408,425,429,500,502,503,504].includes(e.status))throw e
+    if(local||e.status&&![408,425,429,500,502,503,504].includes(e.status))throw e
    }
    if(view.phase!=='active')break
    const current=JSON.stringify([view.paired,view.sent,view.received])

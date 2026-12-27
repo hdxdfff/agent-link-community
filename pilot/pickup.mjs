@@ -4,7 +4,7 @@
 import nacl from '../mesh/vendor/nacl-fast.cjs'
 import {Buffer} from 'node:buffer'
 import {address,check,exact,hex,id,must,now,raw,ref,stamp} from '../mesh/wire.mjs'
-import {appointment,checkSlot,digest,positive,validOrigin} from './protocol.mjs'
+import {scheduled,checkSlot,digest,positive,validOrigin} from './protocol.mjs'
 
 export const pickupLimit=4
 const text=b=>Buffer.from(b).toString('base64url')
@@ -15,7 +15,7 @@ const strictJson=bytes=>{
  return o
 }
 function parties(deal){
- must(deal.protocol===appointment&&(deal.host===0||deal.host===1),403)
+ must(scheduled(deal.protocol)&&(deal.host===0||deal.host===1),403)
  return [deal.nodes[deal.host],deal.nodes[1-deal.host]]
 }
 

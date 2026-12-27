@@ -14,12 +14,13 @@ const tick=Number(readFileSync('clock.in','utf8'))
 must(Number.isSafeInteger(tick)&&tick>0)
 Date.now=()=>1000*tick
 const databases=[]
-if(!['init','history'].includes(process.argv[2])){
+if(!['init','init-local','history'].includes(process.argv[2])){
  const names=['left','right']
  const pair=names.map(p=>read(p+'/node.json',true))
  const separate=existsSync('separate.in')
- const origins=pair.map((n,i)=>origin(n,i,separate))
+ const origins=pair.map((n,i)=>n.local?null:origin(n,i,separate))
  const relays=pair.map((n,i)=>{
+  if(n.local)return null
   const db=new DatabaseSync(names[i]+'.sqlite')
   databases.push(db)
   const storage={sql:{exec:(s,...a)=>({toArray:()=>db.prepare(s).all(...a)})}}
@@ -34,12 +35,16 @@ if(!['init','history'].includes(process.argv[2])){
  })
  function deliver(url,init){
   const i=origins.indexOf(new URL(url).origin)
-  must(i===0||i===1)
+  must((i===0||i===1)&&relays[i])
   const mode=url.endsWith('/hop')?JSON.parse(init.body).p.mode:null
   if(mode)appendFileSync('hops.log',mode+'\n',{mode:0o600})
+  if(mode&&existsSync('drop-before.in')&&mode===readFileSync('drop-before.in','utf8'))throw Error('Offline before delivery')
   const request=new Request(url,init)
   if(init?.body)request.headers.set('content-length',String(Buffer.byteLength(init.body)))
   const result=worker.fetch(request,relays[i])
+  if(mode&&existsSync('drop-hop.in')&&mode===readFileSync('drop-hop.in','utf8')){
+   return result.then(r=>{must(r.ok);process.exit(74)})
+  }
   if(url.endsWith('/slot')&&existsSync('drop-slot.in')){
    // Lose a successful answer before any local copy has been persisted.
    return result.then(r=>{must(r.ok);process.exit(73)})

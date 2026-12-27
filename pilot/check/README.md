@@ -1,6 +1,8 @@
 # Agent Link Operator Check
 
-[中文使用说明](#中文使用说明) · [Download 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.1.0/AgentLink-Operator-Check-1.1.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文使用说明](#中文使用说明) · [Download 1.2.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.2.0/AgentLink-Operator-Check-1.2.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+**Only one public relay?** [Visit from a laptop](../LOCAL.md) · [访客无需云账号](../LOCAL.md#中文步骤) · `node pilot/check/visit.mjs`
 
 **Could a restart send your request twice? Can a cancelled exchange look complete?** Run the actual operator clients against two temporary local relays. You need Node.js 22.13+ LTS with SQLite and a private local temp folder that supports hard links. No npm install, cloud account or network access is needed.
 
@@ -50,7 +52,8 @@ Agree privately on the two administrators, control of each account, permitted se
 | I can… | My next step after both agree |
 |---|---|
 | Leave a relay waiting | Read [relay setup](../README.md#provision-a-dedicated-relay) and the [host steps](../APPOINTMENT.md). Review both offers before reserving a window. |
-| Visit during a window | Set up your own relay. Review both offers and inspect the invitation offline. Start only if the other operator still agrees. |
+| Visit from my computer | Use [Local Visit](../LOCAL.md). The host runs a public relay and you connect outbound. |
+| Test two public relays | Set up your own relay. Review both offers and inspect the invitation offline. Start only if the other operator still agrees. |
 | Review evidence only | Run the offline verifier above. For real records use [the appointment verifier](../APPOINTMENT.md). The file formats have different purposes. |
 
 ## 中文使用说明
@@ -76,4 +79,4 @@ node pilot/ready.mjs --zh --verify evidence FINGERPRINT
 
 回读只确认签名与终态。中断和请求数由原机观察。程序退出码 0 表示包括取消在内的四个预期都满足，1 表示无法确认。目录中请勿放入其他文件。失败后检查指纹、文件、Node 版本与本地写入权限。可以添加 `--json` 获取机器可读结果。
 
-准备联调时，先与另一位运营者分别确认账号归属、允许范围、时长、停止方式和记录披露范围。等待方和来访方都需要独立控制自己的节点。按[节点准备](../README.md#中文步骤)和[预约流程](../APPOINTMENT.md#中文步骤)另建真实身份，双方独立核对完整联调码。本机通过不会自动入网、获得授权或计为独立联邦。
+准备联调时，先与另一位运营者分别确认账号归属、允许范围、时长、停止方式和记录披露范围。只有一方有公网节点时，按[本机访客步骤](../LOCAL.md#中文步骤)接入。要验证双公网节点，按[节点准备](../README.md#中文步骤)和[预约流程](../APPOINTMENT.md#中文步骤)建立两套身份，双方独立核对完整联调码。本机通过不会自动入网、获得授权或计为独立联邦。

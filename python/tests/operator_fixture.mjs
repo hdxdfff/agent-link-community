@@ -4,14 +4,18 @@ import {identity} from '../../mesh/sdk.mjs'
 import {agreement,issueOffer,permit,reserve,visit,slotFor,marker,verifyClosed} from '../../pilot/protocol.mjs'
 import assert from 'node:assert/strict'
 
-function build(host, fault=''){
+function build(host, fault='', local=false){
  // The relay-name order and the full address order deliberately differ.
  const names=['oak','oak-us'],operators=names.map(()=>keypair()),relays=names.map(()=>keypair())
  const clients=names.map(n=>identity(n))
+ const publicURL=i=>'https://test-'+names[i]+'.example-'+i+'.workers.dev'
  const offers=names.map((name,i)=>{
-  const card=stamp(relays[i],'trial.card',{name,origin:'https://test-'+name+'.example-'+i+'.workers.dev',
+  const visitor=local&&host!==i
+  const card=stamp(relays[i],visitor?'trial.local.card':'trial.card',{
+   name,origin:visitor?'urn:agentlink:local:'+relays[i].key:publicURL(i),
    at:now(),operator:operators[i].key})
-  return issueOffer(card,operators[i],clients[i].address,host===null?undefined:(i===host?3600:0))
+  return issueOffer(card,operators[i],clients[i].address,host===null?undefined:(i===host?3600:0),
+   local?publicURL(host):undefined)
  })
  const deal=agreement(offers)
  const votes=[]
@@ -64,6 +68,11 @@ function build(host, fault=''){
  else assert.equal(verifyClosed(bundle,deal.code,closures).summary,summary)
  return {bundle,closures,code:deal.code}
 }
+if(process.argv[2]==='local'){
+ console.log(JSON.stringify([build(0,'',true),build(1,'',true),build(0,'cancelled',true),
+  build(1,'other-task',true),build(0,'wrong-host-job',true),build(1,'late',true)]))
+}else{
 const cases=[build(null),build(0),build(1),build(null,'cancelled'),build(0,'other-task'),
  build(1,'late'),build(null,'wider'),build(0,'wrong-host-job')]
 console.log(JSON.stringify(process.argv[2]==='stops'?[build(0,'stops'),build(1,'stops')]:cases))
+}
