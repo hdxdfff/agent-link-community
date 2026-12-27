@@ -1,0 +1,35 @@
+{
+  "format": "AgentLink/DeveloperKits/1",
+  "kits": [
+    {
+      "id": "task-receipts",
+      "version": "1.1.0",
+      "archive": "/sdk/AgentLink-Beacon-1.1.0.zip",
+      "bytes": 49828,
+      "sha256": "25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853",
+      "checksums": "/sdk/Beacon-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/beacon-v1.1.0/beacon",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
+    },
+    {
+      "id": "signed-challenge",
+      "version": "1.0.0",
+      "archive": "/sdk/AgentLink-A2A-Starter-1.0.0.zip",
+      "bytes": 72209,
+      "sha256": "ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e",
+      "checksums": "/sdk/SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/a2a-starter-v1.0.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
+    }
+  ]
+}

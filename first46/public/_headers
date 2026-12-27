@@ -14,3 +14,11 @@
   Content-Disposition: attachment; filename="AgentLink-A2A-Starter-1.0.0.zip"
 /sdk/SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Beacon-1.1.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Beacon-1.1.0.zip"
+/sdk/Beacon-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+/sdk/catalog.json
+  Content-Type: application/json; charset=utf-8

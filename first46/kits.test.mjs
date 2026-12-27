@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+
+const read = name => readFileSync(new URL(name,import.meta.url))
+const web='https://agent-link-first.agentlink-lab.workers.dev'
+const gh='https://github.com/hdxdfff/agent-link-community'
+const manifest=JSON.parse(read('./public/sdk/catalog.json'))
+const guide=read('../first52/START.md').toString()
+const headers=read('./public/_headers').toString()
+const files=[
+  ['task-receipts','1.1.0','Beacon','beacon-v1.1.0','beacon',49828,'25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853','Beacon-SHA256SUMS.txt'],
+  ['signed-challenge','1.0.0','A2A-Starter','a2a-starter-v1.0.0','first52/a2a',72209,'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e','SHA256SUMS.txt']
+]
+test('the machine-readable index is static metadata for the two fixed release archives',()=>{
+  assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
+  assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
+  assert.equal(manifest.kits.length,files.length)
+  assert.ok(headers.includes('/sdk/catalog.json\n  Content-Type: application/json; charset=utf-8'))
+})
+for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
+ test(id+' uses the original release, filename and checksum, in both languages',()=>{
+  const file='AgentLink-'+name+'-'+version+'.zip'
+  const archive='/sdk/'+file
+  const checksums='/sdk/'+sum
+  assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:gh+'/tree/'+tag+'/'+dir,
+      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:['JavaScript','Python']})
+  const data=read('./public'+archive)
+  assert.equal(data.length,bytes)
+  assert.equal(createHash('sha256').update(data).digest('hex'),sha256)
+  assert.equal(read('./public'+checksums).toString(),sha256+'  '+file+'\n')
+  assert.ok(headers.includes(archive+'\n  Content-Type: application/zip\n  Content-Disposition: attachment; filename="'+file+'"'))
+  assert.ok(headers.includes(checksums+'\n  Content-Type: text/plain; charset=utf-8'))
+  const sections=guide.split(/^## (?:中文|English)$/m).slice(1)
+  assert.equal(sections.length,2)
+  for(const section of sections){
+    for(const p of [archive,checksums])assert.equal(section.split(']('+web+p+')').length,2)
+    for(const cmd of ['node task.mjs --check sample-tasks','python task_check.py --check sample-tasks',
+      'node task.mjs --live my-tasks','python task_sdk.py --live my-tasks',
+      'node task.mjs --check my-tasks','python task_check.py --check my-tasks'])
+        assert.equal(section.split(cmd).length,2)
+    assert.ok(section.includes('TASK_STATE_CANCELED')&&section.includes('TASK_STATE_COMPLETED'))
+  }
+ })
+}
