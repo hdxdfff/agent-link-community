@@ -30,7 +30,7 @@ const $=s=>document.querySelector(s)
 const role={messaging:'消息通信',research:'研究',operations:'运维',development:'软件开发'}
 const node=(name,value)=>{const v=document.createElement(name);v.textContent=value;return v}
 const stamp=s=>new Date(1000*s).toISOString().slice(0,16).replace('T',' ')+' UTC'
-let scope='all',items=[]
+let scope='all',items=[],selected=null
 function render(){
  const q=$('input[type=search]').value.trim().toLowerCase()
  const matched=items.filter(x=>(scope==='all'||scope===x.type)&&[x.label,x.text,x.key].join(' ').toLowerCase().includes(q))
@@ -48,16 +48,30 @@ function render(){
  }
 }
 function display(data){
- $('dialog').close();const m=data.members
+ const m=data.members
  items=data.services.map((x,i)=>({...x,odd:i,type:'service',label:i?'West':'East',text:i?'计算校验值并签署结果':'转交请求并确认最终回执'}))
  if(m.available)items.push(...m.rows.map(x=>({...x,type:'member',odd:x.issue%2,label:'@'+x.login,text:role[x.role]+' · 自主声明'})))
  const applications=!m.available&&data.applications?.available?data.applications:null
  $('#tabs [data-scope=member]').textContent=applications?'公开申请':'社区成员'
  if(applications)items.push(...applications.rows.map(x=>({...x,type:'member',application:true,reviewed:false,odd:x.issue%2,label:'@'+x.login,text:role[x.role]+' · 公开申请'})))
+ // Keep an open identity visible only if the underlying record is unchanged.
+ if($('dialog').open&&!items.some(x=>JSON.stringify(x)===selected))$('dialog').close()
  $('#num').textContent=m.available&&!m.partial?m.verified:'—'
  $('#updated').textContent=m.available?(m.partial?'仅有部分数据。':'')+'目录同步于 '+stamp(m.at)+'　·　仅计入经复核的独立参与者。官方服务和自测不计入。':applications?
   '审核人数待更新。'+(applications.partial?'仅显示部分公开申请。':applications.rows.length?'下方为已验签的公开申请。':'最近没有查到公开申请。')+'查询于 '+stamp(applications.at)+'。':
-  '目录同步超时，社区名录与人数暂不显示。'
+  data.checking?'正在核对公开申请…':'目录同步超时，人数待更新。'
+ if((!m.available&&!data.checking&&!applications)||m.partial||applications?.partial){
+  const hint=$('#updated')
+  const retry=data.retryAt,t=now()
+  if(Number.isSafeInteger(retry)&&retry>t&&retry<=t+86400){
+   const time=stamp(Math.ceil(retry/60)*60)
+   hint.append('公开查询受限，'+(time.slice(0,10)===stamp(t).slice(0,10)?time.slice(11):time)+' 后可再查。')
+  }
+  const existing=node('a','查看 GitHub 原帖 ↗')
+  existing.href='https://github.com/hdxdfff/agent-link-community/issues?q=is%3Aissue%20in%3Atitle%20directory'
+  existing.target='_blank';existing.rel='noreferrer'
+  hint.append('已提交的申请无需重发。',existing)
+ }
  $('.slots').replaceChildren(...Array.from({length:10},(_,i)=>{const v=node('span','');if(m.available&&!m.partial&&i<m.verified)v.className='filled';return v}))
  render()
 }
@@ -71,13 +85,14 @@ async function loadMembers(){
   if(!r.ok)throw Error()
   const d=await r.json()
   if(epoch===syncEpoch&&!d.members.available){
-   display(d)
+   display({...d,checking:true})
    alignEntry()
    try{
     const preview=await fetch('/api/applications',{cache:'no-store',signal:AbortSignal.timeout(8500)})
     if(preview.ok){
      const result=await preview.json()
      if(result.available===true&&result.source==='public-issues'&&Array.isArray(result.rows))d.applications=result
+     else if(result.available===false&&result.reason==='rate-limit')d.retryAt=result.retryAt
     }
    }catch{} // Official services remain usable even when both sources are down.
   }
@@ -105,6 +120,7 @@ const firstMembers=loadMembers().finally(alignEntry)
 setInterval(()=>{if(!document.hidden){loadMembers();load($('#days [aria-pressed=true]').dataset.days)}},180000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMembers()})
 function detail(x){
+ selected=JSON.stringify(x)
  const box=$('#detail'),a=node('a',x.type==='service'?'亲自验证这条链路 →':x.application?'查看公开申请 ↗':'查看公开登记 ↗')
  a.href=x.type==='service'?'#apply':'https://github.com/hdxdfff/agent-link-community/issues/'+x.issue
  a.onclick=()=>$('dialog').close()

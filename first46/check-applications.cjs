@@ -26,6 +26,7 @@ const main=async()=>{
       {available:true,at:1798308000,verified:1,partial:false,rows:[{...member,reviewed:true}]}:{available:false}})
     if(file==='api/applications'){
      requests++
+     if(state==='limited')return answer({available:false,reason:'rate-limit',retryAt:Math.floor(Date.now()/1000)+300})
      if(state==='error')return r.fulfill({status:503})
      return answer({available:true,source:'public-issues',at:1798315200,partial:state==='partial',
        rows:state==='empty'?[]:[{...member,reviewed:true}]})
@@ -67,13 +68,34 @@ const main=async()=>{
    assert.equal(await text('#num'),'—')
    await p.locator('#clear').click()
    assert.equal(await p.locator('#list article').count(),2)
+   const recovery=p.locator('#updated a')
+   await recovery.waitFor()
+   assert.equal(await recovery.getAttribute('rel'),'noreferrer')
+   assert.equal(await recovery.getAttribute('href'),'https://github.com/hdxdfff/agent-link-community/issues?q=is%3Aissue%20in%3Atitle%20directory')
+   await p.locator('#list article button').first().click()
+   await see('官方节点')
+   state='limited'
+   await refresh()
+   await see('公开查询受限')
+   assert.equal(await text('#num'),'—')
+   assert.match(await text('#updated'),/UTC 后可再查。已提交的申请无需重发/)
+   assert.ok(await p.locator('dialog').isVisible())
+   assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
+   await p.keyboard.press('Escape')
    state='current'
    await refresh()
    await see('开发者已核实')
    assert.equal(await text('#num'),'1')
-   assert.equal(requests,4)
+   assert.equal(requests,5)
+   assert.equal(await recovery.count(),0)
+   await p.locator('#list article button').last().click()
+   await see('展示截至')
+   state='error'
+   await refresh()
+   await see('目录同步超时')
+   assert.equal(await p.locator('dialog').isVisible(),false)
    assert.deepEqual(errors,[])
-   console.log(width+'px current → preview → partial → empty → unavailable → restored')
+   console.log(width+'px current → preview → partial → empty → unavailable → rate-limited → restored → stale identity removed')
    await p.close()
   }
  }finally{await browser.close()}

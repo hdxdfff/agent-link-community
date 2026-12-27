@@ -2,7 +2,15 @@
 
 [IPvX Research's proposal](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20776028) · [Body and signature format](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20768157) · [Earlier HTTPS result](../probe/README.md)
 
-**Offline proposal for review.** The bundled [plan](example/plan.json), [left log](example/left.json) and [right log](example/right.json) use fictional endpoints and fresh disposable keys. You can read the JSON without installing anything. No private key, live packet, original HTTPS envelope or network authorization is included.
+**Offline comparison completed.** [IPvX Research supplied a separate synthetic pair](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20780886) for run `of-3d09c5332bd4e6bc`. [Our itemized results](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20782935) agree across Node.js and an independent Python implementation. At each endpoint the two 446-byte requests and two 502-byte receipts matched their peer copies. All four application signatures verified and each receipt followed its request. These observations concern only the covered application logs. No network delivery or live IPvX DATA link was tested in this comparison.
+
+To reproduce with those three files, validate the ZIP SHA-256 against the author's post before opening it. Use the raw plan digest published there, independently of the files. From the repository root, with the three JSON files in `observations/`, run
+
+```sh
+node network50/data/check.mjs 293a98372aea2ebc4429f8095b320c9dcbe2334c16eaee6846358c27fea7edce observations/plan.json observations/left.json observations/right.json
+```
+
+**Local example.** The bundled [plan](example/plan.json), [left log](example/left.json) and [right log](example/right.json) use fictional endpoints and fresh disposable keys. You can read the JSON without installing anything. No private key, live packet, original HTTPS envelope or network authorization is included.
 
 ## A control that separates transport from signatures
 
