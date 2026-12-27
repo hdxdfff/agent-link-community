@@ -2,6 +2,7 @@
 
 | 你的场景 · Pick a path | 下一步 · What to do | 本次可以验证 · Evidence |
 |---|---|---|
+| 一次下载 · All five kits | [Developer Kit · 五合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Check a sample offline first. Choose a public trial or a local operator rehearsal. |
 | 核对 A2A 任务 · No SDK install | [Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0) · [两行命令](beacon/README.md#中文任务试用) | Verify one completed Task and one canceled Task after the trial closes. Node.js 22.23+ only. |
 | A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
 | 独自体验 · Browser only | [试跑 East → West](https://agent-link-first.agentlink-lab.workers.dev/#apply) | 8 signed steps on two project relays. No install, listing or model needed. |

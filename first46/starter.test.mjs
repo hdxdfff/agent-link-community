@@ -18,7 +18,7 @@ test('A2A starter download is the pinned, cross-checked public kit', () => {
   assert.ok(config.includes('/sdk/SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/40d6da3af39250f49edbe128a8865985a9d5be7c/first52/START.md'
   for (const [entry,locale] of [['index.html','中文'],['en/index.html','english']]) {
     const html = read(entry).toString()
     assert.ok(html.includes('id="sdkLink" href="' + start + '#' + locale + '"'))
@@ -27,7 +27,7 @@ test('the two localized SDK links resolve to immutable sections and advertise th
   for (const path of ['./README.md','../README.md','../first52/README.md']) {
     const md=readFileSync(new URL(path, import.meta.url), 'utf8')
     for(const locale of ['中文','english'])assert.ok(md.includes(start+'#'+locale+')'))
-    for(const name of ['catalog.json','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
+    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.0.0.zip','Developer-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
       assert.ok(md.includes('https://agent-link-first.agentlink-lab.workers.dev/sdk/'+name+')'))
     }
   }
