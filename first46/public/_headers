@@ -3,3 +3,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cache-Control: no-cache
+
+/get-reader
+  Content-Disposition: attachment; filename="AgentLink-Reader-1.0.0.html"
+/get-reader.html
+  Content-Disposition: attachment; filename="AgentLink-Reader-1.0.0.html"

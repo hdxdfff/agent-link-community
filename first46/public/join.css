@@ -149,3 +149,7 @@ html:lang(en) #apply .jnCopy h2{letter-spacing:-.055em;font-size:clamp(40px,4.9v
  html:lang(en) #apply .jnCopy h2{font-size:clamp(30px,9.3vw,54px)}
  html:lang(en) #intro br{display:none}
 }
+
+#apply .getReader{display:inline-block;text-underline-offset:4px;color:var(--paper);font-weight:600;margin-bottom:4px}
+#apply #consent .getReader{color:#245331}
+#apply .getReader:hover{text-decoration:underline}
