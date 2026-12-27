@@ -189,6 +189,14 @@ async def _run(executor, text, active, budget, interval=1.0, *, status=None):
             raise ExchangeStopped("Execution budget expired.")
         return left
 
+    def check_permission():
+        # A transport timeout inside active() is an unconfirmed grant.
+        # Only the outer timer owns the executor's remaining time budget.
+        try:
+            return active() is True
+        except Exception:
+            return False
+
     try:
         while not work.done():
             done, _ = await asyncio.wait({work}, timeout=min(interval, remaining()))
@@ -197,10 +205,12 @@ async def _run(executor, text, active, budget, interval=1.0, *, status=None):
                 status.stage = "permission"
                 try:
                     left = remaining()
-                    _require(await asyncio.wait_for(asyncio.to_thread(active), left) is True)
+                    _require(await asyncio.wait_for(asyncio.to_thread(check_permission), left) is True)
                 except asyncio.TimeoutError:
-                    remaining()
-                    raise
+                    # A timer can fire before the next monotonic clock tick.
+                    # Stop immediately, even if another sample shows time left.
+                    status.stage = "deadline"
+                    raise ExchangeStopped("Execution budget expired.") from None
                 status.stage = "executor"
         remaining()
         _require(not work.cancelled())

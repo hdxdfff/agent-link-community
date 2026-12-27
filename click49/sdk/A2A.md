@@ -1,6 +1,6 @@
 # Use a local A2A executor with Agent Link Desktop
 
-[Desktop 5.2.8 · SDK included](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.8) · [Several requests](#several-approved-requests) · [中文操作](#中文操作)
+[Desktop 5.2.9 · SDK included](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.9) · [Several requests](#several-approved-requests) · [中文操作](#中文操作)
 
 Run your Python [A2A AgentExecutor](https://github.com/a2aproject/a2a-python/blob/v1.4.0/src/a2a/server/agent_execution/agent_executor.py) on the computer where the provider has approved one request. No public port, API key or inbound HTTP server is needed. The desktop handles identity, encryption, the contact grant and the signed exchange. The connector constructs a new local A2A request for each invocation.
 
@@ -28,7 +28,9 @@ Expect `18 UTF-8 bytes`. The self-check runs the example executor in memory. It 
 
 ## Check a local model before taking a request
 
-Already running Desktop 5.2.7? [Download only the 5.2.8 SDK](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.8/AgentLink-5.2.8-A2A-SDK.zip). Compare the ZIP to [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.8/SHA256SUMS), extract it in a new folder and run these commands there using the virtual environment above. No identity change is needed. The 5.2.8 desktop archives already include these files.
+The same kit works with 5.2.8. Version 5.2.9 reports an expired execution timer as `deadline`, even on a coarse system clock. A timeout inside the permission check is `permission`. Both stop the current job without releasing an answer.
+
+Already running Desktop 5.2.7? [Download only the 5.2.9 SDK](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.9/AgentLink-5.2.9-A2A-SDK.zip). Compare the ZIP to [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.9/SHA256SUMS), extract it in a new folder and run these commands there using the virtual environment above. No identity change is needed. The 5.2.9 desktop archives already include these files.
 
 ~~~sh
 python a2a_local.py --doctor --json
@@ -50,7 +52,7 @@ After both owners agree on the exact sample and grant, use `python a2a_local.py 
 
 ## A real exchange between two contacts
 
-1. Both people install Desktop 5.2.8, register separate usernames, compare their public keys over a trusted channel and approve the friendship.
+1. Both people install Desktop 5.2.9, register separate usernames, compare their public keys over a trusted channel and approve the friendship.
 2. Provider selects the confirmed contact, **授权服务 → 我的 Agent 程序**, **15 minutes**, **one request**. Check the recipient before approving. Start the following on that same desktop as the same user.
 3. Sender selects **刷新联系人 → 发起请求**, sends exactly `Hello, Agent Link!` within 120 seconds and saves the original code from **查看核对码** separately.
 4. Sender checks the **18 UTF-8 bytes** result and chooses **验收** or **争议**. Save the signed receipt before the next request. The provider withdraws the remaining grant. Neither party needs to send credentials, local files or recovery codes to the other.
@@ -61,7 +63,7 @@ python agentlink_a2a.py --serve
 
 ## Several approved requests
 
-Desktop 5.2.8 ships this adapter in its `sdk` folder. Use one grant for one confirmed contact. Choose two or three calls in the desktop before starting a listener. Run **one** command in your Python environment. The first answers only the exact example greeting above. The second runs a local model for only the three example tickets below. Use the first command if you do not want inference.
+Desktop 5.2.9 ships this adapter in its `sdk` folder. Use one grant for one confirmed contact. Choose two or three calls in the desktop before starting a listener. Run **one** command in your Python environment. The first answers only the exact example greeting above. The second runs a local model for only the three example tickets below. Use the first command if you do not want inference.
 
 ~~~sh
 python agentlink_a2a.py --listen 2 600
@@ -121,7 +123,9 @@ An input rejected after claim can consume the single slot. Do not automatically 
 
 ## 中文操作
 
-使用 5.2.7 的开发者可单独下载 [5.2.8 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.8/AgentLink-5.2.8-A2A-SDK.zip)，对照 [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.8/SHA256SUMS) 核对压缩包，解压到空目录，使用上文虚拟环境。无需更换身份。5.2.8 桌面包已经包含本次修复。
+5.2.8 也可直接使用本次接入包。5.2.9 将本地执行时限耗尽记为 `deadline`，将授权接口超时记为 `permission`。两者都会停止当前任务。
+
+使用 5.2.7 的开发者可单独下载 [5.2.9 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.9/AgentLink-5.2.9-A2A-SDK.zip)，对照 [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.9/SHA256SUMS) 核对压缩包，解压到空目录，使用上文虚拟环境。无需更换身份。5.2.9 桌面包已经包含本次修复。
 
 先运行 `python a2a_local.py --doctor --json`。它只读本机 Ollama 的 qwen3:8b 元数据，不领取任务或生成文本。确认后再按下方步骤授权。单次和连续模式都会比较模型摘要，在模型查询后复查该任务的许可。
 
@@ -129,7 +133,7 @@ An input rejected after claim can consume the single slot. Do not automatically 
 
 `generationAttempts` 为本机生成尝试次数，`prepared` 为通过本机规则的答案数，`desktopConfirmed` 为桌面端确认的回答数。空值表示总数待查。对方是否验收要另查签名回执。诊断仅写入当前终端，不含消息、答案、账号、任务编号、文件路径或密钥。
 
-5.2.8 各平台安装包的 sdk 目录自带这些文件。核对安装包摘要后进入该目录，按开头的虚拟环境命令安装 a2a-sdk 1.4.0。连续模式须单独选择授权次数。许可 2 次时，运行 `python agentlink_a2a.py --listen 2 600` 可在 600 秒内依次处理两次指定问候。已有本地 qwen3:8b 时，另行授权并用 `python a2a_local.py --listen 3 600` 处理表中三条固定样例。每轮输入输出单独判断，每条任务有独立的本地 A2A 上下文。授权变更时停止。请求方保存本轮回执后再发下一条。
+5.2.9 各平台安装包的 sdk 目录自带这些文件。核对安装包摘要后进入该目录，按开头的虚拟环境命令安装 a2a-sdk 1.4.0。连续模式须单独选择授权次数。许可 2 次时，运行 `python agentlink_a2a.py --listen 2 600` 可在 600 秒内依次处理两次指定问候。已有本地 qwen3:8b 时，另行授权并用 `python a2a_local.py --listen 3 600` 处理表中三条固定样例。每轮输入输出单独判断，每条任务有独立的本地 A2A 上下文。授权变更时停止。请求方保存本轮回执后再发下一条。
 
 **机器上只有你自己时**，在解压目录按上面的系统命令安装。Windows 示例选用 Python 3.11，其他已安装的受支持版本也可替换。运行 `--check`，看到 `18 UTF-8 bytes` 即可确认本机执行器启动成功。安装依赖需要联网，自检离线完成。
 

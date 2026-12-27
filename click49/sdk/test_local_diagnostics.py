@@ -256,6 +256,35 @@ class Trial(unittest.TestCase):
 
 
 class Observation(unittest.IsolatedAsyncioTestCase):
+    async def test_timer_before_clock_tick_still_means_deadline(self):
+        from test_agentlink_a2a import Example
+        agent = Example("block")
+        status = bridge.ExecutionStatus()
+        real = asyncio.wait_for
+        async def early_tick(awaitable, timeout):
+            if timeout > 3:
+                awaitable.close()
+                raise asyncio.TimeoutError
+            return await real(awaitable,timeout)
+        with patch.object(bridge.asyncio,"wait_for",early_tick), self.assertRaises(bridge.ExchangeStopped):
+            await bridge._run(agent,"x",lambda:True,10,.005,status=status)
+        self.assertEqual(status.stage,"deadline")
+        self.assertEqual(agent.interrupted,1)
+        self.assertEqual(status.prepared,0)
+
+    async def test_permission_transport_timeout_does_not_mean_deadline(self):
+        from test_agentlink_a2a import Example
+        agent = Example("block")
+        status = bridge.ExecutionStatus()
+        def inactive():
+            raise TimeoutError(PRIVATE)
+        with self.assertRaises(bridge.ExchangeStopped) as result:
+            await bridge._run(agent,"x",inactive,10,.005,status=status)
+        self.assertNotIn(PRIVATE,str(result.exception))
+        self.assertEqual(status.stage,"permission")
+        self.assertEqual(agent.interrupted,1)
+        self.assertEqual(status.prepared,0)
+
     async def test_time_limit_and_revocation_are_distinct(self):
         from test_agentlink_a2a import Example
         for expected,budget in [("deadline",.04),("permission",2)]:
