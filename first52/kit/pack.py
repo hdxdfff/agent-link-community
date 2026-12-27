@@ -1,0 +1,87 @@
+"""Rebuild the single download from exact published ZIPs without executing a kit."""
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+import re
+import sys
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent
+SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
+NAME = 'AgentLink-Developer-Kit-1.0.0'
+PINS = {
+    'a2a': ('AgentLink-A2A-Starter-1.0.0', 'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'),
+    'beacon': ('AgentLink-Beacon-1.1.0', '25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853'),
+    'assistant': ('AgentLink-First-Link-MCP-1.3.0', 'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8'),
+    'local': ('AgentLink-Local-Check-1.2.0', 'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98'),
+    'operator': ('AgentLink-Operator-Check-1.1.0', '5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172'),
+}
+
+
+def require(ok, what):
+    if not ok:
+        raise ValueError(what)
+
+
+def digest(buf):
+    return sha256(buf).hexdigest()
+
+
+def manifest(files):
+    return ''.join(f'{digest(buf)}  {name}\n' for name, buf in sorted(files.items())).encode()
+
+
+def gather():
+    files = {}
+    for folder, (package, pin) in PINS.items():
+        path = SDK / (package + '.zip')
+        require(path.resolve() == path and path.is_file() and path.stat().st_size < 100000, package)
+        data = path.read_bytes()
+        require(digest(data) == pin, package)
+        part = {}
+        with ZipFile(BytesIO(data)) as z:
+            for item in z.infolist():
+                root, name = item.filename.split('/', 1)
+                require(root == package and all(re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', s)
+                                               for s in name.split('/')), name)
+                require(name.lower() not in {n.lower() for n in part}, name)
+                require(item.file_size < 200000 and not item.is_dir(), name)
+                part[name] = z.read(item)
+        listed = part.pop('CONTENTS.sha256')
+        require(manifest(part) == listed, package + ' member mismatch')
+        part['CONTENTS.sha256'] = listed
+        for name, value in part.items():
+            files[folder + '/' + name] = value
+    return files
+
+
+def assemble():
+    files = gather()
+    contents = manifest(files)
+    files['BUNDLED.sha256'] = contents
+    for file in ['README.md', 'start.mjs', 'verify.test.mjs']:
+        path = ROOT / file
+        require(path.is_file() and path.resolve() == path, file)
+        files[file] = path.read_bytes().replace(b'\r\n', b'\n')
+    require(("const bundled='" + digest(contents) + "'").encode() in files['start.mjs'], 'unexpected component set')
+    files['CONTENTS.sha256'] = manifest(files)
+    output = BytesIO()
+    with ZipFile(output, 'w') as z:
+        for name, buf in sorted(files.items()):
+            entry = ZipInfo(NAME + '/' + name, (2026, 12, 28, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            z.writestr(entry, buf, compress_type=ZIP_DEFLATED, compresslevel=9)
+    return output.getvalue()
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        raise SystemExit('python3 -IB first52/kit/pack.py NEW_DIRECTORY')
+    archive = assemble()
+    folder = Path(sys.argv[1])
+    folder.mkdir(mode=0o700)
+    name = NAME + '.zip'
+    (folder / name).write_bytes(archive)
+    (folder / 'Developer-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
+    print(digest(archive), name, len(archive))

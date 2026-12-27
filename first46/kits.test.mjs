@@ -11,9 +11,13 @@ const guide=read('../first52/START.md').toString()
 const headers=read('./public/_headers').toString()
 const files=[
   ['task-receipts','1.1.0','Beacon','beacon-v1.1.0','beacon',49828,'25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853','Beacon-SHA256SUMS.txt'],
-  ['signed-challenge','1.0.0','A2A-Starter','a2a-starter-v1.0.0','first52/a2a',72209,'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e','SHA256SUMS.txt']
+  ['signed-challenge','1.0.0','A2A-Starter','a2a-starter-v1.0.0','first52/a2a',72209,'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e','SHA256SUMS.txt'],
+  ['assistant-check','1.3.0','First-Link-MCP','first-link-mcp-v1.3.0','first52',71127,'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8','MCP-SHA256SUMS.txt'],
+  ['local-check','1.2.0','Local-Check','first-link-local-v1.2.0','first52/localcheck',63200,'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98','Local-SHA256SUMS.txt'],
+  ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
+  ['developer-kit','1.0.0','Developer-Kit','developer-kit-v1.0.0','first52/kit',366400,'3eb1a372a63c2d734d83f5e7987aab6c3c06c61a3aa67e4a30d6d8fa4ef74b61','Developer-SHA256SUMS.txt']
 ]
-test('the machine-readable index is static metadata for the two fixed release archives',()=>{
+test('the machine-readable index is static metadata for the six fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
   assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
   assert.equal(manifest.kits.length,files.length)
@@ -25,7 +29,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
   const archive='/sdk/'+file
   const checksums='/sdk/'+sum
   assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:gh+'/tree/'+tag+'/'+dir,
-      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:['JavaScript','Python']})
+      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
   const data=read('./public'+archive)
   assert.equal(data.length,bytes)
   assert.equal(createHash('sha256').update(data).digest('hex'),sha256)

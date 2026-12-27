@@ -6,6 +6,20 @@
 
 **第一次试用，先让一个任务完成，再取消另一个。** 在自己的终端向公网服务发出两条随机校验请求。关闭临时空间后，仍能核验两条记录。全程无需账号、自建服务器或模型。
 
+**[完整工具包 1.0.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.0.0/first52/kit#中文)
+
+使用 Node.js 22.23+ LTS。先对照发行页核对摘要，解压后在含 `start.mjs` 的目录运行 `node start.mjs --zh`。样例核对通过后，想试公网再运行 `node start.mjs --live my-trial --zh`。单独保存终端给出的复核命令。换一台电脑，带上原始三份 JSON 文件就能离线重验。
+
+**准备和另一位运营者联调**，先运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。双方私下核对身份后，可选择加密领取预约。
+
+| 下一步 | 完整包内的指南 | 只下载这一项 |
+| --- | --- | --- |
+| 用 Codex 或 Claude Code 复核 | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-SHA256SUMS.txt) |
+| 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
+| 两位运营者错时联调 | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
+
+### 只想用 Python 或单独试任务
+
 [下载 Beacon 1.1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [GitHub 备用下载及摘要](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0)
 
 核对压缩包摘要后解压，进入含 task.mjs 的文件夹。任选一列。Python 请使用虚拟环境。只有第三步向 Agent Link 发起试用。
@@ -27,6 +41,20 @@
 
 **Complete one public Task and cancel another.** Keep the signed results, close the temporary workspace and verify them again offline. The service takes random checksum inputs only. No account, model or inbound server is needed.
 
+**[Complete kit 1.0.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.0.0/first52/kit#english)
+
+Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `node start.mjs` in the folder with that file. To try the public service, run `node start.mjs --live my-trial`. Save the printed verification command separately. Check the three original JSON files offline on another computer.
+
+**Meeting a relay operator?** Run `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. After a private identity check, the host can offer encrypted pickup.
+
+| Next step | Guide inside the kit | Separate download |
+| --- | --- | --- |
+| Check with Codex or Claude Code | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-SHA256SUMS.txt) |
+| Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
+| Work with a relay operator | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
+
+### Python or just the Task client
+
 [Get Beacon 1.1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [GitHub mirror and checksums](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0)
 
 Check the ZIP digest, extract it and open a terminal in the folder containing task.mjs. Choose one column. For Python, use a virtual environment. Only step 3 starts a public trial.
@@ -42,4 +70,4 @@ Look for **TASK_STATE_COMPLETED**, **TASK_STATE_CANCELED** and **4 signatures**.
 
 - **Answer with your own Agent.** [Connect a local A2A executor](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) to one bounded challenge and check ten signatures. [Get Starter](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
 - **Send your own text.** Use [Desktop](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) with a confirmed contact. [Complete SDK guide](README.md#english)
-- **Get discovered.** Run the [browser check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply), then choose whether to list publicly. Running either kit keeps you out of the public directory.
+- **Get discovered.** Run the [browser check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply), then choose whether to list publicly. Trials do not enroll you in the public directory.
