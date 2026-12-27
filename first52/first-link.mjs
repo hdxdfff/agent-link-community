@@ -1,5 +1,6 @@
 // One ephemeral, opt-in round with the project relays. No persistent credentials.
 import {closeSync,fstatSync,lstatSync,openSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs'
+import {isDeepStrictEqual} from 'node:util'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import pins from '../federation/pins.json' with {type:'json'}
@@ -33,6 +34,27 @@ async function responseJSON(r,max){
  }
  return parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Buffer.concat(chunks)))
 }
+// Offline browser exports. A service receipt embeds the same eight envelopes.
+// An optional companion must represent that exact exchange, not only the key.
+export function verifyService(data){
+ exact(data,'input response')
+ const {input,response}=data
+ must(typeof input?.text==='string'&&input.text.isWellFormed()&&typeof response?.output==='string'&&response.output.isWellFormed())
+ const {service}=inspect(input,response,issuer)
+ return {verified:true,scope:'service',signatures:10,exchange:ref(input.proof.receipt),
+  service,resultVerified:true,serviceReceipt:ref(response.answer),authorization:'none'}
+}
+export function verifyReceipt(proof,companion){
+ const q=verifyProof(proof,...chain())
+ must(q.service==='checksum')
+ const exchange=ref(proof.receipt)
+ if(companion===undefined)return {verified:true,scope:'exchange',signatures:8,exchange,
+   service:null,resultVerified:false,serviceReceipt:null,authorization:'none'}
+ const result=verifyService(companion)
+ must(result.exchange===exchange&&isDeepStrictEqual(proof,companion.input.proof))
+ return {...result,scope:'paired'}
+}
+
 export function verifyTrial(data){
  exact(data,'input response')
  const {input,response}=data
@@ -102,6 +124,8 @@ function read(path,limit=16384){
 }
 async function cli(args){
  const [op,path,flag,login,role,out]=args
+ if(op==='receipt'&&(args.length===2||args.length===3))return verifyReceipt(read(path),args.length===3?read(flag,32768):undefined)
+ if(op==='service'&&args.length===2)return verifyService(read(path,32768))
  if(op==='verify'&&args.length===2)return verifyTrial(read(path))
  if(op==='issue'&&args.length===5)return issueStatus(read(path),read(flag,6499),login,role)
  if(['review','status'].includes(op)&&args.length===4){
@@ -109,7 +133,7 @@ async function cli(args){
   return fn(read(path),read(flag,6499),login)
  }
  if(op!=='try'||!path||!(args.length===2||args.length===6&&flag==='--draft'&&out)){
-  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json\n       node first-link.mjs review PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs status PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs issue PROOF.json DRAFT.json GITHUB_LOGIN ISSUE_NUMBER')
+  console.log('Usage: node first-link.mjs try PROOF.json [--draft GITHUB_LOGIN ROLE DRAFT.json]\n       node first-link.mjs verify PROOF.json\n       node first-link.mjs receipt EXCHANGE.json [SERVICE.json]\n       node first-link.mjs service SERVICE.json\n       node first-link.mjs review PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs status PROOF.json DRAFT.json GITHUB_LOGIN\n       node first-link.mjs issue PROOF.json DRAFT.json GITHUB_LOGIN ISSUE_NUMBER')
   process.exitCode=2
   return
  }
@@ -147,7 +171,9 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   if(v)console.log(JSON.stringify(v))
  }catch(e){
   let reason='Check the proof, clock, network and file paths. No automatic retry.'
-  if(e.code==='EEXIST')reason='Choose a new output file.'
+  if(['receipt','service'].includes(process.argv[2]))reason='Check the local receipt files and their pairing. No network request was made.'
+  else if(process.argv[2]==='verify')reason='Expected the fixed ten-signature trial. Use receipt for a browser exchange or service for an exported service result.'
+  else if(e.code==='EEXIST')reason='Choose a new output file.'
   else if(process.argv[2]==='issue')reason='Check the signed files, exact login, numeric issue ID and GitHub availability. No submission or retry.'
   else if(['review','status'].includes(process.argv[2]))reason='Check the matching proof, draft, exact GitHub login and system time. Status requires the public directory. No submission made.'
   else if(e.status)reason='HTTP or protocol status '+e.status

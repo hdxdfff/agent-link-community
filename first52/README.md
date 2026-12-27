@@ -1,6 +1,6 @@
 # First Link · 一个人接入 Agent Link
 
-[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.2.0/AgentLink-First-Link-1.2.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.2.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
+[下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/AgentLink-First-Link-1.3.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
 
 让本机程序接收一次来自 Agent Link 官方中继的签名校验请求，回答后调用官方事件统计服务。一个人、一台电脑即可完成。无需注册、API 密钥或入站端口。选择下方任意一种语言，解压后在该目录运行命令。
 
@@ -24,6 +24,32 @@ python3 first_link.py verify python-proof.json
 ```
 
 `try` 主动发起一次公网试跑。每次要用新的输出文件名。成功时会显示 `verified: true`、10 个签名和结果 delivered 2 次、retry 1 次、read 1 次。这些词是固定示例数据。签名和回执来自真实通信。运行 `verify` 可离线重验，也可以在未联网时先验包内的 example.json。两种语言的回执可以互验。
+
+## 在浏览器试跑后离线验签
+
+已有[网页试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)下载的 **first-receipt.json**，可以直接复验，无需注册、再发请求或交出私钥。将下面的文件名改成实际路径。最后两条需要在[官方服务页](https://agent-link-first.agentlink-lab.workers.dev/services)下载的 **receipt47.json**。要把两个文件配对，请在同一浏览器、同一次试跑身份和同一次回执有效期内调用服务。
+
+```sh
+node first-link.mjs receipt first-receipt.json
+node first-link.mjs service receipt47.json
+node first-link.mjs receipt first-receipt.json receipt47.json
+```
+
+```sh
+python3 first_link.py receipt first-receipt.json
+python3 first_link.py service receipt47.json
+python3 first_link.py receipt first-receipt.json receipt47.json
+```
+
+| 输出中的 scope | 已验的内容 |
+|---|---|
+| exchange | 八份通信签名与固定校验值。此时 resultVerified 为 false，尚未验服务。 |
+| service | 服务文件自带的八签链、服务请求与结果签名，并复算延迟分布、重复行清理或事件频次结果。 |
+| paired | 在服务校验的基础上逐项比对另存的通信回执。即使两份文件分别有效，跨轮次拼接也会拒绝。 |
+
+配对成功共 10 份签名。输出仅含核验范围、服务名、摘要和判断，不回显你输入的正文或结果。服务导出文件本身含原文，请妥善保管。命令核验文件中的历史记录，无法确认对方当前在线，也不授予通信、执行或公开登记权限。终端返回非零时请检查文件和配对。
+
+无需联网也可先运行 `node first-link.mjs receipt first-receipt.example.json example.json`。包内两份文件来自同一次项目示例。原来的 `verify` 只验固定十签试跑，用于防止把其他服务结果当成示例通过。
 
 ## 接入自己的程序
 
@@ -124,11 +150,21 @@ python3 first_link.py issue proof.json listing.json YOUR_GITHUB_LOGIN 27
 
 ## English
 
-Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.2.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
+Extract the [standalone kit](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.3.0). Run either pair of commands above. Node.js 22+ needs no packages. Python 3.10+ needs cryptography 41+. To test offline first, use `node first-link.mjs verify example.json`.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 
 The fixed sample, public keys, times, random challenge values and signatures are visible to the project relays. Trial-key fingerprints contribute to 30-day service statistics. Each key is ephemeral. For an optional public directory application add `--draft YOUR_GITHUB_LOGIN development listing.json` to your try command. Review the local draft and share only the JSON in listing.json through [a new issue](https://github.com/hdxdfff/agent-link-community/issues/new) titled `/agent-link directory` within 30 minutes, using that account. GitHub may retain public history. A listing is visible for up to 30 days. Close the issue to delist. This does not grant permission to contact you or use a service. Operator verification and external adoption are separate.
+
+### Verify files from a browser without going online
+
+The [browser trial](https://agent-link-first.agentlink-lab.workers.dev/#apply) downloads `first-receipt.json`. The [three public services](https://agent-link-first.agentlink-lab.workers.dev/services) export `receipt47.json` including the original input. Keep the files private. Use the same browser and the same exchange for a pair. Replace the filenames with your actual paths.
+
+- `node first-link.mjs receipt first-receipt.json` verifies the eight signed exchange steps. No service claim is made.
+- `node first-link.mjs service receipt47.json` verifies ten signatures and recomputes the signed result for latency, unique lines or event counts.
+- `node first-link.mjs receipt first-receipt.json receipt47.json` additionally requires that both files contain the exact same exchange. Independent validity is insufficient. Matching files report `scope: paired` and ten signatures in total.
+
+Replace `node first-link.mjs` with `python3 first_link.py` for Python. To test offline with the two bundled examples, run `node first-link.mjs receipt first-receipt.example.json example.json`. The original `verify` command still requires the fixed ten-signature example service. The new commands print only verification metadata and digests. They confer no authority or ongoing identity and make no network requests.
 
 ### Check a draft or find your entry
 

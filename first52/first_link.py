@@ -120,26 +120,87 @@ def _finish(t):
     return q
 
 
-def verify_trial(data):
-    """Check all ten signatures and recompute the fixed public service result offline."""
+# Match the three fixed operations implemented by the browser and Worker.
+# Trim the same ECMAScript whitespace, including BOM but not NEXT LINE.
+_SPACE = ("\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006"
+          "\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff")
+
+
+def _compute(service, text):
+    _require(type(text) is str and len(text.encode("utf-8")) <= 2048 and text.strip(_SPACE))
+    _require(not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", text))
+    if service == "latency":
+        parts = re.split("[" + _SPACE + ",，]+", text.strip(_SPACE))
+        _require(parts and all(re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,3})?", v) for v in parts))
+        # Inputs have at most three decimal places. Work in ten-thousandths
+        # to represent an even-size median exactly without float formatting.
+        def parse(v):
+            integral, _, fraction = v.partition(".")
+            return int(integral) * 10000 + int(fraction.ljust(4, "0"))
+
+        def emit(n):
+            return f"{n // 10000}.{n % 10000:04}".rstrip("0").rstrip(".")
+
+        values = sorted(map(parse, parts))
+        n = len(values)
+        middle = (values[(n - 1) // 2] + values[n // 2]) // 2
+        p95 = values[(n * 95 + 99) // 100 - 1]
+        return (f'{{"samples":{n},"medianMs":{emit(middle)},"p95Ms":{emit(p95)},'
+                f'"maxMs":{emit(values[-1])}}}')
+    lines = [v.strip(_SPACE) for v in re.split(r"\r\n?|\n", text)]
+    rows = [v for v in lines if v]
+    if service == "unique":
+        return "\n".join(dict.fromkeys(rows))
+    _require(service == "counts")
+    counts = {}
+    for row in rows:
+        counts[row] = counts.get(row, 0) + 1
+    return _json(sorted(counts.items(), key=lambda item: -item[1]))
+
+
+def verify_service(data):
+    """Verify an exported service result locally. Never echo its input or output."""
     _exact(data, "input response")
     payload, response = data["input"], data["response"]
     _exact(payload, "proof text call")
     _exact(response, "output answer")
-    t = payload["proof"]
-    q = _finish(t)
+    proof, text = payload["proof"], payload["text"]
+    q = _finish(proof)
     call = _check(payload["call"], q["key"], "call47", "at id receipt service body to")
-    r = _check(response["answer"], ISSUER, "answer47", "at request result")
-    _require(_id(call["id"]) and call["service"] == "counts" and call["to"] == ISSUER)
-    _require(call["receipt"] == _ref(t["receipt"]) and payload["text"] == SAMPLE and call["body"] == checksum(SAMPLE))
-    _require(type(call["at"]) is int and type(r["at"]) is int)
-    _require(r["at"] - 120 <= call["at"] <= r["at"] + 30 and -60 <= call["at"] - t["done"]["p"]["at"] < 86400)
-    _require(r["request"] == _ref(payload["call"]) and r["result"] == checksum(response["output"]))
-    rows = SAMPLE.splitlines()
-    counts = [[item, rows.count(item)] for item in dict.fromkeys(rows)]
-    counts.sort(key=lambda row: -row[1])
-    _require(response["output"] == _json(counts))
-    return dict(verified=True, signatures=10, service="counts", counts=counts, receipt=_ref(response["answer"]))
+    answer = _check(response["answer"], ISSUER, "answer47", "at request result")
+    _require(_id(call["id"]) and call["to"] == ISSUER)
+    _require(call["receipt"] == _ref(proof["receipt"]) and call["body"] == checksum(text))
+    _require(type(call["at"]) is int and type(answer["at"]) is int)
+    _require(answer["at"] - 120 <= call["at"] <= answer["at"] + 30)
+    _require(-60 <= call["at"] - proof["done"]["p"]["at"] < 86400)
+    _require(answer["request"] == _ref(payload["call"]) and answer["result"] == checksum(response["output"]))
+    _require(response["output"] == _compute(call["service"], text))
+    return dict(verified=True, scope="service", signatures=10, exchange=call["receipt"],
+                service=call["service"], resultVerified=True, serviceReceipt=_ref(response["answer"]),
+                authorization="none")
+
+
+_ABSENT = object()
+
+
+def verify_receipt(proof, companion=_ABSENT):
+    """Verify eight signed envelopes and optionally bind an exact companion."""
+    _finish(proof)
+    exchange = _ref(proof["receipt"])
+    if companion is _ABSENT:
+        return dict(verified=True, scope="exchange", signatures=8, exchange=exchange,
+                    service=None, resultVerified=False, serviceReceipt=None, authorization="none")
+    result = verify_service(companion)
+    _require(result["exchange"] == exchange and companion["input"]["proof"] == proof)
+    return dict(result, scope="paired")
+
+
+def verify_trial(data):
+    """Keep the ten-signature public demo restricted to its fixed counts example."""
+    result = verify_service(data)
+    _require(result["service"] == "counts" and data["input"]["text"] == SAMPLE)
+    return dict(verified=True, signatures=10, service="counts",
+                counts=json.loads(data["response"]["output"]), receipt=result["serviceReceipt"])
 
 
 def _post(endpoint, v):
@@ -379,13 +440,20 @@ def run_trial(answer=checksum, *, draft=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Signed Agent Link trial. No account or model required.")
-    parser.add_argument("mode", choices=("try", "verify", "review", "status", "issue"))
+    parser.add_argument("mode", choices=("try", "verify", "receipt", "service", "review", "status", "issue"))
     parser.add_argument("file", type=Path)
     parser.add_argument("listing", nargs="?", type=Path)
     parser.add_argument("login", nargs="?")
     parser.add_argument("--draft", nargs=3, metavar=("GITHUB_LOGIN", "ROLE", "DRAFT_FILE"))
     parser.add_argument("issue_number", nargs="?")
     args = parser.parse_args()
+    if args.mode in ("receipt", "service"):
+        _require(args.draft is None and args.login is None and args.issue_number is None)
+        if args.mode == "service":
+            _require(args.listing is None)
+            return verify_service(_read(args.file, 32768))
+        proof = _read(args.file)
+        return verify_receipt(proof, _read(args.listing, 32768)) if args.listing else verify_receipt(proof)
     if args.mode == "issue":
         _require(args.draft is None and args.listing and args.login and args.issue_number)
         return issue_status(_read(args.file), _read(args.listing, 6499), args.login, args.issue_number)
@@ -438,6 +506,11 @@ if __name__ == "__main__":
         if sys.argv[1:2] in (["review"], ["status"]):
             detail = ("Check the matching proof, draft, exact GitHub login and system time. "
                       "Status requires the public directory. No submission made.")
+        if sys.argv[1:2] in (["receipt"], ["service"]):
+            detail = "Check the local receipt files and their pairing. No network request was made."
+        if sys.argv[1:2] == ["verify"]:
+            detail = ("Expected the fixed ten-signature trial. Use receipt for a browser exchange "
+                      "or service for an exported service result.")
         if sys.argv[1:2] == ["issue"]:
             detail = "Check the signed files, exact login, numeric issue ID and GitHub availability. No submission or retry."
         print("Stopped.", type(error).__name__, detail, file=sys.stderr)
