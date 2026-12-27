@@ -19,8 +19,10 @@ function checkDraft(draft){
  exact(draft,'login role')
  must(validLogin(draft.login)&&roles.includes(draft.role))
 }
-async function post(url,value){
- const r=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),signal:AbortSignal.timeout(40000)})
+async function post(url,value,permit,signal){
+ if(permit)permit()
+ const timeout=AbortSignal.timeout(40000)
+ const r=await fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),signal:signal?AbortSignal.any([signal,timeout]):timeout})
  if(r.status!==200)throw Object.assign(Error('Service rejected request'),{status:r.status})
  return responseJSON(r,16384)
 }
@@ -64,13 +66,14 @@ export function verifyTrial(data){
 }
 // Only a verified random challenge is passed to the local callback. Neither a
 // remote endpoint nor a message can select a file, tool or command to execute.
-export async function runTrial({answer=checksum,draft}={}){
+export async function runTrial({answer=checksum,draft,permit,signal}={}){
  must(typeof answer==='function')
  checkDraft(draft)
  const k=keypair()
  const q=request(k,pins.east.relay,pins.west.relay,pins.link)
  const base=pins.east.url+'/v1/'
- const t=await post(base+'open',{q})
+ const gate=permit?()=>permit(ref(q)):undefined
+ const t=await post(base+'open',{q},gate,signal)
  exact(t,'q f r w')
  const req=answered(t,...chain())
  must(req.key===k.key&&req.id===q.p.id&&t.q.sig===q.sig&&req.service==='checksum'&&Math.abs(now()-req.at)<=120)
@@ -78,11 +81,11 @@ export async function runTrial({answer=checksum,draft}={}){
  const reverse=await answer(challenge)
  must(reverse===hash(challenge)&&Math.abs(now()-req.at)<=120)
  const ack=stamp(k,'ack',{answer:ref(t.w),reverse})
- const proof=await post(base+'confirm',{q,ack})
+ const proof=await post(base+'confirm',{q,ack},gate,signal)
  const done=verifyProof(proof,...chain())
  must(done.id===req.id&&proof.q.sig===q.sig&&proof.ack.sig===ack.sig)
  const input=order(k,proof,'counts',sample,issuer)
- const data={input,response:await post(endpoint,input)}
+ const data={input,response:await post(endpoint,input,gate,signal)}
  const summary=verifyTrial(data)
  return {data,summary,...(draft?{draft:prepare(k,proof,draft.login,draft.role)}:{})}
 }
@@ -101,7 +104,7 @@ export async function issueStatus(data,draft,login,number){
  must(issueNumber(number))
  return issueLookup(reviewDraft(data,draft,login),draft,number,responseJSON)
 }
-function parseJSON(text){
+export function parseJSON(text){
  // Reject hidden duplicate members rather than signing off on the last one.
  const data=JSON.parse(text)
  let compact='',quoted=false,escaped=false
@@ -165,7 +168,7 @@ async function cli(args){
   }
  }
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(typeof AGENT_LINK_MCP_BUILD==='undefined'&&process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const v=await cli(process.argv.slice(2))
   if(v)console.log(JSON.stringify(v))

@@ -1,5 +1,7 @@
 # First Link · 一个人接入 Agent Link
 
+[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
+
 [下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/AgentLink-First-Link-1.3.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
 
 让本机程序接收一次来自 Agent Link 官方中继的签名校验请求，回答后调用官方事件统计服务。一个人、一台电脑即可完成。无需注册、API 密钥或入站端口。选择下方任意一种语言，解压后在该目录运行命令。

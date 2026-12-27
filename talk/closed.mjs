@@ -56,22 +56,21 @@ export function verifyRevocation(file,{pins}){
   revision:m.rev,closedRevision:value.rev,observedAt:p.at,code:ref(receipt),signatures:2})
 }
 
-export async function verifyContactConversation({meetings,owner,requester,revocations},
- {pins,hostCode,guestCode,conversationCode}){
- must(Array.isArray(meetings)&&meetings.length===2&&Array.isArray(revocations)&&revocations.length===2)
- // Take copies before the first await, including the trusted pins.
+// Four files prove a complete conversation and two later revocations for
+// the original revisions. They don't contain an introduction or current policy.
+function snapshot({owner,requester,revocations},pins){
+ must(Array.isArray(revocations)&&revocations.length===2)
  const trust={link:{key:pins.link.key},summit:{key:pins.summit.key}}
- const files=meetings.map(f=>json(document(text(f,7600))))
  const s=text(owner,76000),v=text(requester,32000)
  const records=revocations.map(f=>verifyRevocation(f,{pins:trust}))
- const {host,guest}=await meetWire(trust).match(...files,{host:hostCode,guest:guestCode})
+ return {s,v,records,trust}
+}
+async function matched({s,v,records,trust},conversationCode){
  const a=document(s),b=document(v)
  must(Object.hasOwn(a,'plan')&&b.format==='agent-link/requester/1')
  const conv=await matchConversation([s,v],{pins:trust,expectedCode:conversationCode})
  must(conv.confirmed===conv.approved&&conv.turns.length===conv.approved&&conv.state==='complete')
- const subjects=[host.body.offer.p.src,guest.body.join.p.src]
- must(subjects.includes(conv.owner)&&subjects.includes(conv.requester)&&conv.owner!==conv.requester)
- must(Math.max(host.at,guest.at)<=a.plan.p.at)
+ must(conv.owner!==conv.requester)
  const cut=(src,dst)=>{
   const found=records.find(r=>r.addressFingerprint===hash(src))
   must(found&&found.peerFingerprint===hash(dst))
@@ -82,6 +81,28 @@ export async function verifyContactConversation({meetings,owner,requester,revoca
  const reviewed=b.pairs.map(p=>p.review.receipt)
  const last=Math.max(a.end.p.at,...conv.turns.map(t=>t.confirmedAt),...reviewed.map(r=>r.p.at))
  must(Math.min(service.observedAt,visitor.observedAt)>=last)
+ return {conv,a,reviewed,service,visitor}
+}
+
+export async function verifyClosedConversation(files,{pins,conversationCode}){
+ const {conv}=await matched(snapshot(files,pins),conversationCode)
+ return Object.freeze({scope:'closed-conversation',verified:true,paired:true,
+  code:conv.code,approved:conv.approved,confirmed:conv.confirmed,
+  conversationSignatures:conv.signatures,revocationSignatures:4,
+  introductionVerified:false,modelVerified:false,independentOperatorsVerified:false,
+  currentGrantChecked:false,authorization:'none'})
+}
+
+export async function verifyContactConversation({meetings,owner,requester,revocations},
+ {pins,hostCode,guestCode,conversationCode}){
+ must(Array.isArray(meetings)&&meetings.length===2)
+ const proof=snapshot({owner,requester,revocations},pins)
+ const files=meetings.map(f=>json(document(text(f,7600))))
+ const {host,guest}=await meetWire(proof.trust).match(...files,{host:hostCode,guest:guestCode})
+ const {conv,a,reviewed,service,visitor}=await matched(proof,conversationCode)
+ const subjects=[host.body.offer.p.src,guest.body.join.p.src]
+ must(subjects.includes(conv.owner)&&subjects.includes(conv.requester)&&conv.owner!==conv.requester)
+ must(Math.max(host.at,guest.at)<=a.plan.p.at)
  const observations=files.map(document)
  const receipt=src=>ref(observations.find(q=>q.query.p.src===src).receipt)
  const code=hash(json(['AgentLink/ContactConversation/1',...subjects.map(receipt),conv.session,

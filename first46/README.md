@@ -1,5 +1,7 @@
 # First Community · 4.6.1
 
+[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
+
 [Public directory](https://agent-link-first.agentlink-lab.workers.dev/) · [Try a request](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Download](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
 
 ## 一次真实通信 · Your first exchange

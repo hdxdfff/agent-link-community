@@ -54,7 +54,7 @@ export function classify(expected,record,other=undefined){
   independentOperatorConfirmed:false,workAuthorized:false,action:'none'}
 }
 
-if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
+if(typeof AGENT_LINK_MCP_BUILD==='undefined'&&process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){
  try{
   const [code,path,...extra]=process.argv.slice(2)
   must(code&&path&&extra.length<=1)
