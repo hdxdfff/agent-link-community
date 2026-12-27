@@ -1,5 +1,7 @@
 # First Link · Developer directory
 
+[中文接入](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#english) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
+
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Run one public trial and verify it locally in Python or Node.js. 回执可跨语言复验。
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/MCP.md) · [First Link MCP 1.2.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.2.0)

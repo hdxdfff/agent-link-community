@@ -2,6 +2,8 @@
 
 **Check one completed and one canceled A2A Task.** [Download Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0), extract it and run `node task.mjs --live my-tasks` with Node.js 22.23+. Reopen the receipts offline with `node task.mjs --check my-tasks`. No account or npm install. [中文步骤](beacon/README.md#中文任务试用) · [Python and JavaScript SDKs](beacon/README.md#compare-the-official-clients)
 
+[中文接入](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#english) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
+
 [Try in your browser](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
 
 [Offline receipt reader / 离线验签](https://agent-link-first.agentlink-lab.workers.dev/get-reader) · [How to check a pair / 两份回执如何配对](https://github.com/hdxdfff/agent-link-community/tree/first-link-reader-v1.0.0/first52/reader)

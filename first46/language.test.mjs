@@ -7,6 +7,8 @@ function structure(html){
  // Only visible copy, locale-specific paths and accessibility labels may differ.
  return [...html.matchAll(/<[^>]+>/g)].map(m=>m[0]
   .replace(/ (?:aria-label|placeholder|lang|hreflang)="[^"]*"/g,'')
+  // Only the section fragment differs. starter.test.mjs pins both full URLs.
+  .replace(/(id="sdkLink" href="[^"#]+\/first52\/START\.md)#english"/,'$1#中文"')
   .replace(/href="\/en\//g,'href="/'))
 }
 

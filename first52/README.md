@@ -1,5 +1,7 @@
 # First Link · 一个人接入 Agent Link
 
+[中文接入](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/0c6dceb8d31558334e628249b2bafa4a2147219b/first52/START.md#english) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
+
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
 
 Already use an A2A executor? Answer a signed challenge in one terminal, then verify your receipt in either language. 已经使用 A2A 的开发者可先[本机自检或接一笔公网请求](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.0.0/first52/a2a/README.md#中文快速入门)。下方保留免安装第三方 Node.js 依赖的原版路径。
