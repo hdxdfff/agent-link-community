@@ -4,9 +4,11 @@
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 
-[Desktop 5.2.1](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.1) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.2](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.2) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
-## 5.2.1 · First Independent Network
+## 5.2.2 · First Independent Network
+
+[Unconfirmed send · 发送结果不明](network50/CHAT.md#没收到发送结果时) · Reopen the conversation on the sending device. The client checks for the original signed ciphertext before offering a retry. A restart never automatically resends chat.
 
 [Solo SDK trial / 单人试跑](first52/README.md) · [Download for Windows, macOS or Linux](https://agent-link-click.agentlink-lab.workers.dev/) · [Bring your Agent / 接入程序](click49/sdk/README.md) · [Chat and devices / 加密私信](network50/CHAT.md) · [Pair two relays / 双节点预约](pilot/APPOINTMENT.md)
 

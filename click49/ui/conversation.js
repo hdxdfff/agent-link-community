@@ -7,6 +7,92 @@ export function chat(api,user,friends,current,feed){
  const opts=()=>({Card:current.card,Epoch:current.epoch,After:cursor})
  const status=t=>{note.textContent=t}
  const baseline='密文保留 7 天，最多 100 条。点击对方图标核对公钥。'
+ let pending=null,attempt='',checking=false,revision=0,recheckTimer,savedDraft=''
+ const discard=document.createElement('button')
+ discard.type='button';discard.textContent='放弃重试'
+ const ordinary=button.textContent
+ const possible=()=>pending?.retry&&pending.until>Date.now()/1000
+ function fitMessage(){
+  if(!room.open)return
+  const style=getComputedStyle(message)
+  const border=message.offsetHeight-message.clientHeight
+  const padding=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+border
+  const line=parseFloat(style.lineHeight)||24
+  const count=Math.max(2,Math.min(5,Math.floor((innerHeight*.29-padding)/line)))
+  const previous=message.scrollTop
+  message.style.height='50px'
+  message.style.height=Math.max(50,Math.min(Math.ceil(padding+count*line),message.scrollHeight+border))+'px'
+  message.scrollTop=previous
+ }
+ function controls(){
+  button.disabled=locked||sending||checking
+  button.textContent=checking?'核对中':pending?(possible()?'重试':'核对'):ordinary
+  message.readOnly=locked||sending||checking||!!pending
+  discard.disabled=locked||sending||checking
+  if(!pending||locked)discard.remove()
+  fitMessage()
+ }
+ function showPending(){
+  clearTimeout(recheckTimer)
+  if(!pending||locked||!room.open)return
+  controls()
+  if(possible()){
+   status('尚未确认入队。重试只发原密文。')
+   recheckTimer=setTimeout(showPending,Math.max(5,pending.until*1000-Date.now()+20))
+  }else status(pending.text?'已过重试时间。可继续核对记录。':'设备授权已变，原消息不能重试。')
+  note.append(' ',discard)
+ }
+ function release(){
+  clearTimeout(recheckTimer)
+  pending=null;attempt='';checking=false
+  message.value=savedDraft;savedDraft=''
+  controls()
+ }
+ function reconcile(v){
+  if(v.pending){
+   if(!pending&&attempt!==v.pending.attempt)savedDraft=message.value
+   const replace=!pending||pending.id!==v.pending.id
+   pending=v.pending
+   checking=false;attempt=pending.attempt
+   if(message.value!==(pending.text||''))message.value=pending.text||''
+   showPending()
+   if(replace)message.scrollTop=0
+   return true
+  }
+  if(v.queued||v.recovered){
+   if(v.queued||pending)release()
+   else{checking=false;attempt='';controls()}
+   status('已找到原消息，已入队。')
+   return true
+  }
+  if(v.recorded){
+   release()
+   status('曾收到入队编号，当前记录中未找到原消息。')
+   return true
+  }
+  if(pending){
+   release()
+   status('本机待核对记录已清除。请检查聊天记录。')
+   return true
+  }
+  if(checking){
+   checking=false;attempt='';controls()
+   status('没有待确认的发送。草稿仅保留在本窗口。')
+   return true
+  }
+  return false
+ }
+ discard.onclick=async()=>{
+  if(!pending||locked||checking||sending)return
+  if(!confirm('放弃重试并清除本机待核对记录？这不会撤回中继可能已经收到的消息。'))return
+  sending=true;revision++;controls()
+  try{
+   await api('dismissLine',{...opts(),ID:pending.id})
+   release()
+   status('已清除本机记录。发送新消息前请核对历史。')
+  }catch{checking=true;status('正在核对原消息…')}
+  finally{sending=false;revision++;controls();if(checking)sync()}
+ }
  const group=new AbortController()
  const listen=(el,kind,fn)=>el.addEventListener(kind,fn,{signal:group.signal})
  const sent={opened:new Set(),shown:new Set()}
@@ -40,7 +126,7 @@ export function chat(api,user,friends,current,feed){
   },600)
  }
  function clear(text){
-  locked=true;rows=[];cursor=0
+  locked=true;rows=[];cursor=0;revision++;savedDraft="";release()
   q('.lines').replaceChildren()
   if(q('.identity').open)q('.identity').close()
   button.disabled=true;message.readOnly=true;status(text)
@@ -56,11 +142,12 @@ export function chat(api,user,friends,current,feed){
   if(busy){force=true;return}
   if(!room.open||feed.revoked)return
   clearTimeout(timer);busy=true
+  const turn=revision
   let retry=feed.online?60000:6500
   try{
-   const v=await api('sync',opts())
+   const v=await api('sync',{...opts(),Attempt:attempt})
    if(!room.open||feed.revoked)return
-   if(locked){locked=false;button.disabled=sending;message.readOnly=sending}
+   if(locked){locked=false;controls()}
    const min=Date.now()/1000-604800
    const next=rows.concat(v.rows).filter(r=>!r.invalid&&r.at>min).slice(-100)
    let changed=false
@@ -72,12 +159,15 @@ export function chat(api,user,friends,current,feed){
    cursor=v.after
    acknowledge('opened',rows.filter(r=>!v.confirmed[r.id]))
    observed()
-   if(!sending&&!message.value)status(v.rows.some(x=>x.invalid)?'已隔离无效签名或异常密文。':baseline)
+   if(sending||turn!==revision)retry=1500
+   else if(reconcile(v)){if(pending)retry=12000}
+   else if(!message.value)status(v.rows.some(x=>x.invalid)?'已隔离无效签名或异常密文。':baseline)
   }catch(e){
    if(!room.open)return
    const rejected=/设备|用户|身份|签名|授权|好友/.test(e.message)
    if(rejected)clear('无法确认本次会话的权限。请返回联系人。')
-   else status(e.message+'。将自动重试，输入内容保留在本窗口。')
+   else if(pending||checking){checking=true;controls();status('暂时无法核对，恢复连接后只查记录。')}
+   else status(e.message+'。将自动重试同步，输入内容保留在本窗口。')
    retry=rejected||e.message.includes('频繁')?30000:7500
   }finally{
    busy=false
@@ -86,22 +176,31 @@ export function chat(api,user,friends,current,feed){
   }
  }
  button.onclick=async()=>{
-  if(locked||sending||!message.value.trim())return
-  if(new TextEncoder().encode(message.value).length>1400){status('消息超过 1400 字节，请分开发送。');return}
-  sending=true;button.disabled=true;message.readOnly=true
-  const text=message.value
-  status('正在确认接收设备并加密…')
+  if(locked||sending||checking||(!pending&&!message.value.trim()))return
+  if(pending&&!possible()){status('正在核对原消息…');await sync();return}
+  if(!pending&&new TextEncoder().encode(message.value).length>1400){status('消息超过 1400 字节，请分开发送。');return}
+  if(pending&&!confirm('先检查原消息。仍未确认时，仅重试同一份密文，不创建新消息。继续？'))return
+  sending=true;revision++;controls();clearTimeout(recheckTimer)
+  if(!pending)attempt=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+  status(pending?'正在核对原消息…':'正在确认接收设备并加密…')
   try{
-   await api('line',{...opts(),Text:text})
-   clearTimeout(pushTimer);message.value='';status('已入队，正在同步。')
+   if(pending)await api('retryLine',{...opts(),ID:pending.id})
+   else await api('line',{...opts(),Text:message.value,Attempt:attempt})
+   clearTimeout(pushTimer)
+   release()
+   status('已入队，正在同步。')
    q('.lines').scrollTop=q('.lines').scrollHeight
-   await sync()
-  }catch(e){status(e.message+'。草稿已保留。重发前请检查记录。')}
-  finally{sending=false;button.disabled=locked;message.readOnly=locked;message.focus()}
+  }catch(e){
+   checking=true
+   status(e.message+'。正在核对，请勿重复发送。')
+  }finally{
+   sending=false;revision++;controls()
+   if(room.open&&!locked){message.focus();await sync()}
+  }
  }
- message.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();button.click()}}
+ message.onkeydown=e=>{if(!pending&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();button.click()}}
  const move=f=>{
-  if(f&&f!==current&&!sending&&(!message.value||confirm('切换会丢弃当前草稿，继续？'))){
+  if(f&&f!==current&&!sending&&((!message.value||pending&&!savedDraft)||confirm('切换会丢弃当前草稿，继续？'))){
    room.close();room.remove();chat(api,user,friends,f,feed)
   }else q('select').value=current.name
  }
@@ -116,8 +215,9 @@ export function chat(api,user,friends,current,feed){
    q('select').options[i].text='@'+f.name+(n?' · '+n:'')
   })
  }
- room.onclose=()=>{group.abort();clearTimeout(timer);clearTimeout(pushTimer);clearTimeout(viewTimer);rows=[];room.remove()}
+ room.onclose=()=>{group.abort();clearTimeout(recheckTimer);clearTimeout(timer);clearTimeout(pushTimer);clearTimeout(viewTimer);rows=[];room.remove()}
  listen(feed.bus,'connection',connection);listen(feed.bus,'thread',()=>{clearTimeout(pushTimer);pushTimer=setTimeout(sync,100)});listen(feed.bus,'counts',counts)
+ listen(message,'input',fitMessage);listen(window,'resize',fitMessage)
  listen(q('.lines'),'scroll',observed);listen(document,'visibilitychange',observed)
  listen(window,'focus',observed);listen(window,'blur',observed)
  listen(q('.identity'),'close',observed)

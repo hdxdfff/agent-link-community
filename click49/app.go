@@ -31,6 +31,8 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	Flights  map[string]flight   `json:",omitempty"`
+	Acks     map[string]localAck `json:",omitempty"`
 	Read     map[string]int64
 	Prefs    Preferences
 	Notified int64
@@ -52,6 +54,7 @@ type App struct {
 	stop   context.CancelFunc
 }
 type Input struct {
+	Attempt                                   string
 	Items                                     []string
 	Alerts, ReadReceipts                      bool
 	After                                     int64
@@ -105,6 +108,9 @@ func load(dir string) (*App, error) {
 		if e != nil {
 			return nil, e
 		}
+	}
+	if e = a.pruneJournal(timestamp()); e != nil {
+		return nil, e
 	}
 	return a, nil
 }
@@ -187,10 +193,12 @@ func (a *App) action(x Input) (any, error) {
 	a.Lock()
 	defer a.Unlock()
 	k, h, r := a.keys, &a.Host, &a.Out
-	if a.Linked != "" && !slices.Contains([]string{"state", "threads", "devices", "history", "sync", "line", "inbox", "prefs", "opened", "shown"}, x.Op) {
+	if a.Linked != "" && !slices.Contains([]string{"state", "threads", "devices", "history", "sync", "line", "retryLine", "dismissLine", "inbox", "prefs", "opened", "shown"}, x.Op) {
 		return nil, errAccount
 	}
 	switch x.Op {
+	case "dismissLine":
+		return a.dismiss(x)
 	case "prefs":
 		return a.setPrefs(x)
 	case "opened", "shown":
@@ -198,7 +206,7 @@ func (a *App) action(x Input) (any, error) {
 	case "inbox":
 		counts, _, e := a.pending()
 		return counts, e
-	case "sync", "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line":
+	case "sync", "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line", "retryLine":
 		return a.chat(x)
 	case "enroll", "recover", "find":
 		return a.account(x)
@@ -538,6 +546,7 @@ func (a *App) abortPublish(reason string) {
 func (a *App) tick() {
 	a.Lock()
 	defer a.Unlock()
+	_ = a.pruneJournal(timestamp())
 	h, r := &a.Host, &a.Out
 	old := h.Status
 	if a.session != nil && (h.Stopped || h.Until <= timestamp()) {

@@ -14,6 +14,8 @@ import (
 const directory = "https://agent-link-names.agentlink-lab.workers.dev"
 
 var namePattern = regexp.MustCompile("^[a-z][a-z0-9_]{3,23}$")
+var errDeviceMissing = errors.New("请核对用户名，未找到当前设备")
+var errNameRate = errors.New("请求频繁，请稍后再试")
 var errFriend = errors.New("请双方重新核对名片并确认好友关系")
 var errAccount = errors.New("请检查用户名、设备及恢复码。设备变更后需重新授权")
 
@@ -97,10 +99,10 @@ func (k *Keys) postName(op string, body Obj) (page Page, e error) {
 		return page, errChatNetwork
 	}
 	if r.StatusCode == http.StatusNotFound {
-		return page, errors.New("请核对用户名，未找到当前设备")
+		return page, errDeviceMissing
 	}
 	if r.StatusCode == 429 {
-		return page, errors.New("请求频繁，请稍后再试")
+		return page, errNameRate
 	}
 	if r.StatusCode != 200 {
 		return page, errAccount
@@ -180,7 +182,11 @@ func (a *App) social(x Input) (any, error) {
 		if a.session != nil {
 			a.clearSession()
 		}
-		if err := a.save(); err != nil {
+	}
+	// A completed remote removal must cancel service in memory even if the
+	// combined state/journal write fails.
+	if x.Op == "drop" {
+		if err := a.forgetChat(str(p, "target")); err != nil {
 			return nil, err
 		}
 	}

@@ -235,9 +235,9 @@ func (a *App) chat(x Input) (any, error) {
 			return Obj{"key": pk, "card": v.Card}, nil
 		}
 		return true, nil
-	case "history", "line", "sync":
+	case "history", "line", "sync", "retryLine":
 		b, _, e := peer(x.Card)
-		if e != nil || len(x.Epoch) != 129 || x.After < 0 {
+		if e != nil || !epochPattern.MatchString(x.Epoch) || x.After < 0 {
 			return nil, errFriend
 		}
 		params["target"] = b
@@ -248,8 +248,20 @@ func (a *App) chat(x Input) (any, error) {
 			// Ask only for the current authenticated roster, not all prior ciphertext.
 			params["after"] = int64(9007199254740991)
 		}
+		_, checking := a.Flights[x.Epoch]
+		previous, accepted := a.Acks[x.Attempt]
+		accepted = accepted && previous.Epoch == x.Epoch && previous.Target == b && previous.At > timestamp()-localWindow
+		if x.Op == "retryLine" {
+			if !checking || x.Text != "" {
+				return nil, errChanged
+			}
+			params["after"] = int64(0)
+		}
 		if x.Op == "sync" {
 			op = "sync"
+			if checking || accepted {
+				params["after"] = int64(0)
+			}
 		}
 		v, e := k.names(op, params, nil, nil)
 		if e != nil {
@@ -261,22 +273,38 @@ func (a *App) chat(x Input) (any, error) {
 		}
 		owner := str(v.Entry.Msg.P, "key")
 		if x.Op == "line" {
-			m, e := k.encryptLine(Obj{"name": name, "sender": owner, "target": b, "epoch": x.Epoch}, c, x.Text)
-			if e != nil {
-				return nil, e
+			f, err := a.remember(x, v, c, owner, b)
+			if err != nil {
+				return nil, err
 			}
-			// If the receipt gets lost, repeat the same ciphertext and signature once.
-			ack, e := k.postName("line", Obj{"msg": m})
-			if errors.Is(e, errChatNetwork) {
-				ack, e = k.postName("line", Obj{"msg": m})
-			}
-			if e != nil {
-				return nil, e
-			}
-			if ack.ID != ref(m) {
+			return a.transmit(x.Epoch, f, true)
+		}
+		scan := num(params["after"])
+		for _, line := range v.Lines {
+			if line.Seq <= scan {
 				return nil, errProof
 			}
-			return ack.ID, nil
+			scan = line.Seq
+		}
+		var unresolved Obj
+		var recovered string
+		if x.Op == "sync" || x.Op == "retryLine" {
+			if e := a.pruneJournal(timestamp()); e != nil {
+				return nil, e
+			}
+			unresolved, recovered, e = a.reconcile(x, v, owner, b)
+			if e != nil {
+				return nil, e
+			}
+			if x.Op == "retryLine" {
+				if recovered != "" {
+					return recovered, nil
+				}
+				if unresolved == nil || unresolved["retry"] != true || x.Text != "" {
+					return nil, errChanged
+				}
+				return a.transmit(x.Epoch, a.Flights[x.Epoch], false)
+			}
 		}
 		stages := map[string]string{}
 		confirmed := map[string]string{}
@@ -293,7 +321,7 @@ func (a *App) chat(x Input) (any, error) {
 		cursor := x.After
 		for _, l := range v.Lines {
 			if l.Seq <= cursor {
-				return nil, errProof
+				continue
 			}
 			plain, er := k.readLine(l, owner, b, x.Epoch)
 			cursor = l.Seq
@@ -309,7 +337,30 @@ func (a *App) chat(x Input) (any, error) {
 				rows = append(rows, Obj{"id": id, "text": plain, "mine": l.Msg.P["sender"] == owner, "at": num(l.Msg.P["at"]), "seq": cursor})
 			}
 		}
-		return Obj{"rows": rows, "stages": stages, "confirmed": confirmed, "after": cursor}, nil
+		out := Obj{"rows": rows, "stages": stages, "confirmed": confirmed, "after": cursor}
+		if x.Op == "sync" {
+			if unresolved != nil {
+				out["pending"] = unresolved
+			}
+			if recovered != "" {
+				out["recovered"] = recovered
+			}
+			if ack, ok := a.Acks[x.Attempt]; ok && ack.Epoch == x.Epoch && ack.Target == b {
+				out["recorded"] = true
+				for _, line := range v.Lines {
+					if ref(line.Msg) != ack.ID || line.Msg.P["key"] != a.keys.pub || line.Msg.P["sender"] != owner {
+						continue
+					}
+					text, e := k.readLine(line, owner, b, x.Epoch)
+					if e != nil || text == "" {
+						return nil, errProof
+					}
+					out["queued"] = ack.ID
+					break
+				}
+			}
+		}
+		return out, nil
 	}
 	return nil, errProof
 }

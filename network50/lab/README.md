@@ -30,3 +30,25 @@ Exit code 0 means complete or a valid snapshot explicitly requested with `--snap
 ## Signed receipt rehearsal
 
 With the same Node dependencies run `node network50/lab/rehearse.cjs`. A temporary local Worker and an in-process fake endpoint exchange one fixed signed message per direction under ephemeral keys. A second independent run returns HTTP 307. The Worker must stop after one attempted request, without following the redirect or accepting a retry. The production peer and keys are not used. The harness verifies that test records fail verification under the real public pins.
+
+## Recover a send when its response is missing
+
+Use the dependencies above plus Playwright and its local Chromium. The
+[send recovery test](recover-send.cjs) runs a new pair of profiles on Linux.
+It redirects both client connections to loopback at build time, keeps
+the enrolled keys inside the test directory and uses the local Names
+Worker. The shipped binary has no test switch. Run from the repository root.
+
+```sh
+GOPROXY=off node network50/lab/recover-send.cjs
+```
+
+First the Worker commits a line and the sending client misses both responses.
+Then two attempts never reach the Worker. After reopening the profile, cancel
+once and explicitly resubmit the identical ciphertext. Next stop just the
+disposable sender process while its response is held after commit. It must
+find the third message without submitting it again. Finally drop a pending
+message locally, revoke the relationship and require a closed chat.
+Expect three distinct messages. The test checks the composer at 320, 390
+and 1366 pixels. Set `AL_TEST_SHOTS=yes` to save synthetic screenshots in
+the current directory. No external party participates in this exercise.

@@ -39,7 +39,7 @@
 #room .own time.verified{color:#91d9cc}
 #room .compose{padding:16px 32px 23px}
 #room .compose>div{display:flex;align-items:center;gap:10px;background:#141b28;border:1px solid #394359;padding:10px;border-radius:17px}
-#room .compose textarea{margin:0;border:0;min-height:46px;height:50px;max-height:158px;flex:1;background:none;font-size:16px;resize:none;min-width:0;padding:12px 14px}
+#room .compose textarea{margin:0;border:0;min-height:46px;height:50px;line-height:24px;max-height:158px;flex:1;background:none;font-size:16px;resize:none;min-width:0;padding:12px 14px}
 #room .compose output{font-size:13px;margin:9px 3px 0;color:#b2bbce}
 #room .compose button{white-space:nowrap}
 #room .compose textarea:focus{outline:none}
