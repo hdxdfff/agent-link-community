@@ -10,6 +10,8 @@ To reproduce with those three files, validate the ZIP SHA-256 against the author
 node network50/data/check.mjs 293a98372aea2ebc4429f8095b320c9dcbe2334c16eaee6846358c27fea7edce observations/plan.json observations/left.json observations/right.json
 ```
 
+**Network receipts.** [Two offline readers for the public STACK-002 example](STACK002.md) agree on 263 DATA and network receipt observations. Restrict the recording to the sender's links and all 65 receipt IDs are visible, but none can be followed across both links. This experiment is separate from the application logs below.
+
 **Local example.** The bundled [plan](example/plan.json), [left log](example/left.json) and [right log](example/right.json) use fictional endpoints and fresh disposable keys. You can read the JSON without installing anything. No private key, live packet, original HTTPS envelope or network authorization is included.
 
 ## Compare the two IPvX exports without unpacking them
