@@ -43,7 +43,8 @@ export function view(user,friends,current){
  document.body.append(room);room.showModal()
  return {room,q}
 }
-export function paint(q,rows){
+export function paint(q,rows,initial=false){
+ let resume
  const list=q('.lines'),bottom=list.scrollHeight-list.scrollTop-list.clientHeight<60
  list.replaceChildren()
  const mark=document.createElement('p')
@@ -52,6 +53,7 @@ export function paint(q,rows){
  for(const row of rows){
   const el=document.createElement('div');el.className='bubble'+(row.mine?' own':'')
   el.dataset.seq=row.seq
+  if(initial&&row.unread&&!resume)resume=el
   const text=document.createElement('p');text.textContent=row.text; text.dir='auto'
   const time=document.createElement('time')
   const at=new Date(row.at*1000)
@@ -62,5 +64,8 @@ export function paint(q,rows){
   if(row.stage&&row.mine)time.className='verified'
   el.append(text,time);list.append(el)
  }
- if(bottom)list.scrollTop=list.scrollHeight
+ // Anchor the oldest unread row exactly once. Live receipts and new
+ // messages should not pull a reader away from a scrolled-back position.
+ if(resume)list.scrollTop+=resume.getBoundingClientRect().top-list.getBoundingClientRect().top-12
+ else if(bottom)list.scrollTop=list.scrollHeight
 }

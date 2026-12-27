@@ -67,13 +67,17 @@ func TestHintsAreNotChat(t *testing.T) {
 		t.Fatal("not ready")
 	}
 	f.update("chat")
+	<-f.alerts
 	f.update("receipt")
-	if r := f.wait(ctx, 0); r.Mail != 2 || r.Thread != 3 || r.Contacts != 1 {
+	if len(f.alerts) > 0 {
+		t.Fatal("receipt fired an alert")
+	}
+	if r := f.wait(ctx, 0); r.Mail != 3 || r.Thread != 3 || r.Contacts != 1 {
 		t.Fatal(r)
 	}
 	f.update("offline")
 	lost := f.wait(ctx, 0)
-	if lost.Online || lost.Thread != 4 || lost.Mail != 3 {
+	if lost.Online || lost.Thread != 4 || lost.Mail != 4 {
 		t.Fatal("fallback resync missing")
 	}
 	f.update("offline")
@@ -82,7 +86,7 @@ func TestHintsAreNotChat(t *testing.T) {
 	}
 	f.update("ready")
 	r := f.wait(ctx, next.Version)
-	if !r.Online || r.Thread != 5 || r.Mail != 4 {
+	if !r.Online || r.Thread != 5 || r.Mail != 5 {
 		t.Fatal("reconnect must signal full resync")
 	}
 	f.update("revoked")

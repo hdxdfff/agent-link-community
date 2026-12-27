@@ -45,6 +45,7 @@ func (f *feed) update(event string) {
 		r.Mail++
 		r.Thread++
 	case "receipt":
+		r.Mail++
 		r.Thread++
 	case "seen":
 		r.Mail++

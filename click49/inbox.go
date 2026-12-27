@@ -12,6 +12,7 @@ import (
 type Hint struct {
 	Epoch string
 	Seq   int64
+	Shown bool
 }
 type Proof struct {
 	ID   string
@@ -85,35 +86,17 @@ func (a *App) acknowledge(x Input) (any, error) {
 		return nil, errProof
 	}
 	stage := "opened"
-	high := a.Read[x.Epoch]
+	seqs := make([]int64, 0, len(x.Items))
 	for _, id := range x.Items {
 		v, ok := a.observed[id]
-		if !ok || v.epoch != x.Epoch || v.card != x.Card || v.until <= timestamp() {
+		if !ok || v.epoch != x.Epoch || v.card != x.Card || v.until <= timestamp() || v.seq <= 0 || v.seq > maxSequence {
 			return nil, errProof
 		}
-		high = max(high, v.seq)
+		seqs = append(seqs, v.seq)
 	}
 	if x.Op == "shown" {
-		if a.Read == nil {
-			a.Read = map[string]int64{}
-		}
-		if high > a.Read[x.Epoch] {
-			a.Read[x.Epoch] = high
-			if len(a.Read) > 128 {
-				var oldest string
-				for k, n := range a.Read {
-					if oldest == "" || n < a.Read[oldest] {
-						oldest = k
-					}
-				}
-				delete(a.Read, oldest)
-			}
-			if e := a.save(); e != nil {
-				return nil, e
-			}
-			if a.liveFeed != nil {
-				a.liveFeed.update("seen")
-			}
+		if err := a.markShown(x.Epoch, seqs); err != nil {
+			return nil, err
 		}
 		if !a.Prefs.ReadReceipts {
 			return true, nil
@@ -132,15 +115,19 @@ func (a *App) pending() (map[string]int, int64, error) {
 		return nil, 0, e
 	}
 	counts := map[string]int{}
-	var high int64
+	var cursor, high int64
 	for _, h := range v.Inbox {
-		if !epochPattern.MatchString(h.Epoch) || h.Seq <= high {
+		if !epochPattern.MatchString(h.Epoch) || h.Seq <= cursor || h.Seq > maxSequence {
 			return nil, 0, errProof
 		}
-		high = h.Seq
-		if h.Seq > a.Read[h.Epoch] {
-			counts[h.Epoch]++
+		cursor = h.Seq
+		// A hint affects this inbox view only. Peer-facing status still
+		// requires a signed proof and no local progress is written here.
+		if h.Shown || a.locallyShown(h.Epoch, h.Seq) {
+			continue
 		}
+		high = h.Seq
+		counts[h.Epoch]++
 	}
 	return counts, high, nil
 }
@@ -174,8 +161,13 @@ func (a *App) notifyNew() bool {
 	if e != nil || len(counts) == 0 || high <= a.Notified {
 		return false
 	}
+	old := a.Notified
 	a.Notified = high
-	return a.save() == nil
+	if a.save() != nil {
+		a.Notified = old
+		return false
+	}
+	return true
 }
 func (a *App) reminders(ctx context.Context) {
 	fallback := time.NewTicker(2 * time.Minute)

@@ -16,28 +16,39 @@ export function indexLine(db,id,epoch,recipientKeys){
  for(const key of recipientKeys)db.sql('INSERT INTO inbox52 VALUES(?,?,?,?)',id,key,epoch,seq)
 }
 export function mailbox(db,key,cut){
- const result=db.sql('SELECT epoch,seq FROM inbox52 WHERE device=? AND seq>? ORDER BY seq LIMIT 10000',key,cut)
- return {inbox:result}
+ // Start with the exact receiving-device index. Joining the proof must
+ // never expand this set or reveal the signer or the other message IDs.
+ const rows=db.sql('SELECT i.epoch,i.seq,p.stage FROM inbox52 i LEFT JOIN proofs52 p ON i.id=p.id WHERE i.device=? AND i.seq>? ORDER BY i.seq LIMIT 10000',key,cut)
+ return {inbox:rows.map(({epoch,seq,stage})=>stage==='shown'?{epoch,seq,shown:true}:{epoch,seq})}
 }
+// Internal, per-transaction routing only. Symbol properties never appear
+// in the HTTP response. Never wake a guest for pre-attachment history.
+const refreshSibling=Symbol('refreshSibling')
 export function confirm(db,msg,owner,linked,cut){
  const p=msg.p
  must(['opened','shown'].includes(p.stage)&&typeof p.items==='string')
  const ids=p.items.split(',')
  must(ids.length<=20&&new Set(ids).size===ids.length)
  const body=JSON.stringify({msg,cert:owner===p.key?null:JSON.parse(linked.cert)})
- let changed=false
+ let changed=false,newest=0
  for(const id of ids){
   must(/^[0-9a-f]{64}$/.test(id))
-  const line=db.one('SELECT body FROM messages WHERE epoch=? AND id=? AND seq>?',p.epoch,id,cut)
+  const line=db.one('SELECT body,seq FROM messages WHERE epoch=? AND id=? AND seq>?',p.epoch,id,cut)
   must(line,404)
   const m=JSON.parse(line.body).msg.p
   must(m.sender===p.target&&m.target===owner&&JSON.parse(m.boxes).some(([k])=>k===p.key),403)
   const old=db.one('SELECT stage FROM proofs52 WHERE id=?',id)
   if(old&&(old.stage==='shown'||old.stage===p.stage))continue
   db.sql('INSERT OR REPLACE INTO proofs52 VALUES(?,?,?)',id,p.stage,body)
+  newest=Math.max(newest,line.seq)
   changed=true
  }
- return {changed}
+ const result={changed}
+ if(changed&&p.stage==='shown'&&linked){
+  const start=db.one('SELECT cut FROM linked52 WHERE owner=?',owner)
+  if(owner!==p.key||start&&newest>start.cut)result[refreshSibling]=owner
+ }
+ return result
 }
 export function proofs(db,epoch,cut){
  const rows=db.sql('SELECT m.id,r.body FROM messages m JOIN proofs52 r ON m.id=r.id WHERE m.epoch=? AND m.seq>? ORDER BY m.seq LIMIT 100',epoch,cut)
@@ -66,20 +77,24 @@ export function accept(db,who,ws){
  ws.send('ready')
 }
 function close(ws,code){try{ws.close(code,'')}catch{}}
-export function wake(db,owner,reason){
+export function wake(db,owner,reason,except){
  if(!owner)return
  for(const ws of db.ctx.getWebSockets(owner)){
   try{
    const who=ws.deserializeAttachment()
    if(who?.owner!==owner||!current(db,who,now())){close(ws,4003);continue}
-   ws.send(reason)
+   if(who.key!==except)ws.send(reason)
   }catch{close(ws,1011)}
  }
 }
 export function notify(db,op,p,result){
  switch(op){
   case 'line': if(result.duplicate)break;wake(db,p.target,'chat');wake(db,p.sender,'chat');break
-  case 'confirm': if(result.changed)wake(db,p.target,'receipt');break
+  case 'confirm':
+   if(!result.changed)break
+   wake(db,p.target,'receipt')
+   wake(db,result[refreshSibling],'receipt',p.key)
+   break
   case 'attach':case 'unpair':wake(db,p.key,'devices');break
   case 'enroll':wake(db,p.prior,'devices');break
   case 'invite':case 'drop':case 'share':case 'hide':

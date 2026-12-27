@@ -281,7 +281,7 @@ func (a *App) chat(x Input) (any, error) {
 		}
 		scan := num(params["after"])
 		for _, line := range v.Lines {
-			if line.Seq <= scan {
+			if line.Seq <= scan || line.Seq > maxSequence {
 				return nil, errProof
 			}
 			scan = line.Seq
@@ -331,10 +331,15 @@ func (a *App) chat(x Input) (any, error) {
 			}
 			if plain != "" {
 				id := ref(l.Msg)
-				if l.Msg.P["sender"] != owner {
+				mine := l.Msg.P["sender"] == owner
+				row := Obj{"id": id, "text": plain, "mine": mine, "at": num(l.Msg.P["at"]), "seq": cursor}
+				if !mine {
 					a.observe(id, x, l)
+					if x.Op == "sync" && confirmed[id] != "shown" && !a.locallyShown(x.Epoch, cursor) {
+						row["unread"] = true
+					}
 				}
-				rows = append(rows, Obj{"id": id, "text": plain, "mine": l.Msg.P["sender"] == owner, "at": num(l.Msg.P["at"]), "seq": cursor})
+				rows = append(rows, row)
 			}
 		}
 		out := Obj{"rows": rows, "stages": stages, "confirmed": confirmed, "after": cursor}

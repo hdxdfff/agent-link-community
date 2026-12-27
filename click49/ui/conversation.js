@@ -155,7 +155,7 @@ export function chat(api,user,friends,current,feed){
     const stage=r.mine?v.stages[r.id]:undefined
     if(r.stage!==stage){r.stage=stage;changed=true}
    }
-   if(!cursor||cursor!==v.after||rows.length!==next.length||changed){rows=next;paint(q,rows)}
+   if(!cursor||cursor!==v.after||rows.length!==next.length||changed){rows=next;paint(q,rows,!cursor)}
    cursor=v.after
    acknowledge('opened',rows.filter(r=>!v.confirmed[r.id]))
    observed()

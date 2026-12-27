@@ -52,3 +52,13 @@ message locally, revoke the relationship and require a closed chat.
 Expect three distinct messages. The test checks the composer at 320, 390
 and 1366 pixels. Set `AL_TEST_SHOTS=yes` to save synthetic screenshots in
 the current directory. No external party participates in this exercise.
+
+## Read progress and resuming on another screen size
+
+Use the same environment as the chat recovery test, with Playwright Chromium. Run from the repository root.
+
+```sh
+GOPROXY=off node network50/lab/recover-send.cjs --read-window
+```
+
+This opt-in loopback test sends 12 encrypted chat messages, records only the two endpoints as displayed and restarts the recipient. At 390 px it checks the first skipped row, a covering identity dialog, actual scrolling and an untouched gap. It restarts again at 1366 px, checks the next unread row and finally deletes the test relationship. The sender must only see decryption confirmations. Set `AL_TEST_SHOTS=yes` to save the two synthetic screenshots in the current directory.

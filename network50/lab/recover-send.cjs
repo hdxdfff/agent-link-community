@@ -146,8 +146,80 @@ async function inspect(tab,width,state){
  assert.deepEqual(metrics,{inside:true,fits:true})
  if(process.env.AL_TEST_SHOTS==='yes')await tab.screenshot({path:'confirm-'+state+'-'+width+'.png'})
 }
+// Drive the real client, ensuring local read progress follows the viewport,
+// including non-contiguous messages and an independent process restart.
+async function unreadViews(){
+ const sender=await desktop('polar_light')
+ let reader=await desktop('river_stone')
+ await sender.api('invite',{Card:reader.card})
+ await reader.api('invite',{Card:sender.card})
+ const epoch=(await sender.api('threads'))[0].epoch
+ const x={Card:reader.card,Epoch:epoch},y={Card:sender.card,Epoch:epoch}
+ const ids=[]
+ for(let i=0;i<12;i++){
+  const body=(i+1)+' · '+['今天核对两条不同的轨道记录。','时间以接收端的记录为准。','请保留离线前的那一条，不要覆盖。'][i%3]
+  ids.push(await sender.api('line',{...x,Text:body+'\n'+'这是加密私信测试。'.repeat(9)}))
+ }
+ assert.equal((await reader.api('inbox'))[epoch],12)
+ const timeline=await reader.api('sync',y)
+ await reader.api('shown',{...y,Items:[ids[0],ids[11]]})
+ assert.equal((await reader.api('inbox'))[epoch],10)
+ const first=timeline.rows[1].seq
+ await reader.quit()
+ reader=await desktop('river_stone')
+ assert.equal((await reader.api('inbox'))[epoch],10)
+ const tab=await reader.page(390)
+ await tab.waitForFunction(()=>document.querySelectorAll('.bubble').length===12)
+ const visible=()=>tab.evaluate(()=>{
+  const root=document.querySelector('.lines').getBoundingClientRect()
+  return [...document.querySelectorAll('.bubble')].filter(el=>{
+   const r=el.getBoundingClientRect()
+   return Math.min(root.bottom,r.bottom)-Math.max(root.top,r.top)>=Math.min(root.height,r.height)*.65
+  }).map(el=>Number(el.dataset.seq))
+ })
+ const start=await visible()
+ assert.equal(start[0],first,'open on oldest unread after a non-contiguous restart')
+ assert.ok(start.length>0&&start.length<10,'expected more than a screenful')
+ await tab.locator('.peer').click()
+ await delay(950)
+ assert.equal((await reader.api('inbox'))[epoch],10,'covered messages were marked read')
+ await tab.locator('.identity button').click()
+ await eventually(()=>JSON.parse(reader.read()).Views[epoch].Seqs.includes(first),'visible rows not recorded')
+ const remaining=10-start.length
+ assert.equal((await reader.api('inbox'))[epoch],remaining)
+ await tab.waitForFunction(n=>document.querySelector('.rooms b').textContent===String(n),remaining)
+ await inspect(tab,390,'oldest-unread')
+ await tab.locator('.lines').evaluate(el=>{el.scrollTop=el.scrollHeight})
+ await delay(960)
+ const end=await visible()
+ const viewed=new Set([timeline.rows[0].seq,timeline.rows[11].seq,...start,...end])
+ const count=12-viewed.size
+ assert.ok(count>0&&count<remaining)
+ assert.equal((await reader.api('inbox'))[epoch],count)
+ const stages=(await sender.api('sync',x)).stages
+ assert.ok(ids.every(id=>stages[id]==='opened'),'unexpected public display acknowledgement')
+ await tab.close()
+ await reader.quit()
+ reader=await desktop('river_stone')
+ const wide=await reader.page(1366)
+ const middle=timeline.rows.find(r=>!viewed.has(r.seq))
+ await wide.waitForFunction(seq=>{
+  const top=document.querySelector('.lines').getBoundingClientRect().top
+  const box=document.querySelector('.bubble[data-seq="'+seq+'"]')?.getBoundingClientRect()
+  return box&&box.top>=top&&box.top<top+55
+ },middle.seq)
+ await wide.waitForFunction(n=>document.querySelector('.rooms b').textContent===String(n),count)
+ await inspect(wide,1366,'resume-hole')
+ await wide.close()
+ await sender.api('drop',{Card:reader.card})
+ assert.deepEqual(await reader.api('inbox'),{})
+ await reader.quit()
+ await sender.quit()
+ console.log('12 private messages. Non-consecutive progress resumed at the oldest unseen row on narrow and wide screens. Covered rows and skipped rows stayed unread. No display proof sent.')
+}
 async function main(){
  await initialize()
+ if(process.argv.includes('--read-window')){await unreadViews();assert.deepEqual(failures,[]);return}
  let a=await desktop('local_alder')
  const b=await desktop('local_hazel')
  await a.api('invite',{Card:b.card})

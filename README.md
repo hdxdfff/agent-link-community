@@ -8,9 +8,11 @@
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 
-[Desktop 5.2.2](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.2) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.3](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.3) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
-## 5.2.2 · First Independent Network
+## 5.2.3 · First Independent Network
+
+[Resume unread messages · 继续阅读未读私信](network50/CHAT.md#从上次漏看的消息继续) · Reopening a thread starts at its first unread message. Skipping to the bottom leaves earlier messages unread. Optional signed display receipts also update the unread count on your linked device.
 
 [Unconfirmed send · 发送结果不明](network50/CHAT.md#没收到发送结果时) · Reopen the conversation on the sending device. The client checks for the original signed ciphertext before offering a retry. A restart never automatically resends chat.
 

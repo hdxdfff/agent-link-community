@@ -31,8 +31,9 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
-	Flights  map[string]flight   `json:",omitempty"`
-	Acks     map[string]localAck `json:",omitempty"`
+	Flights  map[string]flight     `json:",omitempty"`
+	Acks     map[string]localAck   `json:",omitempty"`
+	Views    map[string]readWindow `json:",omitempty"`
 	Read     map[string]int64
 	Prefs    Preferences
 	Notified int64
