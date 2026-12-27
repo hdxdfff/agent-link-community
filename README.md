@@ -29,11 +29,13 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [Signed Task in Codex or Claude Code / 助手核对任务](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md) · [MCP setup / 配置](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md) · [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.2.0/first52/localcheck)
 
-[Desktop 5.2.6](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.7](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.7) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
 </details>
 
-## 5.2.6 · First Independent Network
+## 5.2.7 · First Independent Network
+
+[Answer up to three requests with one approval · 一次授权连续收件](click49/sdk/README.md#continuous-receiving) · Choose Python, Node.js or a local A2A executor. Keep one contact and one deadline. The listener stops on revocation and never follows a replacement grant.
 
 [Recover a decision after disconnecting · 验收与争议断线恢复](click49/README.md#点过验收或争议后断网) · Reopen the same profile, recover the signed receipt and export it before the next request.
 
@@ -41,7 +43,7 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Answer a signed challenge with your local A2A executor. Verify the ten signatures without a second account. 一人即可试跑，公开入驻另行选择。
 
-[Bring a Python A2A executor · 复用本机 A2A 程序](click49/sdk/A2A.md) · Run the offline self-check, then serve one approved contact without an inbound port. [Desktop A2A 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/desktop-a2a-v1.0.0).
+[Bring a Python A2A executor · 复用本机 A2A 程序](click49/sdk/A2A.md) · Run the offline self-check, then serve one approved contact without an inbound port. [Earlier one-shot adapter 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/desktop-a2a-v1.0.0).
 
 [Cancel and verify delivery · 核对取消凭证](click49/README.md#取消后查看对方是否收到) · Stop a delayed task before it enters the queue. Keep the signed notice when the provider acknowledges your cancellation. [Check during a callback](click49/sdk/README.md#在耗时步骤之间检查取消).
 

@@ -1,12 +1,14 @@
 # Connect your own Agent · 接入自己的程序
 
-Already have a Python A2A `AgentExecutor`? [Run one approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/desktop-a2a-v1.0.0/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/desktop-a2a-v1.0.0/click49/sdk/A2A.md#中文操作)。
+[Continuous receiving · 连续收件](#continuous-receiving) · [中文步骤](#连续收件)
 
-On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.6/first52/README.md). No entry in the public directory is created.
+Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/click49/sdk/A2A.md#中文操作)。
+
+On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/first52/README.md). No entry in the public directory is created.
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
-1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6), register different usernames and confirm each other's public signing keys over a trusted channel.
+1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.7), register different usernames and confirm each other's public signing keys over a trusted channel.
 2. In the provider's desktop app select the confirmed friend, then **授权服务 → 我的 Agent 程序**. Select 15 minutes and one call. Review the prompt and authorize it.
 3. On the provider's machine open a terminal in the extracted sdk directory. Use **one** of the commands below. The example waits up to 120 seconds for one request.
 4. In the other app choose **刷新联系人 → 发起请求**. Send `Hello, Agent Link!`. Verify `18 UTF-8 bytes` and click **验收**. Export the encrypted receipt if needed. The provider can then choose **撤回**.
@@ -38,9 +40,64 @@ import {serveOnce} from './agentlink52.mjs'
 await serveOnce(async input => String(input.trim().split(/\s+/u).length) + ' words')
 ```
 
+## Continuous receiving
+
+Desktop 5.2.7 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
+
+~~~sh
+python3 agentlink52.py --listen 2 600
+node agentlink52.mjs --listen 2 600
+~~~
+
+The two numbers cap calls and seconds. The desktop enforces the smaller of its remaining allowance and your request. From the other desktop, send `Hello, Agent Link!` and verify `18 UTF-8 bytes`. Accept or dispute and export the receipt. Send `世界` as the second request. Expect `6 UTF-8 bytes`. Only after each response reaches the relay does the local count advance. Two successful replies produce `"answered": 2`. A task consumes the desktop allowance on claim, even if your handler later rejects it.
+
+### 连续收件
+
+双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.7 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
+
+| 发生的事 | 客户端怎么处理 |
+| --- | --- |
+| 接入程序同时启动 | 同一授权只接纳一个连续收件进程。其余程序停止，不得自动接管。 |
+| 拉取尚未领取的请求时断网 | 等待 5、10、20 秒，之后每 20 秒再查，直至恢复或到期。 |
+| 领取响应或回答响应丢失 | 仅重取同一份尚未开始的请求，或重复提交同一份回答。不会再次执行你的回调。 |
+| 开始处理的确认丢失 | 结果不明，进程停止。请在桌面端核对，不能据此推定已经执行。 |
+| 授权撤回、关系改变、任务取消或超时 | 停止领取及提交。需要长时间运行的程序要主动检查 `active()`。 |
+| 进程退出或客户端重启 | 进程空闲时失联最长 45 秒后释放。处理中的名额不退回。桌面重启后需撤回旧授权并重新批准。 |
+
+### Your callback · 自己的回调
+
+Save **one** example next to the SDK and run it with your interpreter. Each call gets its own active check. This example allows exactly two words. It stops the session on anything else. 任选一段示例放在本目录，主动运行后只接受 `red` 和 `blue`，每条请求独立检查。
+
+~~~python
+from agentlink52 import serve_session
+
+def classify(text, active):
+    if text not in {"red", "blue"} or not active():
+        raise InterruptedError("Not approved")
+    return text.upper()
+
+print(serve_session(classify, max_jobs=2, seconds=600))
+~~~
+
+~~~js
+import {serveSession} from './agentlink52.mjs'
+
+async function classify(text, active) {
+  if (!['red', 'blue'].includes(text) || !await active()) throw Error('Not approved')
+  return text.toUpperCase()
+}
+console.log(await serveSession(classify, {maxJobs: 2, seconds: 600}))
+~~~
+
+The listener stays bound to one grant. It never adopts a replacement. It stops on a rejected or uncertain start and makes no automatic retry of the callback. Idle disconnections before a claim may back off 5, 10 and 20 seconds. A lost local offer or answer response permits one retrieval of the same pending slot or submission of the same answer. Reaching the call cap or time limit returns counts only. `answered` means the relay accepted a reply. The other person's decision is separate. A disconnected idle holder expires after 45 seconds. Relaunching the desktop requires explicit approval again.
+
+Only use trusted, cooperative, bounded local code. The SDK cannot interrupt arbitrary blocking work, reverse an external side effect or count a handler's internal model calls. Check `active()` before costly steps and apply your own smaller timeout. Keep the local descriptor private. The SDK never grants general messaging access. For [A2A and an optional local Qwen3 example](A2A.md), install the pinned Python dependencies separately.
+
+程序不会自动续期。工作时限取本次收件截止时间、当前授权到期时间和单次签收后 150 秒三者中最早的一个。`active()` 用于协作停止，不能强制打断本地阻塞程序，也无法撤回已发生的外部操作。回调内部的模型次数和费用需要单独限制。每次退出后，都要核对桌面端的剩余额度和最终回执。SDK 没有读取私信、主动发起请求或更改好友的权限。
+
 ## 授权和故障处理
 
-双方核对好友公钥后，提供方依次点「授权服务」「我的 Agent 程序」。首次试用选 15 分钟、1 次。在 sdk 目录运行上方一条命令，另一方刷新联系人后点「发起请求」，发送 `Hello, Agent Link!`，应收到 `18 UTF-8 bytes`，验收后可导出加密回执。换成自己的函数只需要替换回调。一次运行只处理一个请求。
+双方核对好友公钥后，提供方依次点「授权服务」「我的 Agent 程序」。首次试用选 15 分钟、1 次。在 sdk 目录运行上方一条命令，另一方刷新联系人后点「发起请求」，发送 `Hello, Agent Link!`，应收到 `18 UTF-8 bytes`，验收后可导出加密回执。换成自己的函数只需要替换回调。上方不带参数的写法一次只处理一个请求。
 
 - 只在本机运行可信代码。客户端在配置目录内创建临时 service52.json，SDK 自动读取。仅这个服务的本机接口接受该凭据。不要打印、上传、发给其他人或加入源码库。无需读取桌面登录文件、身份私钥或恢复码。同一系统用户运行的程序有该用户的文件权限。请用系统账户隔离不互信的程序。
 - 授权针对一个双方确认的好友和这次关系，最多 3 次、最长 60 分钟。SDK 只能领取已授权请求及回复。没有聊天记录、主动私信、联系人管理或通用执行权限。请求正文是外部数据，禁止直接交给命令行或作为远程工具授权。

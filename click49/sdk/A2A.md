@@ -1,6 +1,6 @@
 # Use a local A2A executor with Agent Link Desktop
 
-[Download Desktop A2A 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/download/desktop-a2a-v1.0.0/AgentLink-Desktop-A2A-1.0.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/desktop-a2a-v1.0.0/SHA256SUMS) · [Desktop 5.2.5](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [中文操作](#中文操作)
+[Desktop 5.2.7 · SDK included](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.7) · [Several requests](#several-approved-requests) · [中文操作](#中文操作)
 
 Run your Python [A2A AgentExecutor](https://github.com/a2aproject/a2a-python/blob/v1.4.0/src/a2a/server/agent_execution/agent_executor.py) on the computer where the provider has approved one request. No public port, API key or inbound HTTP server is needed. The desktop handles identity, encryption, the contact grant and the signed exchange. The connector constructs a new local A2A request for each invocation.
 
@@ -28,7 +28,7 @@ Expect `18 UTF-8 bytes`. The self-check runs the example executor in memory. It 
 
 ## A real exchange between two contacts
 
-1. Both people install Desktop 5.2.5, register separate usernames, compare their public keys over a trusted channel and approve the friendship.
+1. Both people install Desktop 5.2.7, register separate usernames, compare their public keys over a trusted channel and approve the friendship.
 2. Provider selects the confirmed contact, **授权服务 → 我的 Agent 程序**, **15 minutes**, **one request**. Check the recipient before approving. Start the following on that same desktop as the same user.
 3. Sender selects **刷新联系人 → 发起请求**, sends exactly `Hello, Agent Link!` within 120 seconds and saves the original code from **查看核对码** separately.
 4. Sender checks the **18 UTF-8 bytes** result and chooses **验收** or **争议**. Save the signed receipt before the next request. The provider withdraws the remaining grant. Neither party needs to send credentials, local files or recovery codes to the other.
@@ -36,6 +36,31 @@ Expect `18 UTF-8 bytes`. The self-check runs the example executor in memory. It 
 ~~~sh
 python agentlink_a2a.py --serve
 ~~~
+
+## Several approved requests
+
+Desktop 5.2.7 ships this adapter in its `sdk` folder. Use one grant for one confirmed contact. Choose two or three calls in the desktop before starting a listener. Run **one** command in your Python environment. The first answers only the exact example greeting above. The second runs a local model for only the three example tickets below. Use the first command if you do not want inference.
+
+~~~sh
+python agentlink_a2a.py --listen 2 600
+python a2a_local.py --listen 3 600
+~~~
+
+To supply your own executor, permit each input and answer separately. A synchronous factory receives the check for that specific job. It must return a new trusted executor. Each request receives a fresh local A2A task ID and context ID. Use a small per-job execution budget and a separate cap on the listener's total lifetime.
+
+~~~python
+from agentlink_a2a import CountBytes, serve_executor_session
+
+report = serve_executor_session(
+    lambda active: CountBytes(),
+    allow=lambda text: text == "Hello, Agent Link!",
+    release=lambda text, answer: answer == "18 UTF-8 bytes",
+    max_jobs=2, seconds=600, budget=20,
+)
+print(report["answered"])
+~~~
+
+After a denial, ambiguous start, cancellation, expiry or change of grant, check the signed desktop history before deciding what to do next. The listener cannot silently claim the next grant. A successful response is held for the sender's separate acceptance. See [listener limits](README.md#continuous-receiving).
 
 ## Bring an existing executor
 
@@ -73,6 +98,8 @@ The waiting period and the execution budget are separate. The connector checks t
 An input rejected after claim can consume the single slot. Do not automatically retry. Check the previous request first. A relay acknowledgment and the provider's signed notice are separate. [Verify an exported stop or answer](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md) using the original code. No directory entry is made. This connector invokes the SDK in process and does not operate a remote A2A server.
 
 ## 中文操作
+
+5.2.7 各平台安装包的 sdk 目录自带这些文件。核对安装包摘要后进入该目录，按开头的虚拟环境命令安装 a2a-sdk 1.4.0。连续模式须单独选择授权次数。许可 2 次时，运行 `python agentlink_a2a.py --listen 2 600` 可在 600 秒内依次处理两次指定问候。已有本地 qwen3:8b 时，另行授权并用 `python a2a_local.py --listen 3 600` 处理表中三条固定样例。每轮输入输出单独判断，每条任务有独立的本地 A2A 上下文。授权变更时停止。请求方保存本轮回执后再发下一条。
 
 **机器上只有你自己时**，在解压目录按上面的系统命令安装。Windows 示例选用 Python 3.11，其他已安装的受支持版本也可替换。运行 `--check`，看到 `18 UTF-8 bytes` 即可确认本机执行器启动成功。安装依赖需要联网，自检离线完成。
 

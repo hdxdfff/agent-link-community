@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +16,7 @@ import (
 // the browser bootstrap secret, an identity key, or a general RPC capability.
 type providerSession struct {
 	grant, token string
+	listener     *localListener
 	nextPoll     int64
 	current      *localJob
 	lastID       string
@@ -24,6 +24,7 @@ type providerSession struct {
 }
 type localJob struct {
 	checked          int64
+	offered          bool
 	job, claim, text string
 	until            int64
 	pending          *Signed
@@ -36,9 +37,11 @@ type registration struct {
 	Until int64  `json:"until"`
 }
 type serviceInput struct {
-	Op   string `json:"op"`
-	Job  string `json:"job"`
-	Text string `json:"text"`
+	Op                   string `json:"op"`
+	Job                  string `json:"job"`
+	Text                 string `json:"text"`
+	Grant, Listener      string
+	Seconds, Limit, Slot int
 }
 
 func (a *App) clearSession() {
@@ -83,10 +86,8 @@ func (a *App) gateway(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(403)
 		return
 	}
-	var x serviceInput
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 10000))
-	d.DisallowUnknownFields()
-	if d.Decode(&x) != nil || d.Decode(&struct{}{}) != io.EOF {
+	x, ok := serviceCommand(r.Body)
+	if !ok {
 		w.WriteHeader(400)
 		return
 	}
@@ -105,7 +106,34 @@ func (a *App) gateway(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) dispatch(x serviceInput) (int, Obj) {
 	s, h := a.session, &a.Host
+	at := timestamp()
+	a.pruneListener(at)
+	if x.Op == "listen" {
+		return s.openListener(h, x, at)
+	}
+	if !s.ownsReader(x.Listener) {
+		return 409, nil
+	}
+	l := s.listener
+	if x.Op == "finish" && l != nil {
+		a.retireListener("本机程序已停止，未提交回答")
+		return 200, Obj{"closed": true}
+	}
+	if x.Op == "start" {
+		return a.startListenerJob(x)
+	}
 	if x.Op == "next" && x.Job == "" && x.Text == "" {
+		if l != nil {
+			if j := s.current; j != nil && j.offered && x.Slot == l.offered {
+				return s.handoff(j)
+			}
+			if x.Slot != l.offered+1 {
+				return 409, nil
+			}
+			if l.offered >= l.limit {
+				return 410, nil
+			}
+		}
 		if s.current != nil {
 			if s.current.until > timestamp() {
 				return 409, nil
@@ -121,6 +149,11 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		s.nextPoll = timestamp() + 4
 		// Claim under the same lock as revoke. A second poll cannot claim the job.
 		if e := a.serve(); e != nil {
+			if l != nil && e == errOfflinePull && timestamp() < l.until {
+				s.idle()
+				return 200, Obj{"waiting": true, "offline": true}
+			}
+			s.closeListener()
 			if e == errJobStopped {
 				return 410, nil
 			}
@@ -130,13 +163,27 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 			}
 			return 503, nil
 		}
+		if l != nil && timestamp() >= l.until {
+			a.retireListener("本机程序处理时限已到")
+			return 410, nil
+		}
 		if s.current == nil {
+			s.idle()
 			return 200, Obj{"waiting": true}
 		}
 		j := s.current
+		if l != nil {
+			l.offered++
+			j.offered = true
+			j.until = min(j.until, l.until)
+			return s.handoff(j)
+		}
 		text := j.text
 		j.text = ""
 		return 200, Obj{"job": j.job, "text": text, "until": j.until}
+	}
+	if s.current != nil && s.current.offered {
+		return 409, nil
 	}
 	if x.Op == "active" && len(x.Job) == 64 && x.Text == "" {
 		j := s.current
@@ -206,6 +253,7 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	s.lastID = x.Job
 	s.lastSum = digest
 	s.current = nil
+	s.idle()
 	h.Status = "程序已提交加密回答"
 	a.save()
 	return 200, Obj{"answered": true}

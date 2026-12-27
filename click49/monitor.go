@@ -120,6 +120,7 @@ func (a *App) endJob(w claimWatch, m *Signed, cause error) error {
 		return cause
 	}
 	if s := a.session; s != nil && s.current != nil && s.current.job == w.job {
+		s.closeListener()
 		s.current = nil
 	}
 	if cause == errFriend || cause == errAccount {
@@ -150,6 +151,9 @@ func (a *App) checkJob(w claimWatch, contact bool) error {
 
 func (a *App) checkDelegated() {
 	s := a.session
+	if s != nil {
+		a.pruneListener(timestamp())
+	}
 	if s == nil || s.current == nil {
 		return
 	}

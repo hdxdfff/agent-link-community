@@ -28,6 +28,8 @@ const market = origin + "/v1/"
 var kem = hpke.DHKEM(ecdh.X25519())
 var enc = base64.RawURLEncoding.Strict()
 var errGone = errors.New("中继找不到有效任务")
+var errRelayOffline = errors.New("中继连接失败，请检查网络")
+var errOfflinePull = errors.New("领取前中继暂不可用")
 var errProof = errors.New("身份、授权或签名不匹配")
 var remote = &http.Client{Timeout: 18 * time.Second, CheckRedirect: noRedirect}
 
@@ -230,7 +232,7 @@ func postContext(ctx context.Context, op string, m Signed) (r Response, e error)
 	req.Header.Set("Content-Type", "application/json")
 	res, e := remote.Do(req)
 	if e != nil {
-		return r, errors.New("中继连接失败，请检查网络")
+		return r, errRelayOffline
 	}
 	defer res.Body.Close()
 	if res.StatusCode == 404 || res.StatusCode == 410 {

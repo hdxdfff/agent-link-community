@@ -34,7 +34,7 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
   type.value='bytes'
   const model=select(p,'推理位置与模型',{'':'读取可用模型…'})
   const minutes=select(p,'授权时长',{15:'15 分钟',60:'1 小时',1440:'24 小时'})
-  const limit=select(p,'请求上限',{1:'1 次',3:'3 次',10:'10 次'})
+  const limit=select(p,'请求上限',{1:'1 次',2:'2 次',3:'3 次',10:'10 次'})
   const alert=el(p,'p','')
   const go=el(p,'button','确认授权');go.className='primary';go.disabled=true
   const [local,cloud]=await Promise.all([api('models'),api('providers')])
@@ -59,9 +59,10 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
   run(go,async()=>{
    const [id,n]=chosen()
    if(id!=='local'&&!confirm(alert.textContent))return
+   const args=+limit.value>1?' --listen '+limit.value+' '+(+minutes.value*60):''
    await api('publish',{Card:f.card,Epoch:f.epoch,Kind:type.value,Model:n,Engine:id,Minutes:+minutes.value,Limit:+limit.value,Listed:0})
    dlg.close();await refresh()
-   banner(id==='sdk'?'授权已建立。在安装包 sdk 目录运行 python agentlink52.py 或 node agentlink52.mjs，然后请对方发起请求。':'授权已送达。对方可以从好友列表直接调用。')
+   banner(id==='sdk'?'授权已建立。在安装包 sdk 目录运行 python agentlink52.py'+args+' 或 node agentlink52.mjs'+args+'，再请对方发起请求。':'授权已送达。对方可以从好友列表直接调用。')
   })
  }
  function invoke(f){

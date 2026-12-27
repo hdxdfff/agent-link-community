@@ -19,9 +19,9 @@ from a2a.types import (
 )
 
 if __package__:
-    from .agentlink52 import serve_cancellable
+    from .agentlink52 import serve_cancellable, serve_session
 else:
-    from agentlink52 import serve_cancellable
+    from agentlink52 import serve_cancellable, serve_session
 
 SUBMITTED = TaskState.TASK_STATE_SUBMITTED
 WORKING = TaskState.TASK_STATE_WORKING
@@ -185,17 +185,15 @@ async def _run(executor, text, active, budget, interval=1.0):
         await _stop(executor, work, sink)
 
 
-def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120, budget=60):
-    """Wait for one authorized desktop request and return its job ID on relay acceptance.
-
-    allow(text) and release(input_text, answer) are mandatory, local, synchronous
-    policy checks. Only the literal bool True permits the next step. Run outside
-    an event loop in a dedicated process. The execution budget is cooperative.
-    """
+def _executor(executor):
     if not isinstance(executor, AgentExecutor) or not all(
         inspect.iscoroutinefunction(f) for f in (executor.execute, executor.cancel)
     ):
         raise TypeError("Expected a trusted async A2A AgentExecutor")
+    return executor
+
+
+def _checked_handler(factory, allow, release, timeout, budget):
     if not all(callable(f) and not inspect.iscoroutinefunction(f) for f in (allow, release)):
         raise TypeError("Provide explicit local input and output rules")
     if not (type(timeout) is int and 1 <= timeout <= 3600 and type(budget) is int and 1 <= budget <= 120):
@@ -210,6 +208,7 @@ def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120,
     def handle(text, active):
         try:
             _require(allow(_text(text)) is True and active() is True)
+            executor = _executor(factory(active))
             answer = asyncio.run(_run(executor, text, active, budget))
             _require(active() is True and release(text, answer) is True)
             return answer
@@ -217,7 +216,29 @@ def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120,
             # No task body, backend trace, path or model output crosses the adapter.
             raise ExchangeStopped("Stopped. Check input, grant, budget and result policy.") from None
 
+    return handle
+
+
+def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120, budget=60):
+    """Return the job ID after one approved response. Both policies must return literal True."""
+    _executor(executor)
+    handle = _checked_handler(lambda active: executor, allow, release, timeout, budget)
     return serve_cancellable(handle, timeout)
+
+
+def serve_executor_session(factory, *, allow, release, max_jobs, seconds=120, budget=60):
+    """Create one trusted executor per approved input. The factory receives active()."""
+    if not callable(factory) or inspect.iscoroutinefunction(factory):
+        raise TypeError("Provide a synchronous factory taking an active check")
+
+    def fresh(active):
+        executor = factory(active)
+        # Creation may take time. Recheck specifically after that step.
+        _require(active() is True)
+        return executor
+
+    handle = _checked_handler(fresh, allow, release, seconds, budget)
+    return serve_session(handle, max_jobs=max_jobs, seconds=seconds)
 
 
 class CountBytes(AgentExecutor):
@@ -236,15 +257,23 @@ def main():
     import argparse
     from importlib.metadata import version
 
-    parser = argparse.ArgumentParser(description="One text-only A2A executor for an Agent Link desktop grant.")
+    parser = argparse.ArgumentParser(description="Text-only A2A executor for one desktop grant.", allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Local synthetic example, no desktop or network")
     mode.add_argument("--serve", action="store_true", help="Claim one desktop request. Exact input: Hello, Agent Link!")
+    mode.add_argument("--listen", nargs=2, type=int, metavar=("MAX_JOBS","SECONDS"),
+                      help="Answer up to three exact Hello, Agent Link! requests under one approval")
     args = parser.parse_args()
     if args.check:
         result = asyncio.run(_run(CountBytes(), "Hello, Agent Link!", lambda: True, 3))
         _require(result == "18 UTF-8 bytes")
         print(f"Local A2A SDK {version('a2a-sdk')} OK. {result}. No desktop, network or model used.")
+    elif args.listen:
+        import json
+        result = serve_executor_session(lambda active: CountBytes(), max_jobs=args.listen[0], seconds=args.listen[1],
+                                        allow=lambda text: text == "Hello, Agent Link!",
+                                        release=lambda text, answer: answer == "18 UTF-8 bytes")
+        print(json.dumps(result))
     elif args.serve:
         print("Waiting for one approved desktop request (120 s).", flush=True)
         serve_executor_once(CountBytes(), allow=lambda text: text == "Hello, Agent Link!",

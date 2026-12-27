@@ -11,9 +11,9 @@ from a2a.server.tasks import TaskUpdater
 from a2a.types import Part
 
 if __package__:
-    from .agentlink_a2a import serve_executor_once
+    from .agentlink_a2a import serve_executor_once, serve_executor_session
 else:
-    from agentlink_a2a import serve_executor_once
+    from agentlink_a2a import serve_executor_once, serve_executor_session
 
 MODEL = "qwen3:8b"
 SAMPLES = (
@@ -52,8 +52,9 @@ def _local(port):
 
 
 class LocalTriage(AgentExecutor):
-    def __init__(self, port):
+    def __init__(self, port, active=None):
         self.port = port
+        self.active = active
 
     async def ready(self):
         # Check local availability before consuming a request.
@@ -69,6 +70,8 @@ class LocalTriage(AgentExecutor):
         await task.start_work()
         async with _local(self.port) as client:
             await _installed(client)
+            if self.active is not None and await asyncio.to_thread(self.active) is not True:
+                raise ValueError("Grant no longer active.")
             data = await _read(client, "/api/generate", json={
                 "model": MODEL, "stream": False, "think": False, "keep_alive": "1m",
                 "prompt": "Classify this ticket as billing, delivery or account. Reply with one label only.\n" + text,
@@ -88,15 +91,27 @@ class LocalTriage(AgentExecutor):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--port", type=int, default=11434, help="Your local Ollama port (default 11434)")
-    parser.add_argument("--serve", action="store_true", help="Claim one approved sample and call Qwen3 locally")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--serve", action="store_true", help="Claim one approved sample and call Qwen3 locally")
+    mode.add_argument("--listen", nargs=2, type=int, metavar=("MAX_JOBS","SECONDS"),
+                      help="Process up to three approved synthetic tickets with local Qwen3")
     args = parser.parse_args()
-    if not args.serve:
+    if not args.serve and not args.listen:
         parser.print_help()
         return
+    if args.listen and not (1 <= args.listen[0] <= 3 and 1 <= args.listen[1] <= 3600):
+        parser.error("Choose 1–3 jobs and 1–3600 seconds")
     instance = LocalTriage(args.port)
     asyncio.run(instance.ready())
+    if args.listen:
+        result = serve_executor_session(lambda active: LocalTriage(args.port, active),
+                                        max_jobs=args.listen[0], seconds=args.listen[1],
+                                        allow=lambda text: text in SAMPLES,
+                                        release=lambda text, label: text in SAMPLES and label in LABELS)
+        print(json.dumps(result))
+        return
     print("Local model ready. Waiting for one approved example (120 s).", flush=True)
     serve_executor_once(instance, allow=lambda text: text in SAMPLES,
                         release=lambda text, label: text in SAMPLES and label in LABELS)

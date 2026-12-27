@@ -5,9 +5,9 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import sys
 
 ROOT = Path(__file__).resolve().parent
-KIT = 'AgentLink-Desktop-A2A-1.0.0'
-SDK = 'ce3ea13e4b4c393362b8e26d86dc503cf115850583b3d1375475fe9673e34920'
-NAMES = ['A2A.md', 'agentlink52.py', 'agentlink_a2a.py', 'a2a_local.py',
+KIT = 'AgentLink-Desktop-A2A-1.1.0'
+SDK = 'a9844a33dcb05afcc1c4719f88356e4deb5cd77e8ca043d29b8b537218542284'
+NAMES = ['README.md', 'agentlink52.mjs', 'A2A.md', 'agentlink52.py', 'agentlink_a2a.py', 'a2a_local.py',
          'test_agentlink_a2a.py', 'test_a2a_exchange.py', 'requirements-a2a.txt']
 
 
@@ -18,7 +18,7 @@ def manifest(items):
 def build(out):
     parts = {name: (ROOT / name).read_bytes() for name in NAMES}
     if sha256(parts['agentlink52.py']).hexdigest() != SDK:
-        raise ValueError('Expected the public Agent Link 5.2.5 provider SDK')
+        raise ValueError('Expected the public Agent Link 5.2.7 provider SDK')
     parts['CONTENTS.sha256'] = manifest(parts)
     out.mkdir(parents=True, exist_ok=False)
     archive = out / (KIT + '.zip')
