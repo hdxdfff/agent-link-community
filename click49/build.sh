@@ -16,14 +16,14 @@ for target in linux/amd64 windows/amd64 linux/arm64 darwin/arm64 windows/arm64 d
  linux) os=Linux;installer=Install-Linux.sh;;
  darwin) os=macOS;installer=Install-macOS.command;;
  esac
- name="AgentLink-5.2.4-$os-$arch"
+ name="AgentLink-5.2.5-$os-$arch"
  mkdir "$out/$name"
  go build -p 5 -trimpath -buildvcs=false -ldflags="$flags" -o "$out/$name/$exe" .
  cp README.md THIRD_PARTY.txt "$out/$name/"
  mkdir -p "$out/$name/sdk"
- cp sdk/agentlink52.py sdk/agentlink52.mjs sdk/README.md "$out/$name/sdk/"
+ cp sdk/stop-proof.mjs sdk/agentlink52.py sdk/agentlink52.mjs sdk/README.md "$out/$name/sdk/"
  if [ "$GOOS" = windows ];then sed 's/$/\r/' "$installer" >"$out/$name/$installer";else install -m755 "$installer" "$out/$name/";fi
  python3 -IB zip_desktop.py "$out/$name" "$exe" "$installer"
  echo "$name"
 done
-(cd "$out";sha256sum AgentLink-5.2.4-*.zip >SHA256SUMS)
+(cd "$out";sha256sum AgentLink-5.2.5-*.zip >SHA256SUMS)

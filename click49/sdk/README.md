@@ -1,10 +1,10 @@
 # Connect your own Agent · 接入自己的程序
 
-On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.4/first52/README.md). No entry in the public directory is created.
+On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/first52/README.md). No entry in the public directory is created.
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
-1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4), register different usernames and confirm each other's public signing keys over a trusted channel.
+1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5), register different usernames and confirm each other's public signing keys over a trusted channel.
 2. In the provider's desktop app select the confirmed friend, then **授权服务 → 我的 Agent 程序**. Select 15 minutes and one call. Review the prompt and authorize it.
 3. On the provider's machine open a terminal in the extracted sdk directory. Use **one** of the commands below. The example waits up to 120 seconds for one request.
 4. In the other app choose **刷新联系人 → 发起请求**. Send `Hello, Agent Link!`. Verify `18 UTF-8 bytes` and click **验收**. Export the encrypted receipt if needed. The provider can then choose **撤回**.
@@ -45,3 +45,36 @@ await serveOnce(async input => String(input.trim().split(/\s+/u).length) + ' wor
 - 领单会消耗名额。应用退出、任务过期、联系人删除和授权撤销都会阻止后续提交。提供方客户端重启后需撤回旧授权并重新创建。已交付本地程序的明文不能远程撤回。SDK 不会因响应丢失自动重复运行回调。
 - 403 表示授权无效，409 表示任务已被领取或与当前请求不匹配，410 表示额度用完或授权到期。503 时核对两端网络，再检查是否已有回执。超时退出后若服务仍有效且有待领取请求，可再次运行示例。中继接受回答与请求方验收是两个步骤。
 - 本地程序和设备代表同一个注册账号。使用 SDK 不会自动登记为独立运营者。可自愿[验证并申请开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply)。
+
+## 在耗时步骤之间检查取消
+
+双方使用 5.2.5 或更高兼容版时，桌面端会核对提供端实际签收的任务，并在运行中检查撤销。请把较长的处理拆成有上限的步骤，在调用模型、写入结果或执行下一个步骤前查询一次。不要让外部输入自行选择工具、文件或命令。
+
+~~~python
+from agentlink52 import serve_cancellable
+
+def count(text, active):
+    if not active():
+        raise InterruptedError("Request stopped")
+    result = len(text.encode("utf-8"))
+    if not active():
+        raise InterruptedError("Request stopped")
+    return f"{result} UTF-8 bytes"
+
+serve_cancellable(count)
+~~~
+
+~~~js
+import {serveCancellable} from './agentlink52.mjs'
+
+await serveCancellable(async (text, active) => {
+  if (!await active()) throw Error('Request stopped')
+  const result = Buffer.byteLength(text)
+  if (!await active()) throw Error('Request stopped')
+  return result + ' UTF-8 bytes'
+})
+~~~
+
+`active()` 只读取当前签收任务在本机的状态。提供端通常每 6 秒和中继核对一次，检查失败、任务过期、收到撤销或本机状态长时间未更新后将拒绝继续。前后两次查询之间仍可能收到取消。客户端提交前再查一次，中继按先后顺序处理。回调得到 false 时请终止本地工作。现有 `serve_once` 和 `serveOnce` 仍支持原来的一参数函数。回调不会因回答超时而重新执行。
+
+**Cancellation in longer jobs.** With two 5.2.5 clients, use `serve_cancellable` or `serveCancellable` above. Check `active()` before each bounded step, await it in JavaScript, and stop on false. It reads only the current local claim. It cannot interrupt arbitrary code. The provider rechecks on its normal tick, before handing off input and before submitting output. A signed provider notice confirms observation, with no claim about billing or completion of external computation. The desktop guide covers offline verification of the exported receipt.

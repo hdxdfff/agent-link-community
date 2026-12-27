@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
@@ -89,8 +90,16 @@ func (k *Keys) names(op string, p Obj, recovery ed25519.PrivateKey, service *Sig
 	return page, nil
 }
 func (k *Keys) postName(op string, body Obj) (page Page, e error) {
+	return k.postNameContext(context.Background(), op, body)
+}
+func (k *Keys) postNameContext(ctx context.Context, op string, body Obj) (page Page, e error) {
 	b, _ := json.Marshal(body)
-	r, e := remote.Post(directory+"/v1/"+op, "application/json", bytes.NewReader(b))
+	req, e := http.NewRequestWithContext(ctx, http.MethodPost, directory+"/v1/"+op, bytes.NewReader(b))
+	if e != nil {
+		return page, e
+	}
+	req.Header.Set("Content-Type", "application/json")
+	r, e := remote.Do(req)
 	if e != nil {
 		return page, errChatNetwork
 	}

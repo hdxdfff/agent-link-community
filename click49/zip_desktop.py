@@ -9,7 +9,7 @@ def package(folder, binary, installer):
     if folder.is_symlink() or not folder.is_dir() or (folder / "sdk").is_symlink():
         raise ValueError("expected a local build folder")
     files = [binary, installer, "README.md", "THIRD_PARTY.txt", "sdk/README.md",
-             "sdk/agentlink52.mjs", "sdk/agentlink52.py"]
+             "sdk/stop-proof.mjs", "sdk/agentlink52.mjs", "sdk/agentlink52.py"]
     output = folder.with_suffix(folder.suffix + ".zip")
     expected = set(files) | {"sdk"}
     found = {p.relative_to(folder).as_posix() for p in folder.rglob("*")}

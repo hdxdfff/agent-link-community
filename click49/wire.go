@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/hpke"
@@ -45,6 +46,8 @@ type Record struct {
 	Confirm Signed `json:"confirm"`
 }
 type Response struct {
+	Request              string
+	Stop, Claim, Noticed *Signed
 	Service, Job, State  string
 	Offer                Signed
 	Record               *Record
@@ -216,8 +219,16 @@ func valid(m Signed, op, key string) bool {
 	return p["aud"] == origin && p["kind"] == op+"48" && p["key"] == key && num(p["at"]) > 0 && ed25519.Verify(public, canonical(p), sig)
 }
 func post(op string, m Signed) (r Response, e error) {
+	return postContext(context.Background(), op, m)
+}
+func postContext(ctx context.Context, op string, m Signed) (r Response, e error) {
 	b, _ := json.Marshal(m)
-	res, e := remote.Post(market+op, "application/json", bytes.NewReader(b))
+	req, e := http.NewRequestWithContext(ctx, http.MethodPost, market+op, bytes.NewReader(b))
+	if e != nil {
+		return r, e
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, e := remote.Do(req)
 	if e != nil {
 		return r, errors.New("中继连接失败，请检查网络")
 	}

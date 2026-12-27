@@ -3,7 +3,7 @@ let syncAccount
 import {draw} from './art.js'
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 const host=location.hostname==='127.0.0.1'
-const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.4/'
+const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.5/'
 const official='https://agent-link-first.agentlink-lab.workers.dev/services'
 const kinds={agent:'自有 Agent 服务',summary:'一句话摘要',translate:'翻译成英语',bytes:'UTF-8 字节数'}
 const samples=[['延迟分布','中位数、P95 与最大延迟'],['清理重复行','合并相同记录，保持原顺序'],['事件频次','按出现次数排列事件']]
@@ -27,12 +27,12 @@ function download(){
  el(p,'p','解压后运行 Install，登录时自动启动。Windows 使用独立窗口和 WebView2，macOS 与 Linux 通过本机浏览器操作。无需 Python。')
  for(const [os,arch] of [['Windows','x64'],['Windows','arm64'],['macOS','arm64'],['macOS','x64'],['Linux','x64'],['Linux','arm64']]){
   const a=el(p,'a',os+' · '+(os==='macOS'?(arch==='arm64'?'Apple 芯片':'Intel'):arch)+'　↓')
-  a.className='link';a.href=root+'AgentLink-5.2.4-'+os+'-'+arch+'.zip'
+  a.className='link';a.href=root+'AgentLink-5.2.5-'+os+'-'+arch+'.zip'
  }
  el(p,'p','预览版未做系统代码签名或公证。请遵循设备安全策略。模型服务需另备本机 Ollama，字节统计可以直接使用。')
  el(p,'a','下载 SHA256 校验清单 ↗').href=root+'SHA256SUMS'
  const help=el(p,'p','安装包内含 sdk 目录。')
- el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.4/click49/sdk'
+ el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.5/click49/sdk'
 }
 async function api(op,data={}){
  const res=await fetch('/local',{method:'POST',headers:{'Content-Type':'application/json','X-Local':secret},body:JSON.stringify({op,...data})})
@@ -149,7 +149,7 @@ async function update(){
 }
 function activity(p,title,op,data,warning){
  const b=el(p,'button',title)
- run(b,async()=>{if(warning&&!confirm(warning))return;await api(op,data);await refresh()})
+ run(b,async()=>{if(warning&&!confirm(warning))return;try{await api(op,data)}finally{await refresh()}})
 }
 async function refresh(){
  const s=await api('state');me=s.card;syncAccount?.(s)
@@ -160,7 +160,7 @@ async function refresh(){
   if(!x.ID)continue
   const h=x===s.host,expired=x.Until*1000<=Date.now()
   const p=el(box,'div','');p.className='activity'
-  el(p,'h3',(h?kinds[x.Kind]:'我的请求')+' · '+(expired&&!x.Done?'已到期':x.Status))
+  el(p,'h3',(h?kinds[x.Kind]:'我的请求')+' · '+(expired&&!x.Done?(x.Stop?'已到期，取消未获确认':'已到期'):x.Status))
   el(p,'p',x.ID.slice(0,12)+'… · '+date(x.Until)+' 到期'+(h?' · 本机剩余 '+x.Left+' 次':''))
   if(h&&!expired){
    if(!x.Stopped&&x.Engine==='sdk')el(p,'p','在安装包 sdk 目录运行 python agentlink52.py 或 node agentlink52.mjs。服务文件仅供本机使用，切勿发送。')
@@ -171,11 +171,14 @@ async function refresh(){
   if(s.result)el(p,'p',s.result)
   if(!x.Done&&!expired){
    if(s.result){for(const [t,d]of [['验收','accept'],['提出争议','dispute']])activity(p,t,'confirm',{ID:x.Job,Decision:d})}
-   else activity(p,'取消请求','cancel',{ID:x.Job})
+   else activity(p,x.Stop?'重试取消':'取消请求','cancel',{ID:x.Job})
   }
-  if(x.Receipt)el(p,'button','导出加密回执',()=>{
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(x.Receipt)],{type:'application/json'}))
-   a.download='receipt-'+x.Job+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+  const stopped=x.Stop?.Noticed&&x.Stop.Intent.p.kind==='stop48'
+  if(s.checkCode&&(!x.Done||stopped))el(p,'button','查看核对码',()=>share('请求核对码',s.checkCode,'请在取消前另存。核对码绑定双方公钥、服务与本次请求。'))
+  if(x.Receipt||stopped)el(p,'button',stopped?'导出取消凭证':'导出加密回执',()=>{
+   const data=stopped?{format:'AgentLink/Stop/1',intent:x.Stop.Intent,claim:x.Stop.Claim,noticed:x.Stop.Noticed}:x.Receipt
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+   a.download=(stopped?'cancel-':'receipt-')+x.Job+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   })
  }
  if(!box.children.length)el(box,'p','尚未授权任何服务。')

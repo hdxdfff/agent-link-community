@@ -1,6 +1,6 @@
-# Independent Network 5.2.4 · 私信与设备
+# Independent Network 5.2.5 · 私信与设备
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 ## 两个人第一次聊天
 
@@ -51,7 +51,7 @@
 
 每个设备以签名请求建立一条 WSS 连接。鉴权放在请求头，地址不带登录参数。连接只传递聊天、设备、联系人、回执发生变化的提示。每次获取内容仍需单独签名并校验当前设备、好友关系和消息。WS 不承载正文、模型指令或任务授权。
 
-客户端断线时回到签名拉取，重连时补收。设备关联不会回填旧密文。5.1.1 使用旧版拉取，5.2.4 可与其互发。通知、收件、显示、运行模型分别控制。
+客户端断线时回到签名拉取，重连时补收。设备关联不会回填旧密文。5.1.1 使用旧版拉取，5.2.5 可与其互发。通知、收件、显示、运行模型分别控制。
 
 ## 从上次漏看的消息继续
 

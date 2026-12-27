@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
@@ -22,6 +23,7 @@ type providerSession struct {
 	lastSum      [32]byte
 }
 type localJob struct {
+	checked          int64
 	job, claim, text string
 	until            int64
 	pending          *Signed
@@ -119,6 +121,9 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		s.nextPoll = timestamp() + 4
 		// Claim under the same lock as revoke. A second poll cannot claim the job.
 		if e := a.serve(); e != nil {
+			if e == errJobStopped {
+				return 410, nil
+			}
 			if h.Stopped {
 				a.clearSession()
 				return 403, nil
@@ -132,6 +137,16 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		text := j.text
 		j.text = ""
 		return 200, Obj{"job": j.job, "text": text, "until": j.until}
+	}
+	if x.Op == "active" && len(x.Job) == 64 && x.Text == "" {
+		j := s.current
+		if j == nil || j.job != x.Job || j.pending != nil || timestamp() >= j.until || !h.Seen[x.Job] {
+			return 409, nil
+		}
+		if j.checked < timestamp()-20 || j.checked > timestamp()+1 {
+			return 409, nil
+		}
+		return 200, Obj{"active": true, "until": j.until}
 	}
 	if x.Op != "answer" || len(x.Job) != 64 || len(x.Text) > 1400 || strings.TrimSpace(x.Text) == "" || !utf8.ValidString(x.Text) {
 		return 400, nil
@@ -164,7 +179,11 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	if e != nil {
 		return 403, nil
 	}
+	w := a.watchJob(j.job, j.claim)
 	if j.pending == nil {
+		if e := a.checkJob(w, false); e != nil || timestamp() >= j.until {
+			return 410, nil
+		}
 		msg, e := a.keys.seal("answer", Obj{"job": j.job, "claim": j.claim}, to, x.Text)
 		if e != nil {
 			return 400, nil
@@ -175,6 +194,10 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	// A lost response may be retried with exactly the original encrypted envelope.
 	v, e := post("answer", *j.pending)
 	if e != nil {
+		if stop, check := w.permission(context.Background(), false); check == errJobStopped {
+			_ = a.endJob(w, stop, check)
+			return 410, nil
+		}
 		return 503, nil
 	}
 	if !verified(v.Record, h.ID, a.keys.pub, pk, 4) || ref(v.Record.Answer) != ref(*j.pending) {

@@ -24,6 +24,8 @@ type Grant struct {
 	Stopped                       bool
 }
 type Request struct {
+	Stop                  *cancellation `json:",omitempty"`
+	Epoch                 string        `json:",omitempty"`
 	ID, Card, Job, Status string
 	Until                 int64
 	Done                  bool
@@ -44,6 +46,7 @@ type State struct {
 	Out      Request
 }
 type App struct {
+	nextStopCheck int64
 	draftSessions map[string]draftSession
 	port          int
 	session       *providerSession
@@ -105,6 +108,9 @@ func load(dir string) (*App, error) {
 		a.Host.Stopped = true
 		a.Host.Status = "客户端已重启，程序接入已停用，请撤回后重新授权"
 	}
+	if e = a.restoreStop(); e != nil {
+		return nil, e
+	}
 	r := a.Out
 	if r.Receipt != nil {
 		pk, _, e := peer(r.Card)
@@ -148,8 +154,9 @@ func ollama(ctx context.Context, path string, p Obj, out any) error {
 	}
 	return nil
 }
-func models() []string {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+func models() []string { return modelsContext(context.Background()) }
+func modelsContext(parent context.Context) []string {
+	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 	defer cancel()
 	var v struct {
 		Models []struct {
@@ -177,7 +184,7 @@ func run(ctx context.Context, h Grant, text string) (string, error) {
 	if h.Engine != "" && h.Engine != "local" {
 		return generate(ctx, local, h, text)
 	}
-	if !slices.Contains(models(), h.Model) {
+	if !slices.Contains(modelsContext(ctx), h.Model) {
 		return "", errModel
 	}
 	var v struct {
@@ -222,7 +229,7 @@ func (a *App) action(x Input) (any, error) {
 	case "list", "invite", "drop":
 		return a.social(x)
 	case "state":
-		return jsonState(Obj{"prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
+		return jsonState(Obj{"checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {
@@ -332,7 +339,7 @@ func (a *App) action(x Input) (any, error) {
 		if e != nil {
 			return nil, e
 		}
-		*r = Request{ID: sid, Card: card, Job: ref(m), Status: "等待中继确认", Until: until, Pending: &m}
+		*r = Request{Epoch: x.Epoch, ID: sid, Card: card, Job: ref(m), Status: "等待中继确认", Until: until, Pending: &m}
 		a.result = ""
 		if e = a.save(); e != nil {
 			return nil, e
@@ -350,16 +357,9 @@ func (a *App) action(x Input) (any, error) {
 		if x.ID != r.Job || r.Job == "" || r.Done {
 			return nil, errProof
 		}
-		v, e := k.send("cancel", Obj{"job": r.Job})
-		if e != nil {
+		if e := a.beginStop(); e != nil {
 			return nil, e
 		}
-		if !v.Cancelled {
-			return nil, errProof
-		}
-		r.Done = true
-		r.Pending = nil
-		r.Status = "已取消"
 	case "confirm":
 		if r.Job == "" || x.ID != r.Job || r.Done || a.result == "" || (x.Decision != "accept" && x.Decision != "dispute") {
 			return nil, errProof
@@ -388,6 +388,12 @@ func (a *App) read(decision string) error {
 	}
 	r.Pending = nil
 	if v.State == "cancelled" {
+		if v.Stop != nil {
+			return a.acceptStop(v)
+		}
+		if r.Stop != nil {
+			return errProof
+		}
 		r.Pending = nil
 		r.Status = "已取消"
 		r.Done = true
@@ -491,11 +497,15 @@ func (a *App) serve() error {
 	if e = a.save(); e != nil {
 		return e
 	}
+	w := a.watchJob(job, ref(claim))
 	if h.Engine == "sdk" {
+		if e = a.checkJob(w, false); e != nil {
+			return e
+		}
 		if a.session == nil || a.session.grant != h.ID || timestamp() >= h.Until {
 			return errProof
 		}
-		a.session.current = &localJob{job: job, claim: ref(claim), text: text, until: min(timestamp()+150, h.Until)}
+		a.session.current = &localJob{checked: timestamp(), job: job, claim: ref(claim), text: text, until: min(timestamp()+150, h.Until)}
 		h.Status = "本机程序已领取"
 		return nil
 	}
@@ -503,7 +513,7 @@ func (a *App) serve() error {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(min(timestamp()+150, h.Until), 0))
 	a.stop = cancel
 	a.Unlock()
-	out, e := run(ctx, snap, text)
+	out, stopped, e := w.supervise(ctx, 4*time.Second, func(runtime context.Context) (string, error) { return run(runtime, snap, text) })
 	a.Lock()
 	cancel()
 	a.stop = nil
@@ -511,6 +521,9 @@ func (a *App) serve() error {
 		return nil
 	}
 	if e != nil {
+		if e == errJobStopped || e == errWorkUnclear || e == errFriend || e == errAccount {
+			return a.endJob(w, stopped, e)
+		}
 		return e
 	}
 	if e := a.guard(h); e != nil {
@@ -521,12 +534,18 @@ func (a *App) serve() error {
 		}
 		return e
 	}
+	if e = a.checkJob(w, false); e != nil {
+		return e
+	}
 	m, e := k.seal("answer", Obj{"job": job, "claim": ref(claim)}, to, out)
 	if e != nil {
 		return e
 	}
 	v, e = post("answer", m)
 	if e != nil {
+		if stop, check := w.permission(context.Background(), false); check == errJobStopped {
+			return a.endJob(w, stop, check)
+		}
 		return e
 	}
 	if !verified(v.Record, h.ID, k.pub, pk, 4) || ref(v.Record.Answer) != ref(m) {
@@ -556,17 +575,23 @@ func (a *App) tick() {
 	a.Lock()
 	defer a.Unlock()
 	_ = a.pruneJournal(timestamp())
+	if a.Out.Stop != nil {
+		a.refreshStop()
+	}
 	h, r := &a.Host, &a.Out
 	old := h.Status
 	if a.session != nil && (h.Stopped || h.Until <= timestamp()) {
 		a.clearSession()
 	}
+	if a.session != nil {
+		a.checkDelegated()
+	}
 	if h.Engine != "sdk" && !h.Stopped && h.Until > timestamp() && h.Left > 0 {
 		if e := a.serve(); e != nil {
 			if h.Stopped {
 				h.Status = "关系或设备已变更，停止服务"
-			} else if e == errModel {
-				h.Status = errModel.Error()
+			} else if e == errModel || e == errJobStopped || e == errWorkUnclear {
+				h.Status = e.Error()
 			} else {
 				h.Status = "本轮未完成，请检查授权和网络"
 			}
@@ -575,9 +600,22 @@ func (a *App) tick() {
 	if h.Status != old {
 		a.save()
 	}
+	if r.Stop != nil {
+		return
+	}
 	if r.Until > timestamp() && !r.Done && a.result == "" {
 		prev := r.Status
 		if r.Pending != nil && num(r.Pending.P["at"]) > timestamp()-105 {
+			if r.Epoch != "" {
+				if _, e := a.relation(r.Card, r.Epoch, "pair", nil); e != nil {
+					if e == errFriend || e == errAccount {
+						if a.beginStop() == nil {
+							_ = a.save()
+						}
+					}
+					return
+				}
+			}
 			m := *r.Pending
 			if valid(m, "call", a.keys.pub) && ref(m) == r.Job && m.P["service"] == r.ID {
 				if v, e := post("call", m); e == nil && v.Job == r.Job {
