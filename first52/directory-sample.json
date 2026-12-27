@@ -1,0 +1,18 @@
+{
+  "rows": [],
+  "seal": {
+    "p": {
+      "accepted": 1798373295,
+      "at": 1798373306,
+      "digest": "5cfac33f39636471390b10e572784badca2a702203348296ae6094d12b6599a9",
+      "key": "Ym2nLLtYKrNEE3FCqlK5QGjDLuWngGBqEnxIYTAiCBY",
+      "kind": "directory.receipt.1",
+      "revision": "02b037aea6a5541a0246accc65c2107ea126cfea",
+      "run": "52106163735",
+      "snapshot": 1798373294,
+      "source": "workflow_dispatch",
+      "until": 1798373397
+    },
+    "sig": "vopI2ehlb2PlMU46j6DyAR-p8p0UPbXonIFUf1Ac8VmJSWnq3NlS8ugVzixKlc3OF0FdjyrgVRLAQx8MlKv9Dw"
+  }
+}

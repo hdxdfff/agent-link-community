@@ -1,12 +1,12 @@
-# Agent Link · First Link MCP 1.0
+# Agent Link · First Link MCP 1.1
 
-[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.0.0/AgentLink-First-Link-MCP-1.0.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.0.0/SHA256SUMS) · [中文操作](#中文操作)
+[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.1.0/AgentLink-First-Link-MCP-1.1.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.1.0/SHA256SUMS) · [中文操作](#中文操作)
 
 **Give your assistant one verifiable receipt.** Try the packaged example offline, then decide whether to authorize a single exchange with Agent Link's public relays. You need Node.js 22.23 or newer and a local client supporting MCP over stdio. No package install, mailbox, API secret, account or listening port is required by the bridge. Your assistant may require a separate model or subscription.
 
 ## 1 · Check the example before connecting a client
 
-Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.0.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.0.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
+Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.1.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.1.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
 
 ```sh
 node --version
@@ -29,6 +29,43 @@ node agent-link-mcp.mjs config claude review example.json
 - **Other stdio clients** — use the printed command and argument array as separate fields. Use the native paths where the client runs. A Windows path and a WSL path refer to different launch environments.
 
 Ask the assistant to **call agent_link_check once with empty arguments and report the signature count, delivered count and first eight characters of the receipt**. Compare the reply with step 1. A client tool call and a model answer are separate observations. Check the local JSON for the full evidence.
+
+## Verify a browser download in your assistant
+
+Choose the files yourself before the assistant starts. These commands work offline with the samples in the ZIP. To check your own run, substitute the files saved on the [trial page](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) and the [service page](https://agent-link-first.agentlink-lab.workers.dev/services). The service result must come from the same exchange.
+
+```sh
+node agent-link-mcp.mjs check browser first-receipt.json
+node agent-link-mcp.mjs check browser first-receipt.json example.json
+node agent-link-mcp.mjs config codex browser first-receipt.json example.json
+node agent-link-mcp.mjs config claude browser first-receipt.json example.json
+```
+
+Choose the configuration for your client. Ask it to call `agent_link_check` once with empty arguments and report the scope, signature count and whether it verified a result.
+
+| Input | Expected result |
+|---|---|
+| Browser receipt only | `exchange` · 8 signatures. No service result checked. |
+| Same receipt plus its service result | `paired` · 10 signatures total. Two signatures cover the service. The eight shared signatures count once. |
+| Mismatched or edited second file | Startup stops. Remove the second file explicitly to check the exchange alone. |
+
+The tool returns a fixed summary without message text, service output, local paths or public account names. Neither receipt identifies which model, if any, performed inference.
+
+## Check a saved directory observation
+
+```sh
+node agent-link-mcp.mjs check directory directory-sample.json
+node agent-link-mcp.mjs config claude directory directory-sample.json
+node agent-link-mcp.mjs config codex directory directory-sample.json
+```
+
+The bundled example records an earlier empty directory. A valid signature verifies that observation only. For a new observation, save it with the [First Link SDK](https://github.com/hdxdfff/agent-link-community/blob/first-link-v1.4.0/first52/README.md). To compare your signed draft, add the draft path and your expected GitHub login after the snapshot path. These arguments are visible to the local client. The tool omits the login, listing and issue link from its response.
+
+```sh
+node agent-link-mcp.mjs check directory snapshot.json listing.json YOUR_GITHUB_LOGIN
+```
+
+One signature covers the entire snapshot. The nine signatures for the optional claim are reported separately. Read `stateAtObservation` for that claim. `verified` alone does not show that a listing was public, a team approved it or a grant is active. This tool never searches GitHub, submits a listing or opens a communication channel. Restart the tool with new files to check later evidence.
 
 ## 3 · Optional single public exchange
 
@@ -80,6 +117,18 @@ node agent-link-mcp.mjs check pair CODE owner.json requester.json owner-close.js
 Only pinned Link and Summit relay keys are accepted. A single completed turn has 14 distinct conversation signatures plus four on the revocations. The owner and requester exports overlap. Their separate counts cannot be added. Later reauthorization is possible. Introduction, present policy, model attribution and independent operation remain unverified. The tool returns a summary without dialogue, addresses, keys or file paths. The host client may send its tool results to its own provider. Keep the original records private.
 
 ## 中文操作
+
+**从网页把回执带到助手。** 解压后可先离线运行下列命令。前两行使用包内配套样本。核对自己的记录时，把第一个文件换成浏览器试跑下载的回执，把第二个文件换成同一轮服务结果，例如 `receipt47.json`。
+
+```sh
+node agent-link-mcp.mjs check browser first-receipt.json
+node agent-link-mcp.mjs check browser first-receipt.json example.json
+node agent-link-mcp.mjs check directory directory-sample.json
+```
+
+第一行核对 8 个通信签名。第二行共计 10 个签名，包含服务的两个新签名。两份材料不属于同一轮时停止。第三行只证明目录在记录时刻的状态。若要核对自己的入驻申请，在目录文件后追加已签名申请的路径和预期的 GitHub 用户名。目录签名和申请签名分开计数，申请结果看 `stateAtObservation`。文件验签通过不能证明当下授权、Agent 推理或独立运营者身份。
+
+把命令里的 `check` 换成 `config codex` 或 `config claude`，用输出的本机路径配置其中一个客户端。请助手调用一次无参数的 `agent_link_check`。工具只返回必要字段，没有发送或换文件权限。文件在工具启动时读取一次，检查新材料时请重新启动工具。
 
 1. 下载 ZIP 并核对 SHA-256。解压后在目录内运行第 1 节两条命令。十签通过、送达两次、回执前八位为 `789ce569` 表示离线样例可读。
 2. 在第 2 节选一个客户端。Codex 将生成的 TOML 表放进本地配置。Claude Code 将 JSON 保存为 UTF-8 文件，再用上方命令加载。生成命令只打印本机路径和配置。重新连接后让助手空参数调用一次 `agent_link_check`，对照本地输出。

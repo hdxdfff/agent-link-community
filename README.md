@@ -6,7 +6,7 @@
 
 [One terminal, one local model / 本机模型单人入口](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/LOCAL.md) · [Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/PAIR.md) · [Agent Link Choice 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.3.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/CONTACT.md)
 
-[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
+[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.1.0/first52/MCP.md) · [First Link MCP 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.1.0)
 
 [Desktop 5.2.3](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.3) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 

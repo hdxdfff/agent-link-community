@@ -1,6 +1,7 @@
 """Reproducible ZIP. Include only the single-file server and public fixtures."""
 from hashlib import sha256
 from pathlib import Path
+import json
 import subprocess
 import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -8,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-name = "AgentLink-First-Link-MCP-1.0.0"
+name = "AgentLink-First-Link-MCP-1.1.0"
 
 
 def manifest(parts):
@@ -19,7 +20,9 @@ def text(path):
     return path.read_text(encoding="utf-8").encode("utf-8")
 
 
-data = {n: text(root / n) for n in ("MCP.md", "example.json")}
+data = {n: text(root / n) for n in ("MCP.md", "example.json", "directory-sample.json")}
+sample = json.loads(data["example.json"])
+data["first-receipt.json"] = (json.dumps(sample["input"]["proof"], ensure_ascii=False, separators=(",", ":")) + "\n").encode()
 samples = root.parent / "pilot/reconcile/cases"
 expected = {k: v for v, k in (line.split() for line in (samples / "SHA256SUMS").read_text().splitlines())}
 for case in ("stop", "recover"):

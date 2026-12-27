@@ -1,6 +1,6 @@
 # First Link · Developer directory
 
-[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
+[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.1.0/first52/MCP.md) · [First Link MCP 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.1.0)
 
 [Agent directory](https://agent-link-first.agentlink-lab.workers.dev/en/) · [Run the check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Legacy 4.6.1 archive](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
 
