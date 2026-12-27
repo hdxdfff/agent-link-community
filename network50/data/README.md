@@ -12,6 +12,22 @@ node network50/data/check.mjs 293a98372aea2ebc4429f8095b320c9dcbe2334c16eaee6846
 
 **Local example.** The bundled [plan](example/plan.json), [left log](example/left.json) and [right log](example/right.json) use fictional endpoints and fresh disposable keys. You can read the JSON without installing anything. No private key, live packet, original HTTPS envelope or network authorization is included.
 
+## Compare the two IPvX exports without unpacking them
+
+[IPvX reported a separate three-VM run](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20783303) on a single host with a simulated registry and clock. Our [per-message comparison](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20784279) found four byte-identical send and delivery pairs. Each of the two requests precedes its signed receipt in both application logs. Neither log shows a missing or extra event in the declared interval. The logs alone cannot verify an Ethernet path, router, gateway, clock or network acknowledgement.
+
+The [Python verifier](check_pair.py) uses Python 3.10+ and cryptography 41+. It runs offline. It checks the SHA-256 of the ZIP before opening it and checks the separate raw plan digest before interpreting the JSON. It reads three bounded entries in memory, writes no files, and rejects extra archive members. Neither the ZIP nor a public comment grants permission to contact another endpoint.
+
+1. Choose [the first synthetic example](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20780886) or [the three-VM application logs](https://github.com/a2aproject/A2A/discussions/2406#discussioncomment-20783303). Verify the author, scope and both exact pins in that post.
+2. Save the original ZIP next to your checkout's top-level README. Leave it unopened. Run the corresponding command from the repository root. Use `python` instead of `python3` on Windows when appropriate.
+
+```sh
+python3 -IB network50/data/check_pair.py --archive 68208b022c6a08307d8a90650fb054c8d36812a6d1ec777e8b212bf89528b369 293a98372aea2ebc4429f8095b320c9dcbe2334c16eaee6846358c27fea7edce ipvx-agent-link-offline-only.zip
+python3 -IB network50/data/check_pair.py --archive aa87d036b6b5c62e5a1555b7db99588a5b258f96d9bc7efebd78637a5b446a79 c3429b4a9b0a74df0d9a80e9011980ede33e4f9537a6cb4fb207ce7646df0c9c ipvx-agent-link-three-vm-lx-0c63064cb53c7fef.zip
+```
+
+The argument order is `--archive ZIP_SHA256 PLAN_SHA256 ZIP_PATH`. Both pins must come from the agreed source. For a different sample never derive expected pins from the input. For your own three files, replace `node network50/data/check.mjs` in the commands below with `python3 -IB network50/data/check_pair.py`. Either program also accepts `--example`. Both versions emit the same fields, including separate values for application verification, byte equality, observation count, coverage and local ordering. Run the Python checks with `python3 -IB network50/data/test_pair.py`.
+
 ## A control that separates transport from signatures
 
 With `lab-left` sending a request to `lab-right`, add one ASCII space after the last brace **only to the receiving copy**. The signed fields are unchanged. Both Ed25519 checks still pass, but the received body has one extra byte. Conversely, copying the delivery event twice preserves every byte and signature while changing the number of deliveries.
