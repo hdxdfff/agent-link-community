@@ -34,6 +34,8 @@ async function localRequest(req,res){
  const parts=[]
  for await(const chunk of req)parts.push(chunk)
  const body=Buffer.concat(parts)
+ assert(!body.includes('draft-only-')&&!body.includes('draft50')&&!body.includes('DraftID'),'local draft leaked to relay')
+ if(mode==='offline'){res.writeHead(503).end();return}
  const line=req.url==='/v1/line'
  if(line){
   const sent=JSON.parse(body.toString('utf8')).msg
@@ -85,7 +87,7 @@ async function initialize(){
  browser=await chromium.launch()
 }
 
-async function desktop(name){
+async function desktop(name,owner){
  const home=path.join(scratch,name),file=path.join(home,'running')
  const old=fs.existsSync(file)&&fs.readFileSync(file,'utf8')
  const proc=cp.spawn(bin,['--background'],{env:{AL49_HOME:home,HOME:scratch,PATH:process.env.PATH,NO_PROXY:'*'},stdio:'ignore'})
@@ -101,11 +103,20 @@ async function desktop(name){
   if(!res.ok)throw Error('local request failed: '+op)
   return res.json()
  }
- if(!(await api('state')).name)await api('enroll',{Name:name,Code:crypto.randomBytes(32).toString('base64url')})
+ if(!(await api('state')).name){
+  if(owner){
+   const Name=owner.name
+   const {code:Code,key}=await api('join',{Name})
+   const {card:Card,key:preview}=await owner.api('preview',{Code})
+   assert.equal(preview,key)
+   await owner.api('attach',{Code,Card})
+   await api('connect',{Name})
+  }else await api('enroll',{Name:name,Code:crypto.randomBytes(32).toString('base64url')})
+ }
  const state=await api('state')
- assert.equal(state.name,name)
+ assert.equal(state.name,owner?.name||name)
  async function page(w){
-  const tab=await browser.newPage({viewport:{width:w,height:w>600?920:844}})
+  const tab=await browser.newPage({viewport:{width:w,height:w===1440?940:w>600?920:844}})
   tab.setDefaultTimeout(14000)
   tab.on('pageerror',()=>failures.push('client script error'))
   await tab.route('**/*',r=>{
@@ -219,6 +230,12 @@ async function unreadViews(){
 }
 async function main(){
  await initialize()
+ if(process.argv.includes('--drafts')||process.argv.includes('--draft-devices')){
+  const {resume,devices}=require('./drafts.cjs')
+  await (process.argv.includes('--drafts')?resume:devices)({desktop,eventually,recorded,expectText,mode:v=>{mode=v}})
+  assert.deepEqual(failures,[])
+  return
+ }
  if(process.argv.includes('--read-window')){await unreadViews();assert.deepEqual(failures,[]);return}
  let a=await desktop('local_alder')
  const b=await desktop('local_hazel')
@@ -323,7 +340,7 @@ async function main(){
 main().catch(e=>{
  const lines=String(e.stack).split('\n')
  console.error(e.name,lines[0].replace(/[a-zA-Z0-9_/-]{32,}/g,'[omitted]').split('#')[0].slice(0,96),
-  lines.filter(x=>x.includes('recover-send.cjs')).map(x=>x.split('recover-send.cjs').pop()).slice(0,3))
+  lines.filter(x=>/\/(?:recover-send|drafts)\.cjs/.test(x)).map(x=>x.split('/').pop().split('#')[0]).slice(0,3))
  process.exitCode=1
 }).finally(async()=>{
  if(browser)await browser.close()

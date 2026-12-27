@@ -48,7 +48,11 @@ func bindingFor(v Page) string {
 // Copy the maps before writing. A disk error must not remove the old
 // guard in memory or permit new traffic before the record is durable.
 func (a *App) changeJournal(update func()) error {
-	before, prev := a.Flights, a.Acks
+	before, prev, drafts := a.Flights, a.Acks, a.Drafts
+	a.Drafts = maps.Clone(drafts)
+	if a.Drafts == nil {
+		a.Drafts = map[string]Signed{}
+	}
 	a.Flights = maps.Clone(before)
 	a.Acks = maps.Clone(prev)
 	if a.Flights == nil {
@@ -59,7 +63,7 @@ func (a *App) changeJournal(update func()) error {
 	}
 	update()
 	if err := a.save(); err != nil {
-		a.Flights, a.Acks = before, prev
+		a.Flights, a.Acks, a.Drafts = before, prev, drafts
 		return err
 	}
 	return nil
@@ -70,6 +74,12 @@ func (a *App) pruneJournal(t int64) error {
 		return at > 0 && at <= t-localWindow
 	}
 	remove := false
+	for _, d := range a.Drafts {
+		if num(d.P["until"]) <= t {
+			remove = true
+			break
+		}
+	}
 	for _, f := range a.Flights {
 		if expire(num(f.Envelope.Msg.P["at"])) {
 			remove = true
@@ -86,6 +96,11 @@ func (a *App) pruneJournal(t int64) error {
 		return nil
 	}
 	return a.changeJournal(func() {
+		for epoch, d := range a.Drafts {
+			if num(d.P["until"]) <= t {
+				delete(a.Drafts, epoch)
+			}
+		}
 		for epoch, f := range a.Flights {
 			if expire(num(f.Envelope.Msg.P["at"])) {
 				delete(a.Flights, epoch)
@@ -100,7 +115,17 @@ func (a *App) pruneJournal(t int64) error {
 }
 
 func (a *App) forgetChat(target string) error {
+	for epoch, s := range a.draftSessions {
+		if s.Target == target {
+			delete(a.draftSessions, epoch)
+		}
+	}
 	return a.changeJournal(func() {
+		for epoch, d := range a.Drafts {
+			if d.P["target"] == target {
+				delete(a.Drafts, epoch)
+			}
+		}
 		for epoch, f := range a.Flights {
 			if f.Envelope.Msg.P["target"] == target {
 				delete(a.Flights, epoch)
@@ -161,7 +186,18 @@ func (a *App) remember(x Input, v Page, c contactKeys, owner, target string) (fl
 			return flight{}, errAccount
 		}
 	}
-	f.Binding = signed50(a.keys.ed, Obj{"kind": "journal50", "id": ref(m), "attempt": attempt, "attachments": bindingFor(v)})
+	entry := Obj{"kind": "journal50", "id": ref(m), "attempt": attempt, "attachments": bindingFor(v)}
+	if x.DraftID != "" {
+		d, ok := a.Drafts[x.Epoch]
+		if !ok || ref(d) != x.DraftID {
+			return flight{}, errDraftChanged
+		}
+		if a.draftBlocked() || !a.checkDraft(d, a.draftSession(v, target), x) {
+			return flight{}, errDraftAccess
+		}
+		entry["draft"] = x.DraftID
+	}
+	f.Binding = signed50(a.keys.ed, entry)
 	return f, a.changeJournal(func() { a.Flights[x.Epoch] = f })
 }
 
@@ -169,6 +205,7 @@ func (a *App) commitLine(epoch string, f flight) (string, error) {
 	id := ref(f.Envelope.Msg)
 	err := a.changeJournal(func() {
 		delete(a.Flights, epoch)
+		a.retireDraft(epoch, f)
 		attempt := str(f.Binding.P, "attempt")
 		a.Acks[attempt] = localAck{id, epoch, str(f.Envelope.Msg.P, "target"), timestamp()}
 		if len(a.Acks) > 128 {
@@ -265,5 +302,8 @@ func (a *App) dismiss(x Input) (any, error) {
 	if e != nil || id != x.ID {
 		return nil, errProof
 	}
-	return true, a.changeJournal(func() { delete(a.Flights, x.Epoch) })
+	return true, a.changeJournal(func() {
+		delete(a.Flights, x.Epoch)
+		a.retireDraft(x.Epoch, f)
+	})
 }

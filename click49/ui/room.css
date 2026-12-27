@@ -60,9 +60,9 @@
  #room .orbit{width:100%;margin:15px auto}
  #room .headbar{padding-left:34px;border-color:#342c49}
  #room .headbar strong{font-size:23px}
- #room .lines{padding:23px 36px;background:radial-gradient(ellipse at 40% 0,#271b45,transparent 70%)}
- #room .lines>p{padding:0 0 22px}
- #room .bubble{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:1fr 42px 1fr;grid-template-rows:auto auto;padding:4px 0 9px;position:relative}
+ #room .lines{padding:15px 36px 10px;background:radial-gradient(ellipse at 40% 0,#271b45,transparent 70%)}
+ #room .lines>p{padding:0 0 15px}
+ #room .bubble{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:1fr 42px 1fr;grid-template-rows:auto auto;padding:4px 0 6px;position:relative}
  #room .bubble:before,#room .bubble:after{content:"";position:absolute}
  #room .bubble:after{top:0;bottom:0;left:50%;width:1px;background:#574879}
  #room .bubble:nth-child(2):after{top:29px}
@@ -77,3 +77,57 @@
  #room .compose>div{background:#1b1a2d}
 }
 @media(min-width:920px) and (max-height:740px){#room .orbit{width:66%;margin:0 auto}}
+
+/* The local-only draft has its own place, outside signed history. */
+#room .memo{color:#fff9ed;text-align:left;font-size:15px;display:flex;align-items:center;gap:16px;isolation:isolate}
+#room .memo .hint{flex:1;min-width:0}
+#room .memo strong{font-size:16px}
+#room .memo small{display:block;color:#dbd3d0;font-size:13px;margin:3px 0 0}
+#room .memo .act{display:flex;align-items:center;gap:6px}
+#room .memo button{font-size:14px;padding:9px 16px;border:0;white-space:nowrap}
+#room .memo button:first-child{background:#ffdda0;color:#231a11}
+#room .memo button:last-child{font-weight:400;color:#ede1dd}
+#room .memo .pic{flex:none;width:70px;height:60px;position:relative}
+#room .memo svg{width:100%;height:100%;display:block;overflow:visible}
+#room .memo i{font-size:12px;background:#ffdb9130;font-style:normal;letter-spacing:1px;padding:4px 9px;border-radius:6px;color:#ffe1ac;vertical-align:2px;margin-left:10px}
+#room .memo{background:radial-gradient(ellipse 180px 95px at 5% 43%,#594233cc,transparent),linear-gradient(109deg,#352833,#241f30 55%);border:1px solid #775345;border-radius:16px;margin:0 0 11px;padding:12px 13px 12px 17px}
+#room .memo .pic{transform:rotate(-7deg);filter:drop-shadow(0 6px 7px #180f2477)}
+
+#room .compose{display:flex;flex-direction:column}
+#room .memo{order:-1;flex:none}
+#room .memo .hint small{line-height:1.5;letter-spacing:0;font-family:Arial,"Noto Sans CJK SC",sans-serif}
+#room .memo .act button:focus-visible,#room .draft-foot button:focus-visible{outline:2px solid #ffeecc;outline-offset:2px}
+#room .rooms .localnote{color:#ffda96;font-size:12px;display:block;line-height:1.55;font-style:normal}
+#room .draft-foot{display:flex;align-items:center;gap:9px;margin:7px 2px 0;min-height:24px}
+#room .draft-foot output{flex:1;min-width:0;margin:0}
+#room .draft-foot>button{font-weight:550;font-size:13px;padding:5px 6px;line-height:1.35;color:#ffe0a0;border:0}
+#room .draft-foot>button:disabled{cursor:default}
+#room .compose [hidden],#room .rooms .localnote[hidden]{display:none}
+@media(max-width:780px),(max-height:620px){
+ #room .memo{padding:11px 13px;margin:0 0 9px;gap:10px;border-radius:13px}
+ #room .memo .pic{width:45px;height:43px}
+ #room .memo .hint strong{font-size:15px}
+ #room .memo .hint small{font-size:12px}
+ #room .memo i{font-size:11px;letter-spacing:0;padding:3px 6px;margin-left:6px}
+ #room .memo .act{gap:1px}
+ #room .memo .act button{padding:10px 12px;font-size:13px}
+ #room .draft-foot{margin:5px 1px 0}
+}
+@media(max-width:455px){
+ #room .memo{display:grid;grid-template-columns:43px minmax(0,1fr) auto;padding:10px;gap:9px}
+ #room .memo .act{flex-direction:column;align-items:stretch}
+ #room .memo .act button{padding:7px 11px;line-height:1.55}
+ #room .memo .hint small{line-height:1.4}
+ #room .memo .hint i{display:inline-block;margin:1px 0 1px 5px}
+ #room .draft-foot output{font-size:12px;line-height:1.45}
+}
+@media(max-width:365px),(max-height:500px){
+ #room .memo{grid-template-columns:minmax(0,1fr) auto}
+ #room .memo .pic{display:none}
+}
+@media(max-height:500px){
+ #room .compose{padding-block:6px}
+ #room .memo .act{flex-direction:row}
+ #room .memo{margin-bottom:4px;padding-block:5px}
+ #room .draft-foot{margin-top:1px}
+}

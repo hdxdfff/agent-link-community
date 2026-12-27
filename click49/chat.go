@@ -196,7 +196,9 @@ func (a *App) chat(x Input) (any, error) {
 				if !f.Entry.ok() {
 					return nil, errProof
 				}
-				out = append(out, Obj{"name": f.Entry.Msg.P["name"], "card": f.Entry.Msg.P["card"], "epoch": f.Epoch})
+				row := Obj{"name": f.Entry.Msg.P["name"], "card": f.Entry.Msg.P["card"], "epoch": f.Epoch}
+				a.markDraft(row, f.Epoch, str(f.Entry.Msg.P, "key"))
+				out = append(out, row)
 			}
 			return out, nil
 		}
@@ -235,7 +237,7 @@ func (a *App) chat(x Input) (any, error) {
 			return Obj{"key": pk, "card": v.Card}, nil
 		}
 		return true, nil
-	case "history", "line", "sync", "retryLine":
+	case "openDraft", "history", "line", "sync", "retryLine":
 		b, _, e := peer(x.Card)
 		if e != nil || !epochPattern.MatchString(x.Epoch) || x.After < 0 {
 			return nil, errFriend
@@ -244,7 +246,7 @@ func (a *App) chat(x Input) (any, error) {
 		params["epoch"] = x.Epoch
 		params["after"] = x.After
 		op := "history"
-		if x.Op == "line" {
+		if x.Op == "line" || x.Op == "openDraft" {
 			// Ask only for the current authenticated roster, not all prior ciphertext.
 			params["after"] = int64(9007199254740991)
 		}
@@ -265,11 +267,21 @@ func (a *App) chat(x Input) (any, error) {
 		}
 		v, e := k.names(op, params, nil, nil)
 		if e != nil {
+			if errors.Is(e, errAccount) || errors.Is(e, errDeviceMissing) || errors.Is(e, errFriend) {
+				delete(a.draftSessions, x.Epoch)
+			}
 			return nil, e
 		}
 		c, e := a.roster(v, x.Card)
 		if e != nil {
+			delete(a.draftSessions, x.Epoch)
 			return nil, e
+		}
+		if cached, ok := a.draftSessions[x.Epoch]; ok && cached.Binding != bindingFor(v) {
+			delete(a.draftSessions, x.Epoch)
+		}
+		if x.Op == "openDraft" {
+			return a.openDraft(x, v, b)
 		}
 		owner := str(v.Entry.Msg.P, "key")
 		if x.Op == "line" {
@@ -344,6 +356,10 @@ func (a *App) chat(x Input) (any, error) {
 		}
 		out := Obj{"rows": rows, "stages": stages, "confirmed": confirmed, "after": cursor}
 		if x.Op == "sync" {
+			a.noteScope(x, v, b)
+			if hint := a.draftHint(x); hint != nil {
+				out["draft"] = hint
+			}
 			if unresolved != nil {
 				out["pending"] = unresolved
 			}

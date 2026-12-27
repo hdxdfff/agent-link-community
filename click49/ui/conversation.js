@@ -1,3 +1,4 @@
+import {draftShelf} from './draft.js'
 import {view,paint} from './thread.js'
 export function chat(api,user,friends,current,feed){
  if(document.querySelector('#room[open]'))return
@@ -5,9 +6,17 @@ export function chat(api,user,friends,current,feed){
  let timer,pushTimer,busy=false,rows=[],cursor=0,force=false,sending=false,locked=false
  const message=q('.compose textarea'),button=q('.compose button'),note=q('output')
  const opts=()=>({Card:current.card,Epoch:current.epoch,After:cursor})
- const status=t=>{note.textContent=t}
+ // Mounting a draft or a status line must not put the latest receipt
+ // under the composer. Respect a reader who scrolled into earlier history.
+ const timeline=q('.lines')
+ function layout(change){
+  const follow=timeline.scrollHeight-timeline.scrollTop-timeline.clientHeight<=4
+  change()
+  if(follow&&room.open)timeline.scrollTop=timeline.scrollHeight
+ }
+ const status=t=>layout(()=>{note.textContent=t})
  const baseline='密文保留 7 天，最多 100 条。点击对方图标核对公钥。'
- let pending=null,attempt='',checking=false,revision=0,recheckTimer,savedDraft=''
+ let drafting=false,pending=null,attempt='',checking=false,revision=0,recheckTimer,savedDraft=''
  const discard=document.createElement('button')
  discard.type='button';discard.textContent='放弃重试'
  const ordinary=button.textContent
@@ -25,12 +34,12 @@ export function chat(api,user,friends,current,feed){
   message.scrollTop=previous
  }
  function controls(){
-  button.disabled=locked||sending||checking
+  button.disabled=locked||sending||checking||drafting
   button.textContent=checking?'核对中':pending?(possible()?'重试':'核对'):ordinary
-  message.readOnly=locked||sending||checking||!!pending
+  message.readOnly=locked||sending||checking||!!pending||drafting
   discard.disabled=locked||sending||checking
   if(!pending||locked)discard.remove()
-  fitMessage()
+  layout(()=>{drafts.refresh();fitMessage()})
  }
  function showPending(){
   clearTimeout(recheckTimer)
@@ -45,6 +54,7 @@ export function chat(api,user,friends,current,feed){
  function release(){
   clearTimeout(recheckTimer)
   pending=null;attempt='';checking=false
+  journal(false)
   message.value=savedDraft;savedDraft=''
   controls()
  }
@@ -53,6 +63,7 @@ export function chat(api,user,friends,current,feed){
    if(!pending&&attempt!==v.pending.attempt)savedDraft=message.value
    const replace=!pending||pending.id!==v.pending.id
    pending=v.pending
+   journal(true)
    checking=false;attempt=pending.attempt
    if(message.value!==(pending.text||''))message.value=pending.text||''
    showPending()
@@ -60,13 +71,13 @@ export function chat(api,user,friends,current,feed){
    return true
   }
   if(v.queued||v.recovered){
-   if(v.queued||pending)release()
+   if(v.queued||pending){drafts.retire();release()}
    else{checking=false;attempt='';controls()}
    status('已找到原消息，已入队。')
    return true
   }
   if(v.recorded){
-   release()
+   drafts.retire();release()
    status('曾收到入队编号，当前记录中未找到原消息。')
    return true
   }
@@ -77,17 +88,18 @@ export function chat(api,user,friends,current,feed){
   }
   if(checking){
    checking=false;attempt='';controls()
-   status('没有待确认的发送。草稿仅保留在本窗口。')
+   status('没有待确认的发送。可以检查输入内容后重试。')
    return true
   }
   return false
  }
  discard.onclick=async()=>{
   if(!pending||locked||checking||sending)return
-  if(!confirm('放弃重试并清除本机待核对记录？这不会撤回中继可能已经收到的消息。'))return
+  if(!confirm('放弃重试并清除本机待核对记录和该次发送关联的草稿？这不会撤回中继可能已经收到的消息。'))return
   sending=true;revision++;controls()
   try{
    await api('dismissLine',{...opts(),ID:pending.id})
+   drafts.retire()
    release()
    status('已清除本机记录。发送新消息前请核对历史。')
   }catch{checking=true;status('正在核对原消息…')}
@@ -126,7 +138,7 @@ export function chat(api,user,friends,current,feed){
   },600)
  }
  function clear(text){
-  locked=true;rows=[];cursor=0;revision++;savedDraft="";release()
+  locked=true;rows=[];cursor=0;revision++;savedDraft="";drafts.stop();release()
   q('.lines').replaceChildren()
   if(q('.identity').open)q('.identity').close()
   button.disabled=true;message.readOnly=true;status(text)
@@ -159,15 +171,19 @@ export function chat(api,user,friends,current,feed){
    cursor=v.after
    acknowledge('opened',rows.filter(r=>!v.confirmed[r.id]))
    observed()
-   if(sending||turn!==revision)retry=1500
-   else if(reconcile(v)){if(pending)retry=12000}
-   else if(!message.value)status(v.rows.some(x=>x.invalid)?'已隔离无效签名或异常密文。':baseline)
+   if(sending||drafting||turn!==revision)retry=1500
+   else{
+    if(reconcile(v)){if(pending)retry=12000}
+    else if(!message.value)status(v.rows.some(x=>x.invalid)?'已隔离无效签名或异常密文。':baseline)
+    current.holding=!!pending
+    layout(()=>drafts.sync(v.draft))
+   }
   }catch(e){
    if(!room.open)return
    const rejected=/设备|用户|身份|签名|授权|好友/.test(e.message)
    if(rejected)clear('无法确认本次会话的权限。请返回联系人。')
    else if(pending||checking){checking=true;controls();status('暂时无法核对，恢复连接后只查记录。')}
-   else status(e.message+'。将自动重试同步，输入内容保留在本窗口。')
+   else status(e.message+'。将自动重试同步。'+(drafts.dirty()?'未保存的改动只在本窗口。':''))
    retry=rejected||e.message.includes('频繁')?30000:7500
   }finally{
    busy=false
@@ -176,7 +192,8 @@ export function chat(api,user,friends,current,feed){
   }
  }
  button.onclick=async()=>{
-  if(locked||sending||checking||(!pending&&!message.value.trim()))return
+  if(locked||sending||checking||drafting||(!pending&&!message.value.trim()))return
+  if(!pending&&!drafts.review())return
   if(pending&&!possible()){status('正在核对原消息…');await sync();return}
   if(!pending&&new TextEncoder().encode(message.value).length>1400){status('消息超过 1400 字节，请分开发送。');return}
   if(pending&&!confirm('先检查原消息。仍未确认时，仅重试同一份密文，不创建新消息。继续？'))return
@@ -185,7 +202,8 @@ export function chat(api,user,friends,current,feed){
   status(pending?'正在核对原消息…':'正在确认接收设备并加密…')
   try{
    if(pending)await api('retryLine',{...opts(),ID:pending.id})
-   else await api('line',{...opts(),Text:message.value,Attempt:attempt})
+   else await api('line',{...opts(),Text:message.value,Attempt:attempt,DraftID:drafts.source()})
+   drafts.retire()
    clearTimeout(pushTimer)
    release()
    status('已入队，正在同步。')
@@ -200,7 +218,7 @@ export function chat(api,user,friends,current,feed){
  }
  message.onkeydown=e=>{if(!pending&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();button.click()}}
  const move=f=>{
-  if(f&&f!==current&&!sending&&((!message.value||pending&&!savedDraft)||confirm('切换会丢弃当前草稿，继续？'))){
+  if(f&&f!==current&&canClose()){
    room.close();room.remove();chat(api,user,friends,f,feed)
   }else q('select').value=current.name
  }
@@ -212,12 +230,34 @@ export function chat(api,user,friends,current,feed){
   friends.forEach((f,i)=>{
    const n=feed.counts[f.epoch],tag=buttons[i].querySelector('b')
    tag.hidden=!n;tag.textContent=n?String(n):''
-   q('select').options[i].text='@'+f.name+(n?' · '+n:'')
+   const flag=f.holding?'待核对':f.draft?'草稿':''
+   const marker=buttons[i].querySelector('em')
+   marker.textContent=flag
+   marker.hidden=!flag
+   // The active thread already shows the full status above its composer.
+   q('select').options[i].text='@'+f.name+(f===current?'':(flag?' · '+flag:'')+(n?' · '+n:''))
   })
  }
- room.onclose=()=>{group.abort();clearTimeout(recheckTimer);clearTimeout(timer);clearTimeout(pushTimer);clearTimeout(viewTimer);rows=[];room.remove()}
+ function journal(holding=current.holding){
+  current.holding=!!holding
+  counts()
+  feed.bus.dispatchEvent(new CustomEvent('journal',{detail:current}))
+ }
+ const drafts=draftShelf({q,room,current,api,opts,journal,status,layout,refreshThread:sync,fit:()=>layout(fitMessage),
+  blocked:()=>locked||!!pending||sending||checking||drafting,
+  begin(){drafting=true;revision++;controls()},
+  end(){drafting=false;revision++;if(room.open)controls()}
+ })
+ function canClose(){
+  if(drafting||sending)return false
+  const unsaved=pending?!!savedDraft:drafts.dirty()
+  return !unsaved||confirm('离开会丢弃还未保存的文字。继续？')
+ }
+ q('.dismiss').onclick=q('#back').onclick=()=>{if(canClose())room.close()}
+ room.oncancel=e=>{if(!canClose())e.preventDefault()}
+ room.onclose=()=>{drafts.stop();group.abort();clearTimeout(recheckTimer);clearTimeout(timer);clearTimeout(pushTimer);clearTimeout(viewTimer);rows=[];room.remove()}
  listen(feed.bus,'connection',connection);listen(feed.bus,'thread',()=>{clearTimeout(pushTimer);pushTimer=setTimeout(sync,100)});listen(feed.bus,'counts',counts)
- listen(message,'input',fitMessage);listen(window,'resize',fitMessage)
+ listen(message,'input',()=>layout(fitMessage));listen(window,'resize',fitMessage)
  listen(q('.lines'),'scroll',observed);listen(document,'visibilitychange',observed)
  listen(window,'focus',observed);listen(window,'blur',observed)
  listen(q('.identity'),'close',observed)

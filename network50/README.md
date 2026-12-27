@@ -1,8 +1,8 @@
-# Public Network 5.2.3
+# Public Network 5.2.4
 
 [私信、实时同步与副设备](CHAT.md) · [受限程序接入](../click49/sdk/README.md) · [独立节点联调](../pilot/APPOINTMENT.md)
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.3) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 ## 用户名和设备
 

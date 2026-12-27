@@ -86,10 +86,15 @@ func handler(addr, token string, a *App, done chan struct{}) http.Handler {
 		if e != nil {
 			w.WriteHeader(400)
 			msg := "无法完成请求，请检查本机数据和输入"
-			if strings.HasPrefix(e.Error(), "中继") || strings.HasPrefix(e.Error(), "请") || strings.HasPrefix(e.Error(), "请求频繁") || e == errProof {
+			if strings.HasPrefix(e.Error(), "中继") || strings.HasPrefix(e.Error(), "请") || strings.HasPrefix(e.Error(), "请求频繁") || e == errProof ||
+				e == errDraftChanged || e == errDraftAccess || e == errDraftFull || e == errDraftLength {
 				msg = e.Error()
 			}
-			json.NewEncoder(w).Encode(Obj{"error": msg})
+			problem := Obj{"error": msg}
+			if e == errDraftChanged {
+				problem["code"] = "draft_changed"
+			}
+			json.NewEncoder(w).Encode(problem)
 			return
 		}
 		json.NewEncoder(w).Encode(v)

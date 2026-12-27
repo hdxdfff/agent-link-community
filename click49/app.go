@@ -31,6 +31,7 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	Drafts   map[string]Signed     `json:",omitempty"`
 	Flights  map[string]flight     `json:",omitempty"`
 	Acks     map[string]localAck   `json:",omitempty"`
 	Views    map[string]readWindow `json:",omitempty"`
@@ -43,10 +44,11 @@ type State struct {
 	Out      Request
 }
 type App struct {
-	port     int
-	session  *providerSession
-	liveFeed *feed
-	observed map[string]viewedItem
+	draftSessions map[string]draftSession
+	port          int
+	session       *providerSession
+	liveFeed      *feed
+	observed      map[string]viewedItem
 	sync.Mutex
 	State
 	dir    string
@@ -55,6 +57,7 @@ type App struct {
 	stop   context.CancelFunc
 }
 type Input struct {
+	DraftID                                   string
 	Attempt                                   string
 	Items                                     []string
 	Alerts, ReadReceipts                      bool
@@ -74,7 +77,10 @@ func (a *App) save() error {
 	if e = writePrivate(tmp, b); e != nil {
 		return e
 	}
-	return os.Rename(tmp, path)
+	if e = os.Rename(tmp, path); e != nil {
+		_ = os.Remove(tmp)
+	}
+	return e
 }
 func load(dir string) (*App, error) {
 	k, e := identity(dir)
@@ -194,10 +200,12 @@ func (a *App) action(x Input) (any, error) {
 	a.Lock()
 	defer a.Unlock()
 	k, h, r := a.keys, &a.Host, &a.Out
-	if a.Linked != "" && !slices.Contains([]string{"state", "threads", "devices", "history", "sync", "line", "retryLine", "dismissLine", "inbox", "prefs", "opened", "shown"}, x.Op) {
+	if a.Linked != "" && !slices.Contains([]string{"state", "threads", "devices", "history", "sync", "line", "retryLine", "dismissLine", "saveDraft", "forgetDraft", "openDraft", "inbox", "prefs", "opened", "shown"}, x.Op) {
 		return nil, errAccount
 	}
 	switch x.Op {
+	case "saveDraft", "forgetDraft":
+		return a.localDraft(x)
 	case "dismissLine":
 		return a.dismiss(x)
 	case "prefs":
@@ -207,7 +215,7 @@ func (a *App) action(x Input) (any, error) {
 	case "inbox":
 		counts, _, e := a.pending()
 		return counts, e
-	case "sync", "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line", "retryLine":
+	case "openDraft", "sync", "devices", "threads", "join", "preview", "connect", "attach", "unpair", "history", "line", "retryLine":
 		return a.chat(x)
 	case "enroll", "recover", "find":
 		return a.account(x)

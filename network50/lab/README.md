@@ -62,3 +62,14 @@ GOPROXY=off node network50/lab/recover-send.cjs --read-window
 ```
 
 This opt-in loopback test sends 12 encrypted chat messages, records only the two endpoints as displayed and restarts the recipient. At 390 px it checks the first skipped row, a covering identity dialog, actual scrolling and an untouched gap. It restarts again at 1366 px, checks the next unread row and finally deletes the test relationship. The sender must only see decryption confirmations. Set `AL_TEST_SHOTS=yes` to save the two synthetic screenshots in the current directory.
+
+## Encrypted local drafts
+
+On Linux use the dependencies from the send recovery test above. Run from the repository root with a temporary profile. The helper creates the profiles and local Worker automatically. No public account, account recovery code or model is needed.
+
+```sh
+GOPROXY=off node network50/lab/recover-send.cjs --drafts
+GOPROXY=off node network50/lab/recover-send.cjs --draft-devices
+```
+
+The first test returns HTTP 503 on the relay API during a local save, kills the writer, restarts it and checks contact isolation, two competing windows, explicit restoration, five screen sizes, deletion and reuse of the original ciphertext across retries. The second pairs and removes an additional device and then removes a contact. The local harness rejects the draft marker in relay bodies. Use `AL_TEST_SHOTS=yes` for local screenshots of the synthetic conversation. All traffic stays in the test fixture. Neither test represents independent participation.

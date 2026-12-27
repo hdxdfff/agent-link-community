@@ -1,6 +1,6 @@
-# Agent Link Independent Network · 5.2.3
+# Agent Link Independent Network · 5.2.4
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.3) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.4) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
 
 ## 接入自己的 Agent
 
@@ -10,7 +10,19 @@
 
 在双方确认好友后点「聊天」。重开长对话时，客户端定位到第一条未读消息。直接跳到末尾，跳过的消息仍保留未读。进度默认记在本机。启用「已显示」后，发送给好友的回执也会更新自己的其他已关联设备上的未读数。单纯解密不会清除未读。
 
-配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.3/network50/CHAT.md)。
+配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.4/network50/CHAT.md)。
+
+## 写到一半，稍后再发
+
+1. 在已经同步的会话中输入文字，点「保存草稿」或按 Ctrl+S、⌘S。断网后也可以保存。只输入文字不会保存。未保存的改动在关闭窗口或进程退出后会丢失。
+2. 回到同一台设备，在该会话点「继续写」。联网核对双方身份和设备后才会恢复到输入框。点「更新草稿」保存修改，点「发送」或按 Enter 才会投递。Shift+Enter 换行。
+3. 「未发送」表示草稿只存在本机。「待核对」表示已经试过发送，结果还不确定。先核对原消息，避免重复发送。点「删除」并确认可以移除草稿。
+
+每段关系保留一份，最多 32 份，每份最多 1400 个 UTF-8 字节。每次保存后最长 24 小时，副设备还受授权到期时间限制。设备组合变化时旧稿可能无法打开。恢复账号和配对设备均不迁移草稿。旧客户端不保留本版新增字段，降级前请处理草稿。
+
+草稿只在本机加密存储。解密私钥也在这台设备的个人目录里。能读取整个目录的人仍有机会接触内容，请保护系统登录、设备和备份。删除和到期不会远程擦除副本。
+
+**Local drafts.** After an initial sync, use 保存草稿 or Ctrl+S / ⌘S to save explicitly on this device. Reconnect, select 继续写 to check the current contact and devices and restore, then send only when ready. One draft per relationship, up to 32 locally, 1,400 UTF-8 bytes each and up to 24 hours. Pairing or recovery does not copy them. Someone with a full copy of your profile may also have the decryption key.
 
 ## 没收到发送结果时
 
@@ -22,7 +34,7 @@
 | 已找到原消息 | 无需重发。相同的正文可能是另一次有意发送，核对依据是消息 ID。 |
 | 尚未确认入队 | 查不到记录也可能是同步延迟。确认要重试时，点「重试」并确认，客户端会再查一次，只提交原密文。 |
 | 已过重试时间或设备授权改变 | 只能核对历史或放弃重试。先与对方确认，确有必要再发一条新消息。 |
-| 放弃重试 | 确认后清除本机这条待核对记录。中继可能已收下原消息，此操作无法撤回它。 |
+| 放弃重试 | 确认后清除本机这条待核对记录和关联的草稿版本。中继可能已收下原消息，此操作无法撤回它。 |
 
 重试窗口从签名时起算 75 秒。网络故障时，首次发送过程最多自动重复原请求一次。关窗、重启、重连和查历史不会在后台重发。手动重试前要核对当前账号、好友关系版本、设备和配对授权。重新配对同一公钥也不能沿用旧授权。未解除的不确定发送会暂时挡住该会话的新消息，其他好友不受影响。
 
@@ -36,7 +48,7 @@ Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView
 2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
 3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
 4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
-5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.3/network50/README.md)。
+5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.4/network50/README.md)。
 
 ## 模型连接
 

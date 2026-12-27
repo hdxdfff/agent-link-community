@@ -95,7 +95,7 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
    if(!rows.length)initial(area)
    for(const f of rows){
     const p=el($('people'),'article','')
-    el(p,'small',f.epoch?'双方已确认':f.incoming?'收到好友申请':'等待对方确认')
+    el(p,'small',f.epoch?contactLabel(f):f.incoming?'收到好友申请':'等待对方确认')
     el(p,'h3','@'+f.name);el(p,'p',f.card.split('.')[1].slice(0,16)+'…')
     if(f.epoch){
      const b=el(p,'button','聊天',()=>chat(api,user,rows.filter(x=>x.epoch),f,feed))
@@ -121,6 +121,9 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
  const conn=el(area,'small','');conn.className='socket'
  const tools=el(alt,'button','通知与回执',()=>options({api,el,show,run,dlg,note},prefs))
  tools.hidden=true
+ function contactLabel(f){
+  return f.holding?'双方已确认 · 待核对':f.draft?'双方已确认 · 本机草稿':'双方已确认'
+ }
  const baseTitle=document.title
  function counts(){
   let all=0
@@ -137,6 +140,13 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
    feed=subscribe(api)
    feed.bus.addEventListener('contacts',()=>{if(!last||Date.now()-last>1200)reload(true);else setTimeout(()=>reload(true),1300)})
    feed.bus.addEventListener('counts',counts)
+   feed.bus.addEventListener('journal',({detail:f})=>{
+    for(const b of area.querySelectorAll('button[data-epoch]')){
+     if(b.dataset.epoch===f.epoch)b.closest('article').querySelector('small').textContent=contactLabel(f)
+    }
+    // On the next normal reload also refresh the friend rows held in closures.
+    prev=''
+   })
    feed.bus.addEventListener('connection',()=>{
     conn.textContent=feed.revoked?'设备已停用，请核对关联状态。':feed.online?'已连接消息中继':'实时连接恢复中，自动补收消息'
     if(feed.revoked){prev='';$('people').replaceChildren()}

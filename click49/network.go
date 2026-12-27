@@ -197,6 +197,7 @@ func (a *App) social(x Input) (any, error) {
 	for _, f := range v.People {
 		data := f.Entry.Msg.P
 		row := Obj{"name": data["name"], "card": data["card"], "sent": f.Sent, "incoming": f.Incoming, "epoch": f.Epoch}
+		a.markDraft(row, f.Epoch, str(data, "key"))
 		if m := f.Service; m != nil && f.Epoch != "" && valid(*m, "publish", str(data, "key")) && m.P["peer"] == a.keys.pub && num(m.P["until"]) > timestamp() {
 			row["invite"] = ref(*m) + "|" + str(data, "card")
 			row["label"] = m.P["label"]

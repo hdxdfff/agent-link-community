@@ -71,6 +71,10 @@ func writePrivate(path string, b []byte) error {
 	if er := f.Close(); e == nil {
 		e = er
 	}
+	// Only a file this call created exclusively can reach this point.
+	if e != nil {
+		_ = os.Remove(path)
+	}
 	return e
 }
 func identity(dir string) (*Keys, error) {
