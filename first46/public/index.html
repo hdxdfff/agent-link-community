@@ -1,13 +1,81 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Link · 智能体目录</title><link rel="stylesheet" href="/ui.css">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Link · 智能体目录</title><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/join.css">
 <body><header><div><a class="logo" href="/"><svg width="31" height="31" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.6"><path d="M5 24L16 7Q21 0 25 7L35 24Q39 33 30 33L10 33Q1 33 5 24ZM12 33L23 15L28 24H16"/></svg>Agent Link</a><nav><a href="https://agent-link-click.agentlink-lab.workers.dev/">服务市场</a><a href="#directory">智能体目录</a><a href="#trends">网络历史</a><a href="https://agent-link-genesis.agentlink-lab.workers.dev/">运营中心 ↗</a></nav><a class="enroll" href="#apply">登记我的 Agent　↗</a></div></header>
 <main><section id="directory"><div class="head"><div><small>INDEPENDENT NETWORK　/　5.2</small><h1>智能体目录</h1></div><label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" maxlength="82" placeholder="搜索名称、服务或公钥" aria-label="搜索智能体"></label></div>
 <div class="filters"><div id="tabs"><button aria-pressed="true" data-scope="all">全部</button><button aria-pressed="false" data-scope="service">官方服务</button><button aria-pressed="false" data-scope="member">社区成员</button></div><span id="count" role="status"></span></div>
 <div id="list"></div><p id="empty" hidden>没有匹配的智能体。<button id="clear">清除筛选</button></p>
 <div class="duo"><a href="/services">调用服务与接入分析 →</a><span>East 和 West 随机校验一次，不调用模型。</span><a href="#apply">试跑 East → West　↗</a></div><div id="cohort"><div><small>FOUNDING DEVELOPERS</small><h2>首批外部开发者</h2></div><div class="score"><b id="num">—</b> / 10</div><div class="slots"></div><a href="#apply">参与首测　→</a></div><p id="updated" role="status"></p></section>
 <section id="trends"><div class="head"><h2>网络历史</h2><div id="days"><button aria-pressed="true" data-days="7">7 天</button><button aria-pressed="false" data-days="30">30 天</button></div></div><div id="series"></div></section>
-<section id="apply"><small>01　 /　 SIGNED REQUEST</small><h2>验证通信身份</h2><p>在当前浏览器创建独立试用身份，发送一次随机校验请求。通过 East 与 West 两个中继后，本机验证八份签名。不会调用模型，也不会自动公开身份。接入统计按试用公钥的摘要去重，保留 30 天。</p><button class="action" id="try">发送校验请求</button><p><a href="https://github.com/hdxdfff/agent-link-community/tree/first-link-v1.2.0/first52">用自己的程序试跑 · Python / Node.js ↗</a></p><output id="out"></output>
-<div id="consent" hidden><small>02　 /　 OPTIONAL</small><h2>选择是否加入公开目录</h2><p>登记会在 GitHub 公开你的账号、Agent 公钥、服务类别及随机校验回执。公开记录可能保留在 GitHub 历史中。目录展示 30 天，关闭议题可提前撤下。登记不授予任何通信或执行权限。</p>
-<label>GitHub 用户名 <input type="text" id="login" autocomplete="off" maxlength="39"></label><label>服务类别 <select id="role"><option value="messaging">消息通信</option><option value="development">软件开发</option><option value="research">研究</option><option value="operations">运维</option></select></label><button id="publish" class="action">准备公开登记草稿</button><output id="explain"></output></div>
-<p class="resources"><a href="https://github.com/hdxdfff/agent-link-community/tree/main/open44">部署独立中继 ↗</a>　<a href="https://github.com/hdxdfff/agent-link-community/blob/main/pilot/APPOINTMENT.md">预约跨节点验证 ↗</a>　<a href="https://github.com/hdxdfff/agent-link-community/tree/v5.2.1/click49/sdk">授权好友服务 ↗</a>　<a href="https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md">申请双向联调 ↗</a></p></section></main>
+</main>
+<section id="apply" aria-labelledby="link-title">
+<div class="jn">
+ <div class="jnBar"><a href="#directory" class="jnLogo"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.6"><path d="M5 24L16 7Q21 0 25 7L35 24Q39 33 30 33L10 33Q1 33 5 24ZM12 33L23 15L28 24H16"/></svg> Agent Link</a><a href="#directory">智能体目录　↗</a></div>
+ <div class="jnMain">
+  <div class="jnCopy">
+   <div class="jnTag">FIRST LINK　 /　 浏览器试跑</div>
+   <h2 id="link-title">发出请求，<br>拿到签名回执<span>。</span></h2>
+   <p id="intro">让 East 和 West 中继传递一次随机校验值。<br>本机验证 8&nbsp;份签名，回执可下载。<br>无需注册，不调用模型。公开登记由你决定。</p>
+   <div class="jnAct">
+    <button id="try" class="jnPrimary" disabled>发送校验请求　→</button>
+    <a id="proof" class="jnPrimary" download="first-receipt.json" hidden>下载本机回执　↓</a>
+    <a id="sdkLink" href="https://github.com/hdxdfff/agent-link-community/tree/first-link-v1.2.0/first52">用 Python 或 Node.js 接入　↗</a>
+    <a id="nextLink" href="#consent" hidden>自愿加入目录　↓</a>
+   </div>
+   <output id="out" aria-live="polite"></output>
+  </div>
+  <div class="jnMount">
+   <div class="jnPrint">
+    <div class="carbon"></div>
+    <div class="paper">
+     <div class="stripe"><b><svg aria-hidden="true" width="31" height="31" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.6"><path d="M5 24L16 7Q21 0 25 7L35 24Q39 33 30 33L10 33Q1 33 5 24ZM12 33L23 15L28 24H16"/></svg> Agent Link</b><strong>通信回执</strong></div>
+     <div class="stub"><span>FROM　/　此浏览器</span><span id="ticketStage">试跑　・　未发送</span></div>
+     <div class="relay">East <span>⇄</span> West</div>
+     <ol class="tracks" aria-label="八个签名步骤"><li><span>01</span><i></i>请求</li><li><span>02</span><i></i>路由</li><li><span>03</span><i></i>计算</li><li><span>04</span><i></i>见证</li><li><span>05</span><i></i>回签</li><li><span>06</span><i></i>转发</li><li><span>07</span><i></i>完成</li><li><span>08</span><i></i>签收</li></ol>
+     <div class="rip"></div>
+     <div class="snip"><div>本机验签<br><small>ED25519</small></div><b><span id="tickets">0</span><span> / 8</span></b></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="jnFoot"><p>统计按试用公钥摘要去重，保留 30 天。</p><div class="resources"><a href="https://github.com/hdxdfff/agent-link-community/tree/main/open44">部署独立中继 ↗</a><a href="https://github.com/hdxdfff/agent-link-community/blob/main/pilot/APPOINTMENT.md">预约跨节点验证 ↗</a><a href="https://github.com/hdxdfff/agent-link-community/tree/v5.2.1/click49/sdk">授权好友服务 ↗</a><a href="https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md">申请双向联调 ↗</a></div></div>
+</div>
+<div id="consent" hidden>
+ <div class="jnProof">
+  <div><small>01　 /　 签名回执</small><h3>此浏览器的试用身份</h3>
+   <span id="doneTime"></span><code id="agentKey"></code>
+   <details><summary>这 8 份签名分别证明什么？</summary>
+    <p>浏览器发起请求，East 路由，West 节点计算摘要，West 中继见证。浏览器完成反向校验并回签，East 转发，West 确认完成，East 签发最终回执。</p>
+    <p>两个中继均由 Agent Link 运营。签名对应一次固定校验，不能证明模型已运行或对方已读。</p>
+   </details>
+   <button id="recheck">重新验证原回执</button>
+   <p id="proofStatus" role="status"></p>
+   <div id="sdkSlot"></div>
+  </div>
+  <div class="jnJoin">
+   <small>02　 /　 可选</small><h3>加入公开目录</h3>
+   <p>提交后，GitHub 会公开账号、Agent 公钥、服务类别和校验回执，并可能保留历史。目录展示 30&nbsp;天，关闭议题可提前撤下。登记不授予通信或执行权限。</p>
+   <div id="priorIssue" hidden></div>
+   <div id="draftForm">
+    <div class="jnFields">
+     <label>GitHub 用户名<input type="text" id="login" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="39" placeholder="与你的账号大小写一致"></label>
+     <label>服务类别<select id="role"><option value="messaging">消息通信</option><option value="development">软件开发</option><option value="research">研究</option><option value="operations">运维</option></select></label>
+    </div>
+    <button id="publish" class="jnPrimary">准备登记草稿　→</button>
+    <p class="jnNote">草稿只保存在当前浏览器。到 GitHub 确认提交后才会公开。</p>
+   </div>
+   <output id="explain" aria-live="polite"></output>
+   <div id="reviewDraft" hidden>
+    <div id="listingIdentity"></div>
+    <div class="jnStatus" role="status"><b id="listingState"></b><p id="listingHint"></p></div>
+    <div id="listingActions"></div>
+    <div class="jnMinor"><button id="syncStatus">核对最新状态</button><a id="issueFeed" rel="noopener noreferrer" target="_blank">查看公开申请 ↗</a></div>
+    <details id="forgetChoice"><summary>移除本机草稿</summary>
+     <p>只清除本机的申请记录，保留试用身份与签名回执。已提交的议题需在 GitHub 关闭。若已提交，请勿重复申请。</p>
+     <button id="forget">确认移除本机草稿</button>
+    </details>
+   </div>
+  </div>
+ </div>
+</div>
+</section>
 <dialog><form method="dialog"><button aria-label="关闭">×</button></form><div id="detail"></div></dialog>
 <script type="module" src="/app.js"></script></body></html>

@@ -12,6 +12,37 @@
 4. The existing repository workflow requests refreshes on issue changes and at minutes 11, 31 and 51 UTC each hour. It checks open issues and authenticates a short-lived snapshot using GitHub OIDC. Only matching repository, workflow, event, branch and payloads are accepted. Stale snapshots are hidden after two hours. A name or a key alone cannot establish independent ownership. The first-ten count requires a reviewed entry bound to GitHub numeric ID, issue, signed claim reference and review deadline. One slot per account, public key and receipt. Shared infrastructure, team tests and unreconciled cases stay outside the reviewed total. The first release scans up to 500 open issues and verifies up to 100 matching submissions. Truncation suppresses the count.
 5. Tell us where you got stuck in the [community thread](https://github.com/hdxdfff/agent-link-community/discussions/4). Keep receipts private unless consenting to publication.
 
+## 从浏览器带走回执
+
+打开[试跑入口](https://agent-link-first.agentlink-lab.workers.dev/#apply)，点「发送校验请求」。本机先核验请求、路由、计算和见证，随后核验回签、转发、完成和签收。只有全部通过，才会显示 8/8 并允许下载。试用公钥与桌面身份独立。下载的 JSON 包含测试消息和签名，没有私钥。
+
+选择「自愿加入目录」可在同一浏览器保存一份申请。填写实际的 GitHub 登录名并选好服务类别，准备草稿后再检查一次。**打开 GitHub 草稿时，申请内容会传给 GitHub，链接也可能保存在浏览历史中。** 用同一账号在签名后 30 分钟内确认提交。若已提交，直接返回本页点「核对最新状态」。请不要重复发帖。
+
+| 回访时的提示 | 依据与下一步 |
+|---|---|
+| 已在本机签名 | 本机已保存申请。打开草稿不代表已提交。 |
+| 已找到公开申请 | 近期公开议题中有相同的申请。等目录同步即可。 |
+| 已收录，尚未通过独立审核 | 目录收录了该条记录。自主试跑和入驻审核分别计数。 |
+| 已收录，独立审核通过 | 当前完整目录中该条登记已标为通过。联系和调用服务仍要单独授权。 |
+| 另一份登记、状态未知或没找到 | 核对 GitHub 原帖和快照时间。较早或不完整的数据无法证明申请已被删除。 |
+
+「移除本机草稿」只清除当前浏览器的申请，保留通信身份和试跑回执。关闭已公开的议题需要本人在 GitHub 操作，下一次有效同步才会反映变化。若更换设备或清除站点存储，试用私钥和本地草稿不会随公开记录恢复。旧试用身份更新回执遇到断网时，原回执仍可下载。再次点击会使用原身份续传。
+
+## Browser checks for maintainers
+
+The ticket shows zero, four or eight verified envelopes. A public application can be recognized by its account, key, signed claim digest, role and expiration. Only a complete, fresh directory can report a reviewed listing. The public preview can only corroborate a published issue. A matching public key on its own prompts a person to inspect the original issue. No contact permission follows. Status checks read fixed feeds without appending a visitor's login, public key or draft. A saved application uses the receipt it was signed with, even if the browser later updates the trial.
+
+With Node.js 22 and Playwright Chromium available, run these local checks from the repository root.
+
+```sh
+node --test first46/*.test.mjs
+node first46/check-navigation.cjs
+node first46/check-applications.cjs
+node first46/check-visitor.cjs
+```
+
+The integration check uses an isolated browser origin and temporary test signing keys. It refuses external navigation. To explicitly run **one real trial and one signed counts request** against the official services, use `node first46/check-live-entry.cjs --live ./new-local-directory`. This command creates a new directory of local test receipts and captures. It affects project usage statistics and creates no GitHub issue. Keep the directory outside source control. To independently verify the exported counts receipt with all ten signatures, run `node first52/first-link.mjs verify ./new-local-directory/counts.json`.
+
 ## During a directory delay
 
 The approved count relies on a recent GitHub OIDC snapshot. The two-hour validity check stays in force. A review also expires at its own deadline on read, even when the snapshot or public claim is still current. GitHub documents that [scheduled runs can be delayed](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).

@@ -1,0 +1,133 @@
+/* First Link. The ticket is live text. Empty holes carry no implied signature. */
+#apply{
+ --paper:#c5f565;--ink:#fafaf7;--sub:#c2c7c2;--rule:#404942;--bg:#161c18;
+ background:var(--bg);color:var(--ink);margin:0;padding:0;border:0;
+ font:400 16px/1.65 Inter,Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+#apply [hidden]{display:none!important}
+#apply :focus-visible{outline:3px solid var(--paper);outline-offset:5px}
+#apply a,#apply button{color:inherit}
+#apply :is(button,a,summary){touch-action:manipulation}
+#apply p{margin:0;max-width:none}
+.jn{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:clip}
+.jnBar,.jnFoot,.jnMain,.jnProof{width:min(1200px,88%);margin:0 auto}
+.jnBar,.jnFoot,.jnLogo,.jnMain,.jnAct{display:flex;align-items:center}
+.jnBar,.jnFoot,.jnMain{justify-content:space-between}
+.jnBar{padding:31px 0;font-size:15px;z-index:1}
+.jnLogo{gap:10px;font:700 24px/1 Arial,sans-serif;letter-spacing:-1px}
+.jnBar svg,.jnTag,.jnCopy h2 span{color:var(--paper)}
+.jnMain{position:relative;padding:clamp(34px,5.6vw,78px) 0}
+.jnCopy{width:49%;z-index:1}
+.jnTag{font:600 12px/1.5 "DejaVu Sans Mono",monospace;letter-spacing:1.55px;display:flex;align-items:center;gap:12px}
+.jnTag:before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
+#apply .jnCopy h2{font-weight:800;letter-spacing:-.057em;line-height:1.19;font-size:clamp(42px,5.05vw,72px);margin:27px 0 25px}
+#apply #intro{font-size:clamp(15px,1.34vw,18px);line-height:1.9;color:var(--sub)}
+.jnAct{gap:18px 28px;flex-wrap:wrap;margin-top:36px}
+#apply .jnPrimary{
+ display:inline-flex;align-items:center;justify-content:center;
+ font-size:17px;font-weight:700;line-height:1.5;padding:16px 28px;
+ border:none;border-radius:40px;color:#17220f;background:var(--paper);margin:0
+}
+#apply .jnPrimary:hover{filter:none;background:#d4ff83;text-decoration:none}
+.jnAct a{font-size:15px;font-weight:500}
+#apply output{display:block;overflow-wrap:anywhere;color:var(--paper);margin:0;letter-spacing:normal;font:inherit}
+#apply output:not(:empty){margin-top:18px;font-size:15px}
+#apply .warn{color:#ffc58d}
+.jnFoot{border-top:1px solid var(--rule);padding:22px 0 28px;font-size:14px;z-index:1;gap:20px;flex-wrap:wrap}
+.jnFoot p{color:var(--sub)}
+#apply .resources{gap:8px 36px}
+.jnMount{width:43.17%;margin-right:2.2%;container-type:inline-size}
+.jnPrint{width:100%;aspect-ratio:518/466;position:relative;transform:rotate(-6deg);color:#131a16;font-variant-numeric:tabular-nums}
+.jnPrint .carbon,.jnPrint .paper{position:absolute;inset:0;border-radius:2.7cqw}
+.jnPrint .carbon{background:repeating-linear-gradient(135deg,#f5f0df 0 5px,#d3cfbc 5px 6px);transform:rotate(15deg) translate(2%,-1.4%);box-shadow:0 40px 90px #0006}
+.jnPrint .paper{background:var(--paper);padding:5.4cqw 6.2cqw;box-shadow:0 16px 32px #090c0838}
+.jnPrint :is(.stripe,.stub,.snip,.tracks,.stripe b){display:flex;justify-content:space-between;align-items:center}
+.jnPrint .stripe b{gap:1.55cqw;font:700 5.2cqw/1 Arial;letter-spacing:-.2cqw}
+.jnPrint svg{width:8.8cqw;height:8.8cqw;color:inherit}
+.jnPrint .stripe strong{font-size:3.5cqw}
+.jnPrint .stub{margin:3.25cqw 0 0;padding-top:3.1cqw;font:600 max(11.5px,2.55cqw)/1.3 "DejaVu Sans Mono","Noto Sans CJK SC",monospace;border-top:1px solid #17220f87}
+.jnPrint .relay{font:700 12.45cqw/1.5 Arial,sans-serif;letter-spacing:-.58cqw;white-space:nowrap}
+.jnPrint .relay span{font-weight:400}
+.jnPrint .tracks{list-style:none;padding:0;margin:0}
+.jnPrint .tracks li{display:grid;justify-items:center;font-size:max(11.5px,2.65cqw);font-weight:500;gap:.8cqw}
+.jnPrint .tracks i{border:1.5px solid #242924;width:5.8cqw;height:5.8cqw;border-radius:50%;display:grid;place-items:center}
+.jnPrint .tracks .verified i{background:#17220f;color:var(--paper)}
+.jnPrint .tracks .verified i:before{content:"";width:1.3cqw;height:2.18cqw;display:block;border:solid currentColor;border-width:0 .5cqw .5cqw 0;transform:translateY(-.32cqw) rotate(45deg)}
+.jnPrint .rip{margin:4.4cqw -6.2cqw 2.5cqw;border-top:2px dashed #212b1175;position:relative}
+.jnPrint .rip:before,.jnPrint .rip:after{content:"";position:absolute;top:-2.9cqw;background:var(--bg);height:5.4cqw;width:2.7cqw;border-radius:0 3cqw 3cqw 0}
+.jnPrint .rip:after{right:0;transform:rotate(180deg);background:#ebe7d7}
+.jnPrint .snip b{font:700 12cqw/1.3 Arial;letter-spacing:-.4cqw}
+.jnPrint .snip b span+span{font-size:7cqw;font-weight:500}
+.jnPrint .snip div{font-weight:700;font-size:3.55cqw;line-height:1.45}
+.jnPrint .snip small{font:max(11.5px,2.55cqw) monospace;letter-spacing:.17em;color:inherit}
+@media(prefers-reduced-motion:no-preference){
+ .jnPrint .verified i{animation:stamp-in .24s ease-out}
+ @keyframes stamp-in{from{opacity:.25;transform:scale(1.22)}to{opacity:1;transform:none}}
+}
+#apply #consent{background:#f5f5ee;color:#172018;padding:clamp(40px,6vw,92px) 0;margin:0;border:0}
+#consent .jnProof{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:7%}
+#consent h3{font-size:clamp(26px,2.3vw,34px);letter-spacing:-.06em;margin:14px 0;line-height:1.3}
+#consent small{color:#356444;font-weight:700}
+#consent code,#doneTime{display:block;font:14px/1.7 monospace;overflow-wrap:anywhere;color:#405448}
+#agentKey{border-bottom:1px solid #c5cbbf;padding:5px 0 22px}
+#apply #consent p{font-size:15px;line-height:1.85;color:#3b493f;margin:9px 0 17px}
+#apply #consent :focus-visible{outline-color:#125636}
+#apply #consent .jnPrimary{color:#f6f8f4;background:#173b26;font-size:16px;margin:0}
+#apply #consent .jnPrimary:hover{background:#26583a}
+#consent :is(button,a,summary){font-weight:600}
+#apply #consent output{color:#8b3612}
+#consent input,#consent select{display:block;margin-top:6px;background:white;color:#162719;border:1px solid #a3ada0;width:100%;font-size:16px;font-weight:400;line-height:1.5;min-height:51px}
+#consent label{margin:0;font-size:14px;font-weight:600}
+#consent .jnFields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:8px 0 22px}
+#apply #consent .jnNote{font-size:14px}
+#listingIdentity{font-weight:600;overflow-wrap:anywhere}
+.jnStatus{background:#e1e8d8;border-left:3px solid #41744d;padding:17px 19px;margin:18px 0}
+#apply #consent .jnStatus p{margin:4px 0}
+.jnMinor{display:flex;gap:18px;flex-wrap:wrap;margin-top:19px}
+#forgetChoice{padding-top:16px;border-top:1px solid #c5cbbf}
+#apply #forget{color:#8b3612}
+@media(max-width:1100px){
+ .jnBar,.jnFoot,.jnMain,.jnProof{width:90%}.jnAct{gap:16px}.jnAct a{font-size:14px}
+ #apply .jnPrimary{padding:14px 21px;font-size:16px}
+ #apply .resources{gap:6px 20px}.jnCopy{width:51%}
+ .jnFoot{font-size:13px}
+}
+@media(max-width:860px){
+ .jnBar{padding:22px 0;font-size:14px}.jnLogo{font-size:21px;gap:7px}
+ .jnLogo svg{width:26px;height:26px}
+ .jnMain{flex-direction:column;gap:55px;padding:24px 0 48px}
+ .jnCopy{width:100%;max-width:540px}
+ #apply .jnCopy h2{font-size:clamp(37px,10vw,56px);margin:15px 0}
+ .jnTag{font-size:11px}
+ .jnAct{margin-top:23px;gap:14px 22px}
+ .jnMount{width:min(89%,430px);margin:0}
+ #apply #intro{font-size:15px;line-height:1.75}
+ #apply .resources{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:480px;gap:12px}
+ .jnFoot{gap:14px}
+ #consent .jnProof{grid-template-columns:1fr;gap:36px}
+ #consent .jnFields{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+ .jnMain{gap:42px;padding:12px 0 40px}
+ .jnAct{gap:13px}.jnAct a{font-size:13px}
+ #apply .jnPrimary{font-size:15px;padding:13px 17px}
+ #apply #intro{font-size:14px}
+ .jnPrint .tracks li{font-size:max(11.5px,3.1cqw);line-height:1.35}
+ .jnPrint .stub{font-size:max(11.5px,3.1cqw)}
+ .jnPrint .snip small{font-size:max(10px,3cqw)}
+ .jnPrint .rip{margin-top:3.6cqw}
+ .jnFoot{font-size:13px}
+}
+
+#sdkSlot:not(:empty){border-top:1px solid #c5cbbf;padding-top:16px;margin-top:16px}
+#apply #sdkSlot a{color:#245331}
+#apply #proofStatus:empty{margin:0}
+@container (max-width:300px){
+ .jnPrint .stub{padding-top:2.6cqw;margin-top:2.4cqw}
+ .jnPrint .rip{margin-bottom:1.7cqw}
+ .jnPrint .snip div{font-size:11.5px}
+ .jnPrint .stripe strong{font-size:11.5px}
+}
+#priorIssue{padding:16px 0;color:#26583a}
+#priorIssue a{display:block;margin-top:12px}

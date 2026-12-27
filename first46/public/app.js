@@ -1,4 +1,5 @@
-import {sign,ref,now,store,validate,exchange} from './trial.js'
+import {now} from './trial.js'
+import {setupJoin} from './join.mjs'
 function portrait(canvas,key,odd){
  const w=canvas.clientWidth,h=canvas.clientHeight
  const c=canvas.getContext('2d')
@@ -48,6 +49,7 @@ function render(){
  }
 }
 function display(data){
+ join.update(data)
  const m=data.members
  items=data.services.map((x,i)=>({...x,odd:i,type:'service',label:i?'West':'East',text:i?'计算校验值并签署结果':'转交请求并确认最终回执'}))
  if(m.available)items.push(...m.rows.map(x=>({...x,type:'member',odd:x.issue%2,label:'@'+x.login,text:role[x.role]+' · 自主声明'})))
@@ -116,6 +118,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href^="#"]')
  if(a)intended=a.hash
 },duringEntry)
+const join=setupJoin(loadMembers)
 const firstMembers=loadMembers().finally(alignEntry)
 setInterval(()=>{if(!document.hidden){loadMembers();load($('#days [aria-pressed=true]').dataset.days)}},180000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMembers()})
@@ -175,49 +178,7 @@ async function load(days){
 }
 $('#days').onclick=e=>{if(e.target.dataset.days){choose('#days',e.target);load(e.target.dataset.days)}}
 const firstHistory=load(7).finally(alignEntry)
-const trial=$('#try'),out=$('#out')
-function ready(row){
- $('.duo span').textContent='本机最近一次校验通过 · 8 / 8 签名 · '+stamp(row.proof.done.p.at)
- out.textContent='8 / 8 份签名已核对 · al44:'+row.key
- trial.textContent=Date.now()/1000-row.proof.done.p.at>86340?'用原身份更新回执':'重新验证原回执'
- $('#consent').hidden=false
- if($('#proof'))URL.revokeObjectURL($('#proof').href)
- const a=node('a','下载本机回执 ↓');a.id='proof';a.download='first-receipt.json'
- a.href=URL.createObjectURL(new Blob([JSON.stringify(row.proof,null,2)],{type:'application/json'}));out.append(a)
-}
-async function run(send){
- trial.disabled=true
- try{
-  if(send){
-   out.textContent='正在验证签名链…'
-   await (navigator.locks?navigator.locks.request('first46',exchange):exchange())
-  }
-  const row=await store('get')
-  if(row?.proof){await validate(row.proof,row.q,true);ready(row)}
-  else if(row)trial.textContent='继续上次请求'
- }catch(e){out.textContent=e.message==='expired'?'请求已过期。再次点击校验，使用本机原身份更新回执。':'无法完成验签，请检查浏览器存储权限和网络后重试。'}
- finally{trial.disabled=false}
-}
-trial.onclick=()=>run(true)
-const firstReceipt=run(false).finally(alignEntry)
-Promise.allSettled([firstMembers,firstHistory,firstReceipt]).then(()=>{
+Promise.allSettled([firstMembers,firstHistory,join.first]).then(()=>{
  alignEntry()
  requestAnimationFrame(()=>entry.abort())
 })
-$('#publish').onclick=async()=>{
- const el=$('#explain'),login=$('#login').value.trim(),role=$('#role').value
- el.replaceChildren()
- if(!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/.test(login)){el.textContent='请填写正确的 GitHub 用户名。';return}
- try{
-  const row=await store('get')
-  await validate(row.proof,row.q,true)
-  if(Math.floor(Date.now()/1000)-row.proof.done.p.at>=86400){el.textContent='回执已超过 24 小时，请点击上方按钮用原身份更新回执。';return}
-  const claim=await sign(row,'join46',{at:now(),login,role,scope:'public-directory-30d-no-contact',audience:'https://github.com/hdxdfff/agent-link-community',receipt:await ref(row.proof.receipt)})
-  const url=new URL('https://github.com/hdxdfff/agent-link-community/issues/new')
-  url.searchParams.set('title','/agent-link directory')
-  url.searchParams.set('body',JSON.stringify({claim,proof:row.proof}))
-  const link=node('a','打开公开议题草稿 ↗')
-  link.href=url.href;link.target='_blank';link.rel='noreferrer'
-  el.append('仅已在本机签名。请用 '+login+' 登录，30 分钟内确认草稿并提交。不要修改预填内容。',link)
- }catch{el.textContent='无法读取身份，请重新验证。'}
-}

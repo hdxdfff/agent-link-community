@@ -31,7 +31,7 @@ const main=async()=>{
      return answer({available:true,source:'public-issues',at:1798315200,partial:state==='partial',
        rows:state==='empty'?[]:[{...member,reviewed:true}]})
     }
-    if(!['index.html','app.js','trial.js','ui.css'].includes(file))return r.fulfill({status:404})
+    if(!['index.html','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs'].includes(file))return r.fulfill({status:404})
     return r.fulfill({contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(join(root,file))})
    })
    const refresh=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))

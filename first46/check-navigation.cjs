@@ -20,7 +20,7 @@ const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEn
     if(action==='failed')return r.fulfill({status:503})
     return r.fulfill({contentType:'application/json',body:JSON.stringify(path.endsWith('agents')?agents:history)})
    }
-   if(!['index.html','app.js','trial.js','ui.css'].includes(path))return r.fulfill({status:404})
+   if(!['index.html','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs'].includes(path))return r.fulfill({status:404})
    await r.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(root+path)})
   })
   await p.goto('https://isolated.invalid/'+(target?'#'+target:''),{waitUntil:'domcontentloaded'})

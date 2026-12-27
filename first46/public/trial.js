@@ -13,6 +13,9 @@ async function sign(keys,kind,fields){
  return {p,sig:encode(await crypto.subtle.sign('Ed25519',keys.privateKey,bytes(p)))}
 }
 async function check(m,key,kind,fields){
+ guard(Object.keys(m).sort().join(' ')==='p sig'&&typeof m.sig==='string'&&/^[A-Za-z0-9_-]{86}$/.test(m.sig)&&encode(decode(m.sig))===m.sig)
+ guard(typeof key==='string'&&/^[A-Za-z0-9_-]{43}$/.test(key)&&encode(decode(key))===key)
+ guard(Object.values(m.p).every(v=>typeof v==='string'||Number.isSafeInteger(v)))
  guard(m.p.kind===kind&&m.p.key===key&&Object.keys(m.p).sort().join(' ')===[...fields.split(' '),'key','kind'].sort().join(' '))
  const pub=await crypto.subtle.importKey('raw',decode(key),'Ed25519',false,['verify'])
  guard(await crypto.subtle.verify('Ed25519',pub,decode(m.sig),bytes(m.p)))
@@ -32,10 +35,11 @@ const pins={
   }
 }
 async function validate(t,q,complete){
+ if(complete)guard(Object.keys(t).sort().join(' ')==='ack done f pass q r receipt w')
  const {east:a,west:b,link}=pins
  guard(t.q.sig===q.sig&&await ref(t.q)===await ref(q))
  const p=await check(t.q,q.p.key,'ask','a b link input at id service')
- guard(p.a===a.relay&&p.b===b.relay&&p.link===link&&p.service==='checksum'&&[p.input,p.id].every(s=>/^[a-f0-9]{32}$/.test(s)))
+ guard(Number.isSafeInteger(p.at)&&p.a===a.relay&&p.b===b.relay&&p.link===link&&p.service==='checksum'&&[p.input,p.id].every(s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s)))
  guard((await check(t.f,a.relay,'route','request')).request===await ref(q))
  const r=await check(t.r,b.node,'answer','route output challenge model')
  guard(r.route===await ref(t.f)&&r.model==='none'&&r.output===await hash(enc.encode(p.input))&&/^[a-f0-9]{32}$/.test(r.challenge))
@@ -48,7 +52,10 @@ async function validate(t,q,complete){
  guard(done.pass===await ref(t.pass)&&Number.isSafeInteger(done.at)&&done.at>=p.at-60&&done.at<=p.at+900)
  guard((await check(t.receipt,a.relay,'receipt','complete')).complete===await ref(t.done))
 }
-async function store(op,value){
+// Keep the optional public application separate from the non-extractable identity.
+async function store(op,value,slot='trial'){
+ guard(['trial','listing'].includes(slot)&&['get','add','put','forget'].includes(op))
+ guard(slot==='trial'?op!=='forget':op!=='put')
  const db=await new Promise((resolve,reject)=>{
   const r=indexedDB.open('agent-link-45',1)
   r.onupgradeneeded=()=>r.result.createObjectStore('vault')
@@ -56,7 +63,12 @@ async function store(op,value){
  })
  try{return await new Promise((resolve,reject)=>{
   const tx=db.transaction('vault',op==='get'?'readonly':'readwrite'),s=tx.objectStore('vault')
-  const r=op==='get'?s.get('trial'):s[op](value,'trial')
+  const r=op==='get'||op==='forget'?s.get(slot):s[op](value,slot)
+  if(op==='forget')r.onsuccess=()=>{
+   // A stale browser tab must never remove a newer application.
+   if(r.result?.claim?.sig!==value)tx.abort()
+   else s.delete(slot)
+  }
   tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error)
  })}finally{db.close()}
 }
@@ -65,7 +77,7 @@ async function post(path,v){
  if(!r.ok)throw Error(String(r.status))
  return r.json()
 }
-async function exchange(){
+async function exchange(progress=()=>{}){
  let row=await store('get')
  if(!row){
   const {privateKey,publicKey}=await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
@@ -76,6 +88,7 @@ async function exchange(){
  if(row.proof)await validate(row.proof,row.q,true)
  if(row.proof?row.proof.done.p.at<=now()-86340:row.q.p.at<now()-840){
   row.q=await sign(row,'ask',{a:pins.east.relay,b:pins.west.relay,link:pins.link,input:id(),at:now(),id:id(),service:'checksum'})
+  if(row.proof)row.previous=row.proof
   delete row.proof
   await store('put',row)
  }
@@ -83,10 +96,12 @@ async function exchange(){
  if(!row.proof){
   const t=await post('open',{q})
   await validate(t,q,false)
+  progress(4)
   const ack=await sign(row,'ack',{answer:await ref(t.w),reverse:await hash(enc.encode(t.r.p.challenge))})
   row.proof=await post('confirm',{q,ack})
   guard(row.proof.ack.sig===ack.sig)
   await validate(row.proof,q,true)
+  delete row.previous
   await store('put',row)
  }else await validate(row.proof,q,true)
  return row.proof
