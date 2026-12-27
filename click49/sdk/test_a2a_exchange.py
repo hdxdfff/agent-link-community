@@ -173,7 +173,7 @@ class ModelPolicy(unittest.IsolatedAsyncioTestCase):
             if redirect:
                 return httpx.Response(302, headers={'location': 'https://example.invalid/'})
             if request.url.path == "/api/tags":
-                return httpx.Response(200, json={"models": [{"name": triage.MODEL, "size": 5120}]})
+                return httpx.Response(200, json={"models": [{"name": triage.MODEL, "size": 5120, "digest":"a"*64}]})
             if request.url.path == "/api/show":
                 return httpx.Response(200, json={"remote_host": "example.invalid"} if remote else {})
             self.assertEqual(request.url.path, "/api/generate")
@@ -190,7 +190,8 @@ class ModelPolicy(unittest.IsolatedAsyncioTestCase):
                                      trust_env=False, follow_redirects=False)
 
         with patch.object(triage, "_local", local):
-            return await bridge._run(triage.LocalTriage(11434, active), text, lambda: True, 2)
+            check = (lambda: True) if active is None else active
+            return await bridge._run(triage.LocalTriage(11434, check), text, lambda: True, 2)
 
     async def test_recheck_after_local_model_lookup(self):
         with self.assertRaises(ValueError):
@@ -241,7 +242,7 @@ class OfflineCLI(unittest.TestCase):
         import io
         from contextlib import redirect_stdout
         for app in (bridge, triage):
-            with patch.object(app, "serve_cancellable" if app is bridge else "serve_executor_once") as submit, \
+            with patch.object(app, "serve_cancellable" if app is bridge else "serve_executor_factory_once") as submit, \
                     patch.object(app.sys, "argv", ["demo"]), redirect_stdout(io.StringIO()) as output:
                 app.main()
             submit.assert_not_called()

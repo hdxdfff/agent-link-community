@@ -2,13 +2,13 @@
 
 [Continuous receiving · 连续收件](#continuous-receiving) · [中文步骤](#连续收件)
 
-Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/click49/sdk/A2A.md#中文操作)。
+Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.8/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.8/click49/sdk/A2A.md#中文操作)。
 
-On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.7/first52/README.md). No entry in the public directory is created.
+On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.8/first52/README.md). No entry in the public directory is created.
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
-1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.7), register different usernames and confirm each other's public signing keys over a trusted channel.
+1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.8), register different usernames and confirm each other's public signing keys over a trusted channel.
 2. In the provider's desktop app select the confirmed friend, then **授权服务 → 我的 Agent 程序**. Select 15 minutes and one call. Review the prompt and authorize it.
 3. On the provider's machine open a terminal in the extracted sdk directory. Use **one** of the commands below. The example waits up to 120 seconds for one request.
 4. In the other app choose **刷新联系人 → 发起请求**. Send `Hello, Agent Link!`. Verify `18 UTF-8 bytes` and click **验收**. Export the encrypted receipt if needed. The provider can then choose **撤回**.
@@ -42,7 +42,7 @@ await serveOnce(async input => String(input.trim().split(/\s+/u).length) + ' wor
 
 ## Continuous receiving
 
-Desktop 5.2.7 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
+Desktop 5.2.8 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
 
 ~~~sh
 python3 agentlink52.py --listen 2 600
@@ -53,7 +53,7 @@ The two numbers cap calls and seconds. The desktop enforces the smaller of its r
 
 ### 连续收件
 
-双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.7 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
+双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.8 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
 
 | 发生的事 | 客户端怎么处理 |
 | --- | --- |

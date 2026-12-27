@@ -32,6 +32,14 @@ class ExchangeStopped(RuntimeError):
     """No releasable response. Do not retry an execution with uncertain effects."""
 
 
+class ExecutionStatus:
+    """Optional, local-only progress. A prepared answer is not evidence of delivery."""
+
+    def __init__(self):
+        self.stage = "desktop"
+        self.prepared = 0
+
+
 def _require(condition):
     if not condition:
         raise ExchangeStopped("Stopped. No approved text result.")
@@ -164,22 +172,40 @@ async def _stop(executor, work, sink):
         await asyncio.gather(work, return_exceptions=True)
 
 
-async def _run(executor, text, active, budget, interval=1.0):
+async def _run(executor, text, active, budget, interval=1.0, *, status=None):
+    if status is None:
+        status = ExecutionStatus()
+    status.stage = "executor"
     ctx = _request(text)
     sink = _Output(ctx)
     clock = asyncio.get_running_loop().time
     deadline = clock() + budget
     work = asyncio.create_task(executor.execute(ctx, sink))
+
+    def remaining():
+        left = deadline - clock()
+        if left <= 0:
+            status.stage = "deadline"
+            raise ExchangeStopped("Execution budget expired.")
+        return left
+
     try:
         while not work.done():
-            left = deadline - clock()
-            _require(left > 0)
-            done, _ = await asyncio.wait({work}, timeout=min(interval, left))
+            done, _ = await asyncio.wait({work}, timeout=min(interval, remaining()))
             if not done:
-                _require(clock() < deadline and not sink.failed)
-                _require(await asyncio.wait_for(asyncio.to_thread(active), deadline - clock()) is True)
-        _require(clock() < deadline and not work.cancelled())
+                _require(not sink.failed)
+                status.stage = "permission"
+                try:
+                    left = remaining()
+                    _require(await asyncio.wait_for(asyncio.to_thread(active), left) is True)
+                except asyncio.TimeoutError:
+                    remaining()
+                    raise
+                status.stage = "executor"
+        remaining()
+        _require(not work.cancelled())
         await work
+        status.stage = "task_result"
         return sink.finish()
     finally:
         await _stop(executor, work, sink)
@@ -193,7 +219,13 @@ def _executor(executor):
     return executor
 
 
-def _checked_handler(factory, allow, release, timeout, budget):
+def _checked_handler(factory, allow, release, timeout, budget, *, status=None, check_factory=False):
+    if status is None:
+        status = ExecutionStatus()
+    elif type(status) is not ExecutionStatus:
+        raise TypeError("Expected an ExecutionStatus")
+    if not callable(factory) or inspect.iscoroutinefunction(factory):
+        raise TypeError("Provide a synchronous factory taking an active check")
     if not all(callable(f) and not inspect.iscoroutinefunction(f) for f in (allow, release)):
         raise TypeError("Provide explicit local input and output rules")
     if not (type(timeout) is int and 1 <= timeout <= 3600 and type(budget) is int and 1 <= budget <= 120):
@@ -207,10 +239,22 @@ def _checked_handler(factory, allow, release, timeout, budget):
 
     def handle(text, active):
         try:
-            _require(allow(_text(text)) is True and active() is True)
+            status.stage = "input_policy"
+            _require(allow(_text(text)) is True)
+            status.stage = "permission"
+            _require(active() is True)
+            status.stage = "factory"
             executor = _executor(factory(active))
-            answer = asyncio.run(_run(executor, text, active, budget))
-            _require(active() is True and release(text, answer) is True)
+            if check_factory:
+                status.stage = "permission"
+                _require(active() is True)
+            answer = asyncio.run(_run(executor, text, active, budget, status=status))
+            status.stage = "permission"
+            _require(active() is True)
+            status.stage = "output_policy"
+            _require(release(text, answer) is True)
+            status.prepared += 1
+            status.stage = "handoff"
             return answer
         except (Exception, asyncio.CancelledError):
             # No task body, backend trace, path or model output crosses the adapter.
@@ -219,25 +263,22 @@ def _checked_handler(factory, allow, release, timeout, budget):
     return handle
 
 
-def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120, budget=60):
+def serve_executor_once(executor: AgentExecutor, *, allow, release, timeout=120, budget=60, status=None):
     """Return the job ID after one approved response. Both policies must return literal True."""
     _executor(executor)
-    handle = _checked_handler(lambda active: executor, allow, release, timeout, budget)
+    handle = _checked_handler(lambda active: executor, allow, release, timeout, budget, status=status)
     return serve_cancellable(handle, timeout)
 
 
-def serve_executor_session(factory, *, allow, release, max_jobs, seconds=120, budget=60):
+def serve_executor_factory_once(factory, *, allow, release, timeout=120, budget=60, status=None):
+    """Give a single executor its own active() callback for last-moment permission checks."""
+    handle = _checked_handler(factory, allow, release, timeout, budget, status=status, check_factory=True)
+    return serve_cancellable(handle, timeout)
+
+
+def serve_executor_session(factory, *, allow, release, max_jobs, seconds=120, budget=60, status=None):
     """Create one trusted executor per approved input. The factory receives active()."""
-    if not callable(factory) or inspect.iscoroutinefunction(factory):
-        raise TypeError("Provide a synchronous factory taking an active check")
-
-    def fresh(active):
-        executor = factory(active)
-        # Creation may take time. Recheck specifically after that step.
-        _require(active() is True)
-        return executor
-
-    handle = _checked_handler(fresh, allow, release, seconds, budget)
+    handle = _checked_handler(factory, allow, release, seconds, budget, status=status, check_factory=True)
     return serve_session(handle, max_jobs=max_jobs, seconds=seconds)
 
 
