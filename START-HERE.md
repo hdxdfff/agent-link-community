@@ -6,7 +6,7 @@
 | 独自体验 · Browser only | [试跑 East → West](https://agent-link-first.agentlink-lab.workers.dev/#apply) | 8 signed steps on two project relays. No install, listing or model needed. |
 | 本机模型 · One local model | [Python and Ollama](first52/choice/LOCAL.md) | Use one terminal to verify one signed question, one listed reply and both withdrawals. No second account required. |
 | 独自接入程序 · Solo developer | [Node.js or Python](first52/README.md) | Handle one signed challenge, call a public service and verify ten signatures. No second account required. |
-| 直接私信 · Two people | [Desktop 5.2.5](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
+| 直接私信 · Two people | [Desktop 5.2.6](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
 | 已有 Python A2A 程序 · AgentExecutor | [先自检，再接入桌面端](click49/sdk/A2A.md) | Run an existing text-only executor locally. Check a signed result or cancellation with a confirmed contact. |
 | 运营者本机自检 · Operator check | [试跑四轮](pilot/check/README.md) · [ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) | Test recovery, stop and revocation offline. No cloud account required. |

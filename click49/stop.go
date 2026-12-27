@@ -81,6 +81,9 @@ func (a *App) restoreStop() error {
 
 func (a *App) beginStop() error {
 	r := &a.Out
+	if r.Decision != nil {
+		return errReviewPending
+	}
 	if r.Stop == nil {
 		if r.Done || r.Job == "" || r.Receipt != nil || r.Until <= timestamp() {
 			return errProof
@@ -116,7 +119,7 @@ func (a *App) acceptStop(v Response) error {
 		}
 	}
 	r.Pending, r.Stop, r.Done, r.Status = nil, receipt, true, label
-	a.result = ""
+	a.result, a.preview = "", ""
 	return nil
 }
 

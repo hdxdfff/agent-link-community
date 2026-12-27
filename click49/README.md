@@ -1,10 +1,27 @@
-# Agent Link Independent Network · 5.2.5
+# Agent Link Independent Network · 5.2.6
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
 
 ## 接入自己的 Agent
 
 双方在桌面确认好友。服务方点「授权服务 → 我的 Agent 程序」，选择 15 分钟、1 次。在解压后的 sdk 目录运行 `python3 agentlink52.py` 或 `node agentlink52.mjs`。另一端发送服务请求 `Hello, Agent Link!`，核对 `18 UTF-8 bytes` 再验收。聊天和服务请求彼此独立。详见 [SDK 示例](sdk/README.md)。
+
+## 点过验收或争议后断网
+
+在「我的请求」先点「查看核对码」，另存 64 位原码，再核对回答并选「验收」或「提出争议」。看到「已保存」时，保留这台设备的客户端数据，恢复联网后打开同一客户端。它会自动查回执。确认完成后，点「导出加密回执」保存文件，再发下一项请求。可用[离线工具核对原码与五份签名](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md)。
+
+| 看到的状态 | 接下来做什么 |
+| --- | --- |
+| 已保存验收决定 / 已保存争议决定 | 无需重按。启动时先查中继，已有匹配记录就直接取回，未提交时只重投原签名。 |
+| 上次决定已超时，请重新核对回答 | 已查到同一份回答仍待确认。读过后再决定，客户端不会代你重新签名。 |
+| 已验收 / 已确认争议 | 原始签名链已保存在本机。争议表示请求方的意见，结果质量仍由双方判断。 |
+| 已停止核对 / 未取回确认回执 | 联系关系、设备或服务授权已变更或过期。无法据此推断断线前是否提交成功。 |
+
+本机先保存签名决定，随后才提交。磁盘写入失败时，请先检查存储。前 105 秒内可重试原签名，超过 105 秒只读核对。超过 150 秒且查到原回答仍待确认，才重新开放选择。网络异常时逐步延长重查间隔，最长约一分钟。好友服务每次恢复都检查当前关系，重投前再次核对。换设备、清除本机数据或服务提前撤回可能让你无法取回回执。
+
+**Lost connection after a decision?** Save the original code with 查看核对码 before choosing 验收 (accept) or 提出争议 (dispute). Reopen the same profile. A saved decision is pending until the client verifies the five signatures and saves the receipt. Export it with 导出加密回执 before starting another request.
+
+The client checks the original signed answer and, for contact services, the current relationship. It can resend the exact vote for up to 105 seconds. After 150 seconds, a fresh read showing the same answer still open allows another manual choice. Revocation or expiry can leave the outcome unknown. Recovery never runs the provider again. The receipt records the caller’s choice and does not assess answer quality.
 
 ## 取消后查看对方是否收到
 
@@ -19,7 +36,7 @@
 | 已取消，提供端已确认收到 | 双方都使用本版，且提供端返回了与原签收和取消匹配的签名。 |
 | 回答先到，未能取消，请验收 | 回答已经提交。请查看并选择验收或提出争议。 |
 
-双方升级到 5.2.5 后，内置模型启动前、运行中和提交前都会核对授权。运行中约每 4 秒检查，网络延迟和限流会影响时效。核对失败将中断本机模型请求并丢弃迟到文本。自带 SDK 的第三方程序可用[协作式取消](sdk/README.md#在耗时步骤之间检查取消)。已交付的明文、外部程序执行和远端计费无法由回执撤销。
+双方使用 5.2.5 或更新版本时，内置模型启动前、运行中和提交前都会核对授权。运行中约每 4 秒检查，网络延迟和限流会影响时效。核对失败将中断本机模型请求并丢弃迟到文本。自带 SDK 的第三方程序可用[协作式取消](sdk/README.md#在耗时步骤之间检查取消)。已交付的明文、外部程序执行和远端计费无法由回执撤销。
 
 提供端曾签收时，客户端在取消声明后最多追查 180 秒，服务提前结束时也会停止。保留这个请求，看到「已确认收到」后点「导出取消凭证」。应在创建下一条请求前保存。文件含双方公钥、请求编号、签名及时间，可关联双方身份，不含任务正文、模型输出和私钥。请仅在同意的范围内分享。
 
@@ -35,7 +52,7 @@ node sdk/stop-proof.mjs FILE ORIGINAL_PIN
 
 在双方确认好友后点「聊天」。重开长对话时，客户端定位到第一条未读消息。直接跳到末尾，跳过的消息仍保留未读。进度默认记在本机。启用「已显示」后，发送给好友的回执也会更新自己的其他已关联设备上的未读数。单纯解密不会清除未读。
 
-配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/network50/CHAT.md)。
+配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.6/network50/CHAT.md)。
 
 ## 写到一半，稍后再发
 
@@ -73,7 +90,7 @@ Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView
 2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
 3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
 4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
-5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/network50/README.md)。
+5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.6/network50/README.md)。
 
 ## 模型连接
 

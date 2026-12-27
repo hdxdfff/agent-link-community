@@ -8,9 +8,11 @@
 
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/MCP.md) · [First Link MCP 1.2.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.2.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.1.0/first52/localcheck)
 
-[Desktop 5.2.5](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.6](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.6) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
-## 5.2.5 · First Independent Network
+## 5.2.6 · First Independent Network
+
+[Recover a decision after disconnecting · 验收与争议断线恢复](click49/README.md#点过验收或争议后断网) · Reopen the same profile, recover the signed receipt and export it before the next request.
 
 [Call the public A2A endpoint · 官方 SDK 公网互验](beacon/README.md) · Verify direct and streaming replies in either language. [Reopen a local receiver after a crash · 并发与中断恢复实验](beacon/ACCEPTANCE.md)
 

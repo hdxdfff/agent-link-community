@@ -157,7 +157,7 @@ func (a *App) chat(x Input) (any, error) {
 	k := a.keys
 	name := a.Name
 	if x.Op == "join" || x.Op == "connect" {
-		if a.Name != "" || a.Host.Until > timestamp() {
+		if a.Name != "" || a.Host.Until > timestamp() || a.Out.Decision != nil {
 			return nil, errAccount
 		}
 		name = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(x.Name), "@"))

@@ -24,8 +24,9 @@ type Grant struct {
 	Stopped                       bool
 }
 type Request struct {
-	Stop                  *cancellation `json:",omitempty"`
-	Epoch                 string        `json:",omitempty"`
+	Decision              *decisionIntent `json:",omitempty"`
+	Stop                  *cancellation   `json:",omitempty"`
+	Epoch                 string          `json:",omitempty"`
 	ID, Card, Job, Status string
 	Until                 int64
 	Done                  bool
@@ -54,10 +55,13 @@ type App struct {
 	observed      map[string]viewedItem
 	sync.Mutex
 	State
-	dir    string
-	keys   *Keys
-	result string
-	stop   context.CancelFunc
+	dir         string
+	keys        *Keys
+	result      string
+	preview     string
+	reviewNext  time.Time
+	reviewDelay time.Duration
+	stop        context.CancelFunc
 }
 type Input struct {
 	DraftID                                   string
@@ -111,12 +115,19 @@ func load(dir string) (*App, error) {
 	if e = a.restoreStop(); e != nil {
 		return nil, e
 	}
+	if e = a.restoreDecision(); e != nil {
+		return nil, e
+	}
 	r := a.Out
 	if r.Receipt != nil {
 		pk, _, e := peer(r.Card)
-		if e != nil || !verified(r.Receipt, r.ID, pk, k.pub, 5) || ref(r.Receipt.Call) != r.Job {
+		// Archived proofs predate the local grant metadata. Verify the signed
+		// record itself; only a live decision can require a current grant.
+		if e != nil || !r.Done || !verified(r.Receipt, r.ID, pk, k.pub, 5) || ref(r.Receipt.Call) != r.Job ||
+			!allowedDecision(str(r.Receipt.Confirm.P, "decision")) {
 			return nil, errProof
 		}
+		a.Out.Status = signedDecisionStatus(r.Receipt.Confirm)
 		a.result, e = k.decrypt(r.Receipt.Answer)
 		if e != nil {
 			return nil, e
@@ -229,7 +240,9 @@ func (a *App) action(x Input) (any, error) {
 	case "list", "invite", "drop":
 		return a.social(x)
 	case "state":
-		return jsonState(Obj{"checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": r, "result": a.result})
+		out := *r
+		out.Decision = nil
+		return jsonState(Obj{"checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": out, "result": a.result, "confirming": r.Decision != nil, "preview": a.preview})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {
@@ -340,7 +353,7 @@ func (a *App) action(x Input) (any, error) {
 			return nil, e
 		}
 		*r = Request{Epoch: x.Epoch, ID: sid, Card: card, Job: ref(m), Status: "等待中继确认", Until: until, Pending: &m}
-		a.result = ""
+		a.result, a.preview = "", ""
 		if e = a.save(); e != nil {
 			return nil, e
 		}
@@ -354,19 +367,23 @@ func (a *App) action(x Input) (any, error) {
 		r.Pending = nil
 		r.Status = "已入队"
 	case "cancel":
-		if x.ID != r.Job || r.Job == "" || r.Done {
+		if x.ID != r.Job || r.Job == "" || r.Done || r.Decision != nil {
 			return nil, errProof
 		}
 		if e := a.beginStop(); e != nil {
 			return nil, e
 		}
 	case "confirm":
-		if r.Job == "" || x.ID != r.Job || r.Done || a.result == "" || (x.Decision != "accept" && x.Decision != "dispute") {
+		if r.Decision != nil {
+			return nil, errReviewPending
+		}
+		if r.Job == "" || x.ID != r.Job || r.Done || r.Stop != nil || a.result == "" || a.preview == "" || (x.Attempt != "" && x.Attempt != a.preview) || !allowedDecision(x.Decision) {
 			return nil, errProof
 		}
 		if e := a.read(x.Decision); e != nil {
 			return nil, e
 		}
+		return true, nil
 	default:
 		return nil, errProof
 	}
@@ -375,6 +392,14 @@ func (a *App) action(x Input) (any, error) {
 func jsonState(v Obj) (any, error) { b, e := json.Marshal(v); return json.RawMessage(b), e }
 func (a *App) read(decision string) error {
 	k, r := a.keys, &a.Out
+	if r.Decision != nil {
+		return errReviewPending
+	}
+	if decision != "" {
+		if e := a.reviewAccess(); e != nil {
+			return e
+		}
+	}
 	pk, _, e := peer(r.Card)
 	if e != nil {
 		return e
@@ -384,6 +409,9 @@ func (a *App) read(decision string) error {
 		return e
 	}
 	if !verified(v.Record, r.ID, pk, k.pub, 2) || ref(v.Record.Call) != r.Job {
+		return errProof
+	}
+	if decision != "" && v.State != "answered" && v.State != "closed" {
 		return errProof
 	}
 	r.Pending = nil
@@ -400,50 +428,37 @@ func (a *App) read(decision string) error {
 		return nil
 	}
 	if v.State == "queued" || v.State == "claimed" {
-		if decision != "" {
-			return errProof
-		}
 		r.Status = "排队中"
 		if v.State == "claimed" && verified(v.Record, r.ID, pk, k.pub, 3) {
 			r.Status = "提供方已签收"
 		}
 		return nil
 	}
-	if !verified(v.Record, r.ID, pk, k.pub, 4) {
+	if (v.State != "answered" && v.State != "closed") || !verified(v.Record, r.ID, pk, k.pub, 4) || !r.matchesOffer(v.Record.Offer) {
 		return errProof
 	}
 	answer := ref(v.Record.Answer)
+	if v.State == "closed" {
+		if decision != "" && (a.preview != answer || v.Record.Confirm.P["decision"] != decision) {
+			return errProof
+		}
+		return a.takeDecision(v.Record)
+	}
+	if v.Record.Confirm.P != nil || v.Record.Confirm.Sig != "" {
+		return errProof
+	}
 	text, e := k.decrypt(v.Record.Answer)
 	if e != nil {
 		return e
 	}
 	if decision != "" {
-		if text != a.result {
+		if text != a.result || a.preview != answer {
 			return errProof
 		}
-		v, e = k.send("confirm", Obj{"job": r.Job, "answer": answer, "decision": decision})
-		if e != nil {
-			return e
-		}
-	} else if v.State != "closed" {
-		a.result = text
-		r.Status = "请验收"
-		return nil
+		return a.decide(decision, answer)
 	}
-	if !verified(v.Record, r.ID, pk, k.pub, 5) || ref(v.Record.Answer) != answer {
-		return errProof
-	}
-	d := v.Record.Confirm.P["decision"]
-	if decision != "" && d != decision {
-		return errProof
-	}
-	r.Receipt = v.Record
-	r.Done = true
-	r.Status = "已确认争议"
-	if d == "accept" {
-		r.Status = "已验收"
-	}
-	a.result = text
+	a.result, a.preview = text, answer
+	r.Status = "请验收"
 	return nil
 }
 func (a *App) serve() error {
@@ -575,6 +590,9 @@ func (a *App) tick() {
 	a.Lock()
 	defer a.Unlock()
 	_ = a.pruneJournal(timestamp())
+	if a.Out.Decision != nil {
+		a.reconcileDecision()
+	}
 	if a.Out.Stop != nil {
 		a.refreshStop()
 	}
@@ -600,7 +618,7 @@ func (a *App) tick() {
 	if h.Status != old {
 		a.save()
 	}
-	if r.Stop != nil {
+	if r.Stop != nil || r.Decision != nil {
 		return
 	}
 	if r.Until > timestamp() && !r.Done && a.result == "" {
