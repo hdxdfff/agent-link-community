@@ -1,11 +1,11 @@
-// Developer Kit. Only --live and --connect use the public service.
+// Developer Kit. Trial, read-only directory checks and public posting have separate commands.
 // The publisher's ZIP digest must be checked separately, before running this file.
 import {constants,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,realpathSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='94ec21d45bd1fe5536521ec3ac2e999efa6f530eb885af3705560792675851b9'
+const bundled='27d68924e7454fd0d51315be72165b5d3be6a30625e2d13d91dfc8d39ed52055'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -59,11 +59,13 @@ function validName(value){
   !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates)$/i.test(value)
 }
 function usage(zh){
- return text(zh,'Use Node.js 22.23+ in the extracted kit. Only --live and --connect contact Agent Link.',
-  '解压后使用 Node.js 22.23+。只有 --live 和 --connect 会联系 Agent Link。')+'\n'+
+ return text(zh,'Use Node.js 22.23+. Trials and directory reads are separate. Only --publish-listing can create an issue, after confirmation.',
+  '请使用 Node.js 22.23+。试用和目录查询分开。只有 --publish-listing 能在确认后创建公开议题。')+'\n'+
  ['node start.mjs','node start.mjs --live my-trial','node start.mjs --check my-trial ORIGINAL_SHA256',
   'node start.mjs --examples my-code','node start.mjs --connect my-agent [--draft GITHUB_LOGIN ROLE]',
-  'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet']
+  'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet',
+  'node start.mjs --review my-agent RECORDS_SHA256','node start.mjs --directory my-agent RECORDS_SHA256',
+  'node start.mjs --issue my-agent RECORDS_SHA256 ISSUE_NUMBER','node start.mjs --publish-listing my-agent RECORDS_SHA256']
   .map(s=>s+(zh?' --zh':'')).join('\n')+'\n'+
  text(zh,'Use one new local name, for example my-trial. Use --json for scripts.',
   '使用本机新目录名，例如 my-trial。脚本可加 --json。')
@@ -76,6 +78,12 @@ function parse(input){
  const [action='sample',name,pin]=args
  if(!args.length||args.length===1&&['--help','--operator','--meet'].includes(action))return {action,zh,json}
  ensure(validName(name),'usage')
+ if(['--review','--directory','--issue','--publish-listing'].includes(action)){
+  ensure(args.length===(action==='--issue'?4:3)&&/^[0-9a-f]{64}$/.test(pin)&&
+   (action!=='--issue'||/^[1-9][0-9]{0,9}$/.test(args[3]))&&
+   (action!=='--publish-listing'||!json),'usage')
+  return {action,zh,json,name,pin,issue:args[3]}
+ }
  if(action==='--connect'&&args.length===5&&pin==='--draft'){
   const [,,,login,role]=args
   ensure(/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/.test(login)&&
@@ -216,6 +224,28 @@ async function main(input){
  ensure(major>22||major===22&&minor>=23,'version')
  let count
  try{count=verifyKit()}catch{throw Error('kit')}
+ if(['--review','--directory','--issue','--publish-listing'].includes(action)){
+  const app=await import('./listing-flow.mjs')
+  try{
+   const sdk=await import(pathToFileURL(join(root,'connect','first-link.mjs')).href)
+   const decode=bytes=>sdk.parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes))
+   const dir=resolve(name)
+   const read=()=>{
+    const snapshot=connectionSnapshot(dir)
+    ensure(snapshot.listing&&snapshot.pin===options.pin)
+    const data=decode(snapshot.proof),claim=decode(snapshot.listing)
+    const review=sdk.reviewDraft(data,claim,claim.claim.p.login)
+    const body=JSON.stringify(claim)
+    ensure(snapshot.listing.equals(Buffer.from(body+'\n')))
+    return {data,claim,review,body,pin:snapshot.pin}
+   }
+   return await app.runListing(read,options,sdk)
+  }catch(e){
+   console.error(app.guidance(e.message,zh))
+   process.exitCode=1
+   return
+  }
+ }
  if(action==='--operator'||action==='--meet'){
   const {spawnSync}=await import('node:child_process')
   const command=action==='--meet'?[join(root,'operator','meet.mjs'),'demo']:[join(root,'operator','pilot','ready.mjs')]
@@ -248,7 +278,10 @@ async function main(input){
    '历史记录  ·  离线核验 10 份签名通过'))
   if(r.localDraft){
    console.log(text(zh,'Local draft status','本地草稿状态')+'  ·  '+r.posting)
-   if(r.posting==='ready')console.log(text(zh,'Review listing.json privately before ','请在以下时间前自行检查 listing.json  ')+r.submitBy)
+   if(r.posting==='ready'){
+    console.log(text(zh,'Review listing.json privately before ','请在以下时间前自行检查 listing.json  ')+r.submitBy)
+    console.log('node start.mjs --review '+name+' '+r.recordsSha256+(zh?' --zh':''))
+   }
   }
   console.log(text(zh,'No model calls, directory submission or ongoing access.',
    '本次未调用模型，未提交登记，没有持续授权。'))

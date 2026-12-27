@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.1.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.2.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.1.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.2.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,170)
+ assert.equal(r.checkedFiles,171)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
@@ -198,6 +198,35 @@ test('a lost exchange with an optional draft makes exactly one attempt and never
 })
 const sample=()=>readFileSync(join(dir,'connect','example.json'))
 const recordsPin=(p,l)=>hash(JSON.stringify(['AgentLink/ConnectFiles/1',hash(p),l?hash(l):null]))
+test('an absent, foreign or damaged draft does not trigger GitHub, HTTP or a model',()=>{
+ const f=join(dir,'no-application')
+ mkdirSync(f)
+ const proof=sample()
+ writeFileSync(join(f,'proof.json'),proof)
+ const check=pin=>{
+  for(const cmd of ['--review','--directory','--publish-listing','--issue']){
+   const args=[cmd,'no-application',pin,...(cmd==='--issue'?['1']:[])]
+   assert.match(run(args,1),/No verified draft/)
+  }
+ }
+ check(recordsPin(proof))
+ const foreign=Buffer.from('{"claim":{"p":{"login":"local-example"}},"proof":{}}\n')
+ writeFileSync(join(f,'listing.json'),foreign)
+ check(recordsPin(proof,foreign))
+ check(recordsPin(proof))
+ for(const args of [['--publish-listing','no-application',recordsPin(proof,foreign),'--json'],
+   ...['0','-1','1?user','abc','0001','1.5','9999999999999'].map(x=>['--issue','no-application',recordsPin(proof,foreign),x])]){
+  assert.match(run(args,1),/Use Node.js/)
+ }
+ assert.deepEqual(readdirSync(f).sort(),['listing.json','proof.json'])
+})
+test('an unpinned directory helper prevents any action before import',()=>{
+ const file=join(dir,'listing-flow.mjs'),original=readFileSync(file)
+ try{
+  writeFileSync(file,'throw Error("should never run")')
+  assert.match(run(['--publish-listing','no-application','c'.repeat(64)],1),/Kit changed/)
+ }finally{writeFileSync(file,original)}
+})
 test('a ten-signature record can be reopened offline without running a callback or issuing directory writes',()=>{
  const folder=join(dir,'read-again')
  mkdirSync(folder)

@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.1.0'
+NAME = 'AgentLink-Developer-Kit-1.2.0'
 PINS = {
     'a2a': ('AgentLink-A2A-Starter-1.0.0', 'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'),
     'beacon': ('AgentLink-Beacon-1.1.0', '25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853'),
@@ -63,6 +63,9 @@ def gather():
         source, = re.findall(r'\x60{3}' + lang + r'\n(.*?)\x60{3}', section, re.S)
         require(0 < len(source) < 4096, name)
         files['templates/' + name] = source.encode('utf-8')
+    helper = ROOT / 'listing-flow.mjs'
+    require(helper.is_file() and helper.resolve() == helper, 'directory helper')
+    files['listing-flow.mjs'] = helper.read_bytes().replace(b'\r\n', b'\n')
     return files
 
 
@@ -70,7 +73,7 @@ def assemble():
     files = gather()
     contents = manifest(files)
     files['BUNDLED.sha256'] = contents
-    for file in ['README.md', 'start.mjs', 'verify.test.mjs']:
+    for file in ['README.md', 'start.mjs', 'verify.test.mjs', 'listing-flow.test.mjs']:
         path = ROOT / file
         require(path.is_file() and path.resolve() == path, file)
         files[file] = path.read_bytes().replace(b'\r\n', b'\n')
@@ -94,5 +97,5 @@ if __name__ == '__main__':
     folder.mkdir(mode=0o700)
     name = NAME + '.zip'
     (folder / name).write_bytes(archive)
-    (folder / 'Developer-1.1-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
+    (folder / 'Developer-1.2-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
     print(digest(archive), name, len(archive))
