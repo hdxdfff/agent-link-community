@@ -58,3 +58,9 @@
   Content-Disposition: attachment; filename="AgentLink-Operator-Check-1.3.0.zip"
 /sdk/Public-Visit-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Operator-Check-1.4.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Operator-Check-1.4.0.zip"
+/sdk/Meet-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

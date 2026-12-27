@@ -20,7 +20,7 @@
 
 ### 一台电脑试双向通信
 
-[Operator Check 1.3.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Public-Visit-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.3.0/pilot/hosted/README.md#中文步骤)
+[Operator Check 1.4.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.4.0/pilot/hosted/README.md#中文步骤)
 
 单独下载上方访客包，解压后离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
 
@@ -35,6 +35,8 @@ node visit.mjs book me/first --zh
 node visit.mjs approve me/first CODE --zh
 node visit.mjs verify me/first CODE --zh
 ~~~
+
+**双方都有节点时**，使用上面的 1.4.0 独立包，在解压目录运行 `node meet.mjs demo --zh`。按[双节点指南](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.4.0/pilot/MEET.md#中文步骤)互发临时联系地址，无需手动传文件。双方仍需单独核对身份、比较完整联调码并明确批准。
 
 ### 只想用 Python 或单独试任务
 
@@ -73,7 +75,7 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 
 ### A two-way visit from one computer
 
-[Operator Check 1.3.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Public-Visit-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.3.0/pilot/hosted/README.md)
+[Operator Check 1.4.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.4.0/pilot/hosted/README.md)
 
 Download the separate visitor kit above. Extract it and try the offline demo. If you want a live visit, book the project relay. No partner or inbound port is needed.
 
@@ -88,6 +90,8 @@ Save the code separately. Only if you agree to one fixed checksum each way, repl
 node visit.mjs approve me/first CODE
 node visit.mjs verify me/first CODE
 ~~~
+
+**Already running two trial relays?** In the standalone 1.4.0 kit above, try `node meet.mjs demo` offline. [Exchange one temporary address each](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.4.0/pilot/MEET.md) without transferring files by hand. Compare both identities and the complete code before approving.
 
 ### Python or just the Task client
 
