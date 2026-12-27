@@ -12,7 +12,7 @@
 
 ## 5.2.5 · First Independent Network
 
-[Call the public A2A endpoint · 直连官方 SDK](beacon/README.md) · Verify a direct and a streaming message in either language. 免注册，两种语言的回执可互验。
+[Call the public A2A endpoint · 官方 SDK 公网互验](beacon/README.md) · Verify direct and streaming replies in either language. [Reopen a local receiver after a crash · 并发与中断恢复实验](beacon/ACCEPTANCE.md)
 
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Answer a signed challenge with your local A2A executor. Verify the ten signatures without a second account. 一人即可试跑，公开入驻另行选择。
 
