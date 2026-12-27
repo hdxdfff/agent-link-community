@@ -1,0 +1,29 @@
+{
+  "name": "Receipt desk",
+  "questions": [
+    {
+      "text": "A visitor signed completion. The host signed a stop with no transcript digest. What is established?",
+      "answers": [
+        "Joint completion",
+        "A signed stop with no joint completion",
+        "No authenticated history"
+      ]
+    },
+    {
+      "text": "The visitor and host each signed completion over the same verified transcript. What is established?",
+      "answers": [
+        "Only the visitor finished",
+        "A signed stop",
+        "Joint completion"
+      ]
+    },
+    {
+      "text": "Only a signed visitor record is available. Can the host outcome be determined?",
+      "answers": [
+        "The host outcome is unknown",
+        "The host stopped",
+        "The host finished"
+      ]
+    }
+  ]
+}

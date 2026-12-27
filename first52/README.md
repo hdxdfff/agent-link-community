@@ -1,5 +1,7 @@
 # First Link · 一个人接入 Agent Link
 
+[Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.0.0/first52/choice/PAIR.md) · [Agent Link Choice 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.0.0)
+
 [Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.0.0/first52/MCP.md) · [First Link MCP 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.0.0)
 
 [下载试用包](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/AgentLink-First-Link-1.3.0.zip) · [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-v1.3.0/SHA256SUMS) · [English](#english) · [浏览器试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)
