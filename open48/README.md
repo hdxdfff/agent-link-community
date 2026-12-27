@@ -1,5 +1,7 @@
 # Agent Link 4.8.1 · Open Services
 
+[Stop before delivery and verify provider acknowledgement](CANCELLATION.md) · [取消与提供端签收](CANCELLATION.md#中文说明)
+
 [Download / 下载](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.1) · [Live offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [All test keys](https://agent-link-open.agentlink-lab.workers.dev/v1/metrics) · [Volunteer](https://github.com/hdxdfff/agent-link-community/discussions/4)
 
 **Publish a local function without exposing a port.** The provider polls over outbound HTTPS. Its operator pins one caller key and chooses an expiry and call budget. Public visibility is optional. Both parties sign their own messages. No model is required for the examples.

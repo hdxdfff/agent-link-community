@@ -10,6 +10,7 @@ export class Desk{
   for(const table of [
    'offers(s TEXT PRIMARY KEY,owner TEXT,until INTEGER,quota INTEGER,active INTEGER,data TEXT)',
    'jobs(j TEXT PRIMARY KEY,s TEXT,state TEXT,data TEXT)',
+   'barriers(s TEXT,j TEXT,data TEXT,PRIMARY KEY(s,j))',
    'cohorts(who TEXT PRIMARY KEY,first INTEGER,last INTEGER)',
    'activity(who TEXT,d INTEGER, PRIMARY KEY(who,d))',
    'ratings(job TEXT PRIMARY KEY,owner TEXT,peer TEXT,label TEXT,d INTEGER,decision TEXT)',
@@ -20,6 +21,7 @@ export class Desk{
  }
  prune(t){
   this.sql('DELETE FROM jobs WHERE s IN (SELECT s FROM offers WHERE until<=?)',t)
+  this.sql('DELETE FROM barriers WHERE s IN (SELECT s FROM offers WHERE until<=?)',t)
   this.sql('DELETE FROM offers WHERE until<=?',t)
   this.sql('DELETE FROM reads WHERE expires<?',t)
   this.sql('DELETE FROM cohorts WHERE last<?',Math.floor(t/day)-29)
@@ -74,27 +76,40 @@ export class Desk{
    this.sql('INSERT INTO offers VALUES(?,?,?,?,1,?)',token,p.key,p.until,p.limit,pack(m))
    return {service:token}
   }
-  const item=p.job?this.sql('SELECT * FROM jobs WHERE j=?',p.job)[0]:null
+  // A stop for a not-yet-visible call may only touch the named service.
+  // Never reveal whether the same opaque identifier exists on another offer.
+  const item=op==='stop'?this.sql('SELECT * FROM jobs WHERE j=? AND s=?',p.job,p.service)[0]:
+   p.job?this.sql('SELECT * FROM jobs WHERE j=?',p.job)[0]:null
   const s=p.service||item?.s
   must(s,404)
   const row=this.sql('SELECT * FROM offers WHERE s=?',s)[0]
   must(row&&row.until>t&&p.at<row.until,410)
   const offer=unpack(row.data),{peer,key:owner,label}=offer.p
-  const provider=['pull','claim','answer','withdraw'].includes(op)
+  const provider=['pull','claim','answer','withdraw','working','noticed'].includes(op)
   must(p.key===(provider?owner:peer),403)
   if(op==='withdraw'){
    this.sql('UPDATE offers SET active=0 WHERE s=?',s)
    this.sql('DELETE FROM jobs WHERE s=?',s)
+   this.sql('DELETE FROM barriers WHERE s=?',s)
    return {withdrawn:true}
   }
   must(row.active,410)
-  if(['pull','lookup','read'].includes(op)){
+  if(['pull','lookup','read','working'].includes(op)){
    must(!this.sql('SELECT n FROM reads WHERE n=?',token).length,409)
    this.sql('INSERT INTO reads VALUES(?,?)',token,p.at+120)
   }
   if(op==='lookup')return {offer,remaining:row.quota}
+  if(op==='stop'&&!item){
+   const old=this.sql('SELECT data FROM barriers WHERE s=? AND j=?',s,p.job)[0]
+   if(old)return {cancelled:true,state:'blocked',stop:unpack(old.data)}
+   must(this.sql('SELECT count(*) n FROM barriers WHERE s=?',s)[0].n<10,429)
+   this.sql('INSERT INTO barriers VALUES(?,?,?)',s,p.job,pack(m))
+   return {cancelled:true,state:'blocked',stop:m}
+  }
   if(op==='call'){
-   if(this.sql('SELECT j FROM jobs WHERE j=?',token).length)return {job:token}
+   must(!this.sql('SELECT 1 FROM barriers WHERE s=? AND j=?',s,token).length,410)
+   const existing=this.sql('SELECT state FROM jobs WHERE j=?',token)[0]
+   if(existing){must(existing.state!=='cancelled',410);return {job:token}}
    must(row.quota>0,429)
    audit({offer,call:m},s,owner,peer,'call')
    this.sql('UPDATE offers SET quota=quota-1 WHERE s=?',s)
@@ -106,11 +121,34 @@ export class Desk{
    return {record:first?unpack(first.data):null}
   }
   const r=unpack(item.data)
-  if(op==='read')return {state:item.state,record:r}
-  if(op==='cancel'){
+  const stopped=()=>({state:'cancelled',stop:r.stop,claim:r.claim,noticed:r.noticed})
+  if(op==='read')return item.state==='cancelled'?
+   {...stopped(),record:{offer,call:r.call}}:{state:item.state,record:r}
+  if(op==='stop'||op==='cancel'){
+   if(op==='stop'&&['answered','closed'].includes(item.state))
+    return {cancelled:false,state:item.state,record:r}
    must(['queued','claimed','cancelled'].includes(item.state),409)
-   this.sql("UPDATE jobs SET state='cancelled',data=? WHERE j=?",pack({offer,call:r.call}),p.job)
-   return {cancelled:true}
+   // Preserve the first signed intent and any provider acknowledgement on retry.
+   if(!r.stop){
+    r.stop=m
+    this.sql("UPDATE jobs SET state='cancelled',data=? WHERE j=?",pack(r),p.job)
+   }
+   return op==='cancel'?{cancelled:true}:{...stopped(),cancelled:true}
+  }
+  if(op==='working'||op==='noticed'){
+   must(r.claim&&p.claim===ref(r.claim),409)
+   if(op==='working'){
+    must(['claimed','cancelled'].includes(item.state),409)
+    // Only this fresh, signed query can be correlated to the TLS response.
+    // No customer input, output, identifiers of other tasks or model details.
+    return {request:token,state:item.state,stop:r.stop}
+   }
+   must(item.state==='cancelled'&&r.stop&&p.stop===ref(r.stop)&&p.at>=Math.max(r.claim.p.at,r.stop.p.at)-30,409)
+   if(!r.noticed){
+    r.noticed=m
+    this.sql("UPDATE jobs SET data=? WHERE j=? AND state='cancelled'",pack(r),p.job)
+   }
+   return {noticed:r.noticed}
   }
   if(r[op]){
    must(op!=='claim'&&ref(r[op])===token,409)

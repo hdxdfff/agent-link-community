@@ -3,7 +3,8 @@ export const base='https://agent-link-open.agentlink-lab.workers.dev'
 export const day=86400
 const fields={
  publish:'label peer listed limit until', call:'service text', pull:'service', claim:'job', answer:'job claim text',
- confirm:'job answer decision', cancel:'job', withdraw:'service', read:'job', lookup:'service'
+ confirm:'job answer decision', cancel:'job', withdraw:'service', read:'job', lookup:'service',
+ stop:'service job', working:'job claim', noticed:'job claim stop'
 }
 export function sign(key,op,data={},at=now()){
  return stamp(key,op+'48',{aud:base,at,nonce:id(),...data})
@@ -12,7 +13,7 @@ export function validate(m,op,key=m.p.key){
  must(Object.hasOwn(fields,op))
  const p=check(m,key,op+'48','aud at nonce '+fields[op])
  must(hex(p.nonce)&&p.aud===base&&Number.isSafeInteger(p.at),403)
- for(const name of ['service','job','claim','answer'])if(Object.hasOwn(p,name))
+ for(const name of ['service','job','claim','answer','stop'])if(Object.hasOwn(p,name))
   must(typeof p[name]==='string'&&/^[a-f0-9]{64}$/.test(p[name]))
  if(op==='publish'){
   raw(p.peer)
