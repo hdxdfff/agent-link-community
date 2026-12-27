@@ -1,0 +1,15 @@
+{
+  "closed": {
+    "p": {
+      "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+      "side": 1,
+      "at": 1798349748,
+      "until": 1798349928,
+      "state": "complete",
+      "summary": "7645e4831fa626077a26f88a31cb5c15b08136e8cadf92fffc751effce066759",
+      "kind": "trial.closed",
+      "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+    },
+    "sig": "8XTWhow_RbJFKTyt0kgv-tbxp1hfLSFelKs_gOWub5bWz7YpV09YqbaUSTmhVBeItv990XvtuJ__bI2zxhe6AQ"
+  }
+}

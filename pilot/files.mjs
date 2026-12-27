@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
-import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync,renameSync,linkSync,unlinkSync} from 'node:fs'
+import {existsSync,lstatSync,mkdirSync,writeFileSync,renameSync,linkSync,unlinkSync} from 'node:fs'
 import {join,dirname,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {randomInt} from 'node:crypto'
@@ -7,35 +7,13 @@ import {exact,must,raw,stamp,check,id,keypair} from '../mesh/wire.mjs'
 import {identity} from '../mesh/sdk.mjs'
 import {getCard,review} from './client.mjs'
 import {validName,validOrigin,issueOffer,inspectOffer,checkPermit} from './protocol.mjs'
+import {read} from './read.mjs'
+export {read}
 
 export function directory(folder){
  const d=lstatSync(folder)
  must(d.isDirectory()&&(process.platform==='win32'||!(d.mode&0o077)),403)
  return resolve(folder)
-}
-export function read(file,local=false,strict=false){
- const meta=lstatSync(file)
- must(meta.isFile()&&meta.size>=2&&meta.size<=32768)
- if(local)must(meta.nlink===1&&(process.platform==='win32'||!(meta.mode&0o077)),403)
- const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(readFileSync(file))
- const value=JSON.parse(text)
- // Ignore JSON whitespace outside strings. Compare the remaining bytes before
- // interpreting an offer, reservation, receipt or local trial file. This catches
- // duplicate names, escaped aliases and non-canonical numbers, including -0.
- let compact='',quoted=false,escape=false
- for(const c of text){
-  if(quoted||!' \r\n\t'.includes(c))compact+=c
-  if(escape)escape=false
-  else if(c==='"')quoted=!quoted
-  else if(quoted&&c==='\\')escape=true
- }
- const original=JSON.stringify(value)
- must(compact===original,403)
- if(strict){
-  const normalized=text.replaceAll('\r\n','\n').trim()
-  must(normalized===JSON.stringify(value,null,2)||normalized===original,403)
- }
- return value
 }
 export function save(file,value,replace=false){
  const tmp=join(dirname(file),'.tmp-'+id())

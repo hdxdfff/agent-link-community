@@ -1,0 +1,210 @@
+{
+  "bundle": {
+    "version": "AgentLink/OperatorAppointment/1",
+    "offers": [
+      {
+        "card": {
+          "p": {
+            "name": "cedar",
+            "origin": "https://lab-cedar.case27.workers.dev",
+            "operator": "pKLSpXFai7Jekk_i2UGzdXxmhVhcJliPwX6s3_USgNA",
+            "at": 1798349748,
+            "kind": "trial.card",
+            "key": "7MKJE4_S9EI2CCQWobhkYdLUv62RIAfUGaX1SutIRy0"
+          },
+          "sig": "4ljO41-AKobbIBuS0bMYnBQc67RK6z1qNbRdeZymJpIfoayQ0OVFc5PBba_keFm2vveHqpwdNT289PlXwhL0DQ"
+        },
+        "binding": {
+          "p": {
+            "card": "5c4eb258f81dac5cdad93a34da596a60fb0cff53673518b3b68bf13d9fc7f1cf",
+            "agent": "al38:cedar:BoRRWZgxZ5r8A0iwe4I5vZDeTXG0Lp4n7rjj2s6EFc0:12miogKA4ZgbcdUJvZYn5IkwoBbEdDaJBvzvh-W74BM",
+            "at": 1798349748,
+            "id": "4081ddea63ac576adb20dfec54d8e5d7",
+            "wait": 0,
+            "kind": "trial.offer",
+            "key": "pKLSpXFai7Jekk_i2UGzdXxmhVhcJliPwX6s3_USgNA"
+          },
+          "sig": "iVlb6E8JxzQgJv8dQS3opXR33vDN9FSXef9qWk3-EPo5atv3O8VH2QVM9PIeln4dulaTkGaj9EoI3Vs8MuwiDA"
+        }
+      },
+      {
+        "card": {
+          "p": {
+            "name": "pine",
+            "origin": "https://lab-pine.case27.workers.dev",
+            "operator": "_Yl2sLEl1YNJEpq82929uRd2FVl-GQkhzwb7PiZPeWE",
+            "at": 1798349748,
+            "kind": "trial.card",
+            "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+          },
+          "sig": "MRE1YRm8_eMI1OWykQsUNgSgFvDgnwhU4TJheoh09SHUYHOz2FMOM2fIF4AZCKFFNunLgFjsSChrclHNNe8rAA"
+        },
+        "binding": {
+          "p": {
+            "card": "1a0f3480fdf63c16d68bd5fd02d845aa0f6e88363b723bf96aae7d9a796f5d71",
+            "agent": "al38:pine:_VFSnqRl22pBPm1iI753YSZEc5ytBLeMr7UOtUarpyw:eBhxzzhC5X7Js5_alVXoYInY9WsxTKKrkg7jG9ca_zs",
+            "at": 1798349748,
+            "id": "f31b9526153b43a2d1f83a6c805392f4",
+            "wait": 3600,
+            "kind": "trial.offer",
+            "key": "_Yl2sLEl1YNJEpq82929uRd2FVl-GQkhzwb7PiZPeWE"
+          },
+          "sig": "5WTCNdhk6_M6DAR-xAmZB-dKUnICVX9BqEARgkcsmCK6kLPmRFqnM84OQONWXRH8OREHvecX7aMq4M34wynTCg"
+        }
+      }
+    ],
+    "votes": [
+      {
+        "owner": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 0,
+            "at": 1798349748,
+            "until": 1798349928,
+            "id": "dc3146a1f5eae82000a9c0015d3707d2",
+            "accept": "991d1d8f82243dc8668dfa16044a7a505091972ab29541d904c609ae8319e5b2",
+            "kind": "trial.approval",
+            "key": "pKLSpXFai7Jekk_i2UGzdXxmhVhcJliPwX6s3_USgNA"
+          },
+          "sig": "xMUT2lWHVWMCleaz3zzaeOkZ-xqi8_T5a9k4jDIDRvuSArvOQg6QO0WX_iu9qlgQ9mZeni7j1xGHUQ-663OqAw"
+        },
+        "job": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 0,
+            "at": 1798349748,
+            "until": 1798349928,
+            "permit": "6b7f0be78a3e2df218cca109075be086133ef722ad3d9d1acf878067ff81a31e",
+            "input": "AgentLink/OperatorAppointment/1/6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1/0",
+            "kind": "trial.request",
+            "key": "BoRRWZgxZ5r8A0iwe4I5vZDeTXG0Lp4n7rjj2s6EFc0"
+          },
+          "sig": "ArzUxC5fR4DLzcWwE8pwG5-gdnicN7WBC9dG2nBCWE3rHXsqgCjZhV8SvSWELlfbKyfboV_djsDIYO8IIW08Dg"
+        },
+        "slot": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 1,
+            "at": 1798349748,
+            "until": 1798353348,
+            "owner": "0646caaf116e3b364645e7faa9c3886ec565d4cb6c8163f717f8792a742ee800",
+            "job": "973f20ddc13f875d3a40afc4a48514f6cda25bcc56b9a1c6acb50499fca9024a",
+            "kind": "trial.slot",
+            "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+          },
+          "sig": "Je3-aEGb4NYsC9qS_U8FYCPY2tpDMh6Lj_WJmqPVYJjpzn4B4Def14XnuHwimd3ipaMr_mS9YDaTvgd_rFrQCw"
+        }
+      },
+      {
+        "owner": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 1,
+            "at": 1798349748,
+            "until": 1798353348,
+            "id": "2082cbf0ec858bf1de449b65130221c7",
+            "hosted": 1,
+            "work": 600,
+            "kind": "trial.approval",
+            "key": "_Yl2sLEl1YNJEpq82929uRd2FVl-GQkhzwb7PiZPeWE"
+          },
+          "sig": "ugeRvznVIyrwjdZR9l80hVJtDcQ_TbIbRvvaiDOREVL4ECvzmAmaofptmNXTnz_P7Iitg9237pnvMJ9K5vOIBw"
+        },
+        "job": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 1,
+            "at": 1798349748,
+            "until": 1798353348,
+            "permit": "0646caaf116e3b364645e7faa9c3886ec565d4cb6c8163f717f8792a742ee800",
+            "input": "AgentLink/OperatorAppointment/1/6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1/1",
+            "kind": "trial.request",
+            "key": "_VFSnqRl22pBPm1iI753YSZEc5ytBLeMr7UOtUarpyw"
+          },
+          "sig": "T65DNWbFAN48VcZDUwjxlRhr28HbuxzXk0gNYVvFn9WopTfAg8r2n2XqN5OOznnpSdoHOFXhWT9ghCSKFLVnAw"
+        }
+      }
+    ],
+    "legs": [
+      {
+        "challenge": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 0,
+            "at": 1798349748,
+            "request": "516ec50de3de53fc4e0cff1220436b9976382496b49c27aac415c38db9c00969",
+            "remote": "0646caaf116e3b364645e7faa9c3886ec565d4cb6c8163f717f8792a742ee800",
+            "kind": "trial.challenge",
+            "key": "7MKJE4_S9EI2CCQWobhkYdLUv62RIAfUGaX1SutIRy0"
+          },
+          "sig": "zyIpbeR_V5jXxpy8AV_dgJLsdjFpQz2R0dzdziL4vcNn80tipXmUw0DJRl-dtqqs3n3T6rbwR65BMTTEU_LrAA"
+        },
+        "answer": {
+          "p": {
+            "at": 1798349748,
+            "challenge": "ad9738070dacb4f2d0bd79171db011f609ab0778872fd7e5b29eb52e6f1084d9",
+            "output": "0b25fea0c3bef3d8e571d0f19c103b0ffa7b289d642e3a57340094937590ee6c",
+            "kind": "trial.answer",
+            "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+          },
+          "sig": "SQmgxbfsb-LAGTZD9GCFKKF62Z951yz75Ggk7zfpDyk071LWZ_vAgQoJ5cmhiSgDYykOuwlraizXzpHKWHRwBQ"
+        },
+        "ack": {
+          "p": {
+            "at": 1798349748,
+            "answer": "d65fb0337309478ea1b4178888538f267b9971374777c74beee0ba5e4a2a0fcc",
+            "kind": "trial.ack",
+            "key": "7MKJE4_S9EI2CCQWobhkYdLUv62RIAfUGaX1SutIRy0"
+          },
+          "sig": "E-JddvsR6A68EQTWWHaCXLpPu4t9Zv6sdIW30PnxZESJ5tAAn-dTUiP6S34Jg4aYwD-0F1sGUmmePEA9Nld-DA"
+        }
+      },
+      {
+        "challenge": {
+          "p": {
+            "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+            "side": 1,
+            "at": 1798349748,
+            "request": "973f20ddc13f875d3a40afc4a48514f6cda25bcc56b9a1c6acb50499fca9024a",
+            "remote": "6b7f0be78a3e2df218cca109075be086133ef722ad3d9d1acf878067ff81a31e",
+            "kind": "trial.challenge",
+            "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+          },
+          "sig": "iISPqbsMJFlvKgd0a7G1F4slZorDLQ1ag-Zyg_zUl4KvYS276tDd2oX3o9-QwRepNvBDJhKacWFzzArnSEypDg"
+        },
+        "answer": {
+          "p": {
+            "at": 1798349748,
+            "challenge": "8e9eceffe7caccfad34f381bb4d7b68d75b3ec666dc0bff8ac360f13fe81d122",
+            "output": "6630cb9dfe65538951a36401cd3d0be843f1d10d3e5e1a8c6f0bc5325b8d60bf",
+            "kind": "trial.answer",
+            "key": "7MKJE4_S9EI2CCQWobhkYdLUv62RIAfUGaX1SutIRy0"
+          },
+          "sig": "oxOl0EoXh6x40iEO9FAtzQwI2Bo3f0u1-ulthNRShO9p7ngzP-KiqHMMXOEA92piVhvx_yKp6kGqYJW7rolyBA"
+        },
+        "ack": {
+          "p": {
+            "at": 1798349748,
+            "answer": "7faf39d1cadaa9dc077783936af6fa0ab23a8b46ac0d6778d475355c2e9a539f",
+            "kind": "trial.ack",
+            "key": "PXaXEZe1u-vU4t8otMGaJjz7yQIfbJAikxOxDA77-s8"
+          },
+          "sig": "2ORahieHDlVzPMoP8SAaYs9nhXmQvnpexwdDqK4Wr9O4tbsjkfndP1UkdmRgOLLKlFCmzr-y13CQGkCgtmUJDQ"
+        }
+      }
+    ]
+  },
+  "closed": {
+    "p": {
+      "code": "6aa76718da442cdf46196f47f9ca5cb7bdf2ec62c8dd9f0ac3dd511c38257ac1",
+      "side": 0,
+      "at": 1798349748,
+      "until": 1798349928,
+      "state": "complete",
+      "summary": "7645e4831fa626077a26f88a31cb5c15b08136e8cadf92fffc751effce066759",
+      "kind": "trial.closed",
+      "key": "7MKJE4_S9EI2CCQWobhkYdLUv62RIAfUGaX1SutIRy0"
+    },
+    "sig": "sVIZSjLHeMQOm4ZiwrXUi3Wfu3cynyDck6W5qajftVPzacVpfHAmzP8g1rnk8rG_zTftzIUVlUjkrzxgI3a0Ag"
+  }
+}

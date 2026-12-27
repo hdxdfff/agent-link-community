@@ -93,6 +93,8 @@ The single-file verifier also accepts `node agent-link-4.9.mjs verify-appointmen
 
 ## Check an earlier exchange after the host cancelled
 
+[Compare the two outcomes offline](reconcile/README.md). Two public cases share the same signature count. One host cancelled and the other recovered a matching completion. Both Node.js and Python readers accept the original record files and a separately confirmed comparison code.
+
 An active host missing the final acknowledgement response can accept the matching signed completion from the visitor. If both operators still agree, the visitor can run `collect` and the host can check `status`. This reconciles the evidence without repeating either check or sending another acknowledgement. Repeating `collect` after the proof has been stored adds no hop.
 
 After a cancellation **leave the round closed**. Do not use `resume` or `collect` on that cancelled exchange. If both operators separately agree to examine existing evidence, the host can compare the visitor’s already saved `record.json` with the host’s own stop. Share only the agreed record in private. It includes addresses, public keys, signed approvals, timing and synthetic results. Keep the round folder and keys private.
@@ -119,6 +121,8 @@ Use the original code kept independently. This command runs locally without open
 6. 要撤回时执行 `node pilot/cli.mjs close ./operator/round2`，确认本端关闭，并通知对方。断线后先查 `status`，原授权有效时可用 `resume` 继续。过期后要重新申请。未配对的来访方收到确定的撤销回复后会尝试自动关闭，需核实关闭状态。试验结束后可在各自账号停用测试节点。
 
 ### 取消后的历史核对
+
+[离线核对两份记录](reconcile/README.md#中文说明)。输入来访端记录和原联调码，按需附上等待端关闭文件。两组公开样本的签名数量相同，分别演示取消与双方完成。可用 Python 或 Node.js 复核。
 
 预约仍有效、双方仍同意时，来访方可用 `collect` 补交签名证明，等待方用 `status` 查收。已存好双方证明后，重复查询不会再次跨节点发送。若任一方已经取消，请停止联络该轮，勿执行 `resume` 或 `collect`。
 

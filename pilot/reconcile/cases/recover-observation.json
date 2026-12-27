@@ -1,0 +1,17 @@
+{
+  "hostSide": 1,
+  "visitorExit": 72,
+  "hostBefore": "active",
+  "visitorAfterRestart": "complete",
+  "hostAfterRestart": "active",
+  "final": "complete",
+  "hops": [
+    "ready",
+    "ask",
+    "ack",
+    "assist",
+    "ask",
+    "ack",
+    "closed"
+  ]
+}
