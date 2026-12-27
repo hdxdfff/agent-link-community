@@ -74,17 +74,18 @@ def ordinary(meta):
     return not (getattr(meta, "st_file_attributes", 0) & 0x400)
 
 
-def local(path, private=True, *, binary=False):
+def local(path, private=True, *, binary=False, cap=LIMIT):
+    need(cap == LIMIT or (binary and private and cap in (121000, 129000)), "size")
     meta = path.lstat()
-    need(ordinary(meta) and stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= LIMIT, "not-file")
+    need(ordinary(meta) and stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= cap, "not-file")
     if private and os.name == "posix":
         need(meta.st_uid == os.getuid() and not meta.st_mode & 0o077, "permissions")
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     with os.fdopen(fd, "rb") as f:
         opened = os.fstat(f.fileno())
         need(os.path.samestat(meta, opened) and stat.S_ISREG(opened.st_mode), "changed")
-        raw = f.read(LIMIT + 1)
-        need(0 < len(raw) == opened.st_size <= LIMIT, 'changed')
+        raw = f.read(cap + 1)
+        need(0 < len(raw) == opened.st_size <= cap, 'changed')
         return raw if binary else parse(raw)
 
 
@@ -494,7 +495,7 @@ def doctor(menu, requested, *, local_model=False):
            network="loopback-tags" if local_model else False, identityCreated=False)
 
 
-def export_receipts(root, output):
+def checked_export(root):
     """Verify an ended local record before exporting just two signed files."""
     parent = directory(root)
     view = directory(parent / "assistant")
@@ -536,6 +537,11 @@ def export_receipts(root, output):
         need("previous" not in info and "revision" not in grant)
     need(signed_revision == cut.revision == previous+1 and cut.closed_revision == previous+2 and
          cut.signatures == 2 and cut.observed_at >= last, "withdrawal")
+    return parent, role, name, proof, close, result, cut, detail, info
+
+
+def export_receipts(root, output):
+    parent, role, name, proof, close, result, cut, detail, _ = checked_export(root)
     outside = output.resolve()
     need(not outside.is_relative_to(parent), "choose-external-output")
     output.mkdir(mode=0o700)
@@ -786,6 +792,7 @@ def pin_once(base, identity, card, pin, confirmation):
     need(confirmation == "SAVE CONTACT", "not-approved")
     with Messenger(identity, journal=base / PROFILE_BOOK) as api:
         need(not api.contacts.list(), "already-paired")
+        need(not api.meetings.pending(), "pending-introduction")
         return api.contacts.add("counterpart", card, expected_fingerprint=pin)
 
 
@@ -903,6 +910,345 @@ def returning(base, identity, pin, previous, root, menu, requested, realtime, dr
         terminal(view, info, completed)
 
 
+# Optional signed introductions. The resulting profile can use the existing
+# one-turn command. No grant or inference is created by meeting a contact.
+COUNTERPART = "counterpart"
+MEETING = "introduction.almeet"
+
+
+def require_version():
+    from importlib.metadata import version
+    need(version("agentlink-messenger") == "5.30.0b1", "check-sdk-version")
+
+
+def prompt(action, text):
+    print(text, flush=True)
+    need(input() == action, "not-approved")
+
+
+def sealed_box(identity, purpose, peer):
+    from nacl.secret import SecretBox
+    return SecretBox(bytes.fromhex(identity._index("choice-reconciliation-1-" + purpose, peer)))
+
+
+def check_introduction(identity, peer, raw):
+    from agentlink_messenger import verify_meeting
+    checked = verify_meeting(raw)
+    host = identity.home == HOMES["requester"]
+    need(checked.role == ("host" if host else "guest") and checked.signatures in (5, 6)
+         and checked.host_fingerprint == (identity.fingerprint if host else peer)
+         and checked.guest_fingerprint == (peer if host else identity.fingerprint),
+         "wrong-introduction")
+    return checked
+
+
+def get_intro(base, identity, pin):
+    file = base / MEETING
+    need(os.path.lexists(file), "signed-introduction-required")
+    protected(file)
+    raw = sealed_box(identity, "introduction", pin.fingerprint).decrypt(local(file, binary=True))
+    check_introduction(identity, pin.fingerprint, raw)
+    return raw
+
+
+def keep_intro(base, identity, state):
+    need(state.confirmed and state.peer_confirmed and state.contact is not None and state.receipt is not None,
+         "not-mutual")
+    contact = state.contact
+    need(contact.label == COUNTERPART and contact.fingerprint == fingerprint(contact.address)
+         and state.peer_fingerprint == contact.fingerprint, "wrong-peer")
+    raw = state.receipt.to_bytes()
+    checked = check_introduction(identity, contact.fingerprint, raw)
+    need(checked.code == state.code, "wrong-introduction")
+    sealed = sealed_box(identity, "introduction", contact.fingerprint).encrypt(raw)
+    deliver(base / MEETING, bytes(sealed))
+    need(get_intro(base, identity, contact) == raw)
+    notify("contact-saved", peer=contact.fingerprint, role=state.role,
+           signatures=checked.signatures, accessCreated=False, comparisonApproved=False)
+
+
+def pair_introduction(api, base, operation, *, attempts=18, pause=5):
+    meetings, identity = api.meetings, api.identity
+    if operation == "cancel-meet":
+        need(not os.path.lexists(base / MEETING), "already-paired")
+        prompt("CANCEL MEETING", "End this pending invitation only. Type CANCEL MEETING. 仅取消待确认的邀请。")
+        meetings.cancel(COUNTERPART)
+        notify("meeting-cancelled", accessCreated=False)
+        return
+    if os.path.lexists(base / MEETING):
+        raise Halt("already-paired")
+    if operation == "resume-meet":
+        state = meetings.resume(COUNTERPART)
+    else:
+        need(operation == "meet" and not api.contacts.list() and not meetings.pending(), "busy-profile")
+        if identity.home == HOMES["requester"]:
+            prompt("INVITE", "Publish this public address for ten minutes. Type INVITE.\n"
+                   "发布一份有效期十分钟的地址邀请，仅用于添加联系人。")
+            state = meetings.invite(COUNTERPART)
+        else:
+            print("Paste the requester's ALM1 invitation. Only the invitation is queried first.\n"
+                  "请粘贴请求方的 ALM1 邀请。先读取邀请，尚未发送本方地址。", flush=True)
+            locator = input().strip()
+            need(re.fullmatch(r"ALM1\.link\.[A-Za-z0-9_-]{43}", locator), "invitation-format")
+            preview = meetings.preview(locator)
+            notify("preview", inviter=preview.inviter_fingerprint, expires=preview.expires)
+            prompt("JOIN", "Reveal this public address to that inviter. Type JOIN.\n"
+                   "向邀请方发送本机公开地址，仍需双方确认。")
+            state = meetings.join(COUNTERPART, preview)
+    if state.status == "invited":
+        print("Send this one invitation to the other owner. 仅将此邀请发给对方。", flush=True)
+        print(state.locator, flush=True)
+    announced = False
+    for step in range(attempts + 1):
+        if state.status == "saved":
+            keep_intro(base, identity, state)
+            return
+        if state.code and not announced:
+            print("Your own comparison code. Show it to the other owner over a trusted channel.\n"
+                  "本方核对码。请通过独立可信渠道向对方出示。", flush=True)
+            print(state.code, flush=True)
+            announced = True
+        if state.status == "compare":
+            print("Paste the OTHER owner's full comparison code. 输入对方完整核对码。", flush=True)
+            code = input().strip()
+            need(re.fullmatch("[0-9a-f]{64}", code) and code != state.code, "peer-code")
+            prompt("SAVE CONTACT", "Type SAVE CONTACT to pin this contact only.\n"
+                   "仅保存当前联系人，不授予通信、推理或凭证分享权限。")
+            state = meetings.confirm(COUNTERPART, expected_peer_code=code)
+            if state.status == "saved":
+                keep_intro(base, identity, state)
+                return
+        need(state.status in ("invited", "waiting"), "meeting-status")
+        if step == attempts or state.expires <= now() + pause + 1:
+            notify("pending-meeting", expires=state.expires, action="resume-meet", accessCreated=False)
+            return
+        time.sleep(pause)
+        state = meetings.resume(COUNTERPART)
+
+
+def meet_action(args):
+    require_version()
+    need(args.live is True, "live-required")
+    if args.action == "meet" and not os.path.lexists(args.profile):
+        phrase = passphrase(confirm=True)
+        created = make_profile(args.profile, args.role, phrase)
+    else:
+        phrase = passphrase()
+        created = None
+    with profile_lock(args.profile) as base:
+        identity = unlock(base, phrase)
+        del phrase
+        need(created is None or created.fingerprint == identity.fingerprint, "changed-profile")
+        if args.action == "meet":
+            need(HOMES[args.role] == identity.home, "wrong-role")
+        with Messenger(identity, journal=base / PROFILE_BOOK, timeout=16, query_retries=0) as api:
+            pair_introduction(api, base, args.action)
+
+
+# One separately authorized proof relay. Every online step uses the fixed SDK
+# destinations. This branch can check a grant but cannot open one or invoke a model.
+PLAN_FILE = "approved.alplan"
+END_FILE = "confirmed.alend"
+CANCEL_FILE = "stopped.alstop"
+
+
+def session_records(base, identity, pin, root):
+    from agentlink_messenger import review_relay
+    checked = checked_export(root)
+    _, role, _, proof, close, _, _, _, info = checked
+    need("contact" in info and info["contact"] == pin.fingerprint and
+         info["owner"] == identity.fingerprint and identity.home == HOMES[role], "wrong-peer")
+    index = info["previous"] + 2
+    need(checkpoint(base, identity, pin) >= index, "missing-closure")
+    file = directory(base/"closed")/(str(index)+".alcut")
+    protected(file)
+    need(ledger_box(identity, pin).decrypt(local(file, binary=True)) == close, "different-closure")
+    records = get_intro(base, identity, pin), proof, close
+    review = review_relay(*records)
+    need(review.local_fingerprint == identity.fingerprint and review.peer_fingerprint == pin.fingerprint
+         and review.turns == 1 and review.withdrawn_revision+1 == index, "wrong-selection")
+    return records, review
+
+
+def relay_dir(base, slot, *, create=False):
+    need(type(slot) is str and re.fullmatch(r"[0-9a-f]{64}", slot), "slot")
+    path = base / "transfers"
+    if create:
+        path.mkdir(mode=0o700, exist_ok=True)
+    private = directory(path)/slot
+    if create:
+        private.mkdir(mode=0o700, exist_ok=True)
+    return directory(private)
+
+
+def save_private(identity, folder, name, data):
+    need(type(data) is bytes and len(data) <= 128000, "private-size")
+    box = sealed_box(identity, name, folder.name)
+    deliver(folder/name, bytes(box.encrypt(data)))
+
+
+def open_private(identity, folder, name):
+    protected(folder/name)
+    box = sealed_box(identity, name, folder.name)
+    raw = local(folder/name, binary=True, cap=129000)
+    return box.decrypt(raw)
+
+
+def available(folder):
+    # Reject foreign files or links before the SDK touches this directory.
+    allowed = {PLAN_FILE, CANCEL_FILE, END_FILE, folder.name+".peer.sealed", folder.name+".confirmed.json"}
+    for file in folder.iterdir():
+        need(file.name in allowed, "unexpected-transfer-file")
+        protected(file)
+    need(not os.path.lexists(folder/CANCEL_FILE), "transfer-stopped")
+
+
+def plan_for(identity, folder):
+    from agentlink_messenger.parcel import _plan
+    raw = open_private(identity, folder, PLAN_FILE)
+    _, _, offer = _plan(raw, identity)
+    need(offer["slot"] == folder.name, "plan-slot")
+    return raw, offer
+
+
+def preserve_comparison(identity, pin, records, review, folder, result=None):
+    """Check the decrypted proof and the local relay observation against each other."""
+    from agentlink_messenger import check_relay, match_share
+    from agentlink_messenger.parcel import _hash
+    available(folder)
+    sealed = local(folder/(review.slot+".peer.sealed"), binary=True, cap=121000)
+    matched = match_share(identity, *records, sealed, expected_peer_fingerprint=pin.fingerprint)
+    receipt = local(folder/(review.slot+".confirmed.json"), binary=True)
+    if result is None:
+        result = parse(open_private(identity, folder, END_FILE))
+        exact(result, "code history_code")
+    need(matched.code == result["history_code"] and matched.session == review.session
+         and matched.turns == 1, "wrong-history")
+    outcome = check_relay(receipt, expected_code=result["code"])
+    _, offer = plan_for(identity, folder)
+    witness = parse(receipt)
+    signed = parse(witness["receipt"]["p"]["body"].encode("ascii"))["state"]
+    need(witness["query"]["p"]["src"] == identity.address and
+         signed[identity.home]["p"] == offer and offer["dst"] == pin.address, "wrong-observer")
+    need(outcome["slot"] == review.slot and outcome["signatures"] == 6 and
+         outcome["match"] == _hash("match", review.slot, matched.code) and
+         outcome[identity.home+"_fingerprint"] == identity.fingerprint, "wrong-comparison")
+    if not os.path.lexists(folder/END_FILE):
+        save_private(identity, folder, END_FILE, encode(dict(code=outcome["code"], history_code=matched.code)))
+    return dict(history=matched.code, comparison=outcome["code"], signatures=outcome["signatures"],
+                turns=matched.turns, authorization="none", modelVerified=False,
+                independentOperatorsVerified=False, currentGrantChecked=False)
+
+
+def end_transfer(base, identity, pin, slot):
+    from agentlink_messenger import stop_relay
+    folder = relay_dir(base, slot)
+    available(folder)
+    need(not os.path.lexists(folder/END_FILE) and
+         not os.path.lexists(folder/(slot+".confirmed.json")), "transfer-complete")
+    raw, offer = plan_for(identity, folder)
+    need(offer["dst"] == pin.address, "wrong-peer")
+    prompt("STOP SHARE", "Stop this pending disclosure. Previously downloaded copies cannot be recalled. "
+           "Type STOP SHARE. 停止本次凭证交换，已下载的副本无法收回。")
+    reply = stop_relay(identity, raw, live=True)
+    need(reply["phase"] == "stopped" and reply["slot"] == slot, "stop-unconfirmed")
+    save_private(identity, folder, CANCEL_FILE, encode(reply))
+    notify("sharing-stopped", slot=slot, accessCreated=False)
+
+
+def check_before_transfer(base, identity, pin, room, records, review):
+    """Re-open the exact closed record and check the current local home before each relay attempt."""
+    latest = review.withdrawn_revision+1
+    need(checkpoint(base, identity, pin) == latest, "newer-closure")
+    need(session_records(base, identity, pin, room) == (records, review), "selection-changed")
+    with Messenger(identity, journal=base / PROFILE_BOOK, timeout=16, query_retries=1) as api:
+        peer = api.contact(pin.address, expected_fingerprint=pin.fingerprint)
+        require_closed(peer.grant(), latest)
+
+
+def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5, optional=False):
+    from agentlink_messenger import prepare_relay, exchange_relay
+    require_version()
+    records, review = session_records(base, identity, pin, room)
+    if action == "check-proof":
+        folder = relay_dir(base, review.slot)
+        available(folder)
+        need(os.path.lexists(folder / END_FILE), "not-jointly-confirmed")
+        return notify("comparison-verified", offline=True, **preserve_comparison(
+            identity, pin, records, review, folder))
+    notify("review-proof", slot=review.slot, role=review.role, approval=review.approval,
+           peer=review.peer_fingerprint, closedRevision=review.withdrawn_revision+1,
+           generations=0, accessCreated=False)
+    if action == "review-proof":
+        return
+    need(action in ("share-proof", "resume-proof"), "unknown-action")
+    latest = review.withdrawn_revision+1
+    need(checkpoint(base, identity, pin) == latest, "newer-closure")
+    folder = relay_dir(base, review.slot, create=action == "share-proof")
+    available(folder)
+    if os.path.lexists(folder/END_FILE):
+        return notify("comparison-verified", offline=True, **preserve_comparison(
+            identity, pin, records, review, folder))
+    first = action == "share-proof"
+    need(first == (not os.path.lexists(folder/PLAN_FILE)), "resume-existing-plan" if first else "plan-required")
+    print("Only the pinned peer above receives the records. They receive the signed introduction, conversation proof "
+          "and withdrawal. Link sees both addresses, roles, withdrawal, timing, hashes and confirmations. "
+          "Expiry is at most 30 minutes. Downloaded records cannot be recalled.\n"
+          "仅与上方联系人交换介绍、问答及撤权凭证。Link 可见双方地址、角色、撤权、时间、摘要和确认信息。"
+          "最长 30 分钟，已下载的记录无法收回。", flush=True)
+    if first and optional:
+        print("The exchange is closed. Type SHARE ONCE to compare these records, or press Enter to finish privately.\n"
+              "问答已结束并撤权。输入 SHARE ONCE 同意交换这组凭证，直接回车仅保留本地记录。", flush=True)
+        try:
+            approved = input() == "SHARE ONCE"
+        except (EOFError, KeyboardInterrupt):
+            approved = False
+        if not approved:
+            return notify("comparison-skipped", completed=True, withdrawalVerified=True,
+                          planCreated=False, accessCreated=False, jointlyConfirmed=False)
+    elif first:
+        prompt("SHARE ONCE", "Type SHARE ONCE to exchange these records. 仅批准本次凭证交换。")
+    else:
+        _, offer = plan_for(identity, folder)
+        notify("existing-plan", slot=review.slot, until=offer["until"])
+        prompt("RESUME SHARE", "Type RESUME SHARE to continue the same disclosure. 仅继续原计划。")
+    # Recheck after the owner reviews, and again if the other peer takes time to join.
+    check_before_transfer(base, identity, pin, room, records, review)
+    available(folder)
+    if first:
+        raw = prepare_relay(identity, *records, expected_peer_fingerprint=pin.fingerprint,
+                            approve=review.approval)
+        save_private(identity, folder, PLAN_FILE, raw)
+    plan, offer = plan_for(identity, folder)
+    need(offer["dst"] == pin.address and now() < offer["until"], "expired-or-wrong-plan")
+    notify("share-plan", slot=review.slot, until=offer["until"], new=first)
+    previous = None
+    end = time.monotonic()+85
+    for step in range(attempts):
+        if time.monotonic() >= end or now() >= offer["until"]:
+            break
+        available(folder)
+        if step:
+            need(plan_for(identity, folder)[0] == plan, "selection-changed")
+            check_before_transfer(base, identity, pin, room, records, review)
+            if time.monotonic() >= end or now() >= offer["until"]:
+                break
+        outcome = exchange_relay(identity, *records, plan, expected_peer_fingerprint=pin.fingerprint,
+                                 directory=folder, live=True)
+        phase = outcome["phase"]
+        if phase == "complete":
+            return notify("comparison-complete", offline=False, **preserve_comparison(
+                identity, pin, records, review, folder, outcome))
+        need(phase in ("waiting", "uploaded", "accepted"), "phase")
+        if phase != previous:
+            notify("sharing", phase=phase, until=outcome["until"], jointlyConfirmed=False)
+            previous = phase
+        if step+1 == attempts or now()+interval+1 >= outcome["until"]:
+            break
+        time.sleep(interval)
+    notify("pending-comparison", slot=review.slot, action="resume-proof", jointlyConfirmed=False)
+
+
 def profile_action(args):
     if args.action == "create":
         identity = make_profile(args.profile, args.role, passphrase(confirm=True))
@@ -923,11 +1269,23 @@ def profile_action(args):
             return
         pin = partner(base, identity)
         previous = checkpoint(base, identity, pin)
+        if args.action in ("share-proof", "review-proof", "resume-proof", "check-proof", "stop-proof"):
+            if args.action in ("share-proof", "resume-proof", "stop-proof"):
+                need(args.live is True, "live-required")
+            if args.action == "stop-proof":
+                require_version()
+                return end_transfer(base, identity, pin, args.slot)
+            return compare_action(base, identity, pin, args.room, args.action)
         if args.action == "again":
+            if args.offer_proof:
+                require_version()
+                get_intro(base, identity, pin)
             menu = policy(local(args.policy, private=False))
             role = next(k for k, h in HOMES.items() if h == identity.home)
             returning(base, identity, pin, previous, args.room, menu, args.allowed, not args.poll,
                       direct(args, role))
+            if args.offer_proof:
+                compare_action(base, identity, pin, args.room, "share-proof", optional=True)
         else:
             recover_contact(base, identity, pin, previous, args.action, getattr(args, "receipt", None))
 
@@ -1141,9 +1499,72 @@ def solo_trial(args):
     notify("solo-verified", operators=1, listed=False, question=question, answer=answer, **observed)
 
 
+def show_guide(role, chinese=False):
+    """Print a role-specific quick reference. No profile, network or inference."""
+    local = role == "responder"
+    prefix = (r".\env\Scripts\python.exe" if os.name == "nt" else "./env/bin/python") + " -IB -X utf8 agent_link_pair.py "
+    policy = "receipt-zh.json" if chinese else "receipt.json"
+    driver = "--ollama qwen3:8b" if local else "--ask"
+    def say(english, zh):
+        print(zh if chinese else english)
+    def example(suffix):
+        print("  " + prefix + suffix)
+    say("Choice 1.3  /  " + role + "  /  Local examples only",
+        "Choice 1.3  /  " + ("应答端" if local else "发问端") + "  /  仅显示本地示例")
+    say("Use your own terminal in the extracted folder. Choose a private directory and a non-sensitive example.",
+        "在解压后的本机私有目录操作。双方各用一个终端，只使用非敏感样例。")
+    if local:
+        say("Replace qwen3:8b with a locally installed tag. Check the model digest and the menu.",
+            "将 qwen3:8b 换成本机已安装的型号，先核对模型摘要和题单。")
+    example("doctor " + policy + " --question 2 " + driver)
+    say("\n1  First contact. New profiles only, up to ten minutes. This creates no grant.",
+        "\n1  首次联系，仅用于新档案。邀请有效期十分钟。添加联系人不授予通信权限。")
+    example("meet " + role + " my-key --live")
+    if local:
+        say("Preview the ALM1 invitation before JOIN discloses your public address.",
+            "先预览 ALM1 邀请。确认 JOIN 才会发出本方公开地址。")
+    else:
+        say("INVITE creates one ALM1 invitation for this contact.",
+            "INVITE 为本次联系生成一份 ALM1 邀请。")
+    say("Check the other owner's full code over a separate trusted channel. Both need contact-saved.",
+        "通过独立可信渠道核对对方完整核对码。双方都应看到 contact-saved。")
+    say("If pending, use resume-meet or cancel-meet with the same profile and --live.",
+        "等待中断时可用 resume-meet 或 cancel-meet，沿用原档案并加 --live。")
+    say("\n2  One question. Reuse my-key and pick a new room for each turn.",
+        "\n2  单次问答。保留 my-key，每次问答选择新房间。")
+    example("again my-key room-1 " + policy + " --question 2 " + driver + " --offer-proof")
+    if local:
+        say("Wait for the requester's granted event before approving RUN ONCE.",
+            "等待发问端出现 granted，核对后再批准 RUN ONCE。")
+    else:
+        say("When both owners are ready, SEND ONCE approves one question. The responder waits for granted.",
+            "双方就绪后，SEND ONCE 只批准一个问题。应答端等本方出现 granted 后再批准。")
+    say("Check the choice separately from revoked and ended. Do not repeat the turn to recover a receipt.",
+        "分别核对答案、revoked 和 ended。找回凭据无需重跑问答。")
+    say("\n3  After withdrawal, Enter keeps your proof local. SHARE ONCE separately approves disclosure.",
+        "\n3  撤权后回车仅本地保存。SHARE ONCE 才单独同意交换凭证。")
+    say("Both must opt in. The peer can decrypt signed records. Link sees metadata and withdrawal.",
+        "需双方同意。对方能解密签名记录。Link 可见元数据及撤权。")
+    say("Only comparison-complete confirms a match. Recheck offline with",
+        "以 comparison-complete 为联合确认依据。离线复查命令如下。")
+    example("check-proof my-key room-1")
+    say("For a pending comparison, resume within 30 minutes or stop using the original slot.",
+        "尚在等待时可在有效期内继续原计划，最长 30 分钟。也可用原编号停止。")
+    example("resume-proof my-key room-1 --live")
+    example("stop-proof my-key SLOT --live")
+    say("Copies already downloaded cannot be recalled. Check your current grant separately.",
+        "已下载的副本无法收回。当前授权需单独检查。")
+    example("state my-key")
+    say("A historical match grants no access and does not certify a model or an independent operator.",
+        "历史核对不授予权限。模型身份和独立运营者需另行验证。")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
+    guide = sub.add_parser("guide", allow_abbrev=False, help="Show local command examples for one role. 双端操作帮助")
+    guide.add_argument("role", choices=tuple(HOMES))
+    guide.add_argument("--zh", action="store_true", help="中文命令说明")
     solo = sub.add_parser("solo", help="One operator. Two temporary identities. One local model reply.")
     solo.add_argument("room", type=Path)
     solo.add_argument("policy", type=Path)
@@ -1181,18 +1602,44 @@ def main():
         action.add_argument("profile", type=Path)
         if op == "restore-cut":
             action.add_argument("receipt", type=Path)
-    back = sub.add_parser("again", help="Start one new exchange with a saved contact")
+    back = sub.add_parser("again", allow_abbrev=False, help="Start one new exchange with a saved contact")
     back.add_argument("profile", type=Path)
     back.add_argument("room", type=Path)
     back.add_argument("policy", type=Path)
     back.add_argument("--question", action="append", type=int, dest="allowed", required=True)
     back.add_argument("--poll", action="store_true")
+    back.add_argument("--offer-proof", action="store_true",
+                      help="Offer a separate proof exchange AFTER withdrawal. Requires meet and explicit consent.")
+    for cmd, hint in [
+        ("meet", "Introduce two new signed profiles. No grant."),
+        ("resume-meet", "Resume the pending introduction within ten minutes."),
+        ("cancel-meet", "Cancel a pending introduction."),
+        ("review-proof", "Offline consent preview for one closed room."),
+        ("share-proof", "Approve one encrypted comparison for the pinned original peer."),
+        ("resume-proof", "Continue the original proof comparison only."),
+        ("stop-proof", "Withdraw a pending comparison using its slot."),
+        ("check-proof", "Recheck a completed bilateral comparison offline.")]:
+        action = sub.add_parser(cmd, help=hint, allow_abbrev=False)
+        if cmd == "meet":
+            action.add_argument("role", choices=tuple(HOMES))
+        action.add_argument("profile", type=Path)
+        if cmd == "stop-proof":
+            action.add_argument("slot")
+        elif cmd.endswith("-proof"):
+            action.add_argument("room", type=Path)
+        if cmd not in ("review-proof","check-proof"):
+            action.add_argument("--live", required=True, action="store_true")
     for action in (start, back, test):
         group = action.add_mutually_exclusive_group()
         group.add_argument("--ask", action="store_true", help="Send exactly one approved --question (requester)")
         group.add_argument("--ollama", metavar="MODEL:TAG", help="One local reply to exactly one --question (responder)")
     args = parser.parse_args()
-    if args.action in {"create","card","pin","again","state","withdraw","restore-cut"}:
+    if args.action == "guide":
+        return show_guide(args.role, args.zh)
+    if args.action in {"meet", "resume-meet", "cancel-meet"}:
+        return meet_action(args)
+    if args.action in {"create","card","pin","again","state","withdraw","restore-cut",
+                       "review-proof","share-proof","resume-proof","check-proof","stop-proof"}:
         return profile_action(args)
     if args.action == "doctor":
         menu = policy(local(args.policy, private=False))
@@ -1230,7 +1677,18 @@ if __name__ == "__main__":
         reason = str(exc) if type(exc) is Halt else type(exc).__name__
         code = getattr(exc, "status", None)
         if sys.stderr.isatty():
-            hint = {"choose-new-folder":"Use a fresh room folder. 请选择全新的房间目录。",
+            hint = {"signed-introduction-required":"Use two new meet profiles before the conversation. 请先用两个新档案完成 meet。",
+                    "pending-introduction":"Check resume-meet or cancel-meet before adding a card. 请先继续或取消当前邀请。",
+                    "resume-existing-plan":"Continue using resume-proof. 请使用 resume-proof 继续原来的凭证交换。",
+                    "wrong-peer":"Check the original contact and room. 请核对原联系人和房间。",
+                    "selection-changed":"The proof selection changed. 凭证已发生变化，请重新核验。",
+                    "not-jointly-confirmed":"No confirmed comparison yet. 尚未取得双方确认凭证。",
+                    "stale-profile":"The live grant changed. Check state before continuing. 线上授权已变化，请用 state 核对。",
+                    "expired-or-wrong-plan":"This plan expired or belongs to a different peer. 请核对交换计划的有效期和联系人。",
+                    "transfer-stopped":"This comparison was stopped. 本次凭证交换已停止。",
+                    "newer-closure":"A newer withdrawal exists. 已出现更新的撤权记录。",
+                    "peer-code":"Use the other party’s full comparison code. 请输入对方完整的核对码。",
+                    "choose-new-folder":"Use a fresh room folder. 请选择全新的房间目录。",
                     "check-local-ollama-and-installed-tag":"Check Ollama on 127.0.0.1:11434 and ollama list. 请确认本机服务和模型标签。",
                     "local-model-tag":"Use a local model:tag from ollama list. 请选择本机模型和明确的版本标签。",
                     "one-explicit-question-required":"Supply one --question. 请选择且只选一道题。",

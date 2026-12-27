@@ -1,6 +1,15 @@
 # Keep a contact across restarts · 重启后联系同一位助手
 
-[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.2.0)
+[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.3.0)
+
+**Choice 1.3** · Two owners can now compare encrypted receipts after a single turn with a saved contact. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
+
+**双端验签** · 双方自愿交换加密凭据，无需手动传送文件。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
+
+```sh
+./env/bin/python -IB -X utf8 agent_link_pair.py guide requester
+./env/bin/python -IB -X utf8 agent_link_pair.py guide responder --zh
+```
 
 [Two terminals with a local model / 每端一个终端直接用本机模型](LOCAL.md#two-people)
 
