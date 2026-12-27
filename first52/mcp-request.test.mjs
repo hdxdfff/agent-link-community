@@ -129,7 +129,7 @@ test('only the fixed, redacted verdict is visible over stdio',async t=>{
  const {receive,stop:close}=protocol(binding,x=>messages.push(x))
  const send=(id,method,params={})=>receive({jsonrpc:'2.0',...(id?{id}:{}),method,params})
  send(1,'initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'review',version:'1'}})
- assert.equal(messages.pop().result.serverInfo.version,'1.2.0')
+ assert.equal(messages.pop().result.serverInfo.version,'1.3.0')
  send(0,'notifications/initialized')
  send(2,'tools/list')
  assert.deepEqual(messages.pop().result.tools.map(x=>x.name),['agent_link_check'])

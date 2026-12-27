@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-name = "AgentLink-First-Link-MCP-1.2.0"
+name = "AgentLink-First-Link-MCP-1.3.0"
 
 
 def manifest(parts):
@@ -21,6 +21,20 @@ def text(path):
 
 
 data = {n: text(root / n) for n in ("MCP.md", "example.json", "directory-sample.json")}
+data["TASKS.md"] = text(root / "TASKS.md")
+beacon = root.parent / "beacon"
+known = {
+    "task-issuer.json": "90ae374b3becfe36b3dfc893a8b78b9e826a029b3dd4ce569f3c1db0384b97c8",
+    "sample-tasks/complete.json": "0afb0b92987ebd2404b03fbb1edf9a96453eaf094d67c5b9cfeb9261691cb7a9",
+    "sample-tasks/cancel.json": "3e9d41637b06391e0210c591bbd1a3966978e024d835b433f29b9961dbf4e7e8",
+    "sample-tasks/original.json": "93fda72992b0b93849751deb6763aefd686f6f2adfdd71f6341ba2affd8d1e1a",
+}
+for item, expected_hash in known.items():
+    data[item] = text(beacon / item)
+    if sha256(data[item]).hexdigest() != expected_hash:
+        raise ValueError("Use the pinned Beacon 1.1.0 issuer and signed sample.")
+for item in ("task_check.py", "verify.py", "test_task_check.py"):
+    data[item] = text(beacon / item)
 for item in ("REQUEST.md", "request_check.py", "test_request_check.py"):
     data[item] = text(root / item)
 fixtures = root / "request-cases"

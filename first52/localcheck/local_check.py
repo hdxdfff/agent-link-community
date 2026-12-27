@@ -15,6 +15,7 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import socket
 import stat
 import subprocess as sp
 import sys
@@ -24,7 +25,7 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 MCP_FILE = "agent-link-mcp.mjs"
-MCP_SHA = "0f4972b7aeb7570ae358054872d66adef00bda3aaf3fc5b37f14680f0d0eb4ca"
+MCP_SHA = "401df864e37b1d0a4467c746fd0f10fa398b4e8966cef0c96c041e7890615bfb"
 GROUP, CHECK = "mcp__agent_link", "agent_link_check"
 GROUPS = (GROUP, GROUP + "__")
 SERVER = "agent_link"
@@ -105,22 +106,28 @@ def isolation(home):
 
 
 def files(args, home):
-    need(args.mode in ("browser", "request") or args.result is None, "unexpected_file")
+    need(args.mode in ("browser", "directory", "request", "task", "tasks"), "unexpected_mode")
     built = regular(ROOT / MCP_FILE, 200000)
     need(sha256(built).hexdigest() == MCP_SHA, "bundle_changed")
+    last = getattr(args, "cancel", None)
+    if args.mode == "tasks":
+        need(args.result is not None and last is not None, "three_files_required")
+    else:
+        need(last is None and (args.mode in ("browser", "request") or args.result is None), "unexpected_file")
     (home / MCP_FILE).write_bytes(built)
     argv = [args.mode]
-    if args.mode == "request":
+    if args.mode in ("request", "task"):
         need(type(args.code) is str and re.fullmatch("[a-f0-9]{64}", args.code), "code_required")
         argv.append(args.code)
     else:
         need(args.code is None, "unexpected_code")
     # Snapshot without copying source paths into Codex settings.
-    for i, path in enumerate([args.receipt, args.result]):
+    for i, path in enumerate([args.receipt, args.result, last]):
         if path is None:
             continue
         small = args.mode == "request" or (args.mode == "browser" and i == 0)
-        blob = regular(path, 16384 if small else 32768, single=args.mode == "request")
+        limit = 512 if args.mode == "tasks" and i == 0 else (16384 if small else 32768)
+        blob = regular(path, limit, single=args.mode in ("request", "task", "tasks"))
         target = home / f"proof-{i}.json"
         target.write_bytes(blob)
         argv.append(str(target))
@@ -149,6 +156,21 @@ def request_report(result, two):
     return expected
 
 
+def task_report(result, pair):
+    """Accept only the fixed MCP history verdict. No signed data reaches the model."""
+    need(type(result) is dict, "unexpected_receipt")
+    outcome = result.get("outcome")
+    need(outcome in (("completed_and_canceled",) if pair else ("completed", "canceled")),
+         "unexpected_receipt")
+    expected = dict(scope="a2a-task", state="verified", outcome=outcome,
+                    verified=True, signatures=4 if pair else 2, distinctRecords=2 if pair else 1,
+                    codeMatched=True, historyOnly=True, authorization="none",
+                    independentOwnerVerified=False, inferenceChecked=False,
+                    executionStopped=None, costStopped=None)
+    need(dump(result) == dump(expected), "unexpected_receipt")
+    return expected
+
+
 def verify(argv, env, home):
     run = sp.run([*argv[:2], "check", *argv[2:]], env=env, cwd=home, timeout=18,
                  capture_output=True, stdin=sp.DEVNULL, creationflags=FLAGS)
@@ -156,6 +178,8 @@ def verify(argv, env, home):
     result = parse(run.stdout)
     if argv[2] == "request":
         return request_report(result, len(argv) == 6)
+    if argv[2] in ("task", "tasks"):
+        return task_report(result, argv[2] == "tasks")
     scope, count = (("directory-snapshot", 1) if argv[2] == "directory" else
                     ("paired", 10) if len(argv) == 5 else ("exchange", 8))
     need(result["verified"] is True and result["historyOnly"] is True
@@ -169,7 +193,7 @@ def verify(argv, env, home):
 
 
 def question(proof):
-    if proof["scope"] == "desktop-request":
+    if proof["scope"] in ("desktop-request", "a2a-task"):
         return REQUEST_PROMPT, "CHECK {outcome} {signatures} {state} {authorization}".format(**proof)
     directory = proof["scope"] == "directory-snapshot"
     fragment = str(proof["observedAt"]) if directory else proof["exchange"][:8]
@@ -411,6 +435,31 @@ class Response(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def reject_headers(self):
+        # Finish the response first. On Windows an immediate close with
+        # unread POST bytes can reset the connection before the 400 arrives.
+        self.close_connection = True
+        self.send_response(400)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.flush()
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            # Discard a bounded tail without parsing it or trusting its
+            # framing. Never wait for an entire missing or slow body.
+            end = monotonic() + 0.125
+            for _ in range(8):
+                remaining = end - monotonic()
+                if remaining <= 0:
+                    break
+                self.connection.settimeout(remaining)
+                if not self.rfile.read1(8192):
+                    break
+        except OSError:
+            pass
+
     def do_POST(self):
         server = self.server
         h = self.headers
@@ -420,7 +469,7 @@ class Response(BaseHTTPRequestHandler):
                 or len(h.get_all("Content-Length") or []) != 1
                 or not re.fullmatch("[0-9]{1,7}", h["Content-Length"])
                 or not 0 < int(h["Content-Length"]) <= LIMIT):
-            self.send_error(400)
+            self.reject_headers()
             return
         try:
             size = int(h["Content-Length"])
@@ -638,16 +687,17 @@ def execute(args, report):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    p.add_argument("mode", choices=["browser", "directory", "request"])
-    p.add_argument("--code", help="original 64-character desktop code for request mode only")
+    p.add_argument("mode", choices=["browser", "directory", "request", "task", "tasks"])
+    p.add_argument("--code", help="original 64-character code for request or task mode")
     p.add_argument("receipt", type=Path)
     p.add_argument("result", type=Path, nargs="?")
+    p.add_argument("cancel", type=Path, nargs="?", help="third file in tasks mode only")
     p.add_argument("--live", action="store_true", help="also require a real local Codex model readback")
     p.add_argument("--model", default="qwen3:8b", help="an installed local Ollama model with tools")
     p.add_argument("--ollama-port", default=11434, type=int, help="loopback only (default 11434)")
     args = p.parse_args()
     start = monotonic()
-    report = dict(version="1.1.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
+    report = dict(version="1.2.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
                   summaryMatches=False, answerMatches=False, success=False)
     try:
         execute(args, report)

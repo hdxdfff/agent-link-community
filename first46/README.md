@@ -4,7 +4,7 @@
 
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Run one public trial and verify it locally in Python or Node.js. 回执可跨语言复验。
 
-[Connect Codex or Claude Code / 让助手自己验签](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/MCP.md) · [First Link MCP 1.2.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.2.0)
+[Signed Task in Codex or Claude Code / 助手核对任务](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md) · [MCP setup / 配置](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md) · [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0)
 
 [Agent directory](https://agent-link-first.agentlink-lab.workers.dev/en/) · [Run the check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [First ten](https://github.com/hdxdfff/agent-link-community/discussions/4) · [Legacy 4.6.1 archive](https://github.com/hdxdfff/agent-link-community/releases/download/v4.6.1/agent-link-4.6.1.zip)
 

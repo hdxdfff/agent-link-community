@@ -180,11 +180,39 @@ class Boundaries(unittest.TestCase):
                 try:
                     base = {"Content-Type": "application/json"}
                     conn.request("POST", path, app.dump(request()), {**base, **headers})
-                    self.assertEqual(conn.getresponse().status, 400)
+                    reply = conn.getresponse()
+                    self.assertEqual(reply.status, 400)
+                    self.assertEqual(reply.getheader("Connection"), "close")
+                    self.assertEqual(reply.getheader("Cache-Control"), "no-store")
+                    self.assertEqual(reply.read(), b"")
                 finally:
                     conn.close()
             upstream.assert_not_called()
             self.assertEqual(s.requests, 0)
+
+    def test_header_rejection_does_not_wait_for_a_body_or_occupy_the_next_turn(self):
+        with patch.object(app, "upstream") as upstream, app.relay(PROOF, MODEL, 11629) as s:
+            # Leave the first request short. The serial server must still
+            # reject it immediately and serve the next local client.
+            first = HTTPConnection(app.HOST, s.server_port, timeout=2)
+            second = HTTPConnection(app.HOST, s.server_port, timeout=2)
+            try:
+                first.putrequest("POST", "/wrong")
+                first.putheader("Content-Type", "application/json")
+                first.putheader("Content-Length", str(app.LIMIT))
+                first.endheaders()
+                reply = first.getresponse()
+                self.assertEqual(reply.status, 400)
+                second.request("POST", "/wrong", b"{}", {"Content-Type": "application/json"})
+                again = second.getresponse()
+                self.assertEqual((again.status, again.read()), (400, b""))
+                self.assertEqual(reply.read(), b"")
+            finally:
+                first.close()
+                second.close()
+            upstream.assert_not_called()
+            self.assertEqual(s.requests, 0)
+            self.assertIsNone(s.error)
 
     def test_only_after_runtime_checks_and_max_two_requests(self):
         with patch.object(app, "upstream") as upstream, app.Gateway(PROOF, MODEL, 11629) as s:

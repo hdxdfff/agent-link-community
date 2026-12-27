@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {allow,revoke,receipt,session,history} from './mcp-grant.mjs'
 import {browserEvidence,directoryEvidence} from './mcp-evidence.mjs'
 import {requestEvidence} from './mcp-request.mjs'
+import {taskEvidence,taskPairEvidence} from './mcp-task.mjs'
 import {closed} from './mcp-closed.mjs'
 import {runStdio,stdioProtocol} from './mcp-stdio.mjs'
 
@@ -16,7 +17,7 @@ const exchangeTool={name:'agent_link_exchange',description:'Spend the one local 
 const failed=()=>({isError:true,content:[{type:'text',text:'No verified result. Inspect the local status. Do not retry automatically.'}]})
 
 function definitions(binding){
- return {info:{name:'agent-link-first',version:'1.2.0'},
+ return {info:{name:'agent-link-first',version:'1.3.0'},
   tools:binding.exchange?[checkTool,exchangeTool]:[checkTool],failed,
   bind(name,args){
    if(Object.keys(args).length)return
@@ -34,6 +35,8 @@ async function bind(args){
  }
  if(mode==='browser'&&[2,3].includes(args.length))return browserEvidence(first,second)
  if(mode==='request'&&[3,4].includes(args.length))return requestEvidence(first,second,third)
+ if(mode==='task'&&args.length===3)return taskEvidence(first,second)
+ if(mode==='tasks'&&args.length===4)return taskPairEvidence(first,second,third)
  if(mode==='directory'&&[2,4].includes(args.length))return directoryEvidence(first,second,third)
  if(mode==='history'&&[3,4].includes(args.length))return history(first,second,third)
  if(mode==='pair'&&args.length===6)return closed(...args.slice(1))
@@ -46,7 +49,7 @@ async function config(client,args){
  if(!['claude','codex'].includes(client))throw Error('client')
  await bind(args)
  const [mode,...paths]=args
- const anchor=['history','pair','request'].includes(mode)?[paths.shift()]:[]
+ const anchor=['history','pair','request','task'].includes(mode)?[paths.shift()]:[]
  const suffix=mode==='directory'&&paths.length===3?[paths.pop()]:[]
  const command=process.execPath
  const argv=[realpathSync(fileURLToPath(import.meta.url)),mode,...anchor,...paths.map(path=>resolve(path)),...suffix]
@@ -57,7 +60,7 @@ async function config(client,args){
 }
 
 const help=[
- 'Agent Link • Local MCP 1.2.0 (Node.js 22+)',
+ 'Agent Link • Local MCP 1.3.0 (Node.js 22.23+)',
  'Run from the extracted folder. No settings are changed.',
  '  node agent-link-mcp.mjs check review example.json',
  '  node agent-link-mcp.mjs config codex review example.json',
@@ -65,6 +68,9 @@ const help=[
  '  node agent-link-mcp.mjs check browser first-receipt.json [receipt47.json]',
  '  node agent-link-mcp.mjs check directory directory-sample.json [DRAFT EXPECTED_LOGIN]',
  '  node agent-link-mcp.mjs check request CODE RECORD [SECOND_RECORD]',
+ '  node agent-link-mcp.mjs check task ORIGINAL_CODE RECORD',
+ '  node agent-link-mcp.mjs check tasks ORIGINAL_JSON COMPLETE_JSON CANCEL_JSON',
+ '  node agent-link-mcp.mjs check tasks sample-tasks/original.json sample-tasks/complete.json sample-tasks/cancel.json',
  'Historical checks never grant permission. Review conflicts with both operators.',
  'Offline bindings: review SERVICE | history CODE RECORD [CLOSURE] | pair CODE OWNER REQUESTER CUT1 CUT2',
  'MCP stdio: node agent-link-mcp.mjs BINDING',
