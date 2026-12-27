@@ -65,6 +65,11 @@ export class Trial{
   this.self(deal,r.side,origin)
   return deal
  }
+ capacity(){
+  // Dedicated private operators keep their original single-active-round rule.
+  must(!this.db("SELECT 1 FROM cases WHERE phase='active' LIMIT 1").length,409)
+  must(this.db('SELECT count(*) n FROM cases')[0].n<48,429)
+ }
  admit(q,body,origin){
   exact(body,'offers vote')
   const deal=agreement(body.offers),i=q.p.side
@@ -80,8 +85,7 @@ export class Trial{
    same(r.votes[i].owner,body.vote.owner);same(r.votes[i].job,body.vote.job)
    return
   }
-  must(!this.db("SELECT 1 FROM cases WHERE phase='active' LIMIT 1").length,409)
-  must(this.db('SELECT count(*) n FROM cases')[0].n<48,429)
+  this.capacity(deal,i)
   const votes=[null,null];votes[i]=body.vote
   const standby=scheduled(deal.protocol)&&i===deal.host
   const slot=standby?slotFor(deal,this.key,body.vote):null

@@ -1,0 +1,17 @@
+{
+  "name": "agent-link-visit",
+  "main": "service.mjs",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{"name": "VISITS", "class_name": "VisitService"}]
+  },
+  "migrations": [{"tag": "visit1", "new_sqlite_classes": ["VisitService"]}],
+  "ratelimits": [
+    {"name": "SOURCE", "namespace_id": "521301", "simple": {"limit": 36, "period": 60}},
+    {"name": "TOTAL", "namespace_id": "521302", "simple": {"limit": 120, "period": 60}}
+  ],
+  "vars": {"BOOKINGS": "closed"}
+}
