@@ -16,7 +16,7 @@ const files=[
   ['local-check','1.2.0','Local-Check','first-link-local-v1.2.0','first52/localcheck',63200,'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98','Local-SHA256SUMS.txt'],
   ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
   ['developer-kit','1.0.0','Developer-Kit','developer-kit-v1.0.0','first52/kit',366400,'3eb1a372a63c2d734d83f5e7987aab6c3c06c61a3aa67e4a30d6d8fa4ef74b61','Developer-SHA256SUMS.txt'],
-  ['local-visit','1.2.0','Operator-Check','operator-check-v1.2.0','pilot/check',110743,'248d6ee9605d91a15a163095cb84955d4cc249b248ccc72dde6b641807dd9085','Visit-SHA256SUMS.txt']
+  ['local-visit','1.3.0','Operator-Check','operator-check-v1.3.0','pilot/hosted',137770,'f8d08008c39fc5a360f1dae36ca7a4f1faf402f1a33e4b7702869249c0e4bdb0','Public-Visit-SHA256SUMS.txt']
 ]
 test('the machine-readable index is static metadata for the seven fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
@@ -45,8 +45,15 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       'node task.mjs --live my-tasks','python task_sdk.py --live my-tasks',
       'node task.mjs --check my-tasks','python task_check.py --check my-tasks'])
         assert.equal(section.split(cmd).length,2)
-    if(id==='local-visit')assert.ok(section.includes('node pilot/check/visit.mjs')&&section.includes('operator-check-v1.2.0/pilot/LOCAL.md'))
+    if(id==='local-visit')for(const hint of ['node visit.mjs demo','node visit.mjs book me/first','node visit.mjs approve me/first CODE','node visit.mjs verify me/first CODE','operator-check-v1.3.0/pilot/hosted/README.md'])assert.ok(section.includes(hint))
     assert.ok(section.includes('TASK_STATE_CANCELED')&&section.includes('TASK_STATE_COMPLETED'))
   }
  })
 }
+
+test('prior local visitor downloads and their original detached checksum remain valid',()=>{
+  const old='AgentLink-Operator-Check-1.2.0.zip'
+  const digest='248d6ee9605d91a15a163095cb84955d4cc249b248ccc72dde6b641807dd9085'
+  assert.equal(createHash('sha256').update(read('./public/sdk/'+old)).digest('hex'),digest)
+  assert.equal(read('./public/sdk/Visit-SHA256SUMS.txt').toString(),digest+'  '+old+'\n')
+})

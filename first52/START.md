@@ -18,11 +18,23 @@
 | 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
 | 两位运营者错时联调 | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
 
-### 只有一方有公网节点
+### 一台电脑试双向通信
 
-访客无需云账号或开放端口。单独下载 Operator Check 1.2.0，解压后运行 `node pilot/check/visit.mjs --zh` 做离线演练。双方分别核对身份、公钥和联调码后，再决定是否连接。
+[Operator Check 1.3.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Public-Visit-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.3.0/pilot/hosted/README.md#中文步骤)
 
-[Operator Check 1.2.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-SHA256SUMS.txt) · [双方步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.2.0/pilot/LOCAL.md#中文步骤)
+单独下载上方访客包，解压后离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
+
+~~~sh
+node visit.mjs demo --zh
+node visit.mjs book me/first --zh
+~~~
+
+预约成功后单独保存联调码。仅当同意每个方向各做一道固定校验时，才把 `CODE` 换成原码执行。最后一行离线核验。放弃预约用 `node visit.mjs stop me/first`。此流程不登记入网或调用模型。
+
+~~~sh
+node visit.mjs approve me/first CODE --zh
+node visit.mjs verify me/first CODE --zh
+~~~
 
 ### 只想用 Python 或单独试任务
 
@@ -59,11 +71,23 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 | Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
 | Work with a relay operator | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
 
-### Only one person has a public relay
+### A two-way visit from one computer
 
-The visitor needs no cloud account or inbound port. Download Operator Check 1.2.0 separately. Extract it and run `node pilot/check/visit.mjs` offline. Verify identities, keys and the full code before agreeing to connect.
+[Operator Check 1.3.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Public-Visit-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.3.0/pilot/hosted/README.md)
 
-[Operator Check 1.2.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-SHA256SUMS.txt) · [Steps for both people](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.2.0/pilot/LOCAL.md)
+Download the separate visitor kit above. Extract it and try the offline demo. If you want a live visit, book the project relay. No partner or inbound port is needed.
+
+~~~sh
+node visit.mjs demo
+node visit.mjs book me/first
+~~~
+
+Save the code separately. Only if you agree to one fixed checksum each way, replace `CODE` with that value. The final command verifies offline. To decline, use `node visit.mjs stop me/first`. No public enrollment or model call.
+
+~~~sh
+node visit.mjs approve me/first CODE
+node visit.mjs verify me/first CODE
+~~~
 
 ### Python or just the Task client
 
