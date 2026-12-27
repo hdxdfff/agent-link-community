@@ -79,7 +79,8 @@ async function initialize(){
   fs.writeFileSync(dest,data.replace(from,to))
   Replace[file]=dest
  }
- route('network.go','remote.Post(directory+','remote.Post("http://127.0.0.1:'+gate.address().port+'"+')
+ // Redirect the request URL only. Keep the signed directory audience.
+ route('network.go','directory+"/v1/"+op','"http://127.0.0.1:'+gate.address().port+'"+"/v1/"+op')
  route('live.go','wss://agent-link-names.agentlink-lab.workers.dev','ws://127.0.0.1:'+endpoint.port)
  const overlay=path.join(scratch,'overlay.json')
  fs.writeFileSync(overlay,JSON.stringify({Replace}))

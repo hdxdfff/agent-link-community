@@ -73,3 +73,34 @@ GOPROXY=off node network50/lab/recover-send.cjs --draft-devices
 ```
 
 The first test returns HTTP 503 on the relay API during a local save, kills the writer, restarts it and checks contact isolation, two competing windows, explicit restoration, five screen sizes, deletion and reuse of the original ciphertext across retries. The second pairs and removes an additional device and then removes a contact. The local harness rejects the draft marker in relay bodies. Use `AL_TEST_SHOTS=yes` for local screenshots of the synthetic conversation. All traffic stays in the test fixture. Neither test represents independent participation.
+
+## Recover a cancelled service request after two crashes
+
+From the repository root on Linux, with the same Go, esbuild and Miniflare
+dependencies as the endurance test, run
+
+```sh
+(cd click49 && go mod download)
+GOPROXY=off node network50/lab/recover-stop.cjs
+```
+
+The test builds the desktop client with local transport destinations. The
+signatures still use the original protocol audiences. It creates two fresh
+profiles per case and runs a service Worker against temporary SQLite storage.
+The provider authorizes two byte-count requests and goes offline. The test
+breaks delivery before the first request reaches the relay in one case and
+loses the reply after admission in the other.
+
+The requester cancels offline and crashes. On restart it submits the signed
+stop, loses the reply, and crashes again. The Worker restarts with the same
+storage. The two output lines should show `blocked` and `cancelled`,
+respectively. In both cases the test checks that the client never resubmits
+the call after cancelling, a held copy gets HTTP 410, no claim was made for
+the cancelled job, and a separately issued request still completes. Only
+processes launched by the test are terminated. No model or real account is
+needed.
+
+The test exercises the local service Worker. A signed acknowledgement from
+an online provider is a separate check. See the
+[receipt guide](../../click49/README.md#取消后查看对方是否收到) and
+[relay upgrade test](../../open48/CANCELLATION.md).
