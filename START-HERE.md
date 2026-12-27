@@ -11,13 +11,13 @@
 
 **[Operator Check 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0)
 
-单人访问和双节点联调使用上面的独立包。五合一包仍含早期的 Operator Check 1.1。For either visit, download the standalone 1.4.0 kit. The five-kit bundle still contains Operator Check 1.1.
+综合包 1.1 也包含 Operator Check 1.4。运行 `node start.mjs --meet --zh` 可先离线演练。Developer Kit 1.1 includes Operator Check 1.4. From the kit root, run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy both editable callbacks.
 
 ## 更多场景 · More paths
 
 | 你的场景 · Pick a path | 下一步 · Next step | 可以验证 · Evidence |
 |---|---|---|
-| 一次下载 · All five kits | [Developer Kit · 五合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Check a sample offline first. Choose a public trial or a local operator rehearsal. |
+| 一次下载 · All six kits | [Developer Kit 1.1 · 六合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.1-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Copy editable Python and Node.js examples. Verify a signed reply offline or rehearse with two simulated relays. |
 | 核对 A2A 任务 · No SDK install | [Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0) · [两行命令](beacon/README.md#中文任务试用) | Verify one completed Task and one canceled Task after the trial closes. Node.js 22.23+ only. |
 | A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
 | 本机模型 · One local model | [Python and Ollama](first52/choice/LOCAL.md) | Use one terminal to verify one signed question, one listed reply and both withdrawals. No second account required. |

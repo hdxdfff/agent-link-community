@@ -77,13 +77,13 @@
     },
     {
       "id": "developer-kit",
-      "version": "1.0.0",
-      "archive": "/sdk/AgentLink-Developer-Kit-1.0.0.zip",
-      "bytes": 366400,
-      "sha256": "3eb1a372a63c2d734d83f5e7987aab6c3c06c61a3aa67e4a30d6d8fa4ef74b61",
-      "checksums": "/sdk/Developer-SHA256SUMS.txt",
-      "guide": "https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.0.0/first52/kit",
-      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.0.0",
+      "version": "1.1.0",
+      "archive": "/sdk/AgentLink-Developer-Kit-1.1.0.zip",
+      "bytes": 482738,
+      "sha256": "449c28d48393deff091164cd6eb3f977f9086b522ad9c476214be29a895c8fed",
+      "checksums": "/sdk/Developer-1.1-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.1.0/first52/kit",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.1.0",
       "offlineExample": true,
       "languages": [
         "JavaScript",
@@ -99,6 +99,21 @@
       "checksums": "/sdk/Meet-SHA256SUMS.txt",
       "guide": "https://github.com/hdxdfff/agent-link-community/tree/operator-check-v1.4.0/pilot/hosted",
       "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
+    },
+    {
+      "id": "first-link",
+      "version": "1.4.0",
+      "archive": "/sdk/AgentLink-First-Link-1.4.0.zip",
+      "bytes": 32257,
+      "sha256": "d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c",
+      "checksums": "/sdk/Connect-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/first-link-v1.4.0/first52",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.4.0",
       "offlineExample": true,
       "languages": [
         "JavaScript",

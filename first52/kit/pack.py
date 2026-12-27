@@ -8,13 +8,14 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.0.0'
+NAME = 'AgentLink-Developer-Kit-1.1.0'
 PINS = {
     'a2a': ('AgentLink-A2A-Starter-1.0.0', 'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'),
     'beacon': ('AgentLink-Beacon-1.1.0', '25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853'),
     'assistant': ('AgentLink-First-Link-MCP-1.3.0', 'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8'),
     'local': ('AgentLink-Local-Check-1.2.0', 'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98'),
-    'operator': ('AgentLink-Operator-Check-1.1.0', '5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172'),
+    'operator': ('AgentLink-Operator-Check-1.4.0', 'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419'),
+    'connect': ('AgentLink-First-Link-1.4.0', 'd7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c'),
 }
 
 
@@ -35,7 +36,8 @@ def gather():
     files = {}
     for folder, (package, pin) in PINS.items():
         path = SDK / (package + '.zip')
-        require(path.resolve() == path and path.is_file() and path.stat().st_size < 100000, package)
+        limit = 160000 if folder == 'operator' else 100000
+        require(path.resolve() == path and path.is_file() and path.stat().st_size < limit, package)
         data = path.read_bytes()
         require(digest(data) == pin, package)
         part = {}
@@ -52,6 +54,15 @@ def gather():
         part['CONTENTS.sha256'] = listed
         for name, value in part.items():
             files[folder + '/' + name] = value
+    # Include the two exact examples readers see in the developer guide.
+    # Both are pinned by the same manifest. The launcher only copies them.
+    guide = ROOT.parent / 'README.md'
+    require(guide.is_file() and guide.resolve() == guide, 'guide')
+    section = guide.read_text(encoding='utf-8').split('## 接入自己的程序\n')[1].split('## 自愿加入公开目录\n')[0]
+    for lang, name in [('js', 'my-agent.mjs'), ('python', 'my_agent.py')]:
+        source, = re.findall(r'\x60{3}' + lang + r'\n(.*?)\x60{3}', section, re.S)
+        require(0 < len(source) < 4096, name)
+        files['templates/' + name] = source.encode('utf-8')
     return files
 
 
@@ -83,5 +94,5 @@ if __name__ == '__main__':
     folder.mkdir(mode=0o700)
     name = NAME + '.zip'
     (folder / name).write_bytes(archive)
-    (folder / 'Developer-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
+    (folder / 'Developer-1.1-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
     print(digest(archive), name, len(archive))

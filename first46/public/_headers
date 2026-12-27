@@ -64,3 +64,15 @@
   Content-Disposition: attachment; filename="AgentLink-Operator-Check-1.4.0.zip"
 /sdk/Meet-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Developer-Kit-1.1.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Developer-Kit-1.1.0.zip"
+/sdk/Developer-1.1-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-First-Link-1.4.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-First-Link-1.4.0.zip"
+/sdk/Connect-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

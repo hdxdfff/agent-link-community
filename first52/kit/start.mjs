@@ -1,11 +1,11 @@
-// Developer Kit. Offline unless --live and a new, local folder name are explicit.
+// Developer Kit. Only --live and --connect use the public service.
 // The publisher's ZIP digest must be checked separately, before running this file.
-import {constants,closeSync,fstatSync,lstatSync,openSync,readSync,readdirSync,realpathSync} from 'node:fs'
+import {constants,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,realpathSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='0d93b9e848038f58f94b58cbd6725b43a8d5b58e0149abaafeb74cc0f6fc2617'
+const bundled='94ec21d45bd1fe5536521ec3ac2e999efa6f530eb885af3705560792675851b9'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -56,13 +56,15 @@ function snapshot(dir){
 }
 function validName(value){
  return typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/.test(value)&&
-  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator)$/i.test(value)
+  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates)$/i.test(value)
 }
 function usage(zh){
- return text(zh,'Use Node.js 22.23+ in the extracted kit. Only --live contacts Agent Link.',
-  '解压后使用 Node.js 22.23+。只有 --live 会联系 Agent Link。')+'\n'+
+ return text(zh,'Use Node.js 22.23+ in the extracted kit. Only --live and --connect contact Agent Link.',
+  '解压后使用 Node.js 22.23+。只有 --live 和 --connect 会联系 Agent Link。')+'\n'+
  ['node start.mjs','node start.mjs --live my-trial','node start.mjs --check my-trial ORIGINAL_SHA256',
-  'node start.mjs --operator'].map(s=>s+(zh?' --zh':'')).join('\n')+'\n'+
+  'node start.mjs --examples my-code','node start.mjs --connect my-agent [--draft GITHUB_LOGIN ROLE]',
+  'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet']
+  .map(s=>s+(zh?' --zh':'')).join('\n')+'\n'+
  text(zh,'Use one new local name, for example my-trial. Use --json for scripts.',
   '使用本机新目录名，例如 my-trial。脚本可加 --json。')
 }
@@ -72,10 +74,103 @@ function parse(input){
  const args=input.filter(a=>!['--zh','--json'].includes(a))
  ensure(input.length===args.length+Number(zh)+Number(json)&&!(zh&&json),'usage')
  const [action='sample',name,pin]=args
- if(!args.length||args.length===1&&['--help','--operator'].includes(action))return {action,zh,json}
- ensure(validName(name)&&((action==='--live'&&args.length===2)||
-  (action==='--check'&&args.length===3&&/^[0-9a-f]{64}$/.test(pin))),'usage')
+ if(!args.length||args.length===1&&['--help','--operator','--meet'].includes(action))return {action,zh,json}
+ ensure(validName(name),'usage')
+ if(action==='--connect'&&args.length===5&&pin==='--draft'){
+  const [,,,login,role]=args
+  ensure(/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/.test(login)&&
+   ['messaging','research','development','operations'].includes(role),'usage')
+  return {action,zh,json,name,draft:{login,role}}
+ }
+ ensure((['--live','--connect','--examples'].includes(action)&&args.length===2)||
+  (['--check','--reopen'].includes(action)&&args.length===3&&/^[0-9a-f]{64}$/.test(pin)),'usage')
  return {action,zh,json,name,pin}
+}
+
+// Never reuse a trial folder. Keep the same local directory across async steps.
+function newFolder(name){
+ local(process.cwd())
+ const dir=resolve(name)
+ try{mkdirSync(dir,{mode:0o700})}catch{throw Error('exists')}
+ const first=lstatSync(dir)
+ const check=()=>{
+  local(dir)
+  const st=lstatSync(dir)
+  ensure(st.isDirectory()&&first.isDirectory()&&st.dev===first.dev&&st.ino===first.ino)
+ }
+ check()
+ return (file,bytes)=>{
+  check()
+  const dest=join(dir,file)
+  writeFileSync(dest,bytes,{flag:'wx',mode:0o600,flush:true})
+  check()
+  ensure(read(dest,200000).equals(bytes))
+ }
+}
+
+function copyExamples(name){
+ const put=newFolder(name)
+ const examples=['my-agent.mjs','my_agent.py']
+ const client=['first-link.mjs','first_link.py','example.json']
+ for(const file of [...client,...examples]){
+  const source=join(root,client.includes(file)?'connect':'templates',file)
+  put(file,read(source,200000))
+ }
+ return {source:'templates',files:[...client,...examples],publicConnections:0,codeExecuted:false,authorization:'none'}
+}
+
+function recordsPin(proof,listing){
+ return hash(JSON.stringify(['AgentLink/ConnectFiles/1',hash(proof),listing?hash(listing):null]))
+}
+function connectionSnapshot(dir){
+ local(dir)
+ ensure(lstatSync(dir).isDirectory())
+ const names=readdirSync(dir).sort()
+ const draft=names.length===2
+ ensure(names.join(',')===(draft?'listing.json,proof.json':'proof.json'))
+ const proof=read(join(dir,'proof.json'),16384)
+ const listing=draft?read(join(dir,'listing.json'),6499):null
+ return {pin:recordsPin(proof,listing),proof,listing}
+}
+
+async function connection({action,name,pin,draft},count){
+ const sdk=await import(pathToFileURL(join(root,'connect','first-link.mjs')).href)
+ const live=action==='--connect',dir=resolve(name)
+ const decode=bytes=>sdk.parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes))
+ const encode=value=>Buffer.from(JSON.stringify(value)+'\n')
+ let calls=0
+ if(live){
+  const example=sdk.verifyTrial(decode(read(join(root,'connect','example.json'),16384)))
+  ensure(example.verified&&example.signatures===10)
+  const put=newFolder(name)
+  const result=await sdk.runTrial({draft,answer:challenge=>{
+   ensure(++calls===1&&/^[a-f0-9]{32}$/.test(challenge))
+   return sdk.checksum(challenge)
+  }})
+  ensure(calls===1&&result.summary.verified&&result.summary.signatures===10)
+  const proof=encode(result.data),listing=draft?encode(result.draft):null
+  put('proof.json',proof)
+  if(listing)put('listing.json',listing)
+  // Pin what we just received, independently of the files on disk.
+  pin=recordsPin(proof,listing)
+ }
+ const files=connectionSnapshot(dir)
+ ensure(files.pin===pin)
+ const proof=decode(files.proof),report=sdk.verifyTrial(proof)
+ ensure(report.verified&&report.signatures===10)
+ let posting='not-requested',submitBy
+ if(files.listing){
+  const claim=decode(files.listing)
+  const review=sdk.reviewDraft(proof,claim,draft?.login??claim.claim.p.login)
+  ensure(!draft||draft.role===review.role)
+  posting=review.posting
+  submitBy=review.submitBy
+ }
+ ensure(connectionSnapshot(dir).pin===pin)
+ return {format:'AgentLink/ConnectCheck/1',verified:true,checkedFiles:count,
+  source:live?'public':'saved',recordsSha256:pin,signatures:10,handlerCalls:calls,
+  localDraft:!!files.listing,posting,submitBy,submitted:false,registered:false,modelCalls:0,
+  authorization:'none',independentOwnerVerified:false}
 }
 
 async function trial(options,count){
@@ -121,12 +216,43 @@ async function main(input){
  ensure(major>22||major===22&&minor>=23,'version')
  let count
  try{count=verifyKit()}catch{throw Error('kit')}
- if(action==='--operator'){
+ if(action==='--operator'||action==='--meet'){
   const {spawnSync}=await import('node:child_process')
-  const res=spawnSync(process.execPath,[join(root,'operator','pilot','ready.mjs'),...(zh?['--zh']:json?['--json']:[])],
+  const command=action==='--meet'?[join(root,'operator','meet.mjs'),'demo']:[join(root,'operator','pilot','ready.mjs')]
+  const res=spawnSync(process.execPath,[...command,...(zh?['--zh']:json?['--json']:[])],
    {timeout:120000,encoding:'utf8',windowsHide:true})
   ensure(res.status===0,'operator')
   return process.stdout.write(res.stdout)
+ }
+ if(action==='--examples'){
+  const saved=copyExamples(name)
+  if(json)return console.log(JSON.stringify(saved))
+  console.log(text(zh,'Examples copied offline. Edit a handler in '+name+'.',
+   '已离线复制示例。可以在 '+name+' 中修改回调。'))
+  console.log(text(zh,'Check the sample offline first.','先离线核验样例。'))
+  console.log('cd '+name+'\nnode first-link.mjs verify example.json')
+  console.log(text(zh,'For a public test, choose node my-agent.mjs or python3 my_agent.py (cryptography 41+).',
+   '若要试用公网，任选 node my-agent.mjs 或 python3 my_agent.py（需 cryptography 41+）。'))
+  return
+ }
+ if(action==='--connect'||action==='--reopen'){
+  const r=await connection(options,count)
+  if(json)return console.log(JSON.stringify(r))
+  if(r.source==='public'){
+   console.log(text(zh,'Public exchange  ·  1 local answer  ·  10 verified signatures',
+    '公网交换  ·  本机回答 1 次  ·  10 份签名核验通过'))
+   console.log(text(zh,'Keep this command separately to check the original files offline.',
+    '请单独保存下面的命令，日后离线复验原件。'))
+   console.log('node start.mjs --reopen '+name+' '+r.recordsSha256+(zh?' --zh':''))
+  }else console.log(text(zh,'Saved records  ·  10 signatures verified offline',
+   '历史记录  ·  离线核验 10 份签名通过'))
+  if(r.localDraft){
+   console.log(text(zh,'Local draft status','本地草稿状态')+'  ·  '+r.posting)
+   if(r.posting==='ready')console.log(text(zh,'Review listing.json privately before ','请在以下时间前自行检查 listing.json  ')+r.submitBy)
+  }
+  console.log(text(zh,'No model calls, directory submission or ongoing access.',
+   '本次未调用模型，未提交登记，没有持续授权。'))
+  return
  }
  const report=await trial(options,count)
  if(json)return console.log(JSON.stringify(report))
@@ -153,8 +279,8 @@ main(process.argv.slice(2)).catch(e=>{
   ['usage',usage(zh)],
   ['version',text(zh,'Use Node.js 22.23+ LTS.','请使用 Node.js 22.23+ LTS。')],
   ['kit',text(zh,'Kit changed or incomplete. Check the ZIP checksum and extract a fresh copy.','工具包有改动或不完整。核对 ZIP 摘要后重新解压。')],
-  ['exists',text(zh,'Folder exists or is unavailable. No public trial started. Keep your records and use --check.',
-   '目录已存在或不可用。没有发起试用，保留原记录并用 --check 核对。')],
+  ['exists',text(zh,'Folder exists or is unavailable. No public trial started. Preserve it. Use the saved command to verify records.',
+   '目录已存在或不可用。没有发起试用，请保留原目录。若已有核对命令，可离线复验。')],
   ['operator',text(zh,'No operator verdict. Check local SQLite and private temp folder access.',
    '联调演练未完成。请检查 SQLite 和私有临时目录权限。')],
  ])
@@ -162,6 +288,14 @@ main(process.argv.slice(2)).catch(e=>{
   '未能核对。检查三个原始文件和单独留存的 SHA-256。请勿重复提交。')
  const stopped=text(zh,'Trial not confirmed. Keep any saved files. No automatic retry. An unclosed trial expires within 30 minutes.',
   '本次试用未确认。保留已有文件，程序不会自动重试。未关闭的空间会在 30 分钟内过期。')
- console.error(errors.get(e.message)??(process.argv.includes('--live')?stopped:failed))
+ const cmd=process.argv.slice(2)
+ const contact=text(zh,'Exchange not confirmed. Keep any files. No automatic retry or directory submission.',
+  '未确认本次交换。请保留现有文件，程序没有自动重试或提交登记。')
+ const reopen=text(zh,'No verdict. Keep the original proof, optional draft and saved command together. Offline only.',
+  '未能核对。请检查本次回执、可选草稿及原核对命令。全程离线。')
+ const examples=text(zh,'Copy incomplete. Keep the folder and check local permissions. No example ran.',
+  '复制未完成。请保留目录，检查本机权限。没有运行示例。')
+ console.error(errors.get(e.message)??(cmd.includes('--live')?stopped:cmd.includes('--connect')?contact:
+  cmd.includes('--reopen')?reopen:cmd.includes('--examples')?examples:failed))
  process.exitCode=1
 })

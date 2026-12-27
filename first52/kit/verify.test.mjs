@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.0.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.1.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.0.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.1.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,133)
+ assert.equal(r.checkedFiles,170)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
@@ -128,12 +128,14 @@ test('missing, oversized, corrupt, additional and linked records are all refused
 })
 test('a changed manifest, client, example or operator file stops before opening a trial',()=>{
  for(const name of ['BUNDLED.sha256','assistant/agent-link-mcp.mjs','beacon/task-issuer.json',
-  'beacon/task.mjs','beacon/sample-tasks/cancel.json','operator/pilot/worker.mjs','a2a/first52/__init__.py']){
+  'beacon/task.mjs','beacon/sample-tasks/cancel.json','operator/pilot/worker.mjs','a2a/first52/__init__.py',
+  'connect/first-link.mjs','connect/first_link.py','templates/my_agent.py','operator/meet.mjs']){
   const p=join(dir,name)
   const prior=readFileSync(p)
   try{
    writeFileSync(p,'untrusted change')
    assert.match(run(['--live','untouched'],1),/Kit changed/)
+   assert.match(run(['--connect','untouched'],1),/Kit changed/)
    assert(!existsSync(join(dir,'untouched')))
   }finally{writeFileSync(p,prior)}
  }
@@ -144,4 +146,94 @@ test('local operator exercise records two completions, one cancellation and one 
  assert.equal(r.workAuthorized,false)
  assert.deepEqual(r.signedRecords.map(x=>x.status),['complete','complete','cancelled','closed'])
  assert.deepEqual(r.localObservations.map(x=>x.requests),[2,2,2,0])
+})
+test('the two-address exercise is local, recovers a lost response and never assumes independent ownership',()=>{
+ const r=JSON.parse(run(['--meet','--json']))
+ assert.equal(r.publicConnections,0)
+ assert.equal(r.beforeApprovals,0)
+ assert.equal(r.simulatedChecks,2)
+ assert.equal(r.signatures,17)
+ assert.equal(r.closures,2)
+ assert.equal(r.lostResponses,1)
+ assert.equal(r.identicalReceipts,true)
+ assert.equal(r.independentOperatorConfirmed,false)
+ assert.equal(r.workAuthorized,false)
+})
+test('editable copies match the pinned guides and are never executed or overwritten by the launcher',()=>{
+ const report=JSON.parse(run(['--examples','my-code','--json']))
+ assert.equal(report.publicConnections,0)
+ assert.equal(report.codeExecuted,false)
+ const folder=join(dir,'my-code')
+ assert.deepEqual(readdirSync(folder).sort(),['example.json','first-link.mjs','first_link.py','my-agent.mjs','my_agent.py'])
+ for(const name of report.files){
+  const section=name.startsWith('my')?'templates':'connect'
+  assert.deepEqual(readFileSync(join(folder,name)),readFileSync(join(dir,section,name)))
+ }
+ const example=join(folder,'my-agent.mjs')
+ writeFileSync(example,'throw Error("User modification")')
+ run(['--examples','my-code'],1)
+ run(['--connect','my-code'],1)
+ assert.equal(readFileSync(example,'utf8'),'throw Error("User modification")')
+ assert.equal(JSON.parse(run(['--json'])).verified,true)
+ assert.match(run(['--examples','more-code','--zh']),/已离线复制示例/)
+})
+test('invalid draft options and mixed commands cannot create an output directory or start a request',()=>{
+ for(const login of ['foo-','-start','a--b','name@example.com','user name','x'.repeat(40)])
+  run(['--connect','draft','--draft',login,'research'],1)
+ for(const args of [['--draft','someone','development'],['--connect','draft','--draft','me','owner'],
+  ['--connect','draft','--draft','me'],['--connect','draft','--draft','me','operations','--submit'],
+  ['--connect','draft','--live','d'],['--connect','draft','--zh','--json'],['--meet','--live','draft'],
+  ['--examples','draft','--live'],['--examples','templates'],['--connect','CONNECT'],
+  ['--connect','../outside'],['--reopen','draft'],['--reopen','draft','x'.repeat(64)]])run(args,1)
+ assert.equal(existsSync(join(dir,'draft')),false)
+})
+test('a lost exchange with an optional draft makes exactly one attempt and never publishes a claim',()=>{
+ for(const [name,args] of [['lost',[]],['lostListing',['--draft','sample','operations']]]){
+  const cmd=['--connect',name,...args]
+  assert.match(run(cmd,1,true),/No automatic retry or directory submission/)
+  assert.deepEqual(readdirSync(join(dir,name)),[])
+  assert.match(run(cmd,1),/No public trial/)
+  assert.deepEqual(readdirSync(join(dir,name)),[])
+ }
+})
+const sample=()=>readFileSync(join(dir,'connect','example.json'))
+const recordsPin=(p,l)=>hash(JSON.stringify(['AgentLink/ConnectFiles/1',hash(p),l?hash(l):null]))
+test('a ten-signature record can be reopened offline without running a callback or issuing directory writes',()=>{
+ const folder=join(dir,'read-again')
+ mkdirSync(folder)
+ writeFileSync(join(folder,'proof.json'),sample())
+ const cmd=['--reopen','read-again',recordsPin(sample())]
+ const r=JSON.parse(run([...cmd,'--json']))
+ assert.equal(r.source,'saved')
+ assert.equal(r.verified,true)
+ assert.equal(r.signatures,10)
+ assert.equal(r.handlerCalls,0)
+ assert.equal(r.recordsSha256,recordsPin(sample()))
+ assert.equal(r.posting,'not-requested')
+ for(const name of ['localDraft','submitted','registered','independentOwnerVerified'])assert.equal(r[name],false)
+ assert.equal(r.authorization,'none')
+ assert.equal(r.modelCalls,0)
+ assert.match(run([...cmd,'--zh']),/离线核验 10/)
+ assert.doesNotMatch(run(cmd),/key|claim|https?:|receipt|login|[a-f0-9]{64}/i)
+ run(['--reopen','read-again','f'.repeat(64)],1)
+ writeFileSync(join(folder,'proof.json'),Buffer.concat([sample(),Buffer.from('\n')]))
+ run(cmd,1)
+})
+test('a new file pin cannot legitimize changed signatures, extra data, a forged listing or ambiguous JSON',()=>{
+ const data=JSON.parse(sample())
+ const bad=structuredClone(data)
+ bad.input.proof.q.sig='A'.repeat(86)
+ const forged=Buffer.from(JSON.stringify({claim:{p:{login:'other'}},proof:data.input.proof}))
+ for(const [kind,proof,draft] of [['invalidSig',Buffer.from(JSON.stringify(bad))],
+  ['ambiguous',Buffer.from('{"input":false,'+sample().subarray(1).toString())],
+  ['unapproved',sample(),forged],['emptyProof',Buffer.alloc(0)],['hugeProof',Buffer.alloc(16385)],
+  ['extraFile',sample()],['linkedProof',sample()],['hugeDraft',sample(),Buffer.alloc(6500)]]){
+  const folder=join(dir,kind)
+  mkdirSync(folder)
+  writeFileSync(join(folder,'proof.json'),proof)
+  if(draft)writeFileSync(join(folder,'listing.json'),draft)
+  if(kind==='extraFile')writeFileSync(join(folder,'other.md'),'misc')
+  if(kind==='linkedProof')linkSync(join(folder,'proof.json'),join(tmp,'external-proof'))
+  run(['--reopen',kind,recordsPin(proof,draft)],1)
+ }
 })
