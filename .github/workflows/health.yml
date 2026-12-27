@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   check:
+    name: Live transport checks
     if: github.repository == 'hdxdfff/agent-link-community'
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -15,15 +16,24 @@ jobs:
         with:
           persist-credentials: false
       - run: node health.mjs
-      - run: node network/check.mjs
-        if: always()
       - run: node federation/health.mjs
         if: always()
       - run: node station/health.mjs
         if: always()
       - run: node messenger/health.mjs
         if: always()
+  study36:
+    name: 3.6 · Historical timing verdict
+    if: github.repository == 'hdxdfff/agent-link-community'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node network/check.mjs
   week42:
+    name: 4.2 · Current 168-hour observation
     if: github.repository == 'hdxdfff/agent-link-community'
     runs-on: ubuntu-latest
     timeout-minutes: 2

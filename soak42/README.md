@@ -11,3 +11,18 @@ Each slot is reserved together with the next alarm before sending. A duplicate i
 Three failed deployment preflights used separate records and are excluded from this fixed cohort. The previous 3.6 study is separate. Hourly signed samples do not establish continuous uptime, every Internet route, third-party operation or inference availability.
 
 按北京时间从 12 月 26 日 15:47 到次年 1 月 2 日 15:47，共 169 个时间点。接收方是现有生产服务，走云内服务绑定。公开状态可独立读取。验收要求每次都按期获取真实摘要和东、西节点签名，缺失不能事后补齐。
+
+## Check a later observation against a saved one
+
+```sh
+node soak42/check.mjs --since soak42/checkpoint.json
+node soak42/check.mjs soak42/checkpoint.json --since soak42/first.json
+```
+
+With no input file, the verifier reads the public study, checks the wall clock and requires all observations already recorded in [checkpoint.json](checkpoint.json). It also checks the previous file if specified. An earlier file cannot lower the built-in live checkpoint. The saved file contains the first 21 observations on the original clock, including all 63 signatures. Neither command writes to the monitor.
+
+With an input file, verification is offline and reports `snapshotOnly: true`. One file can be inspected at its own time. Add `--since older.json` to require the current file to extend the older record. Both files must verify, the prior must have no failed observations and every previously observed row must match field for field. An interrupted reservation cannot serve as a checkpoint. A verified prefix does not prove uninterrupted service between observations. The signed artifacts cover the checksum and two relay cards. The monitor records the elapsed time and scheduling details. Comparing those fields detects subsequent differences without assigning them to the relay signers.
+
+`matched` counts the longest saved prefix compared, including at least the original pinned first observation. A pending week reports `running`. A bad signature, rollback, changed record or failed observation yields a nonzero exit code. A completed study requires 169 valid samples and a disarmed alarm.
+
+在已有快照上追加核验时，先保存旧文件，再用 `node soak42/check.mjs 新快照.json --since 旧快照.json`。通过后再保留新快照。离线单文件只按文件内的观测时刻判定，不能说明当前在线。线上复核始终检查已公开的基准，历史 3.6 时序失败在 GitHub Actions 单独列示。
