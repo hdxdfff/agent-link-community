@@ -1,4 +1,4 @@
-"""Single-turn owner console. Memory-only keys. One private, local folder per run.
+"""Single-turn owner console. Ephemeral keys by default. Optional local vaults. One private, local folder per run.
 
 Run this file directly with Python -IB. No listener, login, prompt supplied by
 a peer, or model provider configuration. MCP clients never load this process.
@@ -6,6 +6,7 @@ a peer, or model provider configuration. MCP clients never load this process.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -18,7 +19,7 @@ import threading
 import time
 import unicodedata
 
-from agentlink_messenger import (Handler, Identity, Messenger, fingerprint,
+from agentlink_messenger import (create_card, inspect_card, Handler, Identity, Messenger, fingerprint,
                                  verify_conversation, verify_requester, verify_revocation)
 from agentlink_messenger.talk import _public
 
@@ -68,9 +69,14 @@ def parse(raw):
                       parse_constant=lambda _: need(False, "non-number"))
 
 
+def ordinary(meta):
+    # Reject Windows junctions and other redirected storage as well as POSIX links.
+    return not (getattr(meta, "st_file_attributes", 0) & 0x400)
+
+
 def local(path, private=True, *, binary=False):
     meta = path.lstat()
-    need(stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= LIMIT, "not-file")
+    need(ordinary(meta) and stat.S_ISREG(meta.st_mode) and 0 < meta.st_size <= LIMIT, "not-file")
     if private and os.name == "posix":
         need(meta.st_uid == os.getuid() and not meta.st_mode & 0o077, "permissions")
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -84,7 +90,7 @@ def local(path, private=True, *, binary=False):
 
 def directory(path):
     meta = path.lstat()
-    need(stat.S_ISDIR(meta.st_mode) and not path.is_symlink(), "directory")
+    need(ordinary(meta) and stat.S_ISDIR(meta.st_mode) and not path.is_symlink(), "directory")
     if os.name == "posix":
         need(meta.st_uid == os.getuid() and not meta.st_mode & 0o077, "permissions")
     return path.resolve(strict=True)
@@ -166,7 +172,7 @@ def permitted(menu, requested):
     return sorted(requested)
 
 
-def room(root, side, menu, identity, requested=None):
+def room(root, side, menu, identity, requested=None, *, returning=None):
     need(side in HOMES and identity.home == HOMES[side])
     allowed = permitted(menu, requested)
     root.mkdir(mode=0o700)
@@ -175,6 +181,11 @@ def room(root, side, menu, identity, requested=None):
     at = now()
     info = dict(version=VERSION, role=side, id=secrets.token_hex(16), owner=identity.fingerprint,
                 policy=tag(menu), allowed=allowed, created=at, expires=at + 900)
+    if returning is not None:
+        peer, prior = returning
+        need(type(peer) is str and re.fullmatch("[0-9a-f]{64}", peer) and peer != identity.fingerprint)
+        need(integer(prior, 0, MAX_CUT-2) and prior % 2 == 0, "profile-limit")
+        info.update(contact=peer, previous=prior)
     deliver(view / "scope.json", info)
     return view, info
 
@@ -287,16 +298,24 @@ def export_receipts(root, output):
         need(result.approved == len(result.reviews) == 1 and result.signatures == 7)
         origin, dest = result.requester, result.owner
         last = result.reviews[0].checked_at
+        signed_revision = parse(proof)["pairs"][0]["review"]["query"]["p"]["rev"]
     else:
         name = "owner"
         result = verify_conversation(proof)
         need(result.approved == result.confirmed == 1 and result.signatures == 10)
         origin, dest = result.owner, result.requester
         last = max(result.rounds[0].confirmed_at, parse(proof)["end"]["p"]["at"])
+        signed_revision = result.rounds[0].owner_revision
         detail["conversationCode"] = result.code
     need(info["owner"] == fingerprint(origin) == cut.address_fingerprint and
          grant["peer"] == fingerprint(dest) == cut.peer_fingerprint, "wrong-pair")
-    need(cut.revision == 1 and cut.closed_revision == 2 and
+    previous = info.get("previous", 0)
+    need(integer(previous, 0, MAX_CUT-2) and previous % 2 == 0)
+    if "contact" in info:
+        need(info["contact"] == grant["peer"] and grant["revision"] == previous+1)
+    else:
+        need("previous" not in info and "revision" not in grant)
+    need(signed_revision == cut.revision == previous+1 and cut.closed_revision == previous+2 and
          cut.signatures == 2 and cut.observed_at >= last, "withdrawal")
     outside = output.resolve()
     need(not outside.is_relative_to(parent), "choose-external-output")
@@ -365,7 +384,7 @@ def answer_one(peer, grant, view, expected, menu, stop, realtime):
     return selected["question"], selected["number"]
 
 
-def exchange(identity, address, pin, view, info, menu, *, realtime):
+def exchange(identity, address, pin, view, info, menu, *, realtime, remember=None):
     expected = tag(info)
     stop = threading.Event()
     # No blocked stdin thread while Messenger spawns its Windows responder.
@@ -381,6 +400,10 @@ def exchange(identity, address, pin, view, info, menu, *, realtime):
 
     active(view, expected)
     need(tag(menu) == info["policy"] and identity.fingerprint == info["owner"])
+    need(("contact" in info) == ("previous" in info) == (remember is not None), "contact-mode")
+    if remember is not None:
+        need(info["contact"] == pin == fingerprint(address), "wrong-peer")
+    previous = info.get("previous", 0)
     need(info["expires"] - now() >= 540, "pairing-timeout")
     deliver(view / "menu.json", menu)
     watcher = threading.Thread(target=monitor, daemon=True)
@@ -389,15 +412,18 @@ def exchange(identity, address, pin, view, info, menu, *, realtime):
         with Messenger(identity, journal=view.parent / "journal.sqlite", timeout=18, query_retries=1) as api:
             peer = api.contact(address, expected_fingerprint=pin)
             before = peer.grant()
-            need(before.rev == 0 and before.mask == 0, "not-new")
+            require_closed(before, previous)
             active(view, expected)
             need(not stop.is_set())
             duration = min(510, info["expires"] - now() - 10)
             deliver(view / "opening.json", {"scope": expected, "until": now()+duration})
             grant = peer.allow(seconds=duration, expected_grant=before)
             try:
-                need(grant.mask == 1 and grant.rev == 1)
-                deliver(view / "granted.json", {"scope": expected, "peer": pin, "until": grant.until})
+                need(grant.mask == 1 and grant.rev == previous+1)
+                record = {"scope": expected, "peer": pin, "until": grant.until}
+                if remember is not None:
+                    record.update(revision=grant.rev)
+                deliver(view / "granted.json", record)
                 notify("granted", until=grant.until)
                 run = ask_one if info["role"] == "requester" else answer_one
                 number, selected = run(peer, grant, view, expected, menu, stop, realtime)
@@ -413,11 +439,259 @@ def exchange(identity, address, pin, view, info, menu, *, realtime):
                 need(checked.address_fingerprint == identity.fingerprint and checked.peer_fingerprint == pin
                      and checked.revision == grant.rev and checked.closed_revision == grant.rev+1)
                 deliver(view / "cut.json", proof)
-                need(peer.grant().mask == 0)
+                if remember is not None:
+                    remember(proof)
+                after = peer.grant()
+                need(after.mask == 0 and after.rev == checked.closed_revision and after.until == 0,
+                     "current-grant-changed")
                 notify("revoked", revision=checked.closed_revision, signatures=checked.signatures)
     finally:
         stop.set()
         watcher.join(1)
+
+
+# Optional returning contacts use a separate profile, never the one-shot room.
+# Credentials, the pinned contact, and local checkpoints live outside the MCP view.
+PROFILE_VAULT = "identity.alv"
+PROFILE_BOOK = "contacts.sqlite"
+MAX_CUT = 2**53 - 4
+
+
+def passphrase(confirm=False):
+    import getpass
+    import warnings
+    need(sys.stdin.isatty() and sys.stderr.isatty(), "interactive-terminal-required")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        phrase = getpass.getpass("Private profile passphrase (16+ characters): ")
+        need(16 <= len(phrase) <= 1024, "passphrase-length")
+        if confirm:
+            need(phrase == getpass.getpass("Repeat private passphrase: "), "passphrase-mismatch")
+    return phrase
+
+
+def protected(path):
+    meta = path.lstat()
+    need(ordinary(meta) and stat.S_ISREG(meta.st_mode) and not path.is_symlink() and meta.st_nlink == 1, "profile-file")
+    if os.name == "posix":
+        need(meta.st_uid == os.getuid() and not meta.st_mode & 0o077, "permissions")
+    return meta
+
+
+@contextmanager
+def profile_lock(folder):
+    base = directory(folder)
+    name = base / "lock"
+    known = protected(name)
+    fd = os.open(name, os.O_RDWR | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        need(os.path.samestat(os.fstat(fd), known) and known.st_size == 1, "lock-changed")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise Halt("profile-in-use") from exc
+        yield base
+    finally:
+        os.close(fd)
+
+
+def make_profile(folder, role, phrase):
+    need(role in HOMES and 16 <= len(phrase) <= 1024, "profile-input")
+    identity = Identity(HOMES[role])
+    folder.mkdir(mode=0o700)
+    base = directory(folder)
+    deliver(base / "lock", b"1")
+    with profile_lock(base):
+        (base / "closed").mkdir(mode=0o700)
+        identity.save(base / PROFILE_VAULT, phrase)
+        with Messenger(identity, journal=base / PROFILE_BOOK) as api:
+            need(not api.contacts.list(), "contacts")
+        protected(base / PROFILE_BOOK)
+    return identity
+
+
+def unlock(base, phrase):
+    protected(base / PROFILE_VAULT)
+    protected(base / PROFILE_BOOK)
+    directory(base / "closed")
+    return Identity.load(base / PROFILE_VAULT, phrase)
+
+
+def share_card(identity):
+    print("Public contact card, valid for 30 minutes. Share only this line.", flush=True)
+    print(create_card(identity), flush=True)
+    print("Confirm this full fingerprint over a separate trusted channel.", flush=True)
+    print(identity.fingerprint, flush=True)
+
+
+def pin_once(base, identity, card, pin, confirmation):
+    offer = inspect_card(card)
+    need(offer.home != identity.home and offer.fingerprint == pin, "wrong-peer")
+    need(confirmation == "SAVE CONTACT", "not-approved")
+    with Messenger(identity, journal=base / PROFILE_BOOK) as api:
+        need(not api.contacts.list(), "already-paired")
+        return api.contacts.add("counterpart", card, expected_fingerprint=pin)
+
+
+def partner(base, identity):
+    with Messenger(identity, journal=base / PROFILE_BOOK) as api:
+        known = api.contacts.list()
+        need(len(known) == 1 and known[0].label == "counterpart", "pair-first")
+        pin = api.contacts.get("counterpart")
+        need(pin == known[0] and pin.fingerprint == fingerprint(pin.address), "wrong-peer")
+        return pin
+
+
+def ledger_box(identity, pin):
+    # Domain-separated local key, using the same SDK index derivation as Contacts.
+    # No home or provider receives the vault, key, or passphrase.
+    from nacl.secret import SecretBox
+    return SecretBox(bytes.fromhex(identity._index("choice-contact-close-v1", pin.fingerprint)))
+
+
+def validate_cut(identity, pin, expected, raw):
+    receipt = verify_revocation(raw)
+    need(receipt.address_fingerprint == identity.fingerprint and
+         receipt.peer_fingerprint == pin.fingerprint, "wrong-cut-owner")
+    need(receipt.signatures == 2 and receipt.revision == expected-1 and
+         receipt.closed_revision == expected, "wrong-cut-revision")
+    return receipt
+
+
+def checkpoint(base, identity, pin):
+    folder = directory(base / "closed")
+    ids = []
+    for p in folder.iterdir():
+        need(re.fullmatch(r"[1-9][0-9]{0,15}\.alcut", p.name), "unexpected-checkpoint")
+        ids.append(int(p.stem))
+    if not ids:
+        return 0
+    ids.sort()
+    need(ids[-1] <= MAX_CUT and all(n == i*2 for i,n in enumerate(ids,1)), "checkpoint-gap")
+    latest = ids[-1]
+    file = folder / (str(latest) + ".alcut")
+    protected(file)
+    proof = ledger_box(identity, pin).decrypt(local(file, binary=True))
+    validate_cut(identity, pin, latest, proof)
+    return latest
+
+
+def record_cut(base, identity, pin, previous, raw):
+    need(checkpoint(base, identity, pin) == previous, "checkpoint-changed")
+    need(previous+2 <= MAX_CUT, "profile-limit")
+    validate_cut(identity, pin, previous+2, raw)
+    box = ledger_box(identity, pin)
+    dst = directory(base / "closed") / (str(previous+2) + ".alcut")
+    deliver(dst, bytes(box.encrypt(raw)))
+
+
+def require_closed(current, previous):
+    need(integer(previous, 0, MAX_CUT-2) and previous%2 == 0, "profile-limit")
+    need(current.rev == previous, "stale-profile")
+    need(current.mask == 0 and current.until == 0, "prior-grant-not-closed")
+
+
+def match_current(base, identity, pin, previous, current, proof):
+    # Import only a missing local receipt for the next closure. No grant is
+    # created, replayed, or implicitly closed, even when the relay is newer.
+    validate_cut(identity, pin, previous+2, proof)
+    need(current.rev >= previous+2, "relay-behind")
+    record_cut(base, identity, pin, previous, proof)
+
+
+def withdraw_pending(peer, current, previous, confirmation):
+    need(current.rev == previous + 1 and current.mask == 1, "no-matching-grant")
+    need(confirmation == "REVOKE " + str(current.rev), "not-approved")
+    return peer.revoke_with_receipt(expected_grant=current).to_bytes()
+
+
+def recover_contact(base, identity, pin, previous, action, file=None):
+    with Messenger(identity, journal=base / PROFILE_BOOK) as api:
+        peer = api.contact(pin.address, expected_fingerprint=pin.fingerprint)
+        current = peer.grant()
+        notify("profile-state", local=previous, remote=current.rev, until=current.until,
+               granted=current.mask != 0 and current.until > now(),
+               revisionOpen=current.mask != 0, accessCreated=False)
+        if action == "restore-cut":
+            match_current(base, identity, pin, previous, current, local(file, binary=True))
+        elif action == "withdraw":
+            need(current.rev == previous+1 and current.mask == 1, "no-matching-grant")
+            print(f"End only revision {current.rev} for {pin.fingerprint}. "
+                  f"Type REVOKE {current.rev} to continue.", flush=True)
+            proof = withdraw_pending(peer, current, previous, input())
+            record_cut(base, identity, pin, previous, proof)
+        else:
+            return
+    notify("checkpoint", closedRevision=previous+2, accessCreated=False)
+
+
+def returning(base, identity, pin, previous, root, menu, requested, realtime):
+    role = next(k for k, h in HOMES.items() if h == identity.home)
+    need(type(requested) is list and requested, "explicit-scoped-question-required")
+    need(not root.resolve().is_relative_to(base) and not base.is_relative_to(root.resolve()),
+         "separate-room-required")
+    need(previous <= MAX_CUT-2, "profile-limit")
+    view, info = room(root, role, menu, identity, requested, returning=(pin.fingerprint, previous))
+    completed = False
+    try:
+        notify("saved-contact", role=role, peer=pin.fingerprint, owner=identity.fingerprint,
+               previous=previous, digest=info["policy"], expires=info["expires"])
+        show_menu(menu, info)
+        print("New room. Approve one text grant and one exchange with this saved contact. "
+              "Type APPROVE ONCE to begin.", flush=True)
+        need(input() == "APPROVE ONCE", "not-approved")
+        def remember(proof):
+            record_cut(base, identity, pin, previous, proof)
+        exchange(identity, pin.address, pin.fingerprint, view, info, menu, realtime=realtime,
+                 remember=remember)
+        completed = True
+    finally:
+        terminal(view, info, completed)
+
+
+def profile_action(args):
+    if args.action == "create":
+        identity = make_profile(args.profile, args.role, passphrase(confirm=True))
+        share_card(identity)
+        return
+    with profile_lock(args.profile) as base:
+        identity = unlock(base, passphrase())
+        if args.action == "card":
+            return share_card(identity)
+        if args.action == "pin":
+            print("Paste the signed public ALC1. contact card.", flush=True)
+            card = input().strip()
+            print("Enter the full fingerprint from a separate trusted channel.", flush=True)
+            pin = input().strip()
+            print("Type SAVE CONTACT to remember this one peer without giving access.", flush=True)
+            saved = pin_once(base, identity, card, pin, input())
+            notify("contact-saved", peer=saved.fingerprint, accessCreated=False)
+            return
+        pin = partner(base, identity)
+        previous = checkpoint(base, identity, pin)
+        if args.action == "again":
+            menu = policy(local(args.policy, private=False))
+            returning(base, identity, pin, previous, args.room, menu, args.allowed, not args.poll)
+        else:
+            recover_contact(base, identity, pin, previous, args.action, getattr(args, "receipt", None))
+
+
+def terminal(view, info, completed):
+    deliver(view / "terminal.json", {"scope": tag(info), "completed": completed})
+    notify("ended", completed=completed, withdrawalFile=os.path.lexists(view / "cut.json"))
+
+
+def show_menu(menu, info):
+    print("LOCAL MENU  " + json.dumps(menu["name"], ensure_ascii=False), flush=True)
+    for n in info["allowed"]:
+        item = menu["questions"][n-1]
+        print(f"Q{n}  " + json.dumps(item, ensure_ascii=False), flush=True)
+    print("Only the numbered questions above and their listed answers are approved.", flush=True)
 
 
 def launch(root, role, menu, realtime, requested=None):
@@ -433,11 +707,7 @@ def launch(root, role, menu, realtime, requested=None):
             print(identity.fingerprint, flush=True)
         else:
             notify("card", card=card_line, fingerprint=identity.fingerprint, expires=info["expires"])
-        print("LOCAL MENU  " + json.dumps(menu["name"], ensure_ascii=False), flush=True)
-        for n in info["allowed"]:
-            item = menu["questions"][n-1]
-            print(f"Q{n}  " + json.dumps(item, ensure_ascii=False), flush=True)
-        print("Only the numbered questions above and their listed answers are approved.", flush=True)
+        show_menu(menu, info)
         print("Paste the peer's public ALC1 card on one line.", flush=True)
         card = input().strip()
         print("Enter their full fingerprint from a separate trusted channel.", flush=True)
@@ -449,8 +719,7 @@ def launch(root, role, menu, realtime, requested=None):
         exchange(identity, address, pin, view, info, menu, realtime=realtime)
         completed = True
     finally:
-        deliver(view / "terminal.json", {"scope": tag(info), "completed": completed})
-        notify("ended", completed=completed, withdrawalFile=os.path.lexists(view / "cut.json"))
+        terminal(view, info, completed)
 
 
 def main():
@@ -471,7 +740,28 @@ def main():
     save = sub.add_parser("export", help="Write a proof and a withdrawal to a new folder after success")
     save.add_argument("room", type=Path)
     save.add_argument("output", type=Path)
+    make = sub.add_parser("create", help="Create a dedicated encrypted contact profile offline")
+    make.add_argument("role", choices=tuple(HOMES))
+    make.add_argument("profile", type=Path)
+    for op, help_text in [
+            ("card", "Issue a fresh public signed contact card offline"),
+            ("pin", "Pin one independently confirmed contact offline"),
+            ("state", "Compare local closure and signed current grant online"),
+            ("withdraw", "End a matching unfinished grant with explicit approval"),
+            ("restore-cut", "Add the next verified withdrawal to a stale profile")]:
+        action = sub.add_parser(op, help=help_text)
+        action.add_argument("profile", type=Path)
+        if op == "restore-cut":
+            action.add_argument("receipt", type=Path)
+    back = sub.add_parser("again", help="Start one new exchange with a saved contact")
+    back.add_argument("profile", type=Path)
+    back.add_argument("room", type=Path)
+    back.add_argument("policy", type=Path)
+    back.add_argument("--question", action="append", type=int, dest="allowed", required=True)
+    back.add_argument("--poll", action="store_true")
     args = parser.parse_args()
+    if args.action in {"create","card","pin","again","state","withdraw","restore-cut"}:
+        return profile_action(args)
     if args.action == "doctor":
         return doctor(policy(local(args.policy, private=False)), args.allowed)
     if args.action == "export":

@@ -276,3 +276,42 @@ test('the sample will not answer a substituted question or reordered list',async
  for(const patch of [{confirmed:false},{role:'requester'},{localAnswer:q.answers[0]},{signatures:7}])
   assert.ok(!rule.done({...done,...patch}))
 })
+
+test('returning users must present a matching owner lock, peer and next grant',async t=>{
+ const a=sample(t)
+ const contact='2'.repeat(64)
+ const scoped={...a.meta,contact,previous:2,allowed:[2]}
+ const anchor=d(scoped)
+ a.put('scope',scoped)
+ a.put('turn',{...a.turn,scope:anchor})
+ a.put('menu',menu)
+ const room=openRoom(a.parent,anchor)
+ const token={scope:anchor,peer:contact,revision:3,until:now()+120}
+ for(const extra of [{peer:'f'.repeat(64)},{revision:1},{revision:4},{revision:undefined},{scope:a.scope}]){
+  a.put('granted',{...token,...extra})
+  await assert.rejects(room.poll(0))
+  assert.ok(!a.has('choice'))
+ }
+ a.put('granted',token)
+ const v=await room.poll(0)
+ assert.deepEqual(v.options.map(x=>x.number),[2])
+ const model=registry(room)
+ const body=await model.bind('agent_link_check',{})(new AbortController().signal)
+ assert(!JSON.stringify(body).includes(contact))
+ a.put('granted',{...token,revision:1})
+ assert.throws(()=>model.bind('agent_link_choose',{number:2})(new AbortController().signal))
+ assert(!a.has('choice'))
+})
+
+test('the two profile fields are mandatory together and cannot be swapped into an existing client',async t=>{
+ const a=sample(t)
+ const contact='2'.repeat(64)
+ for(const extra of [{contact},{previous:2},{contact,previous:-2},{contact,previous:3},
+  {contact:a.meta.owner,previous:2},{contact,previous:Number.MAX_SAFE_INTEGER}]){
+  a.put('scope',{...a.meta,...extra})
+  assert.throws(()=>openRoom(a.parent))
+ }
+ a.put('scope',{...a.meta,previous:2,contact})
+ await assert.rejects(a.room.poll(0))
+ assert.throws(()=>openRoom(a.parent,a.scope))
+})

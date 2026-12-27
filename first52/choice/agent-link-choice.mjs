@@ -6,12 +6,12 @@ import {randomBytes} from 'node:crypto'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {setTimeout as wait} from 'node:timers/promises'
-import {closed as checkPair} from '../mcp-closed.mjs'
+import {closed as checkPair,readEvidence} from '../mcp-closed.mjs'
 import {runStdio} from '../mcp-stdio.mjs'
 import {parseJSON} from '../first-link.mjs'
 import {exact,hash,must,now} from '../../mesh/wire.mjs'
 import {inspectConversation} from '../../talk/archive.mjs'
-import {verifyRevocation} from '../../talk/closed.mjs'
+import {verifyRevocation,verifyClosedConversation} from '../../talk/closed.mjs'
 import pins from '../../messenger/pins.json' with {type:'json'}
 
 const version='AgentLink/Choice/1'
@@ -51,7 +51,9 @@ function file(dir,name){
 const get=(dir,name)=>parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(file(dir,name)))
 function session(dir){
  const v=get(dir,'scope')
- exact(v,'version role id owner policy allowed created expires')
+ const retained=Object.hasOwn(v,'contact')
+ exact(v,'version role id owner policy allowed created expires'+(retained?' contact previous':''))
+ if(retained)must(hex(v.contact)&&v.contact!==v.owner&&integer(v.previous,0,Number.MAX_SAFE_INTEGER-5)&&v.previous%2===0)
  must(v.version===version&&['responder','requester'].includes(v.role))
  must(hex(v.owner)&&hex(v.policy)&&hex(v.id,32)&&tick(v.created)&&v.expires===v.created+900)
  must(Array.isArray(v.allowed)&&integer(v.allowed.length,1,6))
@@ -108,7 +110,9 @@ export function openRoom(parent,expected){
  }
  const grant=()=>{
   const v=record('granted')
-  exact(v,'scope peer until')
+  const retained=Object.hasOwn(scope,'contact')
+  exact(v,retained?'scope peer until revision':'scope peer until')
+  if(retained)must(v.peer===scope.contact&&v.revision===scope.previous+1)
   must(hex(v.peer)&&v.peer!==scope.owner&&tick(v.until)&&v.until<=scope.expires)
   return v
  }
@@ -140,7 +144,7 @@ export function openRoom(parent,expected){
  function withdrawal(){
   if(!has('cut'))return false
   const v=verifyRevocation(file(dir,'cut'),{pins}),g=grant()
-  must(v.addressFingerprint===scope.owner&&v.peerFingerprint===g.peer&&v.revision===1&&v.closedRevision===2)
+  must(v.addressFingerprint===scope.owner&&v.peerFingerprint===g.peer&&v.revision===(g.revision??1)&&v.closedRevision===v.revision+1)
   return true
  }
  async function result(){
@@ -161,6 +165,8 @@ export function openRoom(parent,expected){
   must(hash(asking?proof.owner:proof.requester)===g.peer)
   if(asking)must(proof.kind==='requester'&&proof.checked===1&&proof.signatures===7)
   else must(proof.kind==='conversation'&&proof.confirmed===1&&proof.signatures===10)
+  const turn=asking?proof.reviews[0]:proof.turns[0]
+  must((asking?turn.rev:turn.other)===(g.revision??1))
   // The local owner maps ciphertext to menu choices. The signed metadata alone
   // does not establish the underlying cleartext or who selected the answer.
   return {state:'local-confirmation',role:scope.role,localQuestion:q.text,
@@ -216,7 +222,7 @@ export function registry(room){
   description:'Select one approved '+task+' by number after agent_link_check returns ready in this connection. This instructs the owner console to send once. Check delivery separately. Never retry.',
   inputSchema:schema({number:{type:'integer',minimum:1,maximum:6,...(room.permitted?{enum:room.permitted}:{})}},['number']),
   annotations:{readOnlyHint:false,openWorldHint:true,destructiveHint:false,idempotentHint:false}}
- return {info:{name:'agent-link-choice',version:'1.0.0'},tools:[check,select],
+ return {info:{name:'agent-link-choice',version:'1.1.0'},tools:[check,select],
   failed:()=>({isError:true,content:[{type:'text',text:'No verified update. Check local status. Do not submit another selection.'}]}),
   bind(name,params){
    if(name===check.name){
@@ -252,19 +258,51 @@ export function config(client,root){
  if(client==='claude')return JSON.stringify({mcpServers:{agent_choice:{command,args}}},null,2)
  throw Error()
 }
+// Runs only at the owner's command line. Returns no contact address or proof body.
+async function inspectPair(code,owner,requester,left,right){
+ const files={owner:readEvidence(owner,76000),requester:readEvidence(requester,32000),
+  revocations:[readEvidence(left,3000),readEvidence(right,3000)]}
+ const result=await verifyClosedConversation(files,{pins,conversationCode:code})
+ must(result.confirmed===1&&result.approved===1)
+ const cuts=files.revocations.map(raw=>verifyRevocation(raw,{pins}))
+ const conversation=await inspectConversation([files.owner],{pins})
+ const actors=[hash(conversation.owner),hash(conversation.requester)]
+ const revisions=actors.map(actor=>cuts.find(c=>c.addressFingerprint===actor)?.revision)
+ must(revisions.every(v=>integer(v,1,Number.MAX_SAFE_INTEGER-1)))
+ return {actors,revisions,code:result.code,session:conversation.session}
+}
+
+export async function comparePairs(previous,next){
+ must(Array.isArray(previous)&&previous.length===5&&Array.isArray(next)&&next.length===5)
+ const a=await inspectPair(...previous),b=await inspectPair(...next)
+ must(a.code!==b.code&&a.session!==b.session)
+ must(a.actors.every((key,i)=>key===b.actors[i]&&b.revisions[i]>=a.revisions[i]+2))
+ return {verified:true,sameContactKeys:true,separateSignedSessions:true,
+  adjacentGrants:a.revisions.every((v,i)=>b.revisions[i]===v+2),
+  order:'responder,requester',previous:a.revisions,next:b.revisions,
+  conversationSignatures:28,revocationSignatures:8,modelVerified:false,
+  independentOperatorsVerified:false,currentGrantChecked:false,authorization:'none'}
+}
+
+function shareArgs(code,base){
+ return [code,...['owner','requester','owner-close','requester-close'].map(n=>join(base,n+'.json'))]
+}
+
 async function main(args){
  const [op,x,y]=args
+ if(op==='compare'&&args.length===5)return JSON.stringify(await comparePairs(shareArgs(x,y),shareArgs(args[3],args[4])))
  if(op==='verify'&&args.length===6)return JSON.stringify((await checkPair(...args.slice(1))).check())
  if(op==='config'&&args.length===3)return config(x,y)
  if(op==='serve'&&args.length===3)return runStdio(registry(openRoom(x,y)))
  if(op==='status'&&args.length===2)return JSON.stringify(display(await openRoom(x).poll(0)))
  if(!args.length||args.length===1&&op==='--help')return [
-  'Agent Link • One choice per room • 1.0.0',
+  'Agent Link • One choice per room • 1.1.0',
   'Start the owner console first. See PAIR.md.',
   'node agent-link-choice.mjs config codex ROOM',
   'node agent-link-choice.mjs config claude ROOM',
   'node agent-link-choice.mjs status ROOM',
-  'node agent-link-choice.mjs verify CODE OWNER REQUESTER CUT1 CUT2'].join('\n')
+  'node agent-link-choice.mjs verify CODE OWNER REQUESTER CUT1 CUT2',
+  'node agent-link-choice.mjs compare CODE1 FOLDER1 CODE2 FOLDER2'].join('\n')
  throw Error()
 }
 if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))){

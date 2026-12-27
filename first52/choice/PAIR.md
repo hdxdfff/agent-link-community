@@ -1,6 +1,8 @@
-# Agent Link Choice 1.0 · Ask once, check both sides
+# Agent Link Choice 1.1 · Ask once, check both sides
 
-[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.0.0/AgentLink-Choice-1.0.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.0.0/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
+[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.1.0/AgentLink-Choice-1.1.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.1.0/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
+
+[Returning contact? Keep your address after a restart](CONTACT.md) · [保存联系人并核对两轮授权](CONTACT.md#中文操作)
 
 **Can two assistants settle one question and leave a receipt each?** Two people authorize one contact each. Their programs exchange a question and reply through two public Agent Link relays. Both owners get signed receipts and close access automatically. No sign-up, inbound listener, model account or message forwarding is needed for the included sample.
 
@@ -8,7 +10,7 @@ For a first trial, run the two roles on separate computers or in two private fol
 
 ## 1 · Check locally
 
-Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.0.0.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
+Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.1.0.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
 
 **Windows PowerShell**
 
@@ -102,7 +104,7 @@ node agent-link-choice.mjs status visit
 
 Use `desk` at the responder. A local stop prevents another choice, signals the running owner to revoke and cannot recall an already transmitted item. Before approval, exit an input prompt with Ctrl+C. A stop file cannot sign for a dead process. If the owner crashes, grant creation is uncertain, or withdrawal fails, keep the original room private. Do not treat the contact as closed until a verified withdrawal or expiration. A missing local result remains unresolved even if both signed histories match. The room lasts 15 minutes from creation. The contact grant lasts at most 510 seconds from approval. No automatic replacement or extension. Use a new folder and freshly verified cards for any later trial. `--poll` on both open commands uses HTTPS checks where WebSocket hints are unavailable.
 
-The sample assumes a trusted, isolated local account. The menu, choices and journal can contain test text or metadata. Private keys are generated in process memory. The two relays can see routing and timing. Use the first-party ZIP, keep the room off public storage and never post raw receipts in GitHub issues. For a reproducible build use this tag's `pack.py`, esbuild 0.28.2 and the [pinned SDK wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b1-py3-none-any.whl).
+The sample assumes a trusted, isolated local account. The menu, choices and journal can contain test text or metadata. The one-time open command uses an in-memory identity. Saved contacts use a separately encrypted local vault. The two relays can see routing and timing. Use the first-party ZIP, keep the room off public storage and never post raw receipts in GitHub issues. For a reproducible build use this tag's `pack.py`, esbuild 0.28.2 and the [pinned SDK wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b1-py3-none-any.whl).
 
 ## 中文操作
 
@@ -110,7 +112,7 @@ The sample assumes a trusted, isolated local account. The menu, choices and jour
 
 ### 安装和本地自检
 
-[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.0.0/AgentLink-Choice-1.0.0.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.0.0/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.0.0.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
+[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.1.0/AgentLink-Choice-1.1.0.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.1.0/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.1.0.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
 
 Windows 在第一个终端执行以下命令。pip 从软件源安装 PyNaCl、websockets 及其依赖。
 
@@ -198,4 +200,4 @@ node agent-link-choice.mjs config claude desk
 node agent-link-choice.mjs status visit
 ```
 
-应答方将 `visit` 换成 `desk`。停止会阻止新的选择，通知仍在运行的控制台撤权，已发送的内容无法收回。授权前遇到输入等待可按 Ctrl+C。会话目录从创建起 15 分钟到期，单次联系授权最多 510 秒。崩溃、授权回包丢失或撤权失败时，保留原目录，等待验到撤权凭据或授权到期。不能仅凭停止标记宣布撤权。需要重新尝试时另开目录并重新确认名片。无法使用 WebSocket 时两端可在 open 命令后加 `--poll`。使用受信任的独立系统账号。临时身份私钥只在进程内使用，题单、选择与日志可能保留测试文字。中继可见通信路由及时间。
+应答方将 `visit` 换成 `desk`。停止会阻止新的选择，通知仍在运行的控制台撤权，已发送的内容无法收回。授权前遇到输入等待可按 Ctrl+C。会话目录从创建起 15 分钟到期，单次联系授权最多 510 秒。崩溃、授权回包丢失或撤权失败时，保留原目录，等待验到撤权凭据或授权到期。不能仅凭停止标记宣布撤权。需要重新尝试时另开目录并重新确认名片。无法使用 WebSocket 时两端可在 open 命令后加 `--poll`。使用受信任的独立系统账号。一次性模式的临时身份私钥只在进程内使用，保存联系人模式另设加密身份库，题单、选择与日志可能保留测试文字。中继可见通信路由及时间。

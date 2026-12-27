@@ -27,3 +27,5 @@ export async function closed(code,owner,requester,first,second){
  },{pins,conversationCode:code})
  return {check:()=>result}
 }
+
+export {file as readEvidence}

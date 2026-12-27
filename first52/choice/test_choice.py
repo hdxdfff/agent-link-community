@@ -258,7 +258,7 @@ class Turn(unittest.TestCase):
         bridge.deliver(self.view/"cut.json",b'{"signed":true}')
         bridge.deliver(self.view/"choice.json",b'{"private":true}')
         receipt=SimpleNamespace(approved=1,confirmed=1,signatures=10,owner=self.b.address,
-                requester=self.a.address,rounds=[SimpleNamespace(confirmed_at=98)],code="sample")
+                requester=self.a.address,rounds=[SimpleNamespace(confirmed_at=98,owner_revision=1)],code="sample")
         stamp=SimpleNamespace(address_fingerprint=self.b.fingerprint,peer_fingerprint=self.a.fingerprint,
                 revision=1,closed_revision=2,signatures=2,observed_at=99)
         with patch.object(bridge,"verify_conversation",return_value=receipt), \
