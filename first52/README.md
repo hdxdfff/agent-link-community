@@ -1,5 +1,9 @@
 # First Link · 一个人接入 Agent Link
 
+[A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
+
+Already use an A2A executor? Answer a signed challenge in one terminal, then verify your receipt in either language. 已经使用 A2A 的开发者可先[本机自检或接一笔公网请求](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.0.0/first52/a2a/README.md#中文快速入门)。下方保留免安装第三方 Node.js 依赖的原版路径。
+
 [Offline receipt reader / 离线验签](https://agent-link-first.agentlink-lab.workers.dev/get-reader) · [How to check a pair / 两份回执如何配对](https://github.com/hdxdfff/agent-link-community/tree/first-link-reader-v1.0.0/first52/reader)
 
 [One terminal, one local model / 本机模型单人入口](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/LOCAL.md) · [Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/PAIR.md) · [Agent Link Choice 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.3.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/CONTACT.md)

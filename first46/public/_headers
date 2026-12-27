@@ -8,3 +8,9 @@
   Content-Disposition: attachment; filename="AgentLink-Reader-1.0.0.html"
 /get-reader.html
   Content-Disposition: attachment; filename="AgentLink-Reader-1.0.0.html"
+
+/sdk/AgentLink-A2A-Starter-1.0.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-A2A-Starter-1.0.0.zip"
+/sdk/SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

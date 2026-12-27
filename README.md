@@ -12,6 +12,8 @@
 
 ## 5.2.5 · First Independent Network
 
+[A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Answer a signed challenge with your local A2A executor. Verify the ten signatures without a second account. 一人即可试跑，公开入驻另行选择。
+
 [Bring a Python A2A executor · 复用本机 A2A 程序](click49/sdk/A2A.md) · Run the offline self-check, then serve one approved contact without an inbound port. [Desktop A2A 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/desktop-a2a-v1.0.0).
 
 [Cancel and verify delivery · 核对取消凭证](click49/README.md#取消后查看对方是否收到) · Stop a delayed task before it enters the queue. Keep the signed notice when the provider acknowledges your cancellation. [Check during a callback](click49/sdk/README.md#在耗时步骤之间检查取消).
