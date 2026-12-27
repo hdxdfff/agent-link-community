@@ -1,6 +1,7 @@
 // Dedicated disposable test nodes. No Messenger database, arbitrary mail or AI binding.
 import {check,exact,hash,hex,id,keypair,must,now,raw,ref,stamp,proof,D} from '../mesh/wire.mjs'
 import {appointment,slotFor,verifyClosed,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
+import {encryptPickup,pickupLimit,verifyPickup,waiting} from './pickup.mjs'
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 const fail=status=>json({error:'refused'},status)
@@ -8,7 +9,7 @@ const fresh=p=>must(hex(p.id)&&positive(p.at)&&Math.abs(now()-p.at)<=45,408)
 const same=(a,b)=>must(a&&b&&ref(a)===ref(b),409)
 const seal=(k,related,data)=>stamp(k,'proof',{for:ref(related),at:now(),body:JSON.stringify(data)})
 const parse=JSON.parse,encode=JSON.stringify
-const sessions=['open','status','step','close','collect']
+const sessions=['open','status','step','close','collect','share-slot','slot-status']
 
 export class Trial{
  constructor(ctx,env){
@@ -34,6 +35,7 @@ export class Trial{
   must(r.phase==='active',409)
   if(phase==='complete')must(now()<r.until,410)
   r.phase=phase
+  delete r.pickups
   r.closed=stamp(this.key,'trial.closed',{code:r.code,side:r.side,at:now(),until:r.until,state:phase,summary})
   if(phase!=='complete'){delete r.offers;delete r.votes;delete r.legs}
   this.write(r)
@@ -84,11 +86,14 @@ export class Trial{
   const slot=standby?slotFor(deal,this.key,body.vote):null
   this.write({code:deal.code,protocol:deal.protocol,...(slot?{slot}:{}),offers:deal.entries,votes,legs:[null,null],side:i,until:p.until,retain:now()+2*D,phase:'active',sent:false})
  }
- view(r){
+ view(r,includePickup=false){
   const publicState={code:r.code,side:r.side,until:r.until,phase:r.phase}
   if(r.phase!=='active')publicState.closed=r.closed
   if(r.phase==='active'){
-   if(r.slot&&!r.votes[1-r.side])publicState.invitation={reservation:r.votes[r.side],slot:r.slot}
+   if(r.slot&&!r.votes[1-r.side]){
+    publicState.invitation={reservation:r.votes[r.side],slot:r.slot}
+    if(includePickup&&Object.hasOwn(r,'pickups'))publicState.pickupsRemaining=pickupLimit-r.pickups
+   }
    publicState.paired=Boolean(r.votes[1-r.side])
    publicState.sent=r.sent
    publicState.received=Boolean(r.legs[1-r.side]?.ack)
@@ -270,6 +275,24 @@ export class Trial{
    }
   }finally{this.active.delete(code)}
  }
+ // No await between checking the signed waiting state and persisting the
+ // delivery. A visitor cannot open a trial, reset the quota or extend time.
+ pickup(q,origin){
+  const code=q?.want?.p?.code
+  must(digest(code),403)
+  const r=this.load(code)
+  must(Number.isInteger(r.pickups)&&r.pickups>=0,403)
+  const deal=this.match(r,origin)
+  waiting(deal,r)
+  const p=verifyPickup(deal,q)
+  must(r.pickups<pickupLimit,429)
+  must(!this.db('SELECT 1 FROM used WHERE id=?',p.id).length,409)
+  const packet=encryptPickup(this.key,q,{reservation:r.votes[r.side],slot:r.slot})
+  this.db('INSERT INTO used VALUES(?,?)',p.id,p.at)
+  r.pickups++
+  this.write(r)
+  return packet
+ }
  async control(q,origin){
   const p=check(q,this.env.OWNER,'trial.admin','at id op code side body')
   fresh(p)
@@ -285,6 +308,14 @@ export class Trial{
    }
    const r=this.load(p.code,true)
    must(p.side===r.side,403)
+   if(p.op==='share-slot'){
+    must(r.phase==='active',410)
+    waiting(this.match(r,origin),r)
+    if(!Object.hasOwn(r,'pickups')){
+     r.pickups=0
+     this.write(r)
+    }
+   }
    if(p.op==='close'&&r.phase==='active')this.finish(r,'closed')
    if(p.op==='collect')await this.collect(r,origin)
    if(p.op==='step'){
@@ -298,7 +329,8 @@ export class Trial{
     }
    }
   }
-  return seal(this.key,q,this.view(this.load(p.code,true)))
+  // Older clients require an exact status schema, even during a handoff.
+  return seal(this.key,q,this.view(this.load(p.code,true),['share-slot','slot-status'].includes(p.op)))
  }
  async fetch(req){
   try{
@@ -308,18 +340,23 @@ export class Trial{
    if(req.method==='GET'&&url.pathname==='/v1/pilot/card'){
     return json(stamp(this.key,'trial.card',{name:this.env.NAME,origin,operator:this.env.OWNER,at:now()}))
    }
-   must(req.method==='POST'&&['/v1/pilot/admin','/v1/pilot/hop'].includes(url.pathname),404)
+   must(req.method==='POST'&&['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/slot'].includes(url.pathname),404)
    const text=await req.text()
    must(text.length<=12000,413)
    const q=parse(text)
    this.expire()
+   if(url.pathname==='/v1/pilot/slot'){
+    must(text.length<=1600&&text===encode(q),400)
+    return json(this.pickup(q,origin))
+   }
    return json(url.pathname.endsWith('/admin')?await this.control(q,origin):await this.hop(q,origin))
   }catch(e){return fail(e.status>=400&&e.status<=599?e.status:400)}
  }
 }
 export default {async fetch(request,env){
  const u=new URL(request.url)
- if(request.headers.has('Origin')||u.search||!['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/card'].includes(u.pathname))return fail(404)
+ if(request.headers.has('Origin')||u.search||!['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/card','/v1/pilot/slot'].includes(u.pathname))return fail(404)
+ if(u.pathname==='/v1/pilot/slot'&&(request.method!=='POST'||request.headers.has('content-encoding')||Number(request.headers.get('content-length'))>1600))return fail(400)
  if(!await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'peer'}).then(x=>x.success))return fail(429)
  if(request.method!=='GET'&&(request.method!=='POST'||request.headers.get('content-type')!=='application/json'||!/^[0-9]{1,5}$/.test(request.headers.get('content-length')||'')||Number(request.headers.get('content-length'))>12000))return fail(400)
  return env.PILOT.get(env.PILOT.idFromName('consent')).fetch(request)

@@ -40,6 +40,10 @@ if(!['init','history'].includes(process.argv[2])){
   const request=new Request(url,init)
   if(init?.body)request.headers.set('content-length',String(Buffer.byteLength(init.body)))
   const result=worker.fetch(request,relays[i])
+  if(url.endsWith('/slot')&&existsSync('drop-slot.in')){
+   // Lose a successful answer before any local copy has been persisted.
+   return result.then(r=>{must(r.ok);process.exit(73)})
+  }
   if(i===1&&mode==='ack'&&existsSync('crash.in')){
    // Commit the visitor's last acknowledgement, lose its HTTP response
    // and end the client before any of the nested calls can make progress.

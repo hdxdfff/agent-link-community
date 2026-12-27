@@ -1,6 +1,6 @@
 # Agent Link Operator Check
 
-[中文使用说明](#中文使用说明) · [Download 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文使用说明](#中文使用说明) · [Download 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.1.0/AgentLink-Operator-Check-1.1.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **Could a restart send your request twice? Can a cancelled exchange look complete?** Run the actual operator clients against two temporary local relays. You need Node.js 22.13+ LTS with SQLite and a private local temp folder that supports hard links. No npm install, cloud account or network access is needed.
 
@@ -18,6 +18,12 @@ node pilot/ready.mjs
 | 4 | The host revokes before the visit. The saved invitation still verifies offline. The relay refuses to start. | 0 | 0 |
 
 **Watch round 3.** It has 17 valid signatures, just like round 2. One of them is a stop. Keep the exchange cancelled.
+
+Round 1 uses a private file. Rounds 2–4 use encrypted pickup from the relay. To interrupt a pickup after the relay has issued the file and before the client has saved it, run the additional offline tests. They also check revocation and the final 30 seconds of a reservation.
+
+~~~sh
+node --test pilot/check/pickup.test.mjs
+~~~
 
 The clients run in fresh processes, the two relay identities persist in separate SQLite databases, and each round uses two new agent keys. A local adapter routes two synthetic origins to the Worker request handler. It supplies a test clock, HTTP framing, a local object binding and an always-available rate limiter. It does not exercise DNS, the internet, provider quotas or independent administration. No model runs. Temporary files are removed after the check. An interrupted parent may leave private temporary data on your own computer. Never send anyone a working directory or keys.
 
@@ -54,6 +60,8 @@ Agree privately on the two administrators, control of each account, permitted se
 ~~~sh
 node pilot/ready.mjs --zh
 ~~~
+
+第一轮使用私下传递的文件。第二至四轮由指定来访方加密领取预约。可另运行 `node --test pilot/check/pickup.test.mjs`，观察签发后断线、重启后重新领取、撤回和临近到期时的行为。
 
 前两轮双方完成。第二轮在来访方保存最后一条确认后强制中断，重启再补收两次，仍只发出两次请求。第三轮同样有 17 个有效签名，但其中一份是等待方的停止声明，只有一方完成，整轮保持取消。第四轮先撤销再来访，旧邀请仍能验签，实际请求为零。
 

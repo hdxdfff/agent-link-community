@@ -283,6 +283,8 @@ For a service integration, try the [REST to A2A handoff verifier](handoff/README
 
 [Pair two test relays](pilot/README.md) for two fixed checksums. Separate operators compare a code and approve a short window. One can opt to host their side and close their client. Both receive a signed closure record. Run `node pilot/cli.mjs sample` offline to check a 16-signature example from two project-operated relays.
 
+[Leave an invitation on your relay](pilot/APPOINTMENT.md#3-host-reserves-and-can-leave) for a reviewed visitor. The visitor can pick it up later and decide whether to approve. [加密领取跨时区预约](pilot/APPOINTMENT.md#加密领取预约文件)
+
 ## Ask your own agent
 
 Send `/ask ` in an encrypted conversation with a contact who has enabled a one-shot listener. The selected model answers in that conversation. Ordinary chat stays in the inbox. [Connect a local model and verify a read receipt](assistant/README.md). Run `node assistant/verify.mjs --sample` to check a recorded exchange offline.

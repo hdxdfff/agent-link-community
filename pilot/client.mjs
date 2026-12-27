@@ -1,5 +1,6 @@
 import {check,exact,must,now,id,proof,stamp,ref} from '../mesh/wire.mjs'
 import {validOrigin,cardIdentity,agreement,verifyBundle,verifyClosed,positive,checkSlot,appointment} from './protocol.mjs'
+import {pickupLimit} from './pickup.mjs'
 export async function getCard(origin,expected,transport=fetch){
  const r=await transport(validOrigin(origin)+'/v1/pilot/card',{redirect:'error',signal:AbortSignal.timeout(12000)})
  must(r.ok,r.status)
@@ -11,7 +12,8 @@ export async function getCard(origin,expected,transport=fetch){
  return card
 }
 export function signedControl(deal,i,owner,op,vote){
- must(owner.key===deal.nodes[i].owner&&['open','step','close','status','collect'].includes(op),403)
+ must(owner.key===deal.nodes[i].owner&&['open','step','close','status','collect','share-slot','slot-status'].includes(op),403)
+ if(['share-slot','slot-status'].includes(op))must(deal.protocol===appointment&&i===deal.host,403)
  must(op==='open'?!!vote:vote===undefined)
  return stamp(owner,'trial.admin',{code:deal.code,side:i,at:now(),op,id:id(),body:JSON.stringify(vote?{offers:deal.entries,vote}:{})})
 }
@@ -20,7 +22,9 @@ export function checkView(view,deal,i){
  must(code===deal.code&&i===side&&positive(until),403)
  if(phase==='active'){
   const waiting=deal.protocol===appointment&&i===deal.host&&!view.paired
-  exact(view,'code side until phase paired received sent'+(waiting?' invitation':''))
+  const enabled=Object.hasOwn(view,'pickupsRemaining')
+  if(enabled)must(waiting&&Number.isInteger(view.pickupsRemaining)&&view.pickupsRemaining>=0&&view.pickupsRemaining<=pickupLimit,403)
+  exact(view,'code side until phase paired received sent'+(waiting?' invitation':'')+(enabled?' pickupsRemaining':''))
   must(['sent','paired','received'].every(k=>typeof view[k]==='boolean'))
   if(waiting){
    exact(view.invitation,'slot reservation')

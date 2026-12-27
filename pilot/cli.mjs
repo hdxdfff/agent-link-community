@@ -8,6 +8,7 @@ import {verifyAfterClose} from './after-close.mjs'
 import {exact,must,now} from '../mesh/wire.mjs'
 import {permit,verifyClosed,appointment,reserve,visit,checkSlot} from './protocol.mjs'
 import {signedControl,sendControl} from './client.mjs'
+import {receiveSlot} from './pickup.mjs'
 const [op,path,arg,extra]=process.argv.slice(2)
 const args=(n,max=n)=>must(process.argv.length>=n+2&&process.argv.length<=max+2)
 const say=data=>console.log(JSON.stringify(data,null,2))
@@ -19,6 +20,9 @@ const help=[
  'node pilot/cli.mjs offer-wait OPERATOR/NEW_ROUND OWN_ORIGIN WAIT_HOURS_1_TO_12',
  'node pilot/cli.mjs offer-visit OPERATOR/NEW_ROUND OWN_ORIGIN',
  'node pilot/cli.mjs reserve OPERATOR/ROUND APPROVED_CODE',
+ 'node pilot/cli.mjs share-slot HOST/ROUND APPROVED_CODE',
+ 'node pilot/cli.mjs slot-status HOST/ROUND',
+ 'node pilot/cli.mjs fetch-slot VISITOR/ROUND APPROVED_CODE',
  'node pilot/cli.mjs inspect OPERATOR/ROUND SLOT.json',
  'node pilot/cli.mjs visit OPERATOR/ROUND APPROVED_CODE SLOT.json [30..600 seconds]',
  'node pilot/cli.mjs collect OPERATOR/ROUND',
@@ -79,9 +83,9 @@ async function main(){
  }
  if(op==='offer-visit'){args(3);return say(await offer(path,arg,fetch,0))}
  if(op==='visit')args(4,5)
- else if(['review','reserve','inspect'].includes(op))args(3)
+ else if(['review','reserve','inspect','share-slot','fetch-slot'].includes(op))args(3)
  else if(op==='run'||op==='host')args(3,4)
- else{must(['status','close','resume','collect'].includes(op));args(2)}
+ else{must(['status','close','resume','collect','slot-status'].includes(op));args(2)}
  return withTrial(path,async folder=>{
   const {owner,agent,get,has,put,prepare}=folder
   const other=op==='review'?read(arg):get('peer.json')
@@ -151,6 +155,11 @@ async function main(){
    say(state)
   }
   if(op==='status')return display(store(await perform('status')))
+  if(op==='slot-status'){
+   must(hosting&&previous,403)
+   const v=store(await perform(op))
+   return display({...v,pickupEnabled:v.pickupsRemaining>0&&now()+30<=v.until})
+  }
   if(op==='collect'){
    must(planned&&previous,403)
    return display(store(await perform('collect')))
@@ -161,6 +170,21 @@ async function main(){
   }
   if(op==='close')return display(await close())
   must(!has('closing.json')&&!has('closure.json'),410)
+  if(op==='share-slot'){
+   must(hosting&&arg===deal.code&&previous&&has('slot.json'),403)
+   const v=store(await perform('share-slot'))
+   must(v.invitation&&Number.isInteger(v.pickupsRemaining),403)
+   return display(v)
+  }
+  if(op==='fetch-slot'){
+   must(planned&&!hosting&&!previous&&arg===deal.code,403)
+   must(!has('received-slot.json'),409)
+   const invitation=await receiveSlot(deal,i,owner,agent,arg)
+   put('received-slot.json',invitation)
+   return say({phase:'received',file:'received-slot.json',signatureVerified:true,
+    reservedUntil:new Date(invitation.slot.p.until*1000).toISOString(),workAuthorized:false,
+    next:'Inspect the saved slot. Only a separate visit approval can start the two checksums.'})
+  }
   let vote=previous
   if(op==='reserve'||op==='visit'){
    must(planned&&arg===deal.code&&!vote,403)
@@ -237,5 +261,7 @@ try{await main()}catch(e){
  }else console.error('Operator trial not confirmed.',({400:'Check the command and the public files.',403:'Check identities, signatures and the original comparison code.',404:'Record not found.',408:'Check clock.',409:'Trial conflict. Inspect status.',410:'Approval window closed.',429:'Trial limit reached.'})[e.status]||
   ({ENOENT:'File not found.',EEXIST:'Choose a fresh directory or output file.',ERR_SQLITE_ERROR:'Close the other local client first.'})[e.code]||'Check the directory and node connection.')
  if(['run','host','resume','reserve','visit'].includes(op))console.error('Use status to verify current state. Resume reuses the original signed approval. Close to end it.')
+ if(op==='fetch-slot')console.error('Check for received-slot.json before retrying. Ask the host to check slot-status. Fetch never signs a visit.')
+ if(op==='share-slot')console.error('Use slot-status to check the original reservation. Repeating share-slot cannot extend it or reset its allowance.')
  process.exitCode=1
 }

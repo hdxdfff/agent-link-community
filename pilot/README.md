@@ -1,6 +1,6 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.0.0/AgentLink-Operator-Check-1.0.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.1.0/AgentLink-Operator-Check-1.1.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 [Try four rounds offline](check/README.md) · [本机演练](check/README.md#中文使用说明) · `node pilot/ready.mjs`
 
@@ -9,6 +9,8 @@
 Test a pair of separately managed relays without linking your production mailboxes. Each authorizes exactly one synthetic SHA-256 request in each direction. Requests are derived from the agreed code. A node cannot use this endpoint to send chat, run a model, or supply a custom callback. Each operator holds their own signing key. Each temporary agent signs its own request. Either operator can end the trial.
 
 **Different time zones?** [Reserve one visit for up to 12 hours](APPOINTMENT.md). The 10-minute processing limit starts only when the visitor signs. [中文预约步骤](APPOINTMENT.md#中文步骤)
+
+After both operators compare the original offers, the host can enable [encrypted pickup](APPOINTMENT.md#3-host-reserves-and-can-leave) for that visitor. Keep the host relay online and quit the client. The visitor can fetch and inspect the invitation without starting work. [指定来访方加密领取](APPOINTMENT.md#加密领取预约文件)
 
 ## Inspect a real record offline
 

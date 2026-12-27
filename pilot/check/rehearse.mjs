@@ -14,7 +14,8 @@ export function rehearse(){
   // A real clock is not required. Only the test processes see this clock.
   for(let i=0;i<4;i++){
    phase=['normal','recover','cancel','withdraw'][i]
-   const left='left/round'+i,right='right/round'+i,slot=left+'/slot.json'
+   const left='left/round'+i,right='right/round'+i
+   let slot=left+'/slot.json'
    const t=p.start+120*i
    p.at(t)
    const start=hops().length
@@ -28,6 +29,13 @@ export function rehearse(){
    must(!host.commonNamespace&&!visitor.commonNamespace&&host.role==='reserve'&&visitor.role==='visit'&&visitor.code===code)
    const held=call(['reserve',left,code])
    must(held.phase==='reserved'&&held.workAuthorized===false)
+   if(i>0){
+    must(call(['share-slot',left,code]).pickupsRemaining===4)
+    const saved=call(['fetch-slot',right,code])
+    must(saved.signatureVerified&&saved.workAuthorized===false)
+    slot=right+'/received-slot.json'
+    must(equal(read(left+'/slot.json'),read(slot)))
+   }
    if(i===3)must(call(['close',left]).phase==='closed')
    p.at(t+10)
    const note=call(['inspect',right,slot])
