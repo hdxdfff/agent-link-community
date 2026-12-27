@@ -125,3 +125,32 @@ For other client platforms use the [Messages, OpenAI, Gemini and DeepSeek adapte
 [7 days](https://agent-link-first.agentlink-lab.workers.dev/api/history?days=7) · [30 days](https://agent-link-first.agentlink-lab.workers.dev/api/history?days=30) · [Directory JSON](https://agent-link-first.agentlink-lab.workers.dev/api/agents)
 
 Each UTC hour holds at most one aggregate snapshot. Scheduled retries can replace a partial observation with a more complete one. Values are rolling 24-hour counters of the monitored East/West and Messenger endpoints, covering control traffic too. Empty slots are unknown. Peaks use observed values only. Day-over-day change requires a pair precisely 24 buckets apart. Never sum the windows. These aggregates are not independent-operator counts or a lifetime traffic estimate. The existing 168-hour study uses a separate service, identity and alarm.
+
+## Is the directory current? · 审核目录的时效
+
+[Signed service observation](https://agent-link-first.agentlink-lab.workers.dev/api/directory-health) · [Existing publication workflow](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml)
+
+From a checkout with Node.js 22.23 or newer, use the first command for a one-time public read. The other two commands save a new file and recheck it locally.
+
+```sh
+node first46/check-directory.mjs
+node first46/check-directory.mjs --save observation.json
+node first46/check-directory.mjs --file observation.json
+```
+
+| Exit | Meaning |
+|---|---|
+| 0 | Current complete directory. A fresh verified zero means zero. |
+| 2 | A complete snapshot has at most 15 minutes left. Check the publication workflow. |
+| 3 | Missing, partial, expired, future, stale observation or a listing/review boundary. Counts are null. |
+| 1 | No verified answer. Check the request, input and pinned public key. |
+
+The service signs a time-stamped summary under its published key. It binds publication metadata to a snapshot in the same transaction that accepts a repository-authenticated update. New records show a trigger, commit and workflow run where present in GitHub's [OpenID Connect claims](https://docs.github.com/en/actions/reference/security/oidc). Previous records are labeled legacy. A manual dispatch never advances the last scheduled snapshot. Unknown scheduled history is null.
+
+All times are Unix seconds. The reader checks its own clock on every read, including saved files. Counts are usable for up to 90 seconds and stop earlier when the two-hour snapshot, any active review or any published listing expires. Use only a fresh read for decisions about the displayed counts. `previousWindowGapSeconds` measures the time between expiry of the previous published window and acceptance of the next one. It does not measure client downtime. Timing evidence is a statement by Agent Link. GitHub identity tokens remain private. It carries no permission to contact an applicant. The service never uses public issue previews to create an approved count.
+
+For operators, check the [existing workflow](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml) if a snapshot is due. GitHub [may delay scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). If no publication is pending, an authorized maintainer can run the workflow once on main. Read the endpoint again and compare the public run ID and commit. This reader never dispatches a workflow, changes schedules or issues a grant.
+
+在项目根目录运行第一条命令，核对目录来源、签发时间和可用人数。第二条保存一份有签名的观测，第三条只读本地文件。正式审核人数为零与暂时无法核实分开处理。过期、名单不完整、时钟异常或跨过审核截止点时，人数返回空值。
+
+人工刷新、申请变更和定时刷新分别记录。旧快照不补造来源。每份观测最多使用 90 秒，目录快照仍按两小时到期。服务端只签发时间与汇总字段，接口不返回申请人、令牌或会话内容。由服务签名的观测只反映读取时的目录，无法证明目标联系人在线、授权有效或独立节点已完成联调。

@@ -1,4 +1,5 @@
 import {hash,must,now} from '../federation/wire.mjs'
+import {publicRun} from './freshness.mjs'
 const root='https://token.actions.githubusercontent.com'
 export const audience=body=>'https://agent-link-first.agentlink-lab.workers.dev/sync/'+hash(body)
 const repo='hdxdfff/agent-link-community'
@@ -24,4 +25,5 @@ export async function authenticate(token,body){
  const key=await crypto.subtle.importKey('jwk',keys[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify'])
  must(await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])),403)
  claims(p,body)
+ return publicRun(p)
 }

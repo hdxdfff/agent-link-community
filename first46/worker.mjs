@@ -1,4 +1,5 @@
 import {Applications,projectMembers} from './applications.mjs'
+import {observation,publication,directoryBody} from './freshness.mjs'
 import {sample,series,hour} from './history.mjs'
 import {authenticate} from './oidc.mjs'
 import {services} from './public/tools.mjs'
@@ -75,13 +76,11 @@ export class History{
   try{
    const raw=await req.text()
    must(raw.length<64000,413)
-   await authenticate(req.headers.get('authorization'),raw)
-   const snap=JSON.parse(raw)
-   must(Array.isArray(snap.rows)&&snap.rows.length<=100&&Number.isSafeInteger(snap.at)&&Math.abs(snap.at-now())<360)
+   const origin=await authenticate(req.headers.get('authorization'),raw)
+   const snap=directoryBody(JSON.parse(raw))
    await this.s.transaction(async tx=>{
     const last=await tx.get('directory')
-    must(!last||snap.at>last.at,409)
-    await tx.put('directory',snap)
+    await tx.put('directory',publication(last,snap,origin))
    })
    return send({ok:true})
   }catch(e){return send({},e.status||400)}
@@ -106,6 +105,10 @@ export class History{
   if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)
   if(url.pathname==='/api/applications')return send(await this.applications.read())
+  if(url.pathname==='/api/directory-health'){
+   if(url.search)return send({},400)
+   return send(observation(this.identity,await this.s.get('directory')))
+  }
   if(url.pathname==='/api/agents'){
    const members=await this.members()
    return send({at:now(),members,services:['east','west'].map(side=>({name:side,key:pins[side].node,relay:pins[side].relay,url:pins[side].url}))})
@@ -148,7 +151,7 @@ export default {async fetch(req,env,ctx){
    ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
   return r
  }
- if(!['/api/history','/api/applications','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
+ if(!['/api/history','/api/applications','/api/directory-health','/api/agents','/api/services','/api/funnel'].includes(u.pathname))return send({},404)
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'service'})).success)return send({},429)
  return env.STORE.get(env.STORE.idFromName('first-community')).fetch(req)
 }}
