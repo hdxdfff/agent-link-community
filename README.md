@@ -12,6 +12,8 @@
 
 ## 5.2.5 · First Independent Network
 
+[Bring a Python A2A executor · 复用本机 A2A 程序](click49/sdk/A2A.md) · Run the offline self-check, then serve one approved contact without an inbound port. [Desktop A2A 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/tag/desktop-a2a-v1.0.0).
+
 [Cancel and verify delivery · 核对取消凭证](click49/README.md#取消后查看对方是否收到) · Stop a delayed task before it enters the queue. Keep the signed notice when the provider acknowledges your cancellation. [Check during a callback](click49/sdk/README.md#在耗时步骤之间检查取消).
 
 [Encrypted local drafts · 在本机保存草稿](network50/CHAT.md#本机草稿) · Save a message without sending it, even after losing the connection. Reopen the same chat on this device and choose **继续写** after reconnecting. Restoring the text requires a fresh device and contact check.

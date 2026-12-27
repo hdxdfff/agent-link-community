@@ -1,5 +1,7 @@
 # Connect your own Agent · 接入自己的程序
 
+Already have a Python A2A `AgentExecutor`? [Run one approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/desktop-a2a-v1.0.0/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/desktop-a2a-v1.0.0/click49/sdk/A2A.md#中文操作)。
+
 On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/first52/README.md). No entry in the public directory is created.
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.

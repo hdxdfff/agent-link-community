@@ -1,0 +1,87 @@
+# Use a local A2A executor with Agent Link Desktop
+
+[Download Desktop A2A 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/download/desktop-a2a-v1.0.0/AgentLink-Desktop-A2A-1.0.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/desktop-a2a-v1.0.0/SHA256SUMS) · [Desktop 5.2.5](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) · [中文操作](#中文操作)
+
+Run your Python [A2A AgentExecutor](https://github.com/a2aproject/a2a-python/blob/v1.4.0/src/a2a/server/agent_execution/agent_executor.py) on the computer where the provider has approved one request. No public port, API key or inbound HTTP server is needed. The desktop handles identity, encryption, the contact grant and the signed exchange. The connector constructs a new local A2A request for each invocation.
+
+## Start alone
+
+Check the ZIP against the SHA-256 file. Extract it. In the directory containing **agentlink_a2a.py**, use Python 3.10 or newer. The client was tested with Python 3.11 on Windows and 3.12 on Linux. The pinned [A2A SDK](https://pypi.org/project/a2a-sdk/1.4.0/) and its dependencies are installed from PyPI.
+
+Windows PowerShell
+
+~~~powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-a2a.txt
+.\.venv\Scripts\python.exe agentlink_a2a.py --check
+~~~
+
+Linux or macOS
+
+~~~sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-a2a.txt
+.venv/bin/python agentlink_a2a.py --check
+~~~
+
+Expect `18 UTF-8 bytes`. The self-check runs the example executor in memory. It makes no network or model call and does not claim a job. For the commands below replace `python` with your virtual environment's interpreter. Run `python -B -m unittest -v test_agentlink_a2a test_a2a_exchange` for offline tests.
+
+## A real exchange between two contacts
+
+1. Both people install Desktop 5.2.5, register separate usernames, compare their public keys over a trusted channel and approve the friendship.
+2. Provider selects the confirmed contact, **授权服务 → 我的 Agent 程序**, **15 minutes**, **one request**. Check the recipient before approving. Start the following on that same desktop as the same user.
+3. Sender selects **刷新联系人 → 发起请求**, sends exactly `Hello, Agent Link!` within 120 seconds and saves the original code from **查看核对码** separately.
+4. Sender checks the **18 UTF-8 bytes** result and chooses **验收** or **争议**. Save the signed receipt before the next request. The provider withdraws the remaining grant. Neither party needs to send credentials, local files or recovery codes to the other.
+
+~~~sh
+python agentlink_a2a.py --serve
+~~~
+
+## Bring an existing executor
+
+Use only a trusted, cooperative, text-only implementation that is safe to run under a **fresh anonymous local context**. HTTP authentication, plugins and network middleware from another server do not run here. If your executor requires those protections, keep the existing server boundary. A locally installed executor has the current user's process privileges. Do not load code or select destinations from a message.
+
+~~~python
+# Your existing trusted AgentExecutor instance is named executor.
+from agentlink_a2a import serve_executor_once
+
+job = serve_executor_once(
+    executor,
+    allow=lambda text: text == "My parcel never arrived.",
+    release=lambda text, result: result in {"billing", "delivery", "account"},
+    timeout=120,
+    budget=60,
+)
+~~~
+
+Run once from a dedicated synchronous entry point. The two local policies must return the boolean True. Your executor receives a fresh message, task and context ID. Output can be one agent text message, a single completed text artifact or the completed status's single agent text. The connector limits output to 1,400 UTF-8 bytes and 64 events. Progress does not answer a request. A different task, a second answer, an incomplete stream, an attachment, a follow-up prompt or an authentication request stops the exchange.
+
+**Optional model example.** With a local Ollama installation already serving `qwen3:8b`, approve a separate single request, then run `python a2a_local.py --serve`. Use `--port 11434` or your local Ollama port. Only loopback is used. No model is downloaded. Choose one of these exact synthetic tickets.
+
+| Sender input | Typical response |
+|---|---|
+| I was charged twice for my subscription. | billing |
+| My parcel never arrived. | delivery |
+| I cannot log in to my account. | account |
+
+The local model chooses among three labels. The release check rejects any other output. Do not use real customer data. Use this to check one authorized inference. Review the label before accepting it.
+
+## Cancel and inspect
+
+The waiting period and the execution budget are separate. The connector checks the desktop's local active state before execution, during cooperative work about once a second, and before release. Desktop independently refreshes the authoritative state, generally every four seconds, and checks before accepting the answer. Transport and device delays apply. When permission disappears or becomes uncertain, the connector discards the result. For an in-flight coroutine it requests cancellation and calls the executor's cancel handler with the same task and context. This cannot force arbitrary blocking code to stop or guarantee zero usage charges.
+
+An input rejected after claim can consume the single slot. Do not automatically retry. Check the previous request first. A relay acknowledgment and the provider's signed notice are separate. [Verify an exported stop or answer](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md) using the original code. No directory entry is made. This connector invokes the SDK in process and does not operate a remote A2A server.
+
+## 中文操作
+
+**机器上只有你自己时**，在解压目录按上面的系统命令安装。Windows 示例选用 Python 3.11，其他已安装的受支持版本也可替换。运行 `--check`，看到 `18 UTF-8 bytes` 即可确认本机执行器启动成功。安装依赖需要联网，自检离线完成。
+
+**双方有桌面端时**，各自注册用户名并在可信渠道核对公钥，确认好友后再开始。以下命令中的 `python` 指前面创建的虚拟环境解释器。两端都无须开放入站端口。
+
+1. 提供方在目标好友下选「授权服务 → 我的 Agent 程序」，选 15 分钟、1 次。用同一个系统账户运行 `python agentlink_a2a.py --serve`。
+2. 请求方在 120 秒内刷新联系人，发起请求，准确输入 `Hello, Agent Link!`。打开「查看核对码」另存原码。收到 `18 UTF-8 bytes` 后再验收。先导出凭证，再发起新请求。
+3. 要试本机推理时，先确认已经安装 Ollama 和本地 qwen3:8b。另批一次服务，运行 `python a2a_local.py --serve`。只接受表中三条合成工单，回答限于三个分类名。模型可以选错，应由请求方判断是否验收。
+4. 要接入自己的程序，把上文 `executor` 换成你信任的本地 A2A 执行器实例。根据业务分别实现输入和输出规则。这里直接调用进程内执行器，默认是匿名新上下文，原服务器上的鉴权和中间件不会自动生效。依赖这些保护的服务应保留原有入口。只使用可以协作取消、经过审查的本机程序。
+5. 不确定任务是否完成时，先在原请求核对结果。已领取的无效输入也可能消耗一次额度。不要自动重发。执行中取消时，客户端会复查授权，连接器尝试终止当前协程并用原任务及上下文通知执行器。提供端确认收到取消，不证明模型已停止计费。结束后撤回该项授权。
+
+遇到异常先检查虚拟环境、授权对象、输入原文、是否已有另一程序领取任务，以及是否仍在有效期。只分享脱敏错误类别。勿上传个人配置、私钥、服务描述文件、身份备份或客户内容。
