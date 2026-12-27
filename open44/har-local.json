@@ -1,0 +1,47 @@
+[
+  {
+    "id": "HAR-01",
+    "rule": "UTC-to-0530",
+    "integrity": true,
+    "expected": "ALLOW",
+    "observed": "ALLOW",
+    "eligible": true,
+    "simulatedEffects": 1
+  },
+  {
+    "id": "HAR-02",
+    "rule": "recipient-bound",
+    "integrity": true,
+    "expected": "REQUIRE FRESH APPROVAL",
+    "observed": "REQUIRE FRESH APPROVAL",
+    "eligible": false,
+    "simulatedEffects": 0
+  },
+  {
+    "id": "HAR-03",
+    "rule": "ancestor-revoked",
+    "integrity": true,
+    "expected": "DENY",
+    "observed": "DENY",
+    "eligible": false,
+    "simulatedEffects": 0
+  },
+  {
+    "id": "HAR-04",
+    "rule": "fresh-authority-required",
+    "integrity": true,
+    "expected": "HOLD",
+    "observed": "HOLD",
+    "eligible": false,
+    "simulatedEffects": 0
+  },
+  {
+    "id": "HAR-05",
+    "rule": "invalid-chain",
+    "integrity": false,
+    "expected": "DENY",
+    "observed": "DENY",
+    "eligible": false,
+    "simulatedEffects": 0
+  }
+]
