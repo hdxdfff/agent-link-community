@@ -18,6 +18,12 @@
 | 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
 | 两位运营者错时联调 | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
 
+### 只有一方有公网节点
+
+访客无需云账号或开放端口。单独下载 Operator Check 1.2.0，解压后运行 `node pilot/check/visit.mjs --zh` 做离线演练。双方分别核对身份、公钥和联调码后，再决定是否连接。
+
+[Operator Check 1.2.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-SHA256SUMS.txt) · [双方步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.2.0/pilot/LOCAL.md#中文步骤)
+
 ### 只想用 Python 或单独试任务
 
 [下载 Beacon 1.1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [GitHub 备用下载及摘要](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0)
@@ -52,6 +58,12 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 | Check with Codex or Claude Code | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-SHA256SUMS.txt) |
 | Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
 | Work with a relay operator | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
+
+### Only one person has a public relay
+
+The visitor needs no cloud account or inbound port. Download Operator Check 1.2.0 separately. Extract it and run `node pilot/check/visit.mjs` offline. Verify identities, keys and the full code before agreeing to connect.
+
+[Operator Check 1.2.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-SHA256SUMS.txt) · [Steps for both people](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.2.0/pilot/LOCAL.md)
 
 ### Python or just the Task client
 

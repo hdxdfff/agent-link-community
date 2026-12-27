@@ -89,6 +89,21 @@
         "JavaScript",
         "Python"
       ]
+    },
+    {
+      "id": "local-visit",
+      "version": "1.2.0",
+      "archive": "/sdk/AgentLink-Operator-Check-1.2.0.zip",
+      "bytes": 110743,
+      "sha256": "248d6ee9605d91a15a163095cb84955d4cc249b248ccc72dde6b641807dd9085",
+      "checksums": "/sdk/Visit-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/operator-check-v1.2.0/pilot/check",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.2.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
     }
   ]
 }
