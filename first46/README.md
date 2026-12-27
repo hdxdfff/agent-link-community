@@ -28,6 +28,17 @@
 
 「移除本机草稿」只清除当前浏览器的申请，保留通信身份和试跑回执。关闭已公开的议题需要本人在 GitHub 操作，下一次有效同步才会反映变化。若更换设备或清除站点存储，试用私钥和本地草稿不会随公开记录恢复。旧试用身份更新回执遇到断网时，原回执仍可下载。再次点击会使用原身份续传。
 
+### 带到另一台电脑复验
+
+下载 [First Link 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-v1.3.0) 并核对校验文件。将回执保存在自己控制的设备上。无需转移浏览器密钥。第一行验通信回执，第二行另验同轮服务结果。服务文件含原文，请勿公开上传。
+
+```sh
+node first-link.mjs receipt first-receipt.json
+node first-link.mjs receipt first-receipt.json receipt47.json
+```
+
+Python 可将 `node first-link.mjs` 替换为 `python3 first_link.py`。详见[两种语言的完整用法](../first52/README.md)。
+
 ## Browser checks for maintainers
 
 The ticket shows zero, four or eight verified envelopes. A public application can be recognized by its account, key, signed claim digest, role and expiration. Only a complete, fresh directory can report a reviewed listing. The public preview can only corroborate a published issue. A matching public key on its own prompts a person to inspect the original issue. No contact permission follows. Status checks read fixed feeds without appending a visitor's login, public key or draft. A saved application uses the receipt it was signed with, even if the browser later updates the trial.
@@ -51,7 +62,7 @@ If a current snapshot is unavailable, the browser keeps the count blank and trie
 
 The schedule is a target. [GitHub can delay or drop scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). To check actual freshness, inspect [completed directory runs](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml) and the observation time shown on the directory. No delayed run can extend the two-hour limit.
 
-When a snapshot is missing, [First Link 1.2.0](../first52/README.md) can check the original public submission by number after validating the two local files. A match verifies the submission only. If both the snapshot and the preview are unavailable, the web page links to the original issues. Never resubmit solely because a snapshot has not arrived.
+When a snapshot is missing, [First Link 1.3.0](../first52/README.md) can check the original public submission by number after validating the two local files. A match verifies the submission only. If both the snapshot and the preview are unavailable, the web page links to the original issues. Never resubmit solely because a snapshot has not arrived.
 
 审核快照超过两小时，官网暂时隐藏人数。此时可在「公开申请」中搜索已验签的自愿登记，核对 GitHub 原帖。查询失败或列表不完整时请保留原申请，等待正式快照更新。预览不改变审核状态，也不能授予通信权限。
 
