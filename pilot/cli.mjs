@@ -9,6 +9,7 @@ import {exact,must,now} from '../mesh/wire.mjs'
 import {permit,verifyClosed,scheduled,localVisit,localScope,reserve,visit,checkSlot} from './protocol.mjs'
 import {signedControl,sendControl} from './client.mjs'
 import {receiveSlot} from './pickup.mjs'
+import {stopAfterClose} from './meet-client.mjs'
 const [op,path,arg,extra]=process.argv.slice(2)
 const args=(n,max=n)=>must(process.argv.length>=n+2&&process.argv.length<=max+2)
 const say=data=>console.log(JSON.stringify(data,null,2))
@@ -173,10 +174,17 @@ async function main(){
   }
   async function close(){
    if(!has('closing.json'))put('closing.json',{code:deal.code})
-   return store(await perform('close'))
+   const closed=store(await perform('close'))
+   if(!has('meeting.json'))return closed
+   try{return {...closed,offerSharing:await stopAfterClose(folder)}}
+   catch{
+    console.error('Round closed. Offer pickup status is unconfirmed. Repeat close to check it.')
+    process.exitCode=1
+    return {...closed,offerSharing:'unconfirmed'}
+   }
   }
   if(op==='close')return display(await close())
-  must(!has('closing.json')&&!has('closure.json'),410)
+  must(!has('closing.json')&&!has('closure.json')&&!has('meeting-stop.json'),410)
   if(op==='share-slot'){
    must(hosting&&arg===deal.code&&previous&&has('slot.json'),403)
    const v=store(await perform('share-slot'))

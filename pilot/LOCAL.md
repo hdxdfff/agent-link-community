@@ -1,6 +1,6 @@
 # Visit from a laptop
 
-[中文步骤](#中文步骤) · [Get Operator Check 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.3.0/AgentLink-Operator-Check-1.3.0.zip) · [Find a willing host](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Get Operator Check 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.4.0/AgentLink-Operator-Check-1.4.0.zip) · [Find a willing host](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **[Book the project relay](hosted/README.md)** · [单人公网测试](hosted/README.md#中文步骤) · `node visit.mjs demo` · `node visit.mjs book me/first`
 

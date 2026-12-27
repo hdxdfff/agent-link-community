@@ -24,6 +24,11 @@ if(!['init','init-local','history'].includes(process.argv[2])){
   const db=new DatabaseSync(names[i]+'.sqlite')
   databases.push(db)
   const storage={sql:{exec:(s,...a)=>({toArray:()=>db.prepare(s).all(...a)})}}
+  storage.transactionSync=fn=>{
+   db.exec('BEGIN IMMEDIATE')
+   try{const v=fn();must(!v?.then);db.exec('COMMIT');return v}
+   catch(e){db.exec('ROLLBACK');throw e}
+  }
   const env={NAME:n.name,SCRIPT:n.script,OWNER:n.owner}
   if(!separate)Object.assign(env,{TEST_URL:origins[1-i],TEST_PEER:{fetch:deliver}})
   const trial=new Trial({storage},env)
@@ -42,6 +47,9 @@ if(!['init','init-local','history'].includes(process.argv[2])){
   const request=new Request(url,init)
   if(init?.body)request.headers.set('content-length',String(Buffer.byteLength(init.body)))
   const result=worker.fetch(request,relays[i])
+  if(url.endsWith('/meet')&&existsSync('drop-meet.in')&&JSON.parse(init.body).ask.p.op===readFileSync('drop-meet.in','utf8')){
+   return result.then(r=>{must(r.ok);process.exit(75)})
+  }
   if(mode&&existsSync('drop-hop.in')&&mode===readFileSync('drop-hop.in','utf8')){
    return result.then(r=>{must(r.ok);process.exit(74)})
   }
@@ -58,6 +66,8 @@ if(!['init','init-local','history'].includes(process.argv[2])){
  }
  globalThis.fetch=deliver
 }
-const cli=new URL('../cli.mjs',import.meta.url)
+const meeting=process.argv[2]==='meet'
+if(meeting)process.argv.splice(2,1)
+const cli=new URL(meeting?'../meet-cli.mjs':'../cli.mjs',import.meta.url)
 process.argv[1]=fileURLToPath(cli)
 try{await import(cli.href)}finally{for(const db of databases)db.close()}

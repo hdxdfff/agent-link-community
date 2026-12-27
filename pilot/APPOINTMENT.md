@@ -1,6 +1,8 @@
 # Meet another operator across time zones
 
-[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.3.0/AgentLink-Operator-Check-1.3.0.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download both clients and the relay source](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.4.0/AgentLink-Operator-Check-1.4.0.zip) · [Find a willing operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+**[Exchange offers without sending files](MEET.md)** · [双节点免传文件](MEET.md#中文步骤) · `node meet.mjs demo`
 
 **[Book the project relay](hosted/README.md)** · [单人公网测试](hosted/README.md#中文步骤) · `node visit.mjs demo` · `node visit.mjs book me/first`
 

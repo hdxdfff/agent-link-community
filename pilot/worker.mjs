@@ -2,6 +2,8 @@
 import {check,exact,hash,hex,id,keypair,must,now,raw,ref,stamp,proof,D} from '../mesh/wire.mjs'
 import {scheduled,localVisit,slotFor,verifyClosed,validName,validOrigin,positive,digest,agreement,checkPermit,windowOf,checkLeg,marker,transcript} from './protocol.mjs'
 import {encryptPickup,pickupLimit,verifyPickup,waiting} from './pickup.mjs'
+import {endpoint as meetPath} from './meet.mjs'
+import {beforeGrant,exchange} from './meet-store.mjs'
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 const fail=status=>json({error:'refused'},status)
@@ -86,10 +88,12 @@ export class Trial{
    return
   }
   this.capacity(deal,i)
+  const match=beforeGrant(this,deal,i)
   const votes=[null,null];votes[i]=body.vote
   const standby=scheduled(deal.protocol)&&i===deal.host
   const slot=standby?slotFor(deal,this.key,body.vote):null
   this.write({code:deal.code,protocol:deal.protocol,...(slot?{slot}:{}),offers:deal.entries,votes,legs:[null,null],side:i,until:p.until,retain:now()+2*D,phase:'active',sent:false})
+  match?.()
  }
  view(r,includePickup=false){
   const publicState={code:r.code,side:r.side,until:r.until,phase:r.phase}
@@ -429,11 +433,15 @@ export class Trial{
    if(req.method==='GET'&&url.pathname==='/v1/pilot/card'){
     return json(stamp(this.key,'trial.card',{name:this.env.NAME,origin,operator:this.env.OWNER,at:now()}))
    }
-   must(req.method==='POST'&&['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/slot'].includes(url.pathname),404)
+   must(req.method==='POST'&&['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/slot',meetPath].includes(url.pathname),404)
    const text=await req.text()
    must(text.length<=12000,413)
    const q=parse(text)
    this.expire()
+   if(url.pathname===meetPath){
+    must(text.length<=4000&&text===encode(q)&&!req.headers.has('content-encoding'),400)
+    return json(exchange(this,origin,q))
+   }
    if(url.pathname==='/v1/pilot/slot'){
     must(text.length<=1600&&text===encode(q),400)
     return json(this.pickup(q,origin))
@@ -444,7 +452,8 @@ export class Trial{
 }
 export default {async fetch(request,env){
  const u=new URL(request.url)
- if(request.headers.has('Origin')||u.search||!['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/card','/v1/pilot/slot'].includes(u.pathname))return fail(404)
+ if(request.headers.has('Origin')||u.search||!['/v1/pilot/admin','/v1/pilot/hop','/v1/pilot/card','/v1/pilot/slot',meetPath].includes(u.pathname))return fail(404)
+ if(u.pathname===meetPath&&(request.method!=='POST'||request.headers.has('content-encoding')||Number(request.headers.get('content-length'))>4000))return fail(400)
  if(u.pathname==='/v1/pilot/slot'&&(request.method!=='POST'||request.headers.has('content-encoding')||Number(request.headers.get('content-length'))>1600))return fail(400)
  if(!await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'peer'}).then(x=>x.success))return fail(429)
  if(request.method!=='GET'&&(request.method!=='POST'||request.headers.get('content-type')!=='application/json'||!/^[0-9]{1,5}$/.test(request.headers.get('content-length')||'')||Number(request.headers.get('content-length'))>12000))return fail(400)

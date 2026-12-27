@@ -1,0 +1,42 @@
+// Offline only. Every CLI call creates a fresh process with the network
+// replaced by an in-process two-origin dispatcher and private test databases.
+import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
+import {join} from 'node:path'
+import {must} from '../../mesh/wire.mjs'
+import {localPair} from './local.mjs'
+
+export function demo(){
+ const p=localPair(true),{call,origins,root}=p
+ try{
+  const a='left/first',b='right/first'
+  const cmd=(...args)=>call(['meet',...args,'--json'])
+  call(['offer-wait',a,origins[0],'1'])
+  call(['offer-visit',b,origins[1]])
+  const left=cmd('address',a),right=cmd('address',b)
+  must(cmd('share',a,right.address).remaining===4&&cmd('share',b,left.address).remaining===4)
+  const stop=join(root,'drop-meet.in')
+  writeFileSync(stop,'receive',{flag:'wx',mode:0o600})
+  try{call(['meet','receive',a,'--json'],75)}finally{unlinkSync(stop)}
+  must(cmd('state',b).remaining===3)
+  const x=cmd('receive',a),y=cmd('receive',b)
+  const code=x.code
+  must(code===y.code&&x.source==='encrypted'&&y.source==='encrypted')
+  must(cmd('state',b).remaining===2&&p.hops().length===0)
+  must(cmd('receive',a).source==='local'&&cmd('state',b).remaining===2)
+  must(call(['reserve',a,code]).workAuthorized===false)
+  must(call(['share-slot',a,code]).pickupsRemaining===4)
+  must(call(['fetch-slot',b,code]).workAuthorized===false)
+  const ticket=b+'/received-slot.json'
+  must(call(['inspect',b,ticket]).granted===false&&p.count()===0)
+  must(call(['visit',b,code,ticket,'120']).bothClosuresVerified)
+  must(call(['status',a]).bothClosuresVerified)
+  const file=a+'/receipt.json'
+  must(readFileSync(join(root,file)).equals(readFileSync(join(root,b,'receipt.json'))))
+  const result=call(['receipt',file,code])
+  must(result.signatures===17&&result.closures===2&&p.count()===2)
+  return {mode:'offline',simulatedRelays:2,publicConnections:0,manualFiles:0,addresses:2,
+   lostResponses:1,remainingAfterRestart:2,matchingCodes:true,beforeApprovals:0,
+   simulatedChecks:2,signatures:17,closures:2,identicalReceipts:true,
+   independentOperatorConfirmed:false,modelCalls:0,workAuthorized:false}
+ }finally{p.dispose()}
+}

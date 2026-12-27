@@ -9,6 +9,7 @@ import {getCard,review} from './client.mjs'
 import {localID,localVisit,validName,validOrigin,issueOffer,inspectOffer,checkPermit} from './protocol.mjs'
 import {initializeLocal,checkLocal,localCard,localControl,visitorLock,verifyLocalStore} from './visitor.mjs'
 import {read} from './read.mjs'
+import {ownLink} from './meet.mjs'
 export {read}
 
 export function directory(folder){
@@ -133,6 +134,11 @@ export function withTrial(folder,fn){
    must(summary.key===pin.key&&summary.url===pin.url&&node.owner===summary.owner&&
     node.name===summary.name&&agent.key===summary.agent.split(':')[2],403)
    const prepare=other=>{
+    if(has('meeting.json')){
+     const selected=get('meeting.json')
+     exact(selected,'from to')
+     must(ownLink(mine).line===selected.from&&ownLink(other).line===selected.to,403)
+    }
     const {deal,i}=review(mine,other)
     must(deal.nodes[i].owner===owner.key,403)
     must((node.local===true)===(deal.protocol===localVisit&&i!==deal.host),403)
