@@ -1,6 +1,7 @@
 import {phrase} from './locale.mjs'
 import {now} from './trial.js'
 import {setupJoin} from './join.mjs'
+import {memberCurrent,previewRetry,previewUntil,publicPreview} from './listing.mjs'
 function portrait(canvas,key,odd){
  const w=canvas.clientWidth,h=canvas.clientHeight
  const c=canvas.getContext('2d')
@@ -49,7 +50,14 @@ function render(){
   btn.onclick=()=>detail(x)
  }
 }
+let hideTimer,expireVisible=()=>{}
 function display(data){
+ clearTimeout(hideTimer)
+ const t=now()
+ if(data.members.available&&!memberCurrent(data.members,t))data={...data,members:{available:false}}
+ const previewEnd=previewUntil(data.applications,t)
+ if(data.applications?.available&&previewEnd===null)data={...data,applications:null}
+ const cooldown=previewRetry(data.applications,t)
  join.update(data)
  const m=data.members
  items=data.services.map((x,i)=>({...x,odd:i,type:'service',label:i?'West':'East',text:i?phrase('计算校验值并签署结果','Computes the checksum and signs the result'):phrase('转交请求并确认最终回执','Routes the request and signs the final receipt')}))
@@ -65,11 +73,10 @@ function display(data){
   data.checking?phrase('正在核对公开申请…','Checking public applications…'):phrase('目录同步超时，人数待更新。','Directory unavailable. Review count pending.')
  if((!m.available&&!data.checking&&!applications)||m.partial||applications?.partial){
   const hint=$('#updated')
-  const retry=data.retryAt,t=now()
-  if(Number.isSafeInteger(retry)&&retry>t&&retry<=t+86400){
-   const time=stamp(Math.ceil(retry/60)*60)
+  if(cooldown?.state==='limited'){
+   const time=new Date(cooldown.retryAt*1000).toISOString().slice(0,19).replace('T',' ')+' UTC'
    hint.append(phrase('公开查询受限，','Public lookup rate limited. Try again after ')+(time.slice(0,10)===stamp(t).slice(0,10)?time.slice(11):time)+phrase(' 后可再查。','.'))
-  }
+  }else if(cooldown)hint.append(phrase('可刷新页面重新核对。','Refresh this page to check again. '))
   const existing=node('a',phrase('查看 GitHub 原帖 ↗','View the GitHub thread ↗'))
   existing.href='https://github.com/hdxdfff/agent-link-community/issues?q=is%3Aissue%20in%3Atitle%20directory'
   existing.target='_blank';existing.rel='noreferrer'
@@ -77,27 +84,30 @@ function display(data){
  }
  $('.slots').replaceChildren(...Array.from({length:10},(_,i)=>{const v=node('span','');if(m.available&&!m.partial&&i<m.verified)v.className='filled';return v}))
  render()
+ // A suspended tab may outlive both the review and its snapshot. Hide stale
+ // claims locally even when a refresh never returns. No extra network timer.
+ const retry=!m.available&&cooldown?.state==='limited'
+ const until=m.available?(m.validUntil??m.at+7201):retry?cooldown.retryAt:previewEnd
+ expireVisible=()=>{
+  if(!Number.isSafeInteger(until))return
+  if(now()>=until)display(retry?data:{...data,members:{available:false},applications:null})
+ }
+ if(Number.isSafeInteger(until))hideTimer=setTimeout(expireVisible,Math.max(10,until*1000-Date.now()+15))
 }
 window.addEventListener('resize',render)
 let syncEpoch=0
-async function loadMembers(){
+async function loadMembers(manual=false){
  const epoch=++syncEpoch
  const failed=()=>{if(syncEpoch===epoch)display({members:{available:false},services:[]})}
  try{
   const r=await fetch('/api/agents',{cache:'no-store',signal:AbortSignal.timeout(16000)})
   if(!r.ok)throw Error()
   const d=await r.json()
-  if(epoch===syncEpoch&&!d.members.available){
+  if(epoch===syncEpoch&&!memberCurrent(d.members)){
+   d.members={available:false}
    display({...d,checking:true})
    alignEntry()
-   try{
-    const preview=await fetch('/api/applications',{cache:'no-store',signal:AbortSignal.timeout(8500)})
-    if(preview.ok){
-     const result=await preview.json()
-     if(result.available===true&&result.source==='public-issues'&&Array.isArray(result.rows))d.applications=result
-     else if(result.available===false&&result.reason==='rate-limit')d.retryAt=result.retryAt
-    }
-   }catch{} // Official services remain usable even when both sources are down.
+   d.applications=await publicPreview.read({manual})
   }
   if(epoch===syncEpoch)display(d)
  }catch{failed()}
@@ -119,10 +129,10 @@ document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href^="#"]')
  if(a)intended=a.hash
 },duringEntry)
-const join=setupJoin(loadMembers)
+const join=setupJoin(()=>loadMembers(true))
 const firstMembers=loadMembers().finally(alignEntry)
 setInterval(()=>{if(!document.hidden){loadMembers();load($('#days [aria-pressed=true]').dataset.days)}},180000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMembers()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){expireVisible();loadMembers()}})
 function detail(x){
  selected=JSON.stringify(x)
  const box=$('#detail'),a=node('a',x.type==='service'?phrase('亲自验证这条链路 →','Try this route →'):x.application?phrase('查看公开申请 ↗','View application ↗'):phrase('查看公开登记 ↗','View listing ↗'))

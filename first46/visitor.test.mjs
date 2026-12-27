@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import sample from '../first52/example.json' with {type:'json'}
 import {validate} from './public/trial.js'
-import {formURL,observeListing,priorIssue,validLogin,verifyListing} from './public/listing.mjs'
+import {formURL,observeListing,priorIssue,validLogin,verifyListing,
+ applicationReader,memberCurrent,previewRetry,previewUntil} from './public/listing.mjs'
 import {validLogin as sdkAccount,observation} from '../first52/listing.mjs'
 
 const at=1800000000,login='Independent-Example',key='A'.repeat(43),digest='0'.repeat(64)
@@ -11,6 +12,77 @@ const item={login,key,role:receipt.role,digest,expires:receipt.expires,issue:12,
 const official=(...rows)=>({at,members:{at,rows,available:true,partial:false}})
 const fallback=row=>({source:'public-issues',at,available:true,partial:false,rows:[row]})
 const state=(body,preview,t=at)=>observeListing(receipt,body,preview,t).state
+test('a public lookup is shared and respects cooldown without sending personal information',async()=>{
+ let clock=at,calls=0
+ const limited={available:false,reason:'rate-limit',retryAt:at+30}
+ const seen=[]
+ const reader=applicationReader(async(url,options)=>{
+  seen.push([url,Object.keys(options).sort(),options.cache,options.credentials,options.redirect])
+  return Response.json(++calls===1?{...limited,rows:[item]}:fallback(item))
+ },()=>clock)
+ const concurrent=await Promise.all(Array.from({length:12},()=>reader.read()))
+ assert.deepEqual(concurrent,Array(12).fill(limited))
+ assert.equal(calls,1)
+ assert.deepEqual(reader.failure(),limited)
+ clock+=29
+ assert.deepEqual(await reader.read({manual:true}),limited)
+ assert.equal(calls,1)
+ assert.equal(state(official(),limited,clock),'limited')
+ clock++
+ assert.equal(state(official(),limited,clock),'retry-ready')
+ assert.deepEqual(await reader.read(),limited)
+ assert.equal(calls,1)
+ assert.deepEqual(await reader.read({manual:true}),fallback(item))
+ assert.equal(reader.failure(),null)
+ assert.equal(calls,2)
+ assert.deepEqual(seen,Array(2).fill(['/api/applications',['cache','credentials','redirect','signal'],'no-store','omit','error']))
+})
+test('missing data and a throttled preview cannot disprove a listing or override a signed match',async()=>{
+ const limited={available:false,reason:'rate-limit',retryAt:at+1}
+ assert.equal(state(official({...item,reviewed:true}),limited),'reviewed')
+ assert.equal(state(official({...item,role:'development'}),limited),'different')
+ assert.equal(state(official(),{...fallback(item),rows:[],partial:true}),'unknown')
+ assert.equal(state(official(),{...fallback(item),partial:true}),'submitted')
+ for(const retryAt of [0,NaN,1e20,at+86401,at-86401,at+.5,'later']){
+  const bad={...limited,retryAt}
+  assert.equal(previewRetry(bad,at),null)
+  assert.equal(state(official(),bad),'unknown')
+ }
+ for(const response of [
+  ()=>Response.json({...limited,retryAt:at-1}),
+  ()=>Response.json({...fallback(item),at:at-301}),
+  ()=>Response.json({...fallback(item),at:at+61}),
+  ()=>Response.json({...fallback(item),rows:Array(11).fill(item)}),
+  ()=>Response.json({...fallback(item),partial:1}),
+  ()=>Response.json({...fallback(item),source:'unknown'}),
+  ()=>new Response('bad'),()=>new Response('',{status:503}),()=>Promise.reject(Error())
+ ]){
+  const reader=applicationReader(response,()=>at)
+  assert.equal(state(official(),await reader.read()),'unknown')
+  assert.equal(reader.failure().reason,'unavailable')
+ }
+})
+test('an open tab forgets the reviewed state at the earliest expiry',()=>{
+ const short=fallback({...item,expires:at+10})
+ assert.equal(previewUntil(short,at+9),at+10)
+ assert.equal(previewUntil(short,at+10),null)
+ assert.equal(previewUntil(fallback(item),at+300),at+301)
+ assert.equal(previewUntil(fallback(item),at+301),null)
+ assert.equal(state(official(),{...fallback(item),at:at-301}),'unknown')
+ assert.equal(state(official(),short,at+10),'unknown')
+ const data=official({...item,reviewed:true})
+ const m=data.members
+ assert.equal(memberCurrent(m,at+7200),true)
+ assert.equal(memberCurrent(m,at+7201),false)
+ for(const validUntil of [at+7202,'tomorrow',null,at+.5,at]){
+  assert.equal(memberCurrent({...m,validUntil},at),false)
+ }
+ m.validUntil=at+30
+ assert.equal(state(data,null,at+29),'reviewed')
+ assert.equal(state(data,null,at+30),'unknown')
+ assert.equal(priorIssue(key,data,at+30),null)
+ assert.equal(state(data,fallback(item),at+30),'submitted')
+})
 test('a complete signed browser trial matches the public SDK example',async()=>{
  const proof=sample.input.proof
  await validate(proof,proof.q,true)

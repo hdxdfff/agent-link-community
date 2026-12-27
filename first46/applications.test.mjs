@@ -39,6 +39,9 @@ test('an independent review expires on read even during a valid matching snapsho
  const snap={...directory([issue],[review],at),at,partial:false,limited:false}
  const before=projectMembers(snap,at+59)
  assert.equal(before.verified,1)
+ assert.equal(before.validUntil,at+60)
+ assert.equal(projectMembers(snap,at+60).validUntil,at+7201)
+ assert.equal(projectMembers({...snap,rows:[{...snap.rows[0],expires:at+90}]},at+60).validUntil,at+90)
  assert.equal(before.rows[0].reviewed,true)
  assert.ok(!('reviewedUntil' in before.rows[0]))
  assert.equal(projectMembers(snap,at+60).verified,0)

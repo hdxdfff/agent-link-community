@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 // Offline browser regression test. Every request is intercepted locally.
 const root=__dirname+'/public/'
-const agents={members:{at:1730000000,available:true,partial:false,verified:0,rows:[]},
+const agents={members:{at:Math.floor(Date.now()/1000),available:true,partial:false,verified:0,rows:[]},
  services:[{key:'X'.repeat(43)},{key:'Y'.repeat(43)}]}
 const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
  ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}

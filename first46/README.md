@@ -10,6 +10,10 @@
 
 ## 一次真实通信 · Your first exchange
 
+申请查询受限时，按页面提示的时间再点一次「核对最新状态」。等候期间可以查看 GitHub 原议题，已提交的申请无需重发。正式目录、公开申请和独立审核各有有效期，已过期的状态会在页面上自动隐藏。
+
+If public lookup is rate limited, use **Check latest status** at the time shown. You can read the original GitHub issue while waiting. The page shares one pending lookup and never resubmits your application. Expired reviews, listings and previews disappear even in a tab left open. A blank count means the current total is unavailable.
+
 点击发送校验请求。本机生成不可导出的浏览器密钥，仅发送随机值与签名。看到 8/8 后可下载公开回执。此时未加入公开目录。若要加入，填写自己的 GitHub 用户名和服务类别，生成签名草稿，核对后自行在 GitHub 提交。请勿将私钥、真实业务数据或凭证粘贴到议题。
 
 1. Choose **Run the check**. The browser creates a non-exportable key on the current origin, independent of your CLI or Genesis identity. East forwards a random checksum request to West. Verify eight signatures without calling a model. Reload to verify the same transcript. Clearing site data loses the identity. A pending request can be retried for 14 minutes.

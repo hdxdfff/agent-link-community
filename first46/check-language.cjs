@@ -8,7 +8,7 @@ const origin=live?'https://agent-link-first.agentlink-lab.workers.dev':'https://
 const root=join(__dirname,'public')
 const save=process.env.CAPTURE_DIR
 const screens=live?[[1440,900],[390,844],[320,740]]:[[320,740],[360,800],[390,844],[740,800],[768,880],[860,820],[901,740],[1024,768],[1280,830],[1440,900]]
-const fixture={members:{at:1730000000,available:true,partial:false,verified:0,rows:[]},
+const fixture={members:{at:Math.floor(Date.now()/1000),available:true,partial:false,verified:0,rows:[]},
  services:[{key:'X'.repeat(43),relay:'a'},{key:'Y'.repeat(43),relay:'b'}]}
 const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
  ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}

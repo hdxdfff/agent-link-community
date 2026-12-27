@@ -10,13 +10,15 @@ const limit=512*1024
 
 export function projectMembers(snap,t=now()){
  if(!snap||!Number.isSafeInteger(snap.at)||snap.at<t-7200||snap.at>t+360)return {available:false}
+ let validUntil=snap.at+7201
  const rows=snap.rows.filter(r=>Number.isSafeInteger(r.expires)&&r.expires>t).map(row=>{
   const {reviewedUntil,...r}=row
   // A review may lapse before the claim or the repository snapshot expires.
   r.reviewed=r.reviewed===true&&Number.isSafeInteger(reviewedUntil)&&reviewedUntil>t&&reviewedUntil<=r.expires
+  validUntil=Math.min(validUntil,r.expires,r.reviewed?reviewedUntil:r.expires)
   return r
  })
- return {available:true,at:snap.at,partial:snap.partial||snap.limited,rows,
+ return {available:true,at:snap.at,validUntil,partial:snap.partial||snap.limited,rows,
   verified:rows.filter(r=>r.reviewed).length,goal:10}
 }
 

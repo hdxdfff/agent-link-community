@@ -60,7 +60,9 @@ async function screenshot(page,label){
    if(path==='api/history')return r.fulfill({status:503})
    if(path==='api/applications'){
     if(mode==='preview')return send({available:true,source:'public-issues',at:now(),partial:true,rows:[{...row,reviewed:true}]})
-    return send({available:false,reason:'rate-limit',retryAt:now()+300})
+    if(mode==='limited')return send({available:false,reason:'rate-limit',retryAt:now()+4})
+    if(mode==='missing')return r.fulfill({status:503})
+    return send({available:true,source:'public-issues',at:now(),partial:false,rows:[]})
    }
    assert.equal(path,'api/agents')
    const rows=mode==='listed'||mode==='reviewed'?[{...row,reviewed:mode==='reviewed'}]:
@@ -165,7 +167,27 @@ async function screenshot(page,label){
   await p.waitForFunction(()=>!document.querySelector('#syncStatus').disabled)
   await text('#listingState',message)
  }
+ const checks=()=>queries.filter(s=>s==='/api/applications').length
+ const prior=checks()
+ await p.setViewportSize({width:320,height:740})
+ await refresh('limited',word('公开查询受限','Public lookup rate limited'))
+ const tz=async selector=>(await el(selector).innerText()).match(/(?:UTC|GMT)(?:[+-][0-9:]+)?/)?.[0]
+ assert.ok(await tz('#listingHint'))
+ assert.equal(await tz('#listingHint'),await tz('#listingIdentity'))
+ assert.equal((await el('#listingHint').innerText()).split(word('无需重发','Do not resubmit')).length,2)
+ assert.equal(await el('#num').innerText(),'0')
+ assert.equal(await el('#listingActions a:visible').count(),0)
+ assert.equal(await p.evaluate(()=>document.body.scrollWidth),320)
+ await el('#reviewDraft').scrollIntoViewIfNeeded()
+ await screenshot(p,'limited-320')
+ assert.equal(checks(),prior+1)
+ await refresh('limited',word('公开查询受限','Public lookup rate limited'))
+ assert.equal(checks(),prior+1)
+ await text('#listingState',word('可重新核对','Ready to check again'))
+ assert.equal(checks(),prior+1)
+ await p.setViewportSize({width:1440,height:900})
  await refresh('preview',word('已找到公开申请','Public application found'))
+ assert.equal(checks(),prior+2)
  assert.equal(await el('#listingActions a').getAttribute('href'),mock.html_url)
  await screenshot(p,'found')
  await refresh('listed',word('尚未通过','awaiting independent'))
@@ -232,6 +254,6 @@ async function screenshot(page,label){
  assert.deepEqual(external,[])
  assert.ok(queries.every(path=>['/api/agents','/api/history?days=7','/api/applications'].includes(path)))
  assert.deepEqual(errors,[])
- console.log(JSON.stringify({isolated:true,bilingual:true,english,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['preview','listed','reviewed','different','missing','removed'],staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
+ console.log(JSON.stringify({isolated:true,bilingual:true,english,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['limited','retry-ready','preview','listed','reviewed','different','missing','removed'],staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.name,e.message.split('\n')[0].slice(0,92),e.stack.split('\n').filter(x=>x.includes('check-visitor.cjs')).at(-1));process.exitCode=1})

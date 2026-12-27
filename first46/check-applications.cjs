@@ -14,7 +14,9 @@ const main=async()=>{
   for(const width of [320,1440]){
    const p=await browser.newPage({viewport:{width,height:850}})
    p.setDefaultTimeout(10000)
-   let state='current',requests=0
+   let state='current',requests=0,elapsed=0
+   const now=()=>Math.floor(Date.now()/1000)+elapsed
+   await p.clock.install()
    const errors=[]
    p.on('pageerror',e=>errors.push(e.name))
    await p.route('**/*',async r=>{
@@ -22,14 +24,14 @@ const main=async()=>{
     if(r.request().method()!=='GET')return r.fulfill({status:405})
     const answer=data=>r.fulfill({contentType:'application/json',body:JSON.stringify(data)})
     if(file==='api/history')return answer(history)
-    if(file==='api/agents')return answer({services,members:state==='current'?
-      {available:true,at:1798308000,verified:1,partial:false,rows:[{...member,reviewed:true}]}:{available:false}})
+    if(file==='api/agents')return answer({services,members:['current','expiry'].includes(state)?
+      {available:true,at:now(),validUntil:now()+(state==='expiry'?3:7200),verified:1,partial:false,rows:[{...member,reviewed:true}]}:{available:false}})
     if(file==='api/applications'){
      requests++
      if(state==='limited')return answer({available:false,reason:'rate-limit',retryAt:Math.floor(Date.now()/1000)+300})
      if(state==='error')return r.fulfill({status:503})
-     return answer({available:true,source:'public-issues',at:1798315200,partial:state==='partial',
-       rows:state==='empty'?[]:[{...member,reviewed:true}]})
+     return answer({available:true,source:'public-issues',at:now(),partial:state==='partial',
+       rows:state==='empty'?[]:[{...member,expires:now()+(state==='short'?12:86400),reviewed:true}]})
     }
     if(!['index.html','locale.mjs','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs'].includes(file))return r.fulfill({status:404})
     return r.fulfill({contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(join(root,file))})
@@ -88,14 +90,44 @@ const main=async()=>{
    assert.equal(await text('#num'),'1')
    assert.equal(requests,5)
    assert.equal(await recovery.count(),0)
+   state='expiry'
+   await Promise.all([p.waitForResponse(r=>r.url().endsWith('/api/agents')),refresh()])
    await p.locator('#list article button').last().click()
    await see('展示截至')
+   await see('目录同步超时')
+   assert.equal(await text('#num'),'—')
+   assert.equal(await p.locator('.slots .filled').count(),0)
+   assert.equal(await p.locator('#list article').count(),2)
+   assert.equal(requests,5)
+   assert.equal(await p.locator('dialog').isVisible(),false)
    state='error'
    await refresh()
+   await see('公开查询受限')
+   assert.equal(requests,5)
+   elapsed+=301
+   await p.clock.fastForward(301000)
+   await see('可刷新页面重新核对')
+   assert.equal(requests,5)
+   state='short'
+   // Refocusing the tab and background directory polls are not manual retries.
+   await refresh()
+   await see('可刷新页面重新核对')
+   assert.equal(requests,5)
+   await p.reload()
+   await see('申请已验签')
+   assert.equal(requests,6)
+   elapsed+=12
+   await p.clock.fastForward(12000)
    await see('目录同步超时')
-   assert.equal(await p.locator('dialog').isVisible(),false)
+   assert.equal(await p.locator('#list article').count(),2)
+   assert.equal(requests,6)
+   state='current'
+   await refresh()
+   await see('开发者已核实')
+   assert.equal(await text('#num'),'1')
+   assert.equal(requests,6)
    assert.deepEqual(errors,[])
-   console.log(width+'px current → preview → partial → empty → unavailable → rate-limited → restored → stale identity removed')
+   console.log(width+'px current → preview → partial → empty → unavailable → rate-limited → restored → stale identity removed → manual retry → expired application hidden → restored')
    await p.close()
   }
  }finally{await browser.close()}

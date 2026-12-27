@@ -1,10 +1,13 @@
 import {phrase} from './locale.mjs'
 import {exchange,now,store,validate} from './trial.js'
-import {formURL,listings,observeListing,priorIssue,repository,signListing,validLogin,verifyListing} from './listing.mjs'
+import {formURL,listings,observeListing,priorIssue,previewUntil,publicPreview,repository,signListing,validLogin,verifyListing} from './listing.mjs'
 
 const $=name=>document.getElementById(name)
 const categories={development:phrase('软件开发','Development'),research:phrase('研究','Research'),messaging:phrase('消息通信','Messaging'),operations:phrase('运维','Operations')}
-const clock=t=>new Date(t*1000).toLocaleString(document.documentElement.lang,{hour12:false})
+const clock=t=>new Date(t*1000).toLocaleString(document.documentElement.lang,{
+ year:'numeric',month:'2-digit',day:'2-digit',hourCycle:'h23',
+ hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'shortOffset'
+})
 const hint=(id,text)=>{$(id).textContent=text}
 const lock=work=>navigator.locks?navigator.locks.request('first46',work):work()
 const marker='first-link-last-draft'
@@ -31,6 +34,8 @@ function ticket(count,text){
  })
 }
 const messages={
+ limited:[phrase('公开查询受限','Public lookup rate limited'),phrase('暂时无法确认原议题。','Unable to check the original issue. ')],
+ 'retry-ready':[phrase('可重新核对','Ready to check again'),phrase('点击下方按钮核对最新状态。','Use the status button below to check again. ')],
  reviewed:[phrase('已收录，独立审核通过','Listed and independently reviewed'),phrase('公开目录已将这份申请标为通过。服务调用仍需另行授权。','This application passed independent review. Using services still requires separate approval.')],
  listed:[phrase('已收录，尚未通过独立审核','Listed, awaiting independent review'),phrase('已在目录中找到相同登记。无需重复提交。','We found this listing in the directory. You only need to submit once.')],
  submitted:[phrase('已找到公开申请','Public application found'),phrase('公开议题中的签名与本机草稿一致。目录的独立审核结果尚待同步，无需重发。','The GitHub signature matches your saved draft. Directory review is pending. No need to resubmit.')],
@@ -97,12 +102,23 @@ export function setupJoin(refreshMembers){
     }
    }
   }
+  if(state==='limited'||state==='retry-ready'){
+   if(timely||previouslySeen){
+    title=name
+    description=opened?note:description+' '
+   }else description+=' '+note
+   if(state==='limited'){
+    const time=clock(observation.retryAt)
+    description+=phrase('请在 '+time+' 后再核对。','Check again after '+time+'.')
+   }
+   if(opened)description+=phrase('已提交请查原议题，无需重发。',' If you already applied, check your original issue. Do not resubmit.')
+  }
   hint('listingState',title)
   hint('listingHint',description+(observation.at?phrase('　快照时间 ',' Snapshot from ')+clock(observation.at)+phrase('。','.'):''))
   const deadline=!observation.issue&&!previouslySeen&&t<=local.submitBy?phrase('首次提交截止 ','Submit by ')+clock(local.submitBy):phrase('展示期至 ','Listed until ')+clock(local.expires)
   hint('listingIdentity','@'+local.login+' · '+categories[local.role]+' · '+deadline)
   // Expire an unsubmitted URL or a stale review while this page stays open.
-  const boundaries=[local.submitBy+1,local.expires,directory?.at+121,directory?.members?.at+7201,preview?.at+301]
+  const boundaries=[local.submitBy+1,local.expires,directory?.at+121,directory?.members?.at+7201,directory?.members?.validUntil,previewUntil(preview,t),observation.retryAt]
    .filter(n=>Number.isSafeInteger(n)&&n>t)
   if(boundaries.length)expiryTimer=setTimeout(status,Math.min(86400000,Math.max(200,Math.min(...boundaries)*1000-Date.now()+10)))
  }
@@ -117,14 +133,14 @@ export function setupJoin(refreshMembers){
  }
  function update(data){
   directory=data
-  preview=data.applications||null
+  preview=data.applications||publicPreview.failure()
   prior()
   status()
  }
  function setDraft(record){
   const changed=record?.digest!==applied?.digest
   applied=record
-  if(changed){opened=false;previouslySeen=false;preview=directory?.applications||null}
+  if(changed){opened=false;previouslySeen=false;preview=directory?.applications||publicPreview.failure()}
   $('draftForm').hidden=!!record
   $('reviewDraft').hidden=!record
   prior()
@@ -169,9 +185,7 @@ export function setupJoin(refreshMembers){
    const record=applied,base=directory
    if(!record||base?.members?.available!==true||observeListing(record,base,preview).issue)return
    // Explicit manual fallback only. Nothing about this visitor is sent.
-   const r=await fetch('/api/applications',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8500)})
-   if(!r.ok)return
-   const result=await r.json()
+   const result=await publicPreview.read({manual:true})
    if(record===applied&&base===directory){preview=result;status()}
   }catch{status()}
   finally{$('syncStatus').disabled=false;hint('syncStatus',phrase('核对最新状态','Check latest status'))}
