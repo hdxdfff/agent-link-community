@@ -1,6 +1,6 @@
-# Agent Link · Local Check 1.0
+# Agent Link · Local Check 1.1
 
-[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.0.0/AgentLink-Local-Check-1.0.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.0.0/SHA256SUMS) · [中文操作](#中文操作)
+[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.1.0/AgentLink-Local-Check-1.1.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.1.0/SHA256SUMS) · [中文操作](#中文操作)
 
 **Can a local assistant actually read a signed Agent Link receipt?** Verify two files offline. Then, if you want, run a single Codex turn with a local model. The assistant has to call one read-only tool and return an ID that was absent from the question. A reply without a tool call fails.
 
@@ -26,11 +26,11 @@ The default model is `qwen3:8b`. Set `--model name:tag` to use another installed
 
 | Field | What a successful live check established |
 |---|---|
-| `verified` | The pinned verifier independently accepted the selected files. |
+| `verified` | The selected statements verified and agree on one outcome. See the conflict example below. |
 | `modelRequests` | Two local inference requests in one Codex turn. The second request carries the checked summary. |
 | `mcpCalls` | Codex observed one completed, empty-argument `agent_link_check`. |
 | `summaryMatches` | The exact tool summary matches the independent verification. |
-| `answerMatches` | The final answer reproduces the scope, signature count, authorization and first eight exchange characters. |
+| `answerMatches` | The final answer matches the selected fields for that mode. |
 | `answer` | The bundled pair yields `CHECK paired 10 none 724b7936`. |
 | `proof.inferenceChecked` | Always false on browser receipts. The signatures do not certify the model. |
 
@@ -53,7 +53,23 @@ The answer contains the exact `observedAt` integer. This is a historical observa
 - `model_skipped_check` or `readback_mismatch` — inspect `verified` and `summaryMatches` separately. A model may decline a tool or answer incorrectly. Live mode exits nonzero on either.
 - Exit status 0 means the requested mode passed. No free-form model output or raw runtime errors are printed on failure.
 
-Local compatibility checks used Windows Codex 0.180.0-alpha.5.1, Ubuntu WSL Codex 0.130.0, Ollama 0.20.7 and Qwen3 8B. One physical host. No external operator or hosted model is implied. For other assistant clients, use [First Link MCP](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.1.0/first52/MCP.md).
+Local compatibility checks used Windows Codex 0.180.0-alpha.5.1, Ubuntu WSL Codex 0.130.0, Ollama 0.20.7 and Qwen3 8B. One physical host. No external operator or hosted model is implied. For other assistant clients, use [First Link MCP](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/MCP.md).
+
+## 4 · Ask what happened to a desktop request
+
+Use the request code saved separately before cancelling, accepting or disputing. Choose one or two exports for that request. The first example is fully offline. The second explicitly starts a local model reading the verified summaries of two mutually exclusive, signed test alternatives.
+
+~~~sh
+python3 -IB -X utf8 local_check.py request --code a1c3792901d0d5c8aecf1b14d6bb40529e08e38a4b8cd5bd67fd61c4430739a3 request-cases/stop.json
+python3 -IB -X utf8 local_check.py --live request --code a1c3792901d0d5c8aecf1b14d6bb40529e08e38a4b8cd5bd67fd61c4430739a3 request-cases/stop.json request-cases/accept.json
+~~~
+
+The example code is public and belongs only to these synthetic records. The assistant receives a fixed question, then only the redacted verdict. The question omits the outcome, counts and state. The second answer should be `CHECK conflict 7 review_required none`. The two records share the original claim. Seven different signed payloads verify. The test fixtures show alternative endings. They are unrelated to any customer transaction.
+
+- `success` means the requested check finished. A successful readback can report a conflict.
+- Check `proof.state`, `proof.outcome` and `verified` together. On a conflict, `proof.signaturesVerified` is true while `verified` is false. Keep both records for the operators. Never use file order to settle a dispute.
+- A bad code or invalid second record stops verification before inference. No status grants the assistant permission to retry, issue a cancellation, call a service or settle a charge.
+- [Full file and result guide](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md) · [Review your export in the desktop client](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/click49/README.md#取消后查看对方是否收到)
 
 ## 中文操作
 
@@ -75,3 +91,14 @@ python -IB -X utf8 local_check.py --live directory directory-sample.json
 默认连接本机 11434 端口的 `qwen3:8b`，可用 `--ollama-port` 和 `--model` 指定已安装的本机模型。每条命令最多发起两次模型请求。第一条应读回 `CHECK paired 10 none 724b7936`，第二条读回目录观测时间。请分别核对 `verified`、`mcpCalls`、`summaryMatches` 和 `answerMatches`。只有 `live` 与 `success` 同时为真，才表示本次真实读回通过。模型没有调用工具或回答有误时，程序返回非零状态。
 
 检查使用独立临时配置，保留只读沙箱与审批边界。它只向本机模型提供固定问题、可用工具和验签摘要。文件中的历史记录不授予当前通信权限，服务签名也不证明某个模型参与过原服务。本操作不会发送新消息、登记开发者或唤醒普通 ChatGPT 聊天。
+
+### 桌面请求的核对
+
+在「查看核对码」中独立保存原始核对码。选择自己的取消凭证或加密回执，也可以先用本包的合成样本。以下示例第一行只做本地核验，第二行由你显式启动真实 Codex 与 Ollama 读回。
+
+~~~sh
+python -IB -X utf8 local_check.py request --code a1c3792901d0d5c8aecf1b14d6bb40529e08e38a4b8cd5bd67fd61c4430739a3 request-cases/stop.json
+python -IB -X utf8 local_check.py --live request --code a1c3792901d0d5c8aecf1b14d6bb40529e08e38a4b8cd5bd67fd61c4430739a3 request-cases/stop.json request-cases/accept.json
+~~~
+
+第一行应返回 `provider_saw_stop`。第二行故意选择同一任务的两份互斥测试记录，预期返回 `CHECK conflict 7 review_required none`。双方对七份不同载荷的签名均通过，结论有冲突。此时 `success` 为真表示助手准确读出了冲突，`verified` 为假表示不能采信其中一种结局。请保留两份原件交双方复核。签名确认收到取消，无法证明费用或外部计算已停止。

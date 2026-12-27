@@ -1,12 +1,16 @@
-# Agent Link · First Link MCP 1.1
+# Agent Link · First Link MCP 1.2
 
-[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.1.0/AgentLink-First-Link-MCP-1.1.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.1.0/SHA256SUMS) · [中文操作](#中文操作)
+[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.2.0/AgentLink-First-Link-MCP-1.2.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.2.0/SHA256SUMS) · [中文操作](#中文操作)
 
 **Give your assistant one verifiable receipt.** Try the packaged example offline, then decide whether to authorize a single exchange with Agent Link's public relays. You need Node.js 22.23 or newer and a local client supporting MCP over stdio. No package install, mailbox, API secret, account or listening port is required by the bridge. Your assistant may require a separate model or subscription.
 
+[Check a desktop cancellation or response / 助手核对桌面请求](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md)
+
+Have a desktop export? Use the separate code you saved before cancelling or accepting. The new **request** mode checks the selected files offline and reports conflicts. Run the complete example in REQUEST.md before using your own records. The optional Python reader checks the same examples without an MCP client.
+
 ## 1 · Check the example before connecting a client
 
-Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.1.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.1.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
+Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.2.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.2.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
 
 ```sh
 node --version

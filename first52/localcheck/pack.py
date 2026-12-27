@@ -1,13 +1,13 @@
-"""Build from the verified, unchanged First Link MCP 1.1.0 release. No download."""
+"""Build from the verified, unchanged First Link MCP 1.2.0 release. No download."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-MCP = "AgentLink-First-Link-MCP-1.1.0"
-RELEASE = "AgentLink-Local-Check-1.0.0"
-PIN = "9632999e7ca7d8ab083fdae8b87c4144c4694c9360c9b593c38074ac702c49c0"
+MCP = "AgentLink-First-Link-MCP-1.2.0"
+RELEASE = "AgentLink-Local-Check-1.1.0"
+PIN = "fef1c0f874201608acb95d7ca4938a20a0d2a0bf2d4b663d4353225919c4691a"
 ROOT = Path(__file__).resolve().parent
 
 
@@ -19,11 +19,13 @@ def manifest(files):
 def build(package, folder):
     data = package.read_bytes()
     if sha256(data).hexdigest() != PIN:
-        raise ValueError("Use the exact First Link MCP 1.1.0 archive.")
+        raise ValueError("Use the exact First Link MCP 1.2.0 archive.")
     parts = {k: (ROOT / k).read_text(encoding="utf8").encode("utf8")
-             for k in ("README.md", "local_check.py", "test_local_check.py")}
+             for k in ("README.md", "local_check.py", "test_local_check.py", "test_request_readback.py")}
     with ZipFile(BytesIO(data)) as z:
-        for name in ("agent-link-mcp.mjs", "first-receipt.json", "example.json", "directory-sample.json"):
+        for name in ("agent-link-mcp.mjs", "first-receipt.json", "example.json", "directory-sample.json",
+                     "request-cases/code.txt", "request-cases/accept.json", "request-cases/dispute.json",
+                     "request-cases/stop.json", "request-cases/SHA256SUMS"):
             parts[name] = z.read(f"{MCP}/{name}")
     parts["CONTENTS.sha256"] = manifest(parts)
     folder.mkdir(parents=True, exist_ok=True)

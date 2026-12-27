@@ -1,4 +1,4 @@
-"""Reproducible ZIP. Include only the single-file server and public fixtures."""
+"""Reproducible MCP ZIP, offline Python reader and synthetic fixtures."""
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 root = Path(__file__).resolve().parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-name = "AgentLink-First-Link-MCP-1.1.0"
+name = "AgentLink-First-Link-MCP-1.2.0"
 
 
 def manifest(parts):
@@ -21,6 +21,19 @@ def text(path):
 
 
 data = {n: text(root / n) for n in ("MCP.md", "example.json", "directory-sample.json")}
+for item in ("REQUEST.md", "request_check.py", "test_request_check.py"):
+    data[item] = text(root / item)
+fixtures = root / "request-cases"
+entries = text(fixtures / "SHA256SUMS")
+wanted = {"stop.json", "accept.json", "dispute.json", "code.txt"}
+if entries.decode().splitlines() != sorted(
+    (sha256(text(fixtures / n)).hexdigest() + "  " + n for n in wanted),
+    key=lambda row: row.split("  ")[1],
+):
+    raise ValueError("Unexpected desktop sample set")
+data["request-cases/SHA256SUMS"] = entries
+for item in wanted:
+    data["request-cases/" + item] = text(fixtures / item)
 sample = json.loads(data["example.json"])
 data["first-receipt.json"] = (json.dumps(sample["input"]["proof"], ensure_ascii=False, separators=(",", ":")) + "\n").encode()
 samples = root.parent / "pilot/reconcile/cases"

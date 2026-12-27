@@ -24,13 +24,16 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 MCP_FILE = "agent-link-mcp.mjs"
-MCP_SHA = "67f52bb1c0bc1e3b7c0f35b3b120dbfeec7e5ec581806e7eb996b276d6839e3f"
+MCP_SHA = "0f4972b7aeb7570ae358054872d66adef00bda3aaf3fc5b37f14680f0d0eb4ca"
 GROUP, CHECK = "mcp__agent_link", "agent_link_check"
 GROUPS = (GROUP, GROUP + "__")
 SERVER = "agent_link"
 HOST = "127.0.0.1"
 LIMIT = 2 ** 21
 FLAGS = getattr(sp, "CREATE_NO_WINDOW", 0)
+REQUEST_PROMPT = ("Call agent_link_check exactly once with {}. Read the outcome, signatures, state and authorization fields. "
+                  "Reply only CHECK <outcome> <signatures> <state> <authorization> replacing all four placeholders "
+                  "with the exact values from the tool.")
 SCOPE_PROMPT = "Call agent_link_check exactly once with {}. Read scope, signatures and authorization, then copy the first 8 characters of the exchange field from the tool result. Reply only CHECK <scope> <signatures> <authorization> <first8> replacing the four placeholders with the real values."
 TIME_PROMPT = ("Call agent_link_check exactly once with {}. Read scope, signatures, authorization and "
                "the whole observedAt integer from the result. Reply only CHECK <scope> <signatures> "
@@ -62,14 +65,16 @@ def parse(data):
     return json.loads(data, object_pairs_hook=pairs, parse_constant=invalid)
 
 
-def regular(path, limit):
+def regular(path, limit, single=False):
     before = path.lstat()
-    need(stat.S_ISREG(before.st_mode) and 0 < before.st_size <= limit, "file_rejected")
+    need(stat.S_ISREG(before.st_mode) and (not single or before.st_nlink == 1)
+         and 0 < before.st_size <= limit, "file_rejected")
     flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
              | getattr(os, "O_NOFOLLOW", 0))
     with os.fdopen(os.open(path, flags), "rb") as f:
         after = os.fstat(f.fileno())
-        need(stat.S_ISREG(after.st_mode) and os.path.samestat(before, after), "file_changed")
+        need(stat.S_ISREG(after.st_mode) and (not single or after.st_nlink == 1)
+             and os.path.samestat(before, after), "file_changed")
         data = f.read(limit + 1)
     need(len(data) == before.st_size == after.st_size, "file_changed")
     return data
@@ -100,20 +105,48 @@ def isolation(home):
 
 
 def files(args, home):
-    need(args.mode == "browser" or args.result is None, "unexpected_file")
+    need(args.mode in ("browser", "request") or args.result is None, "unexpected_file")
     built = regular(ROOT / MCP_FILE, 200000)
     need(sha256(built).hexdigest() == MCP_SHA, "bundle_changed")
     (home / MCP_FILE).write_bytes(built)
     argv = [args.mode]
+    if args.mode == "request":
+        need(type(args.code) is str and re.fullmatch("[a-f0-9]{64}", args.code), "code_required")
+        argv.append(args.code)
+    else:
+        need(args.code is None, "unexpected_code")
     # Snapshot without copying source paths into Codex settings.
     for i, path in enumerate([args.receipt, args.result]):
         if path is None:
             continue
-        blob = regular(path, 16384 if args.mode == "browser" and i == 0 else 32768)
+        small = args.mode == "request" or (args.mode == "browser" and i == 0)
+        blob = regular(path, 16384 if small else 32768, single=args.mode == "request")
         target = home / f"proof-{i}.json"
         target.write_bytes(blob)
         argv.append(str(target))
     return [executable("node"), str(home / MCP_FILE), *argv]
+
+
+def request_report(result, two):
+    """Validate every field before a selected historical report may reach a local model."""
+    allowed = {"provider_saw_stop": 3, "caller_accepted": 5, "caller_disputed": 5}
+    outcome = result.get("outcome")
+    count = result.get("signatures")
+    need(type(count) is int and type(result.get("distinctRecords")) is int, "unexpected_receipt")
+    multiple = outcome in ("conflict", "different_records")
+    if multiple:
+        # A response pair for one code shares at least the offer and call.
+        # A stop and response pair can have at most 3 + 5 distinct statements.
+        need(two and (6 <= count <= 8 if outcome == "conflict" else 4 <= count <= 8),
+             "unexpected_receipt")
+    else:
+        need(type(outcome) is str and allowed.get(outcome) == count, "unexpected_receipt")
+    expected = dict(scope="desktop-request", state="review_required" if multiple else "verified",
+                    verified=not multiple, signaturesVerified=True, signatures=count, codeMatched=True,
+                    distinctRecords=2 if multiple else 1, outcome=outcome, historyOnly=True,
+                    authorization="none", inferenceChecked=False, executionStopped=None, costStopped=None)
+    need(dump(result) == dump(expected), "unexpected_receipt")
+    return expected
 
 
 def verify(argv, env, home):
@@ -121,6 +154,8 @@ def verify(argv, env, home):
                  capture_output=True, stdin=sp.DEVNULL, creationflags=FLAGS)
     need(run.returncode == 0, "receipt_rejected")
     result = parse(run.stdout)
+    if argv[2] == "request":
+        return request_report(result, len(argv) == 6)
     scope, count = (("directory-snapshot", 1) if argv[2] == "directory" else
                     ("paired", 10) if len(argv) == 5 else ("exchange", 8))
     need(result["verified"] is True and result["historyOnly"] is True
@@ -134,6 +169,8 @@ def verify(argv, env, home):
 
 
 def question(proof):
+    if proof["scope"] == "desktop-request":
+        return REQUEST_PROMPT, "CHECK {outcome} {signatures} {state} {authorization}".format(**proof)
     directory = proof["scope"] == "directory-snapshot"
     fragment = str(proof["observedAt"]) if directory else proof["exchange"][:8]
     expected = "CHECK {scope} {signatures} {authorization} ".format(**proof) + fragment
@@ -576,7 +613,7 @@ def execute(args, report):
         env = isolation(home)
         argv = files(args, home)
         expected = verify(argv, env, home)
-        report.update(verified=True, proof=expected)
+        report.update(verified=expected["verified"], proof=expected)
         if not args.live:
             return
         command = executable("codex")
@@ -601,7 +638,8 @@ def execute(args, report):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    p.add_argument("mode", choices=["browser", "directory"])
+    p.add_argument("mode", choices=["browser", "directory", "request"])
+    p.add_argument("--code", help="original 64-character desktop code for request mode only")
     p.add_argument("receipt", type=Path)
     p.add_argument("result", type=Path, nargs="?")
     p.add_argument("--live", action="store_true", help="also require a real local Codex model readback")
@@ -609,7 +647,7 @@ def main():
     p.add_argument("--ollama-port", default=11434, type=int, help="loopback only (default 11434)")
     args = p.parse_args()
     start = monotonic()
-    report = dict(version="1.0.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
+    report = dict(version="1.1.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
                   summaryMatches=False, answerMatches=False, success=False)
     try:
         execute(args, report)

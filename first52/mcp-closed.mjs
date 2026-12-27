@@ -5,13 +5,13 @@ import pins from '../messenger/pins.json' with {type:'json'}
 import {must} from '../mesh/wire.mjs'
 import {verifyClosedConversation} from '../talk/closed.mjs'
 
-function file(path,limit){
+function file(path,limit,single=false){
  const a=lstatSync(path)
- must(a.isFile()&&a.size>0&&a.size<=limit)
+ must(a.isFile()&&(!single||a.nlink===1)&&a.size>0&&a.size<=limit)
  const fd=openSync(path,constants.O_RDONLY|(constants.O_NONBLOCK??0)|(constants.O_NOFOLLOW??0))
  try{
   const b=fstatSync(fd)
-  must(b.isFile()&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size)
+  must(b.isFile()&&(!single||b.nlink===1)&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size)
   const buf=Buffer.alloc(b.size+1)
   let used=0,n
   while(used<buf.length&&(n=readSync(fd,buf,used,buf.length-used,null)))used+=n

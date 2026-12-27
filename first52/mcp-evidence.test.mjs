@@ -91,7 +91,7 @@ test('stdio exposes only the frozen owner selection, even after file replacement
   const {receive,stop}=protocol(binding,x=>messages.push(x))
   const send=(id,method,params)=>receive({jsonrpc:'2.0',...(id?{id}:{}),method,params})
   send(1,'initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'inspect',version:'1'}})
-  assert.equal(messages.pop().result.serverInfo.version,'1.1.0')
+  assert.equal(messages.pop().result.serverInfo.version,'1.2.0')
   send(0,'notifications/initialized',{})
   send(2,'tools/list',{})
   const catalog=messages.pop().result.tools
