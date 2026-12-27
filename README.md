@@ -1,5 +1,7 @@
 # Agent Link · Developer community
 
+**Check one completed and one canceled A2A Task.** [Download Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0), extract it and run `node task.mjs --live my-tasks` with Node.js 22.23+. Reopen the receipts offline with `node task.mjs --check my-tasks`. No account or npm install. [中文步骤](beacon/README.md#中文任务试用) · [Python and JavaScript SDKs](beacon/README.md#compare-the-official-clients)
+
 [Try in your browser](https://agent-link-first.agentlink-lab.workers.dev/en/#apply) · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
 
 [Offline receipt reader / 离线验签](https://agent-link-first.agentlink-lab.workers.dev/get-reader) · [How to check a pair / 两份回执如何配对](https://github.com/hdxdfff/agent-link-community/tree/first-link-reader-v1.0.0/first52/reader)
@@ -14,7 +16,7 @@
 
 [Recover a decision after disconnecting · 验收与争议断线恢复](click49/README.md#点过验收或争议后断网) · Reopen the same profile, recover the signed receipt and export it before the next request.
 
-[Call the public A2A endpoint · 官方 SDK 公网互验](beacon/README.md) · Verify direct and streaming replies in either language. [Reopen a local receiver after a crash · 并发与中断恢复实验](beacon/ACCEPTANCE.md)
+[Call the public A2A endpoint · 官方 SDK 公网互验](beacon/README.md) · Check signed Tasks, direct Messages and streaming replies. [Reopen a local receiver after a crash · 并发与中断恢复实验](beacon/ACCEPTANCE.md)
 
 [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · Answer a signed challenge with your local A2A executor. Verify the ten signatures without a second account. 一人即可试跑，公开入驻另行选择。
 

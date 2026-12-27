@@ -1,6 +1,50 @@
-# Check an A2A 1.0 endpoint with an official SDK
+# Verify A2A 1.0 Tasks and Messages
 
-[Download Beacon Check 1.0.0](https://github.com/hdxdfff/agent-link-community/releases/download/beacon-v1.0.0/AgentLink-Beacon-1.0.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/beacon-v1.0.0/SHA256SUMS) · [中文快速入门](#中文快速入门)
+[Download Beacon Check 1.1.0](https://github.com/hdxdfff/agent-link-community/releases/download/beacon-v1.1.0/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/beacon-v1.1.0/SHA256SUMS) · [中文任务试用](#中文任务试用) · [中文消息试用](#中文快速入门)
+
+## One completed Task and one canceled Task
+
+Download the ZIP and verify its SHA-256. Open a terminal inside the extracted folder containing `task.mjs`. In the source repository run `cd beacon`. With Node.js 22.23+ you can complete a public A2A 1.0 trial without an npm install, login, model or server.
+
+~~~sh
+node task.mjs --check sample-tasks
+node task.mjs --live my-tasks
+node task.mjs --check my-tasks
+~~~
+
+The first and last commands work offline. The middle command contacts only the [public Task service](https://agent-link-tasks.agentlink-lab.workers.dev/.well-known/agent-card.json). Use a new directory name for each run. It generates two random, public checksum inputs and a temporary signing identity. It submits the first request twice to check idempotency, fetches the completed Task, submits a second deferred Task, cancels it, reads both proofs, closes the workspace and checks that another read returns HTTP 401. The bearer and private key stay in memory. A trial expires after 30 minutes.
+
+Expect **TASK_STATE_COMPLETED**, **TASK_STATE_CANCELED** and **four verified signatures**. The live run also reports the observed deletion and retry. Those two observations are separate from the signatures. Each pair proves that a caller key signed a particular request and the pinned service key signed its terminal record. It establishes neither independent human ownership nor the state of any external execution. No access permissions, listing or model usage result from the trial.
+
+### Compare the official clients
+
+Choose either row in the extracted folder. Use a Python virtual environment for the Python SDK. Both implementations can read the other's saved records. The A2A extension is optional. [Read the profile, binding details and trust limits](https://github.com/hdxdfff/agent-link-community/blob/dd7de3ab4581901a36848752e8fbdaddda2252db/interop43/TASK-RECEIPT.md).
+
+| Client | Prepare | Run once | Check offline |
+| --- | --- | --- | --- |
+| @a2a-js/sdk 1.3.0 · JSON-RPC | `npm ci --ignore-scripts --no-fund --no-audit` | `node task_sdk.mjs --live js-tasks` | `node task.mjs --check js-tasks` |
+| a2a-sdk 1.4.0 · HTTP+JSON | `python -m pip install -r requirements.txt` | `python task_sdk.py --live py-tasks` | `python task_check.py --check py-tasks` |
+
+### Share one Task, keep the other private
+
+Save the **complete** and **cancel** codes from `original.json` separately. The client writes both before submitting the first Task. To review one record, replace ORIGINAL_CODE with the corresponding 64 hex characters you kept or received independently. Keep the issuer pin in `task-issuer.json` from the trusted release. Do not substitute a pin from a receipt.
+
+~~~sh
+node task.mjs --receipt ORIGINAL_CODE my-tasks/complete.json
+python task_check.py --receipt ORIGINAL_CODE my-tasks/cancel.json
+~~~
+
+The two examples need different codes. A copied record and its code from the same untrusted source only show internal consistency with the service pin. The two records share a public workspace identifier, context and temporary caller key, so an observer with both files can link them. A verifier can read one file without obtaining the other.
+
+A directory that already exists stops the live client before contact. A failed run may leave partial evidence. Preserve it, check your clock and connectivity, then choose a fresh path if another trial is wanted. A stopped run, a timeout or an incomplete directory never passes pair verification.
+
+### 中文任务试用
+
+校验压缩包后进入含 `task.mjs` 的目录。先运行 `node task.mjs --check sample-tasks` 查看样例，再用 `node task.mjs --live my-tasks` 在公网试一次。关掉网络后仍可用 `node task.mjs --check my-tasks` 复核。每次实测都用新目录。只发送随机校验文本、一次性公钥、临时会话凭据与签名元数据。不会读取你的模型或业务文件。
+
+成功时会看到一个已完成、一个已取消，以及四份签名。把 `original.json` 里的两个原码分别保存。单独核对某个任务时使用对应原码和该任务的文件。取消是中继记录的状态，不能据此确认其他程序已停机。开发者入驻需单独选择并审核。
+
+## Direct and streamed Messages
 
 Try a **direct Message and one streaming Message** against the public Agent Link checksum service. Each has an independently checkable Ed25519 receipt. No login, model, public server or partner is required. The [A2A Starter](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) is a separate path for running your own local executor.
 
