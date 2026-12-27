@@ -1,12 +1,13 @@
 import {hash,id} from '../federation/wire.mjs'
 import {Buffer} from 'node:buffer'
-export const base='https://agent-link-tasks.agentlink-lab.workers.dev'
+import {extension,origin,onSend} from './task-proof.mjs'
+export const base=origin
 export const callback=base+'/v1/trial/notifications'
 export const card={
- name:'Agent Link Exchange',version:'4.3.1',
+ name:'Agent Link Exchange',version:'4.3.2',
  description:'A scoped, temporary A2A checksum task service for synthetic text. Obtain a fresh trial bearer via POST /v1/trial. Only the built-in notification sink is supported.',
  supportedInterfaces:[['JSONRPC','/rpc'],['HTTP+JSON','/rest']].map(([protocolBinding,path])=>({protocolBinding,protocolVersion:'1.0',url:base+path})),
- capabilities:{streaming:true,pushNotifications:true,extendedAgentCard:true},
+ capabilities:{streaming:true,pushNotifications:true,extendedAgentCard:true,extensions:[extension]},
  securitySchemes:{trial:{httpAuthSecurityScheme:{scheme:'Bearer'}}},
  securityRequirements:[{schemes:{trial:{list:[]}}}],
  defaultInputModes:['text/plain'],defaultOutputModes:['text/plain'],
@@ -61,7 +62,7 @@ function page(p,rows,tokenKey){
  return {items:rows.slice(cursor,cursor+n),pageSize:n,totalSize:rows.length,
   nextPageToken:cursor+n<rows.length?token(cursor+n):''}
 }
-function send(db,p,at,stream){
+function send(db,p,at,stream,enabled){
  const m=p.message,c=p.configuration===undefined?{}:p.configuration
  need(object(m)&&object(c)&&text(m.messageId)&&m.role==='ROLE_USER'&&opt(m,'contextId',text)&&
   opt(m,'metadata',object)&&opt(c,'historyLength',size)&&opt(c,'returnImmediately',x=>typeof x==='boolean'))
@@ -83,24 +84,30 @@ function send(db,p,at,stream){
  const digest=hash(v)
  const mark=hash(JSON.stringify([digest,m.contextId??null,c.taskPushNotificationConfig??null,c.returnImmediately??false,stream]))
  const prior=db.rows.find(t=>t.mid===m.messageId)
+ let evidence
+ try{
+  need(Boolean(db.receipts)===enabled)
+  evidence=onSend(db,m,c,stream,enabled,at,prior)
+ }catch{need(false)}
  if(prior){
-  need(prior.mark===mark)
+  need(prior.mark===mark&&Boolean(prior.evidence)===Boolean(evidence))
   return stream?{frames:[{task:task(prior)}]}:{result:{task:task(prior)}}
  }
  need(db.rows.length<16,-32004)
  const row={id:id(),contextId:m.contextId||id(),mid:m.messageId,mark,digest,
    status:status(submitted,at),due:at+15000,config:null}
+ if(evidence)row.evidence=evidence
  if('taskPushNotificationConfig' in c)row.config=notification(c.taskPushNotificationConfig,row.id)
  const initial=task(row)
  if(stream||!c.returnImmediately)finish(row,at)
  db.rows.unshift(row)
  return stream?{frames:events(row,initial)}:{result:{task:task(row)}}
 }
-export function apply(db,method,p,at){
+export function apply(db,method,p,at,enabled=false){
  need(object(p)&&opt(p,'tenant',x=>x==='')&&opt(p,'metadata',object))
  if(method==='GetExtendedAgentCard')return {result:{...card,skills:[{...card.skills[0],examples:['Agent Link trial']}],
   documentationUrl:'https://github.com/hdxdfff/agent-link-community/tree/main/interop43'}}
- if(method==='SendMessage'||method==='SendStreamingMessage')return send(db,p,at,method==='SendStreamingMessage')
+ if(method==='SendMessage'||method==='SendStreamingMessage')return send(db,p,at,method==='SendStreamingMessage',enabled)
  if(method==='ListTasks'){
   need(opt(p,'contextId',text)&&opt(p,'status',s=>/^TASK_STATE_(SUBMITTED|WORKING|COMPLETED|FAILED|CANCELED|INPUT_REQUIRED|REJECTED|AUTH_REQUIRED)$/.test(s))&&
    opt(p,'historyLength',size)&&opt(p,'includeArtifacts',x=>typeof x==='boolean')&&

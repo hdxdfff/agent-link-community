@@ -2,8 +2,10 @@ import {base,callback,card,need,object,apply,tick,events} from './tasks.mjs'
 import {measure} from './metrics.mjs'
 import {rest} from './routes.mjs'
 import {hash,id as randomId} from '../federation/wire.mjs'
+import {uri,lifetime} from './task-proof.mjs'
+import {enabled,isIssuer,issue,publicIdentity,receipt} from './issuer.mjs'
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff'}
-const json=(v,status=200)=>Response.json(v,{headers,status})
+const json=(v,status=200,active=false)=>Response.json(v,{headers:active?{...headers,'A2A-Extensions':uri}:headers,status})
 const errors={
  '-32600':'Invalid request','-32601':'Unknown method','-32602':'Invalid parameters','-32700':'Parse error',
  '-32001':'Task not found','-32002':'Task not cancelable','-32004':'Unsupported operation',
@@ -16,7 +18,20 @@ async function decode(req){
  need(Number.isSafeInteger(length)&&length>=0&&length<=12288)
  if(!req.body||req.headers.get('content-length')==='0')return {}
  need(length>0&&/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))
- try{return await req.json()}catch{need(false,-32700)}
+ try{
+  if(!enabled(req))return await req.json()
+  // JSON.parse accepts duplicate keys, including escaped aliases. For an
+  // opted-in envelope, each source member must survive parsing exactly once.
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(await req.arrayBuffer())
+  const tokens=text.match(/"(?:[^"\\]|\\.)*"|:/g)??[]
+  let count=tokens.filter(t=>t===':').length
+  const v=JSON.parse(text,(_,x)=>{
+   if(object(x))count-=Object.keys(x).length
+   return x
+  })
+  need(count===0)
+  return v
+ }catch{need(false,-32700)}
 }
 function version(req,url){
  const values=[]
@@ -91,7 +106,9 @@ export class Trial{
   return new Response(readable,{headers:{...headers,'content-type':'text/event-stream'}})
  }
  async fetch(req){
+  if(isIssuer(this.ctx,this.env))return issue(this.ctx,req)
   const url=new URL(req.url),path=url.pathname,rpc=path==='/rpc'
+  const active=enabled(req)
   let id=null
   try{
    const body=await decode(req)
@@ -99,9 +116,14 @@ export class Trial{
     const at=Date.now(),db=await this.s.get('db')
     if(path==='/v1/trial'&&req.method==='POST'){
      if(db)return json({error:'Use a fresh trial identity'},409)
-     const until=at+1800000
-     await this.persist({until,rows:[],sink:randomId()})
-     return json({until,limit:16,callback},201)
+     const until=at+lifetime
+     const workspace={until,rows:[],sink:randomId()}
+     if(active){
+      try{workspace.receipts={...await publicIdentity(this.env),workspace:randomId()}}
+      catch{return json({error:'Receipt issuer unavailable'},503)}
+     }
+     await this.persist(workspace)
+     return json({until,limit:16,callback,...(active?{receipts:workspace.receipts}:{})},201,active)
     }
     if(!db||db.until<=at)return json({error:'Trial unavailable'},401)
     if(path==='/v1/trial'&&req.method==='DELETE'){
@@ -123,10 +145,21 @@ export class Trial{
      }
      version(req,url)
      tick(db,at)
-     const decision=apply(db,method,params,at)
+     const decision=apply(db,method,params,at,active)
      await this.flush(db)
+     if(active&&method==='GetTask'&&db.receipts){
+      const row=db.rows.find(r=>r.id===params.id)
+      if(row?.evidence&&row.due===null){
+       if(!row.terminalProof){
+        row.terminalProof=await receipt(this.env,db,row)
+        if(Date.now()>=db.until)return json({error:'Trial unavailable'},401)
+        await this.persist(db)
+       }
+       decision.result.metadata={[uri]:row.terminalProof}
+      }
+     }
      if(decision.frames)return this.stream(rpc,id,decision.frames,decision.follow)
-     return json(payload(rpc,id,decision.result))
+     return json(payload(rpc,id,decision.result),200,active&&!!db.receipts)
     }catch(e){return failure(e,rpc,id)}
    })
   }catch(e){return failure(e,rpc,id)}
@@ -143,6 +176,10 @@ export default {async fetch(req,env){
  const path=new URL(req.url).pathname
  if(req.method==='GET'&&path==='/.well-known/agent-card.json')return json(card)
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'svc'})).success)return json({error:'Rate limited'},429)
+ if(req.method==='GET'&&path===new URL(uri).pathname){
+  try{return json(await publicIdentity(env))}
+  catch{return json({error:'Receipt issuer unavailable'},503)}
+ }
  if(req.method==='GET'&&path==='/v1/network'){
   try{return json(await measure(env))}catch{return json({error:'Signed snapshot unavailable'},503)}
  }

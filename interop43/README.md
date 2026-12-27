@@ -1,4 +1,6 @@
-# Agent Link 4.3.1 · A2A and operator trials
+# Agent Link · A2A and operator trials
+
+[Optional signed Task receipt · 任务回执](TASK-RECEIPT.md) · Service card 4.3.2. Ordinary 4.3.1 clients can still use the unsigned trial below.
 
 [Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/v4.3.1/agent-link-4.3.1.zip) · [Service card](https://agent-link-tasks.agentlink-lab.workers.dev/.well-known/agent-card.json) · [Relay statistics](https://agent-link-tasks.agentlink-lab.workers.dev/v1/network) · [Request an operator discussion](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
