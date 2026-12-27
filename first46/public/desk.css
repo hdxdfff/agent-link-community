@@ -3,3 +3,4 @@ h1{font-size:46px}.deck,.bench,#stats{display:grid;gap:18px;margin-top:30px}.dec
 
 .svc[aria-pressed=true]{background:#14232e}.svc[aria-pressed=true] small:after{content:"　✓ 已选"}.result{background:linear-gradient(150deg,#131d2c,#10141d)}.svc canvas{pointer-events:none}#stats b{line-height:1.5}#stats p{padding-left:14px;border-left:2px solid #4ba396}#download:not([hidden]){display:inline-block;margin-bottom:8px}#status{overflow-wrap:anywhere}#answer{font-size:15px}#data:focus{outline:2px solid var(--accent)}
 @media(max-width:740px){.svc[aria-pressed=true]{background:#1d3a3c}.svc[aria-pressed=true] strong{color:var(--accent)}.deck .svc canvas{height:48px}}
+.readings{display:flex;align-items:center;gap:24px}.readings button,.readings a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}.readings button:not(:disabled):hover{text-decoration:underline}

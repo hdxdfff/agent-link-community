@@ -43,7 +43,7 @@ node launch46.mjs directory ../draft.json YOUR_LOGIN
 
 Use [order and inspect](protocol.mjs) with the [pinned issuer](../first46/public/issuer.mjs). POST the resulting JSON to /api/run. The order binds the caller, recipient, service, payload hash, random ID, timestamp and a complete East-to-West checksum proof less than a day old. The stateless transformation can be recomputed on a retry. For an identical signed retry within the time window the receipt is stable. Reusing an ID with a different signed request returns 409. Refresh the order after 120 seconds. This is a read-only service contract. It must not be used for non-idempotent actions.
 
-统计按首次看到的试用密钥摘要分组，保留 30 天。started 计收到有效首段应答或完整通信凭证的密钥，confirmed 计完成双节点验证的密钥，used 计得到服务签名结果的密钥。后两项可以由客户端携带的完整凭证补记。listed 和 reviewed 是该组中目前仍在目录与经独立复核的数量，目录过期或数据不完整时为 null。服务使用和自愿入驻是平行路径。空分母返回 null。pages 是按 UTC 日期汇总的首页及服务页 GET 请求，含刷新、机器人和验收流量。公钥数量不代表人数。统计写入故障可能造成少计。
+统计按首次看到的试用密钥摘要分组，保留 30 天。started 计收到有效首段应答或完整通信凭证的密钥，confirmed 计完成双节点验证的密钥，used 计得到服务签名结果的密钥。后两项可以由客户端携带的完整凭证补记。listed 和 reviewed 是该组中目前仍在目录与经独立复核的数量，目录过期或数据不完整时为 null。服务使用和自愿入驻是平行路径。空分母返回 null。pages 是按 UTC 日期汇总的首页及服务页 GET 请求，含刷新、机器人和验收流量。公钥数量不代表人数。统计写入故障可能造成少计。[分组口径与验签](../first46/README.md#试用记录怎样计数)可区分项目自测、未归类记录与经独立审核的密钥。
 
 ## Independent operators · 双端联调
 

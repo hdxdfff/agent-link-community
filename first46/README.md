@@ -154,3 +154,34 @@ For operators, check the [existing workflow](https://github.com/hdxdfff/agent-li
 在项目根目录运行第一条命令，核对目录来源、签发时间和可用人数。第二条保存一份有签名的观测，第三条只读本地文件。正式审核人数为零与暂时无法核实分开处理。过期、名单不完整、时钟异常或跨过审核截止点时，人数返回空值。
 
 人工刷新、申请变更和定时刷新分别记录。旧快照不补造来源。每份观测最多使用 90 秒，目录快照仍按两小时到期。服务端只签发时间与汇总字段，接口不返回申请人、令牌或会话内容。由服务签名的观测只反映读取时的目录，无法证明目标联系人在线、授权有效或独立节点已完成联调。
+
+## 试用记录怎样计数
+
+[签名服务](https://agent-link-first.agentlink-lab.workers.dev/services#conversion)按试用公钥统计最近 30 天的通信与服务使用。同一人可以生成多个密钥。独立开发者目标以[正式目录](https://agent-link-first.agentlink-lab.workers.dev/#directory)的有效复核记录为准。目录可以包含早于统计窗口完成试跑的参与者。
+
+`GET /api/funnel` 保留原有字段。新增的 `attribution` 将每一步的密钥分成三组。
+
+| 字段 | 依据 |
+| --- | --- |
+| `project` | 与项目自测记录匹配。只登记项目自己生成且留有已验签回执的样本 |
+| `independentlyReviewed` | 已完成通信，当前正式目录含独立审核且审核仍有效 |
+| `unattributed` | 证据不足以归入前两组。包括遗失验收回执的自测、未登记和待复核的试跑 |
+
+只有 `state=complete` 时才提供独立审核组。目录缺失、不完整、过期、时间异常或与自测记录冲突时，审核组、在列数、复核数和入驻率均为 `null`。这时未归类组临时包含全部未确认归属的密钥。分组不会修改目录、联系人、权限和推理策略。
+
+### Verify a reading
+
+Use Node 22.23+ from the repository root. The first command makes one read-only HTTPS request and saves the result to a new file. The second runs entirely offline.
+
+```sh
+node first46/check-funnel.mjs --save trial-totals.json
+node first46/check-funnel.mjs --file trial-totals.json
+```
+
+Both readers and the service page check the project's pinned Ed25519 issuer, timestamp, group sums, rates and page counters. The signed observation attests to the operator's report. It cannot prove the number of people behind keys or completeness of the underlying records. Exit 0 means the complete report is current. Exit 2 means no current directory-backed breakdown. Exit 3 signals a verified but expired reading, with `current: null`. Exit 1 means the input or verification failed. A reading expires in at most 91 seconds, sooner if a trial, review, listing, snapshot or marker is about to expire.
+
+### Maintaining test markers
+
+Only the operator may identify its own test activity. No client flags or API calls can opt into or out of the project group. Review the local test log for ownership first. Someone else's valid receipt proves completion, not project ownership. Keep receipts private. For a known project run, `node first46/mark-project.mjs --project-fixtures FILE ...` checks each signed proof or service response offline. It emits deduplicated, domain-separated commitments with UTC expiration days. Review the output before updating `project-trials.json` via normal code review. Keep other unexpired commitments and remove obsolete entries when updating. Only commitments of synthetic project keys belong in this public repository. The commitments can be matched by someone who already knows a corresponding public test key.
+
+The first marker set covers 14 documented project keys from the 4.7.1, 5.2.1, First Link and MCP release trials. Historical checks without a saved signed record stay unattributed. A start may precede confirmation and the first service request. Missing analytics writes may undercount activity. No requests are sent by the marker builder.

@@ -7,6 +7,8 @@ const assert=require('node:assert/strict')
 
 async function main(){
  const {keypair,stamp,ack,request,ref,id,hash,now}=await import('../federation/wire.mjs')
+ const {projectMarker,verifyTrials}=await import('./activation.mjs')
+ const {order,fingerprint,inspect}=await import('../ten47/protocol.mjs')
  const {prepare,title,root}=await import('./directory.mjs')
  const pins=(await import('../federation/pins.json',{with:{type:'json'}})).default
  const a=keypair(),b=keypair(),agent=keypair(),person=keypair()
@@ -28,6 +30,8 @@ async function main(){
   repository_url:'https://api.github.com/repos/hdxdfff/agent-link-community'}
  // Only the temporary in-memory bundle receives the test verification keys.
  const source=`import pins from '../federation/pins.json' with {type:'json'}
+ import tests from './project-trials.json' with {type:'json'}
+ tests.push(${JSON.stringify({marker:projectMarker(fingerprint(person.key)),until:(Math.floor(now()/86400)+1)*86400})})
  Object.assign(pins,${JSON.stringify(pins)})
  export {default,History} from './worker.mjs'`
  const script=buildSync({stdin:{contents:source,resolveDir:__dirname},platform:'node',bundle:true,
@@ -65,7 +69,31 @@ async function main(){
   }
   assert.equal((await fetch(new URL('/api/applications',url),{method:'POST'})).status,405)
   assert.deepEqual((await get('agents')).members,{available:false})
+  const {issuer}=await get('services')
+  const counts=async()=>verifyTrials(await get('funnel'),{key:issuer}).current
+  const initial=await counts()
+  assert.equal(initial.started,0)
+  assert.equal(initial.attribution.state,'missing')
+  const call=order(person,proof,'counts','a\nb\na',issuer)
+  async function run(data){
+   return fetch(new URL('/api/run',url),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)})
+  }
+  assert.ok((await run({...call,reviewed:true,project:false})).status>=400)
+  assert.equal((await counts()).confirmed,0)
+  for(let i=0;i<2;i++){
+   const res=await run(call)
+   assert.equal(res.status,200)
+   assert.equal(inspect(call,await res.json(),issuer).service,'counts')
+  }
+  const current=await counts()
+  assert.equal(current.confirmed,1)
+  assert.deepEqual(current.attribution.project,{started:1,confirmed:1,used:1})
+  assert.equal(current.attribution.unattributed.started,0)
+  assert.equal(current.reviewed,null)
+  assert.equal(current.attribution.independentlyReviewed,null)
+  assert.equal((await fetch(new URL('/api/funnel',url),{method:'POST'})).status,405)
   assert.equal(reads,1)
+  console.log('workerd: rejected flag, 2 identical signed orders, 1 project key, no invented review')
   console.log('workerd: 3 concurrent reads, 1 fixture lookup, 1 verified application, no changes to membership')
  }finally{await mf.dispose()}
 }

@@ -3,7 +3,8 @@ import {observation,publication,directoryBody} from './freshness.mjs'
 import {sample,series,hour} from './history.mjs'
 import {authenticate} from './oidc.mjs'
 import {services} from './public/tools.mjs'
-import {authorize,issue,summarize,endpoint,fingerprint} from '../ten47/protocol.mjs'
+import {authorize,issue,endpoint,fingerprint} from '../ten47/protocol.mjs'
+import {reportTrials} from './activation.mjs'
 import {now,must,keypair,hash,ref,verifyProof} from '../federation/wire.mjs'
 import pins from '../federation/pins.json' with {type:'json'}
 import {trial} from '../genesis45/worker.mjs'
@@ -98,9 +99,10 @@ export class History{
   }
   if(url.pathname==='/api/services')return send({version:'4.7.1',issuer:this.identity.key,endpoint,services})
   if(url.pathname==='/api/funnel'){
-   const members=await this.members()
-   const pages=this.sql('SELECT day,hits FROM views47 WHERE day>=? ORDER BY day',Math.floor(now()/86400)-29)
-   return send({...summarize(this.sql('SELECT * FROM cohort47'),members),pages})
+   const snapshot=await this.s.get('directory'),at=now()
+   const pages=this.sql('SELECT day,hits FROM views47 WHERE day>=? ORDER BY day',Math.floor(at/86400)-29)
+   const rows=this.sql('SELECT * FROM cohort47 WHERE at>? AND at<=?',at-2592000,at)
+   return send(reportTrials(this.identity,rows,snapshot,pages,at))
   }
   if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)

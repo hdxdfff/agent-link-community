@@ -1,3 +1,4 @@
+import {encodeReport,kind,fields,statusOf} from './activation.mjs'
 import {draw} from './plot.js'
 import {services,compute} from './tools.mjs'
 import {issuer} from './issuer.mjs'
@@ -60,19 +61,50 @@ go.onclick=async()=>{
   answer.textContent=e.message.includes('429')?'请求过多，请稍后重试。':'请检查网络、系统时间与本机存储权限后重试。'
  }finally{lock(false)}
 }
+let serial=0,timer,deadline=0
+function clearStats(message){
+ $('stats').replaceChildren()
+ $('breakdown').textContent=message
+ $('views').textContent=''
+}
+function expireStats(){
+ if(deadline&&deadline<=now()){
+  deadline=0
+  clearStats('统计已过期。点击“重新验签”获取最新数据。')
+ }
+}
+document.addEventListener('visibilitychange',expireStats)
+window.addEventListener('pageshow',expireStats)
 async function refresh(){
- const box=$('stats')
+ const seq=++serial,retry=$('verifyStats')
+ if(retry){retry.disabled=true;retry.textContent='核验中…'}
  try{
-  const r=await fetch('/api/funnel')
+  const r=await fetch('/api/funnel',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
   if(!r.ok)throw Error()
-  const s=await r.json()
+  const {observation,...s}=await r.json()
+  const signature=await check(observation,issuer,kind,fields)
+  if(signature.at!==s.at||signature.digest!==await hash(enc.encode(encodeReport(s)))||statusOf(s,now())==='stale')throw Error()
+  if(seq!==serial)return
+  const box=$('stats'),a=s.attribution
   box.replaceChildren()
-  for(const [k,label,rate] of [['started','发起通信'],['confirmed','通信完成','confirmationPct'],['used','调用服务','servicePct'],['listed','目录在列','listingPct'],['reviewed','独立复核']]){
+  for(const [k,label,rate] of [['started','发起通信'],['confirmed','通信完成','confirmationPct'],['used','调用服务','servicePct'],['listed','目录在列','listingPct'],['reviewed','已独立复核']]){
    const p=document.createElement('p'),b=document.createElement('b')
    b.textContent=s[k]??'—'
    p.append(label,b,s[rate]!=null?s[rate]+'%':'');box.append(p)
   }
-  $('views').textContent='首页与服务页共 '+s.pages.reduce((a,x)=>a+x.hits,0)+' 次页面请求，含重复访问与自动化流量。目录同步不可用时显示 —。'
- }catch{box.textContent='统计暂不可用，请刷新页面重试。'}
+  const detail=a.state==='complete'
+   ?'已独立复核 '+a.independentlyReviewed.confirmed+' 把'
+   :a.state==='conflict'?'复核记录冲突，暂不显示目录数字':'目录暂不可核验，暂不显示目录数字'
+  $('breakdown').textContent='完成通信的密钥中，已确认项目自测 '+a.project.confirmed+' 把，未归类 '+a.unattributed.confirmed+' 把，'+detail+'。'
+  $('views').textContent='统计已验签 · '+new Date(s.at*1000).toLocaleString('zh-CN')+'。首页与服务页共 '+s.pages.reduce((n,x)=>n+x.hits,0)+' 次请求，含重复访问和自动化流量。'
+  clearTimeout(timer)
+  deadline=a.validBefore
+  timer=setTimeout(expireStats,Math.max(0,deadline*1000-Date.now()+20))
+ }catch{
+  if(seq===serial){clearTimeout(timer);deadline=0;clearStats('统计暂不可核验。请稍后点击“重新验签”。')}
+ }finally{
+  if(retry&&serial===seq){retry.disabled=false;retry.textContent='重新验签'}
+ }
 }
+$('verifyStats')?.addEventListener('click',refresh)
 refresh()
