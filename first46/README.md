@@ -209,4 +209,16 @@ Only the operator may identify its own test activity. No client flags or API cal
 
 The first 14 markers cover documented project keys from the 4.7.1, 5.2.1, First Link and MCP release trials. One additional marker covers the English entry and cross-language restoration check. Its three downloads represent the same key. Historical checks without a saved signed record stay unattributed. A start may precede confirmation and the first service request. Missing analytics writes may undercount activity. No requests are sent by the marker builder.
 
+Before closing a release, check the retained operator receipts. Pass only files that match the project test log. The check reads local files, prints totals and exits with 0 for no changes, 2 for pending changes or 1 for a rejected input. A valid receipt from a participant must never be used to classify them as a project test.
+
+```sh
+node first46/mark-project.mjs --check-project TEST_A.json TEST_B.json
+node first46/mark-project.mjs --prepare-project ../candidate.json TEST_A.json TEST_B.json
+git diff --no-index -- first46/project-trials.json ../candidate.json
+```
+
+The second command creates a new file only after checking the entire batch. It deduplicates trial keys, preserves longer deadlines, drops expired registry entries and rejects stale submissions or more than 1,024 active commitments. Review the candidate before copying it into the registry. Run the first command again and require zero pending changes. Publishing the reviewed change is a separate step. Compare signed totals before and after deployment and keep both observations with the release record.
+
+The December 28 update covers two A2A Starter 1.1 trials and four Developer Kit 1.4 callbacks on Ubuntu and Windows. The public commitments contain no receipts or trial content. All six were operated by the project and give no independent participation credit.
+
 Save a signed directory observation with [First Link 1.4.0](../first52/README.md#save-a-signed-point-in-time-directory-receipt). The public endpoint receives no draft or account query. A historical observation does not authorize contact. [中文说明](../first52/README.md#保存带签名的目录回执)
