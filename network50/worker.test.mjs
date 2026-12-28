@@ -19,6 +19,99 @@ function user(name,root=keypair()){
  return {k,root,name,act:(op,target,fields={})=>({msg:msg(op,{...(target?{target:target.k.key}:{}),...fields})}),
   bind(prior=''){const m=msg('enroll',{card,prior,root:root.key});return {msg:m,recovery:stamp(root,'bind50',{digest:ref(m),aud})}}}
 }
+test('invitation counters belong only to the verified owner and count a new direction once',()=>{
+ const run=init(),a=user('alice'),b=user('bobby')
+ for(const x of [a,b])run('enroll',x.bind())
+ const mine=x=>run('list',x.act('list')).invitationWindow
+ const start=mine(a)
+ assert.deepEqual(start,{limit:20,remaining:20,resetAt:0,observedAt:start.observedAt})
+ const before=now()
+ const incoming=run('invite',a.act('invite',b))
+ assert.equal(incoming.invitationWindow,undefined)
+ const first=mine(a)
+ assert.equal(first.remaining,19)
+ assert.ok(first.resetAt>=before+86401&&first.resetAt<=now()+86401)
+ assert.equal(mine(b).remaining,20)
+ run('invite',a.act('invite',b))
+ run('drop',a.act('drop',b))
+ const again=mine(a)
+ assert.equal(again.remaining,19)
+ assert.equal(again.resetAt,first.resetAt)
+ assert.equal(run('find',b.act('find',undefined,{name:a.name})).invitationWindow,undefined)
+ assert.throws(()=>run('list',b.act('list',undefined,{name:a.name})),{status:403})
+ assert.throws(()=>run('list',a.act('list',b)))
+ const replay=a.act('list')
+ run('list',replay)
+ assert.throws(()=>run('list',replay),{status:409})
+ const rotated=user(a.name,a.root)
+ run('enroll',rotated.bind(a.k.key))
+ assert.throws(()=>run('list',a.act('list')),{status:403})
+})
+test('full invitation window has a precise boundary, no extension and no effect on existing links',()=>{
+ const run=init(),a=user('alice'),b=user('bobby'),c=user('carol')
+ for(const x of [a,b,c])run('enroll',x.bind())
+ for(let i=0;i<20;i++){
+  run('invite',a.act('invite',b))
+  if(i!==19)run('drop',a.act('drop',b))
+ }
+ const check=()=>run('list',a.act('list')).invitationWindow
+ const last=check()
+ assert.equal(last.remaining,0)
+ assert.equal(run('invite',a.act('invite',b)).sent,true)
+ assert.throws(()=>run('invite',a.act('invite',c)),e=>e.status===429&&e.retryAfter===last.resetAt-e.observedAt)
+ assert.equal(check().resetAt,last.resetAt)
+ assert.equal(run('list',c.act('list')).people.length,0)
+ assert.ok(run('invite',b.act('invite',a)).epoch)
+ const t=now()
+ run.db.sql('UPDATE rates SET expiry=? WHERE bucket=?',t,'invite/'+a.k.key)
+ // Match the strict expiry < t comparison of all existing rate buckets.
+ assert.equal(run.db.apply('list',a.act('list'),t,'test').invitationWindow.resetAt,t+1)
+ const fresh=run.db.apply('list',a.act('list'),t+1,'test').invitationWindow
+ assert.deepEqual(fresh,{limit:20,remaining:20,resetAt:0,observedAt:t+1})
+ assert.equal(run.db.apply('invite',a.act('invite',c),t+1,'test').sent,true)
+})
+test('only owner window exhaustion carries a private retry delay over HTTP',async()=>{
+ const run=init(),a=user('alice'),b=user('bobby')
+ for(const x of [a,b])run('enroll',x.bind())
+ const names=run.db
+ names.db.getAlarm=async()=>1
+ names.db.transactionSync=f=>{
+  names.sql('BEGIN')
+  try{const v=f();names.sql('COMMIT');return v}
+  catch(e){names.sql('ROLLBACK');throw e}
+ }
+ const post=(op,body)=>names.fetch(new Request(aud+'/v1/'+op,{method:'POST',body:JSON.stringify(body)}))
+ const call=()=>post('invite',a.act('invite',b))
+ const unsigned=await post('list',{})
+ assert.equal(unsigned.status,400)
+ assert.equal((await unsigned.json()).invitationWindow,undefined)
+ const other=await post('list',b.act('list',undefined,{name:a.name}))
+ assert.equal(other.status,403)
+ assert.equal((await other.json()).invitationWindow,undefined)
+ for(let i=0;i<48;i++)names.sql('INSERT INTO edges VALUES(?,?,?,NULL)','external'+i,b.k.key,id())
+ const full=await call()
+ assert.equal(full.status,429)
+ assert.equal(full.headers.get('Retry-After'),null)
+ assert.equal(full.headers.get('AgentLink-Limit'),null)
+ assert.equal(run('list',a.act('list')).invitationWindow.remaining,20)
+ names.sql('DELETE FROM edges')
+ const expiry=now()+900
+ names.sql('INSERT INTO rates VALUES(?,?,?)','invite/'+a.k.key,expiry,20)
+ const before=now()
+ const blocked=await call(),seconds=Number(blocked.headers.get('Retry-After'))
+ assert.equal(blocked.status,429)
+ assert.deepEqual(await blocked.json(),{error:'rejected'})
+ assert.equal(blocked.headers.get('AgentLink-Limit'),'invitation')
+ assert.equal(blocked.headers.get('Cache-Control'),'no-store')
+ assert.ok(seconds>=expiry+1-now()&&seconds<=expiry+1-before)
+ const status=await post('list',a.act('list'))
+ assert.equal(status.status,200)
+ assert.equal(status.headers.get('Cache-Control'),'no-store')
+ const page=await status.json()
+ assert.deepEqual(page.people,[])
+ assert.equal(page.invitationWindow.resetAt,expiry+1)
+ assert.equal(page.invitationWindow.remaining,0)
+})
 test('rotating the device retains the name but invalidates old sessions and inbound grants',()=>{
  const run=init(),a=user('alice'),b=user('bobby')
  const body=a.bind()

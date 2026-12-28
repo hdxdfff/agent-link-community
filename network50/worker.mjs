@@ -5,7 +5,16 @@ import {validate} from '../open48/protocol.mjs'
 import {createPublicKey,verify} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 export const origin='https://agent-link-names.agentlink-lab.workers.dev'
-const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+const json=(x,status=200,headers={})=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}})
+const inviteLimit=20,inviteSeconds=86400
+class InvitationLimit extends Error{
+ constructor({resetAt,observedAt}){
+  super('Invitation window full')
+  this.status=429
+  this.observedAt=observedAt
+  this.retryAfter=resetAt-observedAt
+ }
+}
 const ops={...fields51,enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target'}
 function proof(msg,op,t){
  must(Object.hasOwn(ops,op))
@@ -33,6 +42,11 @@ export class Names{
  rate(bucket,t,seconds,max){
   this.sql('INSERT INTO rates VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET n=n+1',bucket,t+seconds)
   must(this.one('SELECT n FROM rates WHERE bucket=?',bucket).n<=max,429)
+ }
+ invitationWindow(k,t){
+  const row=this.one('SELECT n,expiry FROM rates WHERE bucket=? AND expiry>=?','invite/'+k,t)
+  // Rows remain active through their expiry second. A read must never start a window.
+  return {limit:inviteLimit,remaining:Math.max(0,inviteLimit-(row?.n??0)),resetAt:row?row.expiry+1:0,observedAt:t}
  }
  apply(op,{msg,recovery,service},t,ip){
   const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
@@ -76,7 +90,7 @@ export class Names{
   }
   if(op==='list'){
    const people=this.sql('SELECT * FROM users WHERE k IN (SELECT a FROM edges WHERE b=? UNION SELECT b FROM edges WHERE a=?) ORDER BY name LIMIT 100',k,k)
-   return {people:people.map(u=>details(u,edge(k,u.k),edge(u.k,k)))}
+   return {people:people.map(u=>details(u,edge(k,u.k),edge(u.k,k))),invitationWindow:this.invitationWindow(k,t)}
   }
   const remote=this.one('SELECT * FROM users WHERE k=?',b)
   must(remote,404)
@@ -86,7 +100,9 @@ export class Names{
    return {ok:true}
   }
   if(op==='invite'&&!edge(k,b)){
-   this.rate('invite/'+k,t,86400,20)
+   const window=this.invitationWindow(k,t)
+   if(!window.remaining)throw new InvitationLimit(window)
+   this.rate('invite/'+k,t,inviteSeconds,inviteLimit)
    must(this.one('SELECT COUNT(*) AS n FROM edges WHERE a=? OR b=?',k,k).n<95,429)
    must(this.one('SELECT COUNT(*) AS n FROM edges WHERE b=?',b).n<48,429)
    this.sql('INSERT INTO edges VALUES(?,?,?,NULL)',k,b,id)
@@ -125,7 +141,10 @@ export class Names{
    // Never turn a committed send into a reported failure if an idle socket closed.
    try{notify(this,op,body.msg.p,result)}catch{}
    return json(result)
-  }catch(e){return json({error:'rejected'},e.status||400)}
+  }catch(e){
+   if(e instanceof InvitationLimit)return json({error:'rejected'},429,{'AgentLink-Limit':'invitation','Retry-After':String(e.retryAfter)})
+   return json({error:'rejected'},e.status||400)
+  }
  }
 }
 export default {async fetch(req,env){
