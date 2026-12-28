@@ -163,6 +163,21 @@
         "JavaScript",
         "Python"
       ]
+    },
+    {
+      "id": "choice",
+      "version": "1.4.1",
+      "archive": "/sdk/AgentLink-Choice-1.4.1.zip",
+      "bytes": 277230,
+      "sha256": "8ed52315d3191ac2ba820525514e55b22d5c64166391d5545596f64603b717fa",
+      "checksums": "/sdk/Choice-1.4.1-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.1/first52/choice/CONTACT.md",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.4.1",
+      "offlineExample": false,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
     }
   ]
 }

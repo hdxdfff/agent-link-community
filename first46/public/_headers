@@ -160,3 +160,9 @@
   Content-Disposition: attachment; filename="AgentLink-Developer-Kit-1.6.0.zip"
 /sdk/Developer-1.6-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Choice-1.4.1.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Choice-1.4.1.zip"
+/sdk/Choice-1.4.1-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

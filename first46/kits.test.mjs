@@ -20,9 +20,10 @@ const files=[
   ['first-link','1.4.0','First-Link','first-link-v1.4.0','first52',32257,'d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c','Connect-SHA256SUMS.txt'],
   ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt'],
   ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt'],
-  ['request-index','1.0.0','Request-Index','request-index-v1.0.0','first52/lab/decisions',24903,'a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712','Index-1.0-SHA256SUMS.txt']
+  ['request-index','1.0.0','Request-Index','request-index-v1.0.0','first52/lab/decisions',24903,'a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712','Index-1.0-SHA256SUMS.txt'],
+  ['choice','1.4.1','Choice','agent-link-choice-v1.4.1','first52/choice/CONTACT.md',277230,'8ed52315d3191ac2ba820525514e55b22d5c64166391d5545596f64603b717fa','Choice-1.4.1-SHA256SUMS.txt']
 ]
-test('the machine-readable index is static metadata for the eleven fixed release archives',()=>{
+test('the machine-readable index is static metadata for the twelve fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
   assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
   assert.equal(manifest.kits.length,files.length)
@@ -33,8 +34,9 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
   const file='AgentLink-'+name+'-'+version+'.zip'
   const archive='/sdk/'+file
   const checksums='/sdk/'+sum
-  assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:gh+'/tree/'+tag+'/'+dir,
-      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:id==='local-a2a'?['Python']:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
+  const reference=gh+(id==='choice'?'/blob/':'/tree/')+tag+'/'+dir
+  assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:reference,
+      release:gh+'/releases/tag/'+tag,offlineExample:id!=='choice',languages:id==='local-a2a'?['Python']:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
   const data=read('./public'+archive)
   assert.equal(data.length,bytes)
   assert.equal(createHash('sha256').update(data).digest('hex'),sha256)
@@ -57,6 +59,14 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
         assert.ok(section.includes(hint))
     }
     if(id==='request-index')for(const hint of ['index/README.md','request-index-v1.0.0/first52/lab/decisions'])assert.ok(section.includes(hint))
+    if(id==='choice'){
+      const paragraph=section.split('\n').filter(line=>line.includes(']('+web+archive+')'))
+      assert.equal(paragraph.length,1)
+      const cn=section===sections[0]
+      for(const hint of [reference+(cn?'#中文操作)':')'),'Python 3.10+','Node.js 22.12+',
+        '`meet`','`check-history`','`restore-proof`',cn?'不调用模型':'without a model'])
+        assert.ok(paragraph[0].includes(hint),hint)
+    }
     if(id==='local-a2a') {
       assert.ok(section.includes('python -IB connect.py check'))
       assert.ok(section.includes('local-http-v1.0.0/first52/a2a/local_http'))
