@@ -9,7 +9,9 @@
 | 一台电脑双向通信 · One laptop | [中文](pilot/hosted/README.md#中文步骤) · [Public visit](pilot/hosted/README.md) | Check a reply in each direction with a project relay. A booking grants no work. |
 | 两个独立运营者 · Two relays | [交换临时地址](pilot/MEET.md#中文步骤) · [Two-party guide](pilot/MEET.md) | Compare both identities, approve separately and verify the two signed completions. |
 
-**[Operator Check 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0)
+**[Operator Check 1.5.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.5.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.5-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.5.0)
+
+[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
 [自愿登记](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#自愿公开登记)单独确认，普通试用保持私密。综合包 1.5 含本地 A2A、双向服务核验和 Operator Check 1.4。运行 `node start.mjs --meet --zh` 可先离线演练。Developer Kit 1.5 includes Local A2A, service receipts and Operator Check 1.4. From the kit root, run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy both editable callbacks.
 

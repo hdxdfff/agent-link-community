@@ -1,4 +1,4 @@
-"""Build Operator Check 1.4.0 offline. Input is an explicit public source list."""
+"""Build Operator Check 1.5.0 offline. Input is an explicit public source list."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -8,8 +8,8 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "AgentLink-Operator-Check-1.4.0"
-WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.4.0/"
+NAME = "AgentLink-Operator-Check-1.5.0"
+WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/"
 FILES = """
 mesh/vendor/LICENSE mesh/vendor/nacl-fast.cjs mesh/wire.mjs mesh/agent.mjs
 resident/verify.mjs resident/protocol.mjs joint/evidence.mjs
@@ -25,6 +25,8 @@ pilot/LOCAL.md pilot/visitor.mjs pilot/check/visit.mjs pilot/check/visitor.test.
 pilot/check/verify_visit.py python/agentlink_messenger/_wire.py python/agentlink_messenger/operator_trial.py
 pilot/hosted/cli.mjs pilot/hosted/session.mjs pilot/hosted/policy.mjs pilot/hosted/remote.mjs
 pilot/hosted/project.mjs pilot/hosted/project.json pilot/hosted/README.md
+pilot/hosted/NOTE.md pilot/hosted/note.mjs pilot/hosted/note-thread.mjs pilot/hosted/note-session.mjs
+pilot/hosted/note-command.mjs pilot/hosted/note-cli.mjs pilot/hosted/note.test.mjs pilot/check/verify_note.py
 pilot/hosted/fixture.mjs pilot/hosted/service.mjs pilot/hosted/service.test.mjs pilot/hosted/session.test.mjs
 """.split()
 
@@ -48,6 +50,7 @@ def assemble():
         data[name] = raw
     data["README.md"] = data["pilot/check/README.md"].replace(b"](../", b"](pilot/")
     data["visit.mjs"] = b"#!/usr/bin/env node\nimport './pilot/hosted/cli.mjs'\n"
+    data["visit-note.mjs"] = b"#!/usr/bin/env node\nimport './pilot/hosted/note-cli.mjs'\n"
     data["meet.mjs"] = b"#!/usr/bin/env node\nimport './pilot/meet-cli.mjs'\n"
     data["python/agentlink_messenger/__init__.py"] = b'"""Offline operator evidence subset, not the full Messenger SDK."""\n'
     for name, raw in data.items():

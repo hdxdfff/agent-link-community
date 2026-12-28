@@ -2,6 +2,7 @@
 // descriptor can demonstrate possession but cannot replace either identity.
 import {check,exact,must,now,ref} from '../../mesh/wire.mjs'
 import {url,policy,pins,schedule,verifyReply} from './policy.mjs'
+import {notePath,readNoteResponse} from './note.mjs'
 
 export function checkInfo(data,expected){
  exact(data,'pin policy info controller')
@@ -47,4 +48,10 @@ export async function sendIntent(q,expected,transport=fetch){
  const value=await receive('/v1/visit',{method:'POST',headers:{'content-type':'application/json'},
   body:JSON.stringify(q)},transport)
  return {value,view:verifyReply(q,value,expected)}
+}
+export async function requestNote(q,expected,transport=fetch){
+ pins(expected)
+ const result=await receive(notePath,{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify(q)},transport)
+ return readNoteResponse(q,expected,result)
 }

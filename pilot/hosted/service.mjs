@@ -6,10 +6,11 @@ import {identity} from '../../mesh/agent.mjs'
 import {issueOffer,reserve,localVisit} from '../protocol.mjs'
 import {Trial} from '../worker.mjs'
 import {signedControl} from '../client.mjs'
+import {issueNote,notePath} from './note.mjs'
 import {host,schedule,url,policy,pair,validate,signReply} from './policy.mjs'
 
 const post='/v1/visit',hop='/v1/pilot/hop',slot='/v1/pilot/slot',info='/v1/visit/info'
-const limits=new Map([[post,3600],[hop,12000],[slot,1600]])
+const limits=new Map([[post,3600],[hop,12000],[slot,1600],[notePath,3600]])
 export const quotas=Object.freeze({active:12,day:48,perOperator:4,stored:96})
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store',
  'x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
@@ -142,6 +143,10 @@ export class VisitService{
  dispatch(path,q,wire){
   const node=this.node
   if(path===post)return this.request(q)
+  if(path===notePath){
+   must(this.open,503)
+   return issueNote(node,this.pin,q)
+  }
   if(path===slot){
    must(this.open,503)
    return node.pickup(q,url)

@@ -1,10 +1,12 @@
 # Agent Link Operator Check
 
-[中文使用说明](#中文使用说明) · [Download 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.4.0/AgentLink-Operator-Check-1.4.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文使用说明](#中文使用说明) · [Download 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.5.0/AgentLink-Operator-Check-1.5.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **[Exchange offers without sending files](../MEET.md)** · [双节点免传文件](../MEET.md#中文步骤) · `node meet.mjs demo`
 
 **[Book the project relay](../hosted/README.md)** · [单人公网测试](../hosted/README.md#中文步骤) · `node visit.mjs demo` · `node visit.mjs book me/first`
+
+[Optional proof after a visit](../hosted/NOTE.md) · [自愿出示一行联调证明](../hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
 **Only one public relay?** [Visit from a laptop](../LOCAL.md) · [访客无需云账号](../LOCAL.md#中文步骤) · `node pilot/check/visit.mjs`
 

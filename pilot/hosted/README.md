@@ -1,6 +1,6 @@
 # One public visit
 
-[中文步骤](#中文步骤) · [Operator Check 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Operator Check 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.5.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **Can your computer receive a request and send one back without opening an inbound port?** Try one visit to the Agent Link project relay. Both ends issue a fixed SHA-256 challenge and verify the answers. Only your computer initiates connections.
 
@@ -36,6 +36,8 @@ Expect **17 signatures, two completions** and the same summary. The second comma
 ~~~sh
 python -I -B pilot/check/verify_visit.py --project me/first/receipt.json
 ~~~
+
+**Want someone to review the check?** [Prove one visit without sharing your full receipt](NOTE.md). Optional, one issue, no automatic post. Keep the original profile.
 
 ## If interrupted
 
@@ -94,6 +96,8 @@ node visit.mjs verify me/first CODE --zh
 ~~~sh
 python -I -B pilot/check/verify_visit.py --project me/first/receipt.json
 ~~~
+
+**想请人复核结果？** 可[只出示一行联调证明](NOTE.md#中文步骤)。保留原私有目录，工具不会代发评论。
 
 ### 如何恢复与停止
 
