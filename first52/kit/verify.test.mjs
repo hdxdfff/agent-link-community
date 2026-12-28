@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.3.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.4.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.3.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.4.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,175)
+ assert.equal(r.checkedFiles,224)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
@@ -129,7 +129,8 @@ test('missing, oversized, corrupt, additional and linked records are all refused
 test('a changed manifest, client, example or operator file stops before opening a trial',()=>{
  for(const name of ['BUNDLED.sha256','assistant/agent-link-mcp.mjs','beacon/task-issuer.json',
   'beacon/task.mjs','beacon/sample-tasks/cancel.json','operator/pilot/worker.mjs','a2a/first52/__init__.py',
-  'connect/first-link.mjs','connect/first_link.py','templates/my_agent.py','operator/meet.mjs']){
+  'connect/first-link.mjs','connect/first_link.py','templates/my_agent.py','operator/meet.mjs',
+  'http/connect.py','index/receipt_index.mjs','assistant/services/dispute.json','local/service_check.py']){
   const p=join(dir,name)
   const prior=readFileSync(p)
   try{
@@ -140,6 +141,110 @@ test('a changed manifest, client, example or operator file stops before opening 
   }finally{writeFileSync(p,prior)}
  }
 })
+const demo=join(dir,'assistant','services')
+function paired(name){
+ const p=join(dir,name)
+ mkdirSync(p)
+ for(const n of ['codes.txt','first.json','return.json'])copyFileSync(join(demo,n),join(p,n))
+ return p
+}
+test('the offline service example distinguishes two acceptances from one later-selected dispute',()=>{
+ const before=readdirSync(dir)
+ const text=run(['--services','--json'])
+ const r=JSON.parse(text)
+ assert.equal(r.source,'sample')
+ assert.equal(r.publicConnections+r.modelCalls,0)
+ assert.equal(r.authorization,'none')
+ assert.equal(r.accepted.signatures,10)
+ assert.equal(r.accepted.acceptedBothWays,true)
+ assert.equal(r.contested.signatures,11)
+ assert.equal(r.contested.outcome,'review_required')
+ assert.equal(r.contested.acceptedBothWays,null)
+ assert.doesNotMatch(text,/[a-f0-9]{64}|selectionSha256|\.json|[A-Za-z0-9_-]{40}/)
+ assert.match(run(['--services','--zh']),/双方各自签过验收[\s\S]+人工复核/)
+ assert.match(run(['--services']),/Each side signed[\s\S]+Review required/)
+ assert.deepEqual(readdirSync(dir),before)
+})
+test('selected service history is offline, opt-in, and survives a move and different filenames',()=>{
+ const p=paired('original-pair')
+ const text=run(['--services','original-pair','--json'])
+ assert.doesNotMatch(text,/[a-f0-9]{64}|selectionSha256|\.json|original-pair/)
+ const r=JSON.parse(text)
+ assert.equal(r.source,'selected')
+ assert.equal(r.modelCalls+r.publicConnections,0)
+ assert.equal(r.report.independentOperators,null)
+ assert.equal(r.selectionMatched,null)
+ assert.equal(r.report.inferenceChecked,false)
+ assert.equal(r.report.signatures,10)
+ assert.equal(r.report.acceptedBothWays,true)
+ const key=JSON.parse(run(['--services','original-pair','--keep','--json'])).selectionSha256
+ assert.match(key,/^[a-f0-9]{64}$/)
+ assert.match(run(['--services','original-pair','--keep']),new RegExp('node start.mjs --services original-pair '+key))
+ const moved=join(dir,'other-machine')
+ mkdirSync(moved)
+ for(const [a,b] of [['codes.txt','codes.txt'],['first.json','回执 2.json'],['return.json','1.json']]){
+  copyFileSync(join(p,a),join(moved,b))
+ }
+ const out=run(['--services','other-machine',key,'--json'])
+ assert.equal(JSON.parse(out).selectionMatched,true)
+ assert.deepEqual(JSON.parse(out).report,r.report)
+ assert.equal(out.includes(key),false)
+ run(['--services','other-machine','0'.repeat(64)],1)
+ writeFileSync(join(moved,'1.json'),Buffer.concat([readFileSync(join(moved,'1.json')),Buffer.from('\n')]))
+ run(['--services','other-machine',key],1)
+})
+test('a new signed decision cannot pass the old selection check, even for the same requests',()=>{
+ const p=paired('mixed')
+ const key=JSON.parse(run(['--services','mixed','--keep','--json'])).selectionSha256
+ copyFileSync(join(demo,'dispute.json'),join(p,'also.json'))
+ assert.match(run(['--services','mixed',key],1),/No service verdict/)
+ const r=JSON.parse(run(['--services','mixed','--json'])).report
+ assert.equal(r.outcome,'review_required')
+ assert.equal(r.acceptedBothWays,null)
+ assert.equal(r.verified,false)
+ assert.equal(r.signaturesVerified,true)
+ assert.match(run(['--services','mixed','--zh']),/人工复核/)
+ copyFileSync(join(demo,'dispute.json'),join(p,'first.json'))
+ unlinkSync(join(p,'also.json'))
+ run(['--services','mixed',key],1)
+})
+test('missing, unrelated and ambiguous files do not disappear from a selected directory',()=>{
+ for(const kind of ['absent','missing-code','trailing','extra-file','subdir','hard','code-hard','tamper','many','large']){
+  const name='folder-'+kind, p=paired(name)
+  const first=join(p,'first.json'),code=join(p,'codes.txt')
+  if(kind==='absent')unlinkSync(first)
+  if(kind==='missing-code')unlinkSync(code)
+  if(kind==='trailing')writeFileSync(code,readFileSync(code,'utf8')+'\n\n')
+  if(kind==='extra-file')writeFileSync(join(p,'skip.txt'),'no')
+  if(kind==='subdir')mkdirSync(join(p,'skip.json'))
+  if(kind==='hard')linkSync(first,join(tmp,'alias-r'))
+  if(kind==='code-hard')linkSync(code,join(tmp,'alias-c'))
+  if(kind==='tamper')writeFileSync(first,'{"unexpected":"do not echo"}')
+  if(kind==='large')writeFileSync(first,Buffer.alloc(16385))
+  if(kind==='many')for(let i=0;i<95;i++)copyFileSync(first,join(p,i+'.json'))
+  assert.match(run(['--services',name,'--json'],1),/No service verdict/)
+ }
+})
+test('duplicate history files never increase acceptance totals or reuse a selection pin',()=>{
+ const p=paired('dup-pair')
+ const key=JSON.parse(run(['--services','dup-pair','--keep','--json'])).selectionSha256
+ copyFileSync(join(p,'first.json'),join(p,'copy.json'))
+ run(['--services','dup-pair',key],1)
+ const r=JSON.parse(run(['--services','dup-pair','--json'])).report
+ assert.equal(r.signatures,10)
+ assert.equal(r.requests,2)
+ assert.equal(r.duplicates,1)
+ assert.equal(r.acceptedBothWays,true)
+})
+test('mixed flags, escaping paths and component names fail before verification or a public request',()=>{
+ for(const name of ['../my-history','C:outside','\\\\example\\a','http','INDEX','assistant','new.json','--keep','--live'])
+  run(['--services',name],1)
+ for(const args of [['--services','original-pair','--live','name'],['--services','original-pair','--keep','--keep'],
+  ['--services','original-pair','--json','--zh'],['--services','--services'],['--services','original-pair','sample'],
+  ['--connect','http'],['--examples','Index']])run(args,1)
+})
+
+
 test('local operator exercise records two completions, one cancellation and one withdrawn visit',()=>{
  const r=JSON.parse(run(['--json','--operator']))
  assert.equal(r.independentOperatorConfirmed,false)

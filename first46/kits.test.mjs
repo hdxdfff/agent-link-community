@@ -15,13 +15,14 @@ const files=[
   ['assistant-check','1.4.0','First-Link-MCP','first-link-mcp-v1.4.0','first52',85810,'7e8efd440f0af7960e215b48b0412e6201fd7526a7653bafef353c3ee702772f','MCP-1.4-SHA256SUMS.txt'],
   ['local-check','1.3.0','Local-Check','first-link-local-v1.3.0','first52/localcheck',81662,'5806147315c5d3fb82ff49f94d973d179942acd7ca29b6e73941afd3a6dd58ea','Local-1.3-SHA256SUMS.txt'],
   ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
-  ['developer-kit','1.3.0','Developer-Kit','developer-kit-v1.3.0','first52/kit',518759,'f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf','Developer-1.3-SHA256SUMS.txt'],
+  ['developer-kit','1.4.0','Developer-Kit','developer-kit-v1.4.0','first52/kit',623954,'edc1575113aba530cfbc21c669f1a61e544556905e6c13f50d84ef7abc17b4b9','Developer-1.4-SHA256SUMS.txt'],
   ['local-visit','1.4.0','Operator-Check','operator-check-v1.4.0','pilot/hosted',159757,'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419','Meet-SHA256SUMS.txt'],
   ['first-link','1.4.0','First-Link','first-link-v1.4.0','first52',32257,'d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c','Connect-SHA256SUMS.txt'],
   ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt'],
-  ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt']
+  ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt'],
+  ['request-index','1.0.0','Request-Index','request-index-v1.0.0','first52/lab/decisions',24903,'a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712','Index-1.0-SHA256SUMS.txt']
 ]
-test('the machine-readable index is static metadata for the ten fixed release archives',()=>{
+test('the machine-readable index is static metadata for the eleven fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
   assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
   assert.equal(manifest.kits.length,files.length)
@@ -55,6 +56,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
         'first-link-mcp-v1.4.0/first52/SERVICES.md','first-link-local-v1.3.0/first52/localcheck'])
         assert.ok(section.includes(hint))
     }
+    if(id==='request-index')for(const hint of ['index/README.md','request-index-v1.0.0/first52/lab/decisions'])assert.ok(section.includes(hint))
     if(id==='local-a2a') {
       assert.ok(section.includes('python -IB connect.py check'))
       assert.ok(section.includes('local-http-v1.0.0/first52/a2a/local_http'))
@@ -63,7 +65,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       assert.ok(section.includes('python -IB check.py'))
       assert.ok(section.includes('/tree/a2a-examples-v1.0.0/first52/examples'))
     }
-    if(id==='developer-kit')for(const hint of ['node start.mjs --examples my-code','node start.mjs --connect my-agent','node start.mjs --meet','--reopen','--review','--directory','developer-kit-v1.3.0/first52/kit/README.md#'])assert.ok(section.includes(hint),hint)
+    if(id==='developer-kit')for(const hint of ['node start.mjs --services','node start.mjs --services my-history --keep','node start.mjs --examples my-code','node start.mjs --connect my-agent','node start.mjs --meet','--reopen','--review','--directory','developer-kit-v1.4.0/first52/kit/README.md#'])assert.ok(section.includes(hint),hint)
     if(id==='local-visit')for(const hint of ['node meet.mjs demo','operator-check-v1.4.0/pilot/MEET.md','node visit.mjs demo','node visit.mjs book me/first','node visit.mjs approve me/first CODE','node visit.mjs verify me/first CODE','operator-check-v1.4.0/pilot/hosted/README.md'])assert.ok(section.includes(hint))
     assert.ok(section.includes('TASK_STATE_CANCELED')&&section.includes('TASK_STATE_COMPLETED'))
   }
@@ -101,6 +103,7 @@ test('the 1.1 developer bundle and its draft flow remain downloadable under the 
 })
 
 for(const [name,checksums,pin] of [
+  ['AgentLink-Developer-Kit-1.3.0.zip','Developer-1.3-SHA256SUMS.txt','f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf'],
   ['AgentLink-Local-Check-1.2.0.zip','Local-SHA256SUMS.txt','b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98'],
   ['AgentLink-First-Link-MCP-1.3.0.zip','MCP-SHA256SUMS.txt','b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8'],
   ['AgentLink-A2A-Starter-1.0.0.zip','SHA256SUMS.txt','ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'],

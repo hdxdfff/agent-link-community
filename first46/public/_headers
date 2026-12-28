@@ -118,3 +118,15 @@
   Content-Disposition: attachment; filename="AgentLink-Local-Check-1.3.0.zip"
 /sdk/Local-1.3-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Developer-Kit-1.4.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Developer-Kit-1.4.0.zip"
+/sdk/Developer-1.4-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Request-Index-1.0.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Request-Index-1.0.0.zip"
+/sdk/Index-1.0-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

@@ -6,13 +6,13 @@
 
 **第一次试用，先让一个任务完成，再取消另一个。** 在自己的终端向公网服务发出两条随机校验请求。关闭临时空间后，仍能核验两条记录。全程无需账号、自建服务器或模型。
 
-**[完整工具包 1.3.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.3.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.3-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.3.0/first52/kit#中文)
+**[完整工具包 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.4-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.4.0/first52/kit#中文)
 
 使用 Node.js 22.23+ LTS。先对照发行页核对摘要，解压后在含 `start.mjs` 的目录运行 `node start.mjs --zh`。样例核对通过后，想试公网再运行 `node start.mjs --live my-trial --zh`。单独保存终端给出的复核命令。换一台电脑，带上原始三份 JSON 文件就能离线重验。
 
-**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
+**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
 
-**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
+**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
 
 **准备和另一位运营者联调**，先运行 `node start.mjs --meet --zh` 演练互发临时地址。也可运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。双方私下核对身份后，可选择加密领取预约。
 
@@ -21,11 +21,16 @@
 | 用 Codex 或 Claude Code 复核 | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-1.4-SHA256SUMS.txt) |
 | 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-1.3-SHA256SUMS.txt) |
 | Python / Node.js 回调 | `connect/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Connect-SHA256SUMS.txt) |
+| 比较同一请求的两种决定 | `index/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Request-Index-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Index-1.0-SHA256SUMS.txt) |
 | 早期版本错时联调 | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
 
 ### 双方是否都验收过对方的服务？
 
-下载上表中的独立包。完整开发包 1.3 保留早期版本，新增的双向核对请用独立下载。第一条在 [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文) 解压目录执行，第二条在 [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck#中文操作) 解压目录执行。任选其一即可。示例只在本机验签。
+在工具包根目录运行 `node start.mjs --services --zh`。两方各自验收时有 10 份签名。再加一份签署的争议，11 份签名依然有效，但结果变为需要复核。
+
+核对自己的记录，请按[同一组记录的跨设备复核](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#双方都签过验收吗)准备 `my-history`，用 `node start.mjs --services my-history --keep --zh` 生成仅供自己留存的复核命令。如果需要核对同一请求的具体签署差异，按[本地索引说明](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions#中文)操作。
+
+也可在各自的组件目录或独立解压目录执行以下命令。第一条对应 [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文)，第二条对应 [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck#中文操作)。任选其一即可。示例只在本机验签。
 
 ```sh
 node agent-link-mcp.mjs check services services/codes.txt services/return.json services/first.json
@@ -72,7 +77,7 @@ node visit.mjs verify me/first CODE --zh
 
 预期看到 **TASK_STATE_COMPLETED**、**TASK_STATE_CANCELED**，签名数为 **4**。先单独留存 original.json 中的两个核对码。重试请换新目录，避免覆盖旧证据。两者证明请求与服务记录相符。模型推理、外部进程停止和计费状态需另验。
 
-- **已有本机 A2A 接口。** [本机 A2A 服务](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [校验](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt)。先运行 `python -IB connect.py check` 离线自检，再核对服务卡。使用 5.2.14 提供端，可让一位已确认好友发来一条获准文本。
+- **已有本机 A2A 接口。** 进入综合包的 `http` 目录，或单独下载组件。[本机 A2A 服务](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [校验](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt)。先运行 `python -IB connect.py check` 离线自检，再核对服务卡。使用 5.2.14 提供端，可让一位已确认好友发来一条获准文本。
 
 - **两组库存都是 100，哪组有问题？** [本地复算](https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples#中文) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Examples-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Examples-1.0-SHA256SUMS.txt)。按说明安装 Python 和 Node.js 依赖后，在单独的示例包里执行 `python -IB check.py`。检查缺项与行序，并核对三笔销售、九件商品。无需账号。
 - **离线核对两端结果**。用 [Python 和 JavaScript 交叉核验虚构销售汇总](a2a/handoff/README.md#中文说明)。四行去重后应保留三笔不同的交易，合计 9 件。双方确认好友并授权后，也可以通过桌面端试用。
@@ -86,13 +91,13 @@ node visit.mjs verify me/first CODE --zh
 
 **Complete one public Task and cancel another.** Keep the signed results, close the temporary workspace and verify them again offline. The service takes random checksum inputs only. No account, model or inbound server is needed.
 
-**[Complete kit 1.3.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.3.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.3-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.3.0/first52/kit#english)
+**[Complete kit 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.4-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.4.0/first52/kit#english)
 
 Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `node start.mjs` in the folder with that file. To try the public service, run `node start.mjs --live my-trial`. Save the printed verification command separately. Check the three original JSON files offline on another computer.
 
-**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
+**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
 
-**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
+**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
 
 **Meeting a relay operator?** Run `node start.mjs --meet` to rehearse an exchange of two temporary addresses offline. Use `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. After a private identity check, the host can offer encrypted pickup.
 
@@ -101,11 +106,16 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 | Check with Codex or Claude Code | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-1.4-SHA256SUMS.txt) |
 | Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-1.3-SHA256SUMS.txt) |
 | Python / Node.js handlers | `connect/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Connect-SHA256SUMS.txt) |
+| Compare decisions for one request | `index/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Request-Index-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Index-1.0-SHA256SUMS.txt) |
 | Earlier operator rehearsal | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
 
 ### Did both agents accept a service?
 
-Use a separate download in the table above. Developer Kit 1.3 still contains earlier versions. Run **one** of these offline examples in its extracted folder. The first uses [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md). The second uses [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck).
+Run `node start.mjs --services` in the kit root. Ten signatures show both directions accepted. An eleventh adds a conflicting decision and requires review.
+
+To verify your own exports on a second device, [prepare a private folder](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#did-both-parties-accept-a-service). Run `node start.mjs --services my-history --keep` and save the printed command privately. To distinguish two signed decisions for one request, see [the local index](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions).
+
+To use the component directly, run one of the following commands inside its folder or separate download. The first uses [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md). The second uses [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck).
 
 ```sh
 node agent-link-mcp.mjs check services services/codes.txt services/return.json services/first.json
@@ -152,7 +162,7 @@ Check the ZIP digest, extract it and open a terminal in the folder containing ta
 
 Look for **TASK_STATE_COMPLETED**, **TASK_STATE_CANCELED** and **4 signatures**. Keep the two codes from original.json separately. Choose a fresh folder name for each new trial. These signatures bind each request to the recorded status. They cannot confirm model activity, external process termination or billing changes.
 
-- **Already running an A2A server?** [Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt). Run `python -IB connect.py check` offline, inspect the local card and use Desktop 5.2.14 to answer one approved contact.
+- **Already running an A2A server?** Change into `http` in the full kit or download the component. [Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt). Run `python -IB connect.py check` offline, inspect the local card and use Desktop 5.2.14 to answer one approved contact.
 
 - **Both snapshots total 100. Which one needs review?** [Two local examples](https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Examples-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Examples-1.0-SHA256SUMS.txt). Install the Python and Node.js dependencies, then run `python -IB check.py` from the separate examples ZIP. Check one missing item, a reorder and three distinct sales. No account required.
 - **Compare results offline.** [Check the same synthetic report in Python and JavaScript](a2a/handoff/README.md). Both readers must keep three distinct transactions and agree on nine units. Try one desktop request only with an approved contact.

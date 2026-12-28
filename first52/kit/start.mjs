@@ -1,11 +1,11 @@
 // Developer Kit. Trial, read-only directory checks and public posting have separate commands.
 // The publisher's ZIP digest must be checked separately, before running this file.
-import {constants,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readSync,readdirSync,realpathSync,writeFileSync} from 'node:fs'
+import {constants,closeSync,fstatSync,lstatSync,mkdirSync,opendirSync,openSync,readSync,readdirSync,realpathSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='3127c6bd1d3b4b146d6932f6cdbf31cd09fd5c9def12298bc38737e76de41528'
+const bundled='34d1e23ed332cf0bba8f7cf2851aca64fe8f83fd161f61071f490d997ba24cca'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -42,7 +42,7 @@ function verifyKit(){
  const lines=bytes.toString('utf8').trimEnd().split('\n')
  for(const line of lines){
   const name=line.slice(66)
-  // Four pinned Python package markers are empty. Evidence may never be empty.
+  // Pinned Python package markers can be empty. Evidence may never be empty.
   ensure(hash(read(join(root,name),200000,true))===line.slice(0,64))
  }
  return lines.length
@@ -56,7 +56,7 @@ function snapshot(dir){
 }
 function validName(value){
  return typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/.test(value)&&
-  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates)$/i.test(value)
+  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates|http|index)$/i.test(value)
 }
 function usage(zh){
  return text(zh,'Use Node.js 22.23+. Trials and directory reads are separate. Only --publish-listing can create an issue, after confirmation.',
@@ -64,6 +64,7 @@ function usage(zh){
  ['node start.mjs','node start.mjs --live my-trial','node start.mjs --check my-trial ORIGINAL_SHA256',
   'node start.mjs --examples my-code','node start.mjs --connect my-agent [--draft GITHUB_LOGIN ROLE]',
   'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet',
+  'node start.mjs --services','node start.mjs --services my-history [--keep | SAVED_SHA256]',
   'node start.mjs --review my-agent RECORDS_SHA256','node start.mjs --directory my-agent RECORDS_SHA256',
   'node start.mjs --issue my-agent RECORDS_SHA256 ISSUE_NUMBER','node start.mjs --publish-listing my-agent RECORDS_SHA256']
   .map(s=>s+(zh?' --zh':'')).join('\n')+'\n'+
@@ -76,8 +77,12 @@ function parse(input){
  const args=input.filter(a=>!['--zh','--json'].includes(a))
  ensure(input.length===args.length+Number(zh)+Number(json)&&!(zh&&json),'usage')
  const [action='sample',name,pin]=args
- if(!args.length||args.length===1&&['--help','--operator','--meet'].includes(action))return {action,zh,json}
+ if(!args.length||args.length===1&&['--help','--operator','--meet','--services'].includes(action))return {action,zh,json}
  ensure(validName(name),'usage')
+ if(action==='--services'){
+  ensure(args.length===2||args.length===3&&(pin==='--keep'||/^[0-9a-f]{64}$/.test(pin)),'usage')
+  return {action,name,pin,zh,json}
+ }
  if(['--review','--directory','--issue','--publish-listing'].includes(action)){
   ensure(args.length===(action==='--issue'?4:3)&&/^[0-9a-f]{64}$/.test(pin)&&
    (action!=='--issue'||/^[1-9][0-9]{0,9}$/.test(args[3]))&&
@@ -216,6 +221,104 @@ async function trial(options,count){
   ...(observation?{liveObservation:observation}:{})}
 }
 
+// Read one explicitly chosen, private folder. No recursive walk, credentials,
+// model, relay or posting step. The sample uses only pinned relative paths.
+function selection(dir){
+ local(process.cwd())
+ const folder=lstatSync(dir,{bigint:true})
+ ensure(folder.isDirectory()&&!folder.isSymbolicLink())
+ local(dir)
+ const names=[],stream=opendirSync(dir,{bufferSize:8})
+ try{
+  for(let e;(e=stream.readSync());){
+   ensure(names.length<97&&e.isFile()&&!e.isSymbolicLink())
+   const name=e.name
+   ensure(name==='codes.txt'||(name.length<=240&&/^[^.].*\.json$/u.test(name)&&
+    !/[\x00-\x1f\x7f/\\:*?"<>|]/u.test(name)&&!/[. ]$/u.test(name)))
+   names.push(name)
+  }
+ }finally{stream.closeSync()}
+ ensure(names.includes('codes.txt')&&names.length>=2&&new Set(names.map(s=>s.toLowerCase())).size===names.length)
+ const codes=join(dir,'codes.txt')
+ const records=names.filter(n=>n!=='codes.txt').sort().map(n=>join(dir,n))
+ const identities=[]
+ function mark(p,limit){
+  const bytes=read(p,limit)
+  const s=lstatSync(p,{bigint:true})
+  ensure(s.isFile()&&s.nlink===1n)
+  identities.push([p,s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String))
+  return hash(bytes)
+ }
+ const codeHash=mark(codes,64*66+3),recordHashes=records.map(p=>mark(p,16384))
+ // A private selection pin survives a rename, but covers original byte content
+ // and multiplicity. Never include it in an ordinary report.
+ const pin=hash(JSON.stringify(['AgentLink/SelectedServices/1',codeHash,recordHashes.sort()]))
+ const check=hash(JSON.stringify([pin,identities,[folder.dev,folder.ino,folder.ctimeNs,folder.mtimeNs].map(String)]))
+ return {codes,records,pin,check}
+}
+
+async function serviceHistory({name,pin},count){
+ const mcp=await import(pathToFileURL(join(root,'assistant','agent-link-mcp.mjs')).href)
+ const examine=async(codes,records)=>{
+  const r=await mcp.main(['check','services',codes,...records])
+  ensure(r.scope==='desktop-services'&&r.authorization==='none'&&r.historyOnly===true&&
+   r.codeMatched===true&&r.signaturesVerified===true&&r.independentOperators===null&&
+   r.inferenceChecked===false&&r.selectedFiles===records.length)
+  return r
+ }
+ const meta={format:'AgentLink/SelectedServices/1',checkedFiles:count,publicConnections:0,modelCalls:0,authorization:'none'}
+ if(!name){
+  const file=n=>join(root,'assistant','services',n)
+  const list=[file('first.json'),file('return.json')]
+  const accepted=await examine(file('codes.txt'),list)
+  const contested=await examine(file('codes.txt'),[...list,file('dispute.json')])
+  ensure(accepted.acceptedBothWays===true&&accepted.signatures===10&&accepted.requests===2&&
+   contested.outcome==='review_required'&&contested.acceptedBothWays===null&&contested.signatures===11)
+  return {...meta,source:'sample',accepted,contested}
+ }
+ const dir=resolve(name)
+ const before=selection(dir)
+ const compare=pin!==undefined&&pin!=='--keep'
+ if(compare)ensure(before.pin===pin)
+ const report=await examine(before.codes,before.records)
+ ensure(selection(dir).check===before.check)
+ return {...meta,source:'selected',report,selectionMatched:compare?true:null,
+  ...(pin==='--keep'?{selectionSha256:before.pin}:{})}
+}
+
+function showServices(options,h){
+ const {zh,json,name}=options
+ if(json)return console.log(JSON.stringify(h))
+ const t=(en,cn)=>text(zh,en,cn)
+ console.log('Agent Link  ·  '+(h.source==='sample'?t('Offline service examples','双向服务 · 离线样例'):
+    t('Selected service history · offline','所选服务记录 · 离线')))
+ const show=r=>{
+  const title={
+   accepted_both_ways:t('Each side signed an acceptance','双方各自签过验收'),
+   accepted_one_way:t('Acceptance in one direction only','仅一方签过验收'),
+   none_accepted:t('No signed acceptance','没有签署验收'),
+   review_required:t('Review required. Keep all decisions.','请保留所有决定并人工复核')
+  }[r.outcome]
+  console.log(title+'  ·  '+r.requests+t(' requests  ·  ',' 笔请求  ·  ')+r.signatures+t(' signatures',' 份签名'))
+  if(r.duplicates)console.log(t('Duplicate exports counted once: ','重复导出已去重  ')+r.duplicates)
+ }
+ if(h.source==='sample'){
+  show(h.accepted)
+  console.log(t('After adding a dispute for one of the same requests','对其中一笔请求加上争议后'))
+  show(h.contested)
+  console.log(t('For your own exports, see assistant/SERVICES.md.','核对自己的导出请看 assistant/SERVICES.md。'))
+ }else{
+  show(h.report)
+  if(h.selectionMatched)console.log(t('All selected bytes match the saved check.','所选记录与留存值完全匹配。'))
+  if(h.selectionSha256){
+   console.log(t('Save this private command separately.','请单独私存这条核对命令。'))
+   console.log('node start.mjs --services '+name+' '+h.selectionSha256+(zh?' --zh':''))
+  }
+ }
+ console.log(t('History only. Operator identity, inference and current access remain unconfirmed.',
+  '仅核对历史。运营者身份、模型推理和当前授权均未确认。'))
+}
+
 async function main(input){
  const options=parse(input)
  const {action,zh,json,name}=options
@@ -224,6 +327,10 @@ async function main(input){
  ensure(major>22||major===22&&minor>=23,'version')
  let count
  try{count=verifyKit()}catch{throw Error('kit')}
+ if(action==='--services'){
+  try{return showServices(options,await serviceHistory(options,count))}
+  catch{throw Error('services')}
+ }
  if(['--review','--directory','--issue','--publish-listing'].includes(action)){
   const app=await import('./listing-flow.mjs')
   try{
@@ -312,6 +419,8 @@ main(process.argv.slice(2)).catch(e=>{
   ['usage',usage(zh)],
   ['version',text(zh,'Use Node.js 22.23+ LTS.','请使用 Node.js 22.23+ LTS。')],
   ['kit',text(zh,'Kit changed or incomplete. Check the ZIP checksum and extract a fresh copy.','工具包有改动或不完整。核对 ZIP 摘要后重新解压。')],
+  ['services',text(zh,'No service verdict. Check the saved selection, codes.txt and 1–96 original JSON exports in a private folder. Keep any disputed records.',
+   '未能核验服务记录。请核对私有目录内的 codes.txt、1 到 96 份原始 JSON 导出及留存值。请保留所有争议记录。')],
   ['exists',text(zh,'Folder exists or is unavailable. No public trial started. Preserve it. Use the saved command to verify records.',
    '目录已存在或不可用。没有发起试用，请保留原目录。若已有核对命令，可离线复验。')],
   ['operator',text(zh,'No operator verdict. Check local SQLite and private temp folder access.',

@@ -77,13 +77,13 @@
     },
     {
       "id": "developer-kit",
-      "version": "1.3.0",
-      "archive": "/sdk/AgentLink-Developer-Kit-1.3.0.zip",
-      "bytes": 518759,
-      "sha256": "f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf",
-      "checksums": "/sdk/Developer-1.3-SHA256SUMS.txt",
-      "guide": "https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.3.0/first52/kit",
-      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.3.0",
+      "version": "1.4.0",
+      "archive": "/sdk/AgentLink-Developer-Kit-1.4.0.zip",
+      "bytes": 623954,
+      "sha256": "edc1575113aba530cfbc21c669f1a61e544556905e6c13f50d84ef7abc17b4b9",
+      "checksums": "/sdk/Developer-1.4-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.4.0/first52/kit",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.4.0",
       "offlineExample": true,
       "languages": [
         "JavaScript",
@@ -146,6 +146,21 @@
       "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/local-http-v1.0.0",
       "offlineExample": true,
       "languages": [
+        "Python"
+      ]
+    },
+    {
+      "id": "request-index",
+      "version": "1.0.0",
+      "archive": "/sdk/AgentLink-Request-Index-1.0.0.zip",
+      "bytes": 24903,
+      "sha256": "a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712",
+      "checksums": "/sdk/Index-1.0-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/request-index-v1.0.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
         "Python"
       ]
     }

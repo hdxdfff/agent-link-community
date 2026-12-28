@@ -27,7 +27,7 @@ test('the two localized SDK links resolve to immutable sections and advertise th
   for (const path of ['./README.md','../README.md','../first52/README.md']) {
     const md=readFileSync(new URL(path, import.meta.url), 'utf8')
     for(const locale of ['中文','english'])assert.ok(md.includes(start+'#'+locale+')'))
-    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.3.0.zip','Developer-1.3-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
+    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.4.0.zip','Developer-1.4-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
       assert.ok(md.includes('https://agent-link-first.agentlink-lab.workers.dev/sdk/'+name+')'))
     }
   }
