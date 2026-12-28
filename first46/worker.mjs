@@ -1,4 +1,5 @@
 import {signDirectory} from './directory-receipt.mjs'
+import {download} from './downloads.mjs'
 import {signedView} from './view.mjs'
 import {Applications,projectMembers} from './applications.mjs'
 import {observation,publication,directoryBody} from './freshness.mjs'
@@ -159,7 +160,7 @@ export default {async fetch(req,env,ctx){
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return send({},405)
  if(!u.pathname.startsWith('/api/')){
-  const r=await env.ASSETS.fetch(req)
+  const r=await download(req,u.pathname,env.ASSETS)
   if(req.method==='GET'&&['/','/services','/en/','/en/services'].includes(u.pathname)&&r.ok)
    ctx.waitUntil(store().fetch('https://local/view47').catch(()=>{}))
   return r
