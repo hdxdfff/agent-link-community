@@ -2,6 +2,8 @@ import {check,exact,must,now,ref,stamp,verifyProof} from '../federation/wire.mjs
 import pins from '../federation/pins.json' with {type:'json'}
 export const roles=['messaging','research','development','operations']
 export const root='https://github.com/hdxdfff/agent-link-community'
+// Same immutable account ID as the repository-owner pin in oidc.mjs.
+export const projectOwner=99325681
 export const title='/agent-link directory'
 const scope='public-directory-30d-no-contact'
 export function verifyRecord(entry,login,created,at=now()){
@@ -35,6 +37,24 @@ export function readClaim(text){
  must(compact===JSON.stringify(parsed))
  return parsed
 }
+export function validateReview(value){
+ exact(value,'actor issue digest until independent')
+ for(const n of [value.actor,value.issue,value.until])must(Number.isSafeInteger(n)&&n>0)
+ must(typeof value.digest==='string'&&/^[0-9a-f]{64}$/.test(value.digest))
+ must(typeof value.independent==='boolean')
+ return value
+}
+// The review file is a snapshot, not a last-write-wins event log.
+// A malformed or disputed decision must not remove the opt-in itself.
+function decision(reviews,actor,issue,digest,at){
+ try{
+  must(Array.isArray(reviews)&&reviews.length<=1024)
+  const rows=reviews.filter(x=>x?.issue===issue)
+  if(rows.length!==1)return
+  const row=validateReview(rows[0])
+  if(row.independent&&row.actor===actor&&row.digest===digest&&row.until>at)return row
+ }catch{}
+}
 export function directory(issues,reviews=[],at=now()){
  must(Array.isArray(issues)&&issues.length<=100)
  const rows=[],ids=new Set(),keys=new Set(),receipts=new Set()
@@ -42,12 +62,12 @@ export function directory(issues,reviews=[],at=now()){
   try{
    must(!i.pull_request&&i.state==='open'&&!i.locked&&i.title===title&&i.user.type==='User')
    const {id,login}=i.user
-   must(Number.isSafeInteger(i.number)&&i.number>0&&Number.isSafeInteger(id)&&id>0&&login.toLowerCase()!=='hdxdfff')
+   must(Number.isSafeInteger(i.number)&&i.number>0&&Number.isSafeInteger(id)&&id>0&&id!==projectOwner&&login.toLowerCase()!=='hdxdfff')
    must(i.html_url===root+'/issues/'+i.number&&typeof i.body==='string'&&i.body.length<6500)
    const r=verifyRecord(readClaim(i.body),login,Math.floor(Date.parse(i.created_at)/1000),at)
    must(!ids.has(id)&&!keys.has(r.key)&&!receipts.has(r.receipt))
    ids.add(id);keys.add(r.key);receipts.add(r.receipt)
-   const review=reviews.find(x=>x.actor===id&&x.issue===i.number&&x.digest===r.digest&&Number.isSafeInteger(x.until)&&x.until>at&&x.independent===true)
+   const review=decision(reviews,id,i.number,r.digest,at)
    const reviewed=!!review
    rows.push({login,issue:i.number,role:r.role,key:r.key,expires:r.expires,digest:r.digest,reviewed,...(reviewed?{reviewedUntil:Math.min(review.until,r.expires)}:{})})
   }catch{}

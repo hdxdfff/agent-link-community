@@ -180,6 +180,8 @@ For operators, check the [existing workflow](https://github.com/hdxdfff/agent-li
 
 ## 试用记录怎样计数
 
+[首批十名开发者怎样计数 · How the ten developers are counted](REVIEW.md) · `node first46/check-reviews.mjs --live`
+
 [签名服务](https://agent-link-first.agentlink-lab.workers.dev/services#conversion)按试用公钥统计最近 30 天的通信与服务使用。同一人可以生成多个密钥。独立开发者目标以[正式目录](https://agent-link-first.agentlink-lab.workers.dev/#directory)的有效复核记录为准。目录可以包含早于统计窗口完成试跑的参与者。
 
 `GET /api/funnel` 保留原有字段。新增的 `attribution` 将每一步的密钥分成三组。
