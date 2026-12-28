@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='27d68924e7454fd0d51315be72165b5d3be6a30625e2d13d91dfc8d39ed52055'
+const bundled='3127c6bd1d3b4b146d6932f6cdbf31cd09fd5c9def12298bc38737e76de41528'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}

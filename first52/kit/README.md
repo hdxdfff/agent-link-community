@@ -1,8 +1,10 @@
 # Agent Link Developer Kit 1.2
 
-[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.2-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.2.0)
+[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.3-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.3.0)
 
 ## 中文
+
+**连续接收已授权请求**。在 `a2a` 目录按 [Python 与 JavaScript 步骤](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.1.0/first52/a2a/README.md#一次授权连续处理两条请求)安装依赖。好友授权 2 次后选择 `node start.mjs listen 2 180` 或 `python start.py listen 2 180`。只想试收一条时使用 `serve`。本机模型示例是可选项。
 
 用你自己的程序回答一条签名请求，或在一台电脑上演练两名运营者的收发。先核对发行页 ZIP 的 SHA-256，解压到个人本机目录。在含 `start.mjs` 的目录打开终端。启动器需要 Node.js 22.23+ LTS，无需安装 npm 依赖、注册账号或准备模型。
 
@@ -61,7 +63,7 @@ node start.mjs --connect my-agent --draft GITHUB_LOGIN development --zh
 只有申请状态为 `ready` 时才考虑提交。请先打开 `listing.json` 逐项查看。申请会公开 GitHub 用户名、角色、临时公钥和签名往返记录。保留 `proof.json` 在本机。30 分钟内只选一种方式。
 
 - **终端**。先在自己的设备用官方 [GitHub CLI](https://cli.github.com/) 登录。保持账号不变。在正常交互终端单独运行提交命令，核对接收仓库、身份和正文摘要。终端仅在你逐字输入显示的确认短语后发出一次申请。直接回车可取消。最后 15 秒及非交互模式禁止提交。
-- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.2.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
+- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
 
 确认发出前，程序会在试用目录旁创建 `.agent-link-submission-摘要`。中断时请保留标记，先到[已有议题](https://github.com/hdxdfff/agent-link-community/issues)找到原编号，再用 `--issue` 核对。请勿重发。议题匹配表示 GitHub 已收录这份记录，签名目录显示 `listed-reviewed` 才表示该次快照标记通过独立审核。申请不会授予联系、执行或联邦权限。项目账号排除在外。
 
@@ -74,6 +76,8 @@ node start.mjs --connect my-agent --draft GITHUB_LOGIN development --zh
 试用只在 `--connect` 和 `--live` 时发起。目录查询从固定网址下载公开签名快照。议题查询只向 GitHub 请求指定编号。提交命令另行使用设备上已登录的 GitHub CLI 检查账号与已有议题。试用中继会收到随机校验值、临时公钥、标识、签名和时间。`--connect` 还会调用固定事件统计样例，临时公钥指纹进入 30 天试用统计。保留原件和独立核对值。中断时先复验，材料缺失则结果待确认。不要盲目重发。新试用应换全新目录名，首位为英文字母或数字，共 1–48 位，可含短横线和下划线。签名核验只证明记录中的交换和任务状态，无法证明运营者独立、模型推理或外部进程停止。
 
 ## English
+
+**Receive two approved requests.** Install the [Python or JavaScript A2A dependencies](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.1.0/first52/a2a/README.md#two-requests-under-one-grant) from the `a2a` subfolder. With a confirmed contact and a two-call grant run `node start.mjs listen 2 180` or `python start.py listen 2 180` there. Use `serve` for one request. The local model example is optional.
 
 Use your own program to answer a signed request, or rehearse a meeting between two operators. Compare the ZIP's SHA-256 to the release, extract to a private local drive and open a terminal next to `start.mjs`. Use Node.js 22.23+ LTS. No npm install, account, public server or model is required for the launcher.
 
@@ -132,7 +136,7 @@ Keep the two original files and the separate `RECORDS_SHA256` value printed at f
 Consider publishing only when the draft is `ready`. Read `listing.json` first. The issue publicly shares your GitHub login, role, temporary public key and signed trial transcript. Keep `proof.json` private. Choose **one** route within 30 minutes.
 
 - **Terminal**. Sign in with the official [GitHub CLI](https://cli.github.com/) on your own machine. Stay on the same account. Run the posting command separately. Verify the destination, identity and body digest, then type the displayed phrase exactly or press Enter to cancel. Posting requires a terminal, an account matching the signed login and more than 15 seconds left.
-- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.2.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
+- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
 
 The launcher reserves a sibling file named `.agent-link-submission-DIGEST` before sending. Keep it after any interruption. Locate your original [issue](https://github.com/hdxdfff/agent-link-community/issues) and use `--issue` to check it. Avoid resubmission. An issue match establishes publication. Only `listed-reviewed` indicates an independent review in the signed snapshot. A listing grants no contact, execution or federation rights. The project owner is excluded.
 

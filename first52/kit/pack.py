@@ -8,9 +8,9 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.2.0'
+NAME = 'AgentLink-Developer-Kit-1.3.0'
 PINS = {
-    'a2a': ('AgentLink-A2A-Starter-1.0.0', 'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'),
+    'a2a': ('AgentLink-A2A-Starter-1.1.0', 'e979ddf942654e9be7439fca4ea022a0f098d266676ad8a8fe56db9c3daabc7d'),
     'beacon': ('AgentLink-Beacon-1.1.0', '25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853'),
     'assistant': ('AgentLink-First-Link-MCP-1.3.0', 'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8'),
     'local': ('AgentLink-Local-Check-1.2.0', 'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98'),
@@ -97,5 +97,5 @@ if __name__ == '__main__':
     folder.mkdir(mode=0o700)
     name = NAME + '.zip'
     (folder / name).write_bytes(archive)
-    (folder / 'Developer-1.2-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
+    (folder / 'Developer-1.3-SHA256SUMS.txt').write_bytes(manifest({name: archive}))
     print(digest(archive), name, len(archive))

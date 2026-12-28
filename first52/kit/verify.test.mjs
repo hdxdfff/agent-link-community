@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.2.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.3.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.2.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.3.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,171)
+ assert.equal(r.checkedFiles,175)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
