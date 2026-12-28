@@ -11,15 +11,15 @@
 
 **[Operator Check 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Meet-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.4.0)
 
-[自愿登记](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.2.0/first52/kit/README.md#自愿公开登记)单独确认，普通试用保持私密。综合包 1.2 也包含 Operator Check 1.4。运行 `node start.mjs --meet --zh` 可先离线演练。Developer Kit 1.2 includes Operator Check 1.4. From the kit root, run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy both editable callbacks.
+[自愿登记](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#自愿公开登记)单独确认，普通试用保持私密。综合包 1.3 也包含 Operator Check 1.4。运行 `node start.mjs --meet --zh` 可先离线演练。Developer Kit 1.3 includes Operator Check 1.4. From the kit root, run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy both editable callbacks.
 
 ## 更多场景 · More paths
 
 | 你的场景 · Pick a path | 下一步 · Next step | 可以验证 · Evidence |
 |---|---|---|
-| 一次下载 · All six kits | [Developer Kit 1.2 · 六合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.2-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Copy editable Python and Node.js examples. Verify a signed reply offline or rehearse with two simulated relays. |
+| 一次下载 · All six kits | [Developer Kit 1.3 · 六合一](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.3-SHA256SUMS.txt) · [中文](first52/kit/README.md#中文) · [English](first52/kit/README.md#english) | Copy editable Python and Node.js examples. Verify a signed reply offline or rehearse with two simulated relays. |
 | 核对 A2A 任务 · No SDK install | [Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0) · [两行命令](beacon/README.md#中文任务试用) | Verify one completed Task and one canceled Task after the trial closes. Node.js 22.23+ only. |
-| A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
+| A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
 | 本机模型 · One local model | [Python and Ollama](first52/choice/LOCAL.md) | Use one terminal to verify one signed question, one listed reply and both withdrawals. No second account required. |
 | 直接私信 · Two people | [Desktop 5.2.10](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.10) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |

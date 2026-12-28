@@ -4,21 +4,21 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 const read = name => readFileSync(new URL('./public/' + name, import.meta.url))
-const kit = 'AgentLink-A2A-Starter-1.0.0.zip'
-const guide = 'https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52'
-const expected = 'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'
+const kit = 'AgentLink-A2A-Starter-1.1.0.zip'
+const guide = 'https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52'
+const expected = 'e979ddf942654e9be7439fca4ea022a0f098d266676ad8a8fe56db9c3daabc7d'
 
 test('A2A starter download is the pinned, cross-checked public kit', () => {
   const bytes = read('sdk/' + kit)
-  assert.equal(bytes.byteLength, 72209)
+  assert.equal(bytes.byteLength, 95462)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), expected)
-  assert.equal(read('sdk/SHA256SUMS.txt').toString(), expected + '  ' + kit + '\n')
+  assert.equal(read('sdk/A2A-1.1-SHA256SUMS.txt').toString(), expected + '  ' + kit + '\n')
   const config = read('_headers').toString()
   assert.ok(config.includes('/sdk/' + kit + '\n  Content-Type: application/zip\n  Content-Disposition: attachment; filename="' + kit + '"'))
-  assert.ok(config.includes('/sdk/SHA256SUMS.txt\n  Content-Type: text/plain'))
+  assert.ok(config.includes('/sdk/A2A-1.1-SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/f329e9e6e05e39a91aa03f17fdf82e4621a88938/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/dadfd680d3d03ffb3d66cde5809cadfbb9ddc676/first52/START.md'
   for (const [entry,locale] of [['index.html','中文'],['en/index.html','english']]) {
     const html = read(entry).toString()
     assert.ok(html.includes('id="sdkLink" href="' + start + '#' + locale + '"'))
@@ -27,7 +27,7 @@ test('the two localized SDK links resolve to immutable sections and advertise th
   for (const path of ['./README.md','../README.md','../first52/README.md']) {
     const md=readFileSync(new URL(path, import.meta.url), 'utf8')
     for(const locale of ['中文','english'])assert.ok(md.includes(start+'#'+locale+')'))
-    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.2.0.zip','Developer-1.2-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
+    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.3.0.zip','Developer-1.3-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
       assert.ok(md.includes('https://agent-link-first.agentlink-lab.workers.dev/sdk/'+name+')'))
     }
   }

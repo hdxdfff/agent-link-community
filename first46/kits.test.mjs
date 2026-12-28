@@ -11,11 +11,11 @@ const guide=read('../first52/START.md').toString()
 const headers=read('./public/_headers').toString()
 const files=[
   ['task-receipts','1.1.0','Beacon','beacon-v1.1.0','beacon',49828,'25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853','Beacon-SHA256SUMS.txt'],
-  ['signed-challenge','1.0.0','A2A-Starter','a2a-starter-v1.0.0','first52/a2a',72209,'ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e','SHA256SUMS.txt'],
+  ['signed-challenge','1.1.0','A2A-Starter','a2a-starter-v1.1.0','first52/a2a',95462,'e979ddf942654e9be7439fca4ea022a0f098d266676ad8a8fe56db9c3daabc7d','A2A-1.1-SHA256SUMS.txt'],
   ['assistant-check','1.3.0','First-Link-MCP','first-link-mcp-v1.3.0','first52',71127,'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8','MCP-SHA256SUMS.txt'],
   ['local-check','1.2.0','Local-Check','first-link-local-v1.2.0','first52/localcheck',63200,'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98','Local-SHA256SUMS.txt'],
   ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
-  ['developer-kit','1.2.0','Developer-Kit','developer-kit-v1.2.0','first52/kit',494788,'9d862078e50f7995f1dfee1afac49ce522fb96e1c608a692e2b5c5f17fb4f5cb','Developer-1.2-SHA256SUMS.txt'],
+  ['developer-kit','1.3.0','Developer-Kit','developer-kit-v1.3.0','first52/kit',518759,'f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf','Developer-1.3-SHA256SUMS.txt'],
   ['local-visit','1.4.0','Operator-Check','operator-check-v1.4.0','pilot/hosted',159757,'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419','Meet-SHA256SUMS.txt'],
   ['first-link','1.4.0','First-Link','first-link-v1.4.0','first52',32257,'d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c','Connect-SHA256SUMS.txt']
 ]
@@ -46,7 +46,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       'node task.mjs --live my-tasks','python task_sdk.py --live my-tasks',
       'node task.mjs --check my-tasks','python task_check.py --check my-tasks'])
         assert.equal(section.split(cmd).length,2)
-    if(id==='developer-kit')for(const hint of ['node start.mjs --examples my-code','node start.mjs --connect my-agent','node start.mjs --meet','--reopen','--review','--directory','developer-kit-v1.2.0/first52/kit/README.md#'])assert.ok(section.includes(hint),hint)
+    if(id==='developer-kit')for(const hint of ['node start.mjs --examples my-code','node start.mjs --connect my-agent','node start.mjs --meet','--reopen','--review','--directory','developer-kit-v1.3.0/first52/kit/README.md#'])assert.ok(section.includes(hint),hint)
     if(id==='local-visit')for(const hint of ['node meet.mjs demo','operator-check-v1.4.0/pilot/MEET.md','node visit.mjs demo','node visit.mjs book me/first','node visit.mjs approve me/first CODE','node visit.mjs verify me/first CODE','operator-check-v1.4.0/pilot/hosted/README.md'])assert.ok(section.includes(hint))
     assert.ok(section.includes('TASK_STATE_CANCELED')&&section.includes('TASK_STATE_COMPLETED'))
   }
@@ -82,3 +82,16 @@ test('the 1.1 developer bundle and its draft flow remain downloadable under the 
   assert.equal(read('./public/sdk/Developer-1.1-SHA256SUMS.txt').toString(),hash+'  '+file+'\n')
   assert.ok(headers.includes('attachment; filename="'+file+'"'))
 })
+
+for(const [name,checksums,pin] of [
+  ['AgentLink-A2A-Starter-1.0.0.zip','SHA256SUMS.txt','ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'],
+  ['AgentLink-Developer-Kit-1.2.0.zip','Developer-1.2-SHA256SUMS.txt','9d862078e50f7995f1dfee1afac49ce522fb96e1c608a692e2b5c5f17fb4f5cb'],
+ ]){
+  test(name+' stays available with its original checksum',()=>{
+    const zip=read('./public/sdk/'+name)
+    assert.equal(createHash('sha256').update(zip).digest('hex'),pin)
+    assert.equal(read('./public/sdk/'+checksums).toString(),pin+'  '+name+'\n')
+    assert.ok(headers.includes('/sdk/'+name+'\n  Content-Type: application/zip'))
+    assert.ok(headers.includes('/sdk/'+checksums+'\n  Content-Type: text/plain'))
+  })
+}
