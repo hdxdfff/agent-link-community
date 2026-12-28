@@ -16,7 +16,7 @@ for target in linux/amd64 windows/amd64 linux/arm64 darwin/arm64 windows/arm64 d
  linux) os=Linux;installer=Install-Linux.sh;;
  darwin) os=macOS;installer=Install-macOS.command;;
  esac
- name="AgentLink-5.2.10-$os-$arch"
+ name="AgentLink-5.2.11-$os-$arch"
  mkdir "$out/$name"
  go build -p 5 -trimpath -buildvcs=false -ldflags="$flags" -o "$out/$name/$exe" .
  cp README.md THIRD_PARTY.txt "$out/$name/"
@@ -28,5 +28,5 @@ for target in linux/amd64 windows/amd64 linux/arm64 darwin/arm64 windows/arm64 d
  echo "$name"
 done
 python3 -IB sdk/pack_a2a.py "$out/a2a"
-cp "$out/a2a/AgentLink-5.2.10-A2A-SDK.zip" "$out/"
-(cd "$out";sha256sum AgentLink-5.2.10-*.zip >SHA256SUMS)
+cp "$out/a2a/AgentLink-5.2.11-A2A-SDK.zip" "$out/"
+(cd "$out";sha256sum AgentLink-5.2.11-*.zip >SHA256SUMS)

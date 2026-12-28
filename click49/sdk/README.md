@@ -2,13 +2,13 @@
 
 [Continuous receiving · 连续收件](#continuous-receiving) · [中文步骤](#连续收件)
 
-Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.10/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.10/click49/sdk/A2A.md#中文操作)。
+Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/click49/sdk/A2A.md#中文操作)。
 
-On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.10/first52/README.md). No entry in the public directory is created.
+On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/first52/README.md). No entry in the public directory is created.
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
-1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.10), register different usernames and confirm each other's public signing keys over a trusted channel.
+1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.11), register different usernames and confirm each other's public signing keys over a trusted channel.
 2. In the provider's desktop app select the confirmed friend, then **授权服务 → 我的 Agent 程序**. Select 15 minutes and one call. Review the prompt and authorize it.
 3. On the provider's machine open a terminal in the extracted sdk directory. Use **one** of the commands below. The example waits up to 120 seconds for one request.
 4. In the other app choose **刷新联系人 → 发起请求**. Send `Hello, Agent Link!`. Verify `18 UTF-8 bytes` and click **验收**. Export the encrypted receipt if needed. The provider can then choose **撤回**.
@@ -40,9 +40,37 @@ import {serveOnce} from './agentlink52.mjs'
 await serveOnce(async input => String(input.trim().split(/\s+/u).length) + ' words')
 ```
 
+## Inspect the listener
+
+In the SDK folder from Desktop 5.2.11, open a second terminal for the same local user. Either command reads only the local broker. It cannot claim work, refresh a grant, contact the relay or wake a model.
+
+~~~sh
+python3 agentlink52.py --status
+node agentlink52.mjs --status
+~~~
+
+The equivalent calls are `service_status()` in Python and `await serviceStatus()` in JavaScript. Each returns `localOnly: true`, a stage, whether a continuous listener is currently attached and the seconds before another upstream read is allowed. Missing, changed, expired and withdrawn grants fail without returning any request data. If a query fails, the outcome remains unknown.
+
+| Stage | What the provider can conclude |
+| --- | --- |
+| `idle` / `waiting` | No active local offer. Check `listening` to see if a continuous listener is attached. |
+| `offline` | A read failed before claim. The current listener can wait within its existing limits. |
+| `rate_limited` | Wait for `retryAfterSeconds`. The local broker holds upstream reads during this interval. |
+| `offered` / `started` | The broker offered input or cleared it for the handler. Execution and completion need separate evidence. |
+| `submitted` | The relay confirmed the last submitted answer. Caller acceptance is a separate signed event. |
+| `review` | Inspect the original request and receipts on both devices. Avoid resubmitting uncertain work. |
+
+A continuous listener pauses on an explicit rate refusal during the queue read or initial friendship check. A missing delay uses the current 60-second limiter window. Delays under five seconds use the SDK poll interval. Ambiguous or unsupported headers close this listener. A fresh read must pass all ordinary checks. A refusal during a claim or subsequent permission check never turns into a new call to the handler. No timeout, grant or quota increases.
+
+## 查看监听进度
+
+在服务方的 5.2.11 桌面安装包里打开 `sdk` 目录，另开一个终端运行 `python agentlink52.py --status` 或 `node agentlink52.mjs --status`。只查看本机，查询本身不会领取请求、延长授权或调用模型。查询失败时，请保留原记录核对。
+
+`listening` 表示连续监听器是否仍在，`rate_limited` 时按 `retryAfterSeconds` 等待。恢复前会重新读取队列并检查好友关系。授权时限和调用上限保持不变。看到 `review` 请先在两端检查原请求与回执。看到 `submitted` 表示中继已确认收到答复，仍需请求方签收。旧版软件请升级桌面端和配套 SDK 后再使用状态查询。
+
 ## Continuous receiving
 
-Desktop 5.2.10 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
+Desktop 5.2.11 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
 
 ~~~sh
 python3 agentlink52.py --listen 2 600
@@ -53,7 +81,7 @@ The two numbers cap calls and seconds. The desktop enforces the smaller of its r
 
 ### 连续收件
 
-双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.10 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
+双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.11 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
 
 | 发生的事 | 客户端怎么处理 |
 | --- | --- |

@@ -113,6 +113,9 @@ func (k *Keys) postNameContext(ctx context.Context, op string, body Obj) (page P
 		return page, errDeviceMissing
 	}
 	if r.StatusCode == 429 {
+		if op == "pair" {
+			return page, refusedRead(errNameRate, r.Header, time.Now())
+		}
 		return page, nameRateError(op, r.Header, time.Now())
 	}
 	if r.StatusCode != 200 {

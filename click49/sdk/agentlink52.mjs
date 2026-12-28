@@ -33,13 +33,30 @@ function post(cfg,op,args={}){
    res.on('end',()=>{
     if(op==='next'&&res.statusCode===429)return ok({waiting:true})
     if(res.statusCode!==200)return fail(Object.assign(Error('Service unavailable'),{status:res.statusCode}))
-    try{ok(JSON.parse(body))}catch{fail(Error('Invalid response'))}
+    try{
+     const value=JSON.parse(body)
+     if(op==='status'&&JSON.stringify(value)!==body.trim())throw Error('Invalid observation')
+     ok(value)
+    }catch{fail(Error('Invalid response'))}
    })
   })
-  req.setTimeout(90000,()=>req.destroy(Object.assign(Error('Timed out'),{code:'ETIMEDOUT'})))
+  req.setTimeout(op==='status'?5000:90000,()=>req.destroy(Object.assign(Error('Timed out'),{code:'ETIMEDOUT'})))
   req.on('error',fail)
   req.end(JSON.stringify({op,...args}))
  })
+}
+// Never joins a listener, requests work, or contacts a public endpoint.
+export async function serviceStatus(){
+ const cfg=descriptor()
+ const row=await post(cfg,'status')
+ const live=descriptor()
+ if(['port','token','grant','until'].some(k=>live[k]!==cfg[k])||Date.now()>=cfg.until*1000||
+    !row||Object.keys(row).sort().join()!=='listening,retryAfterSeconds,stage'||
+    typeof row.listening!=='boolean'||!Number.isInteger(row.retryAfterSeconds)||
+    row.retryAfterSeconds<0||row.retryAfterSeconds>86400||
+    !['idle','waiting','offline','rate_limited','offered','started','submitted','review'].includes(row.stage)||
+    (row.stage==='rate_limited')!==(row.retryAfterSeconds>0))throw Error('Local observation unavailable')
+ return {...row,localOnly:true}
 }
 export async function serveOnce(handler,timeout=120){
  return serve(handler,timeout,false)
@@ -168,7 +185,9 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const args=process.argv.slice(2)
   const demo=text=>Buffer.byteLength(text)+' UTF-8 bytes'
-  if(!args.length){
+  if(args.length===1&&args[0]==='--status'){
+   console.log(JSON.stringify(await serviceStatus()))
+  }else if(!args.length){
    console.log('Waiting for one authorized request (up to 120s).')
    await serveOnce(demo)
    console.log('Answer accepted by relay.')
@@ -176,7 +195,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
    console.log(JSON.stringify(await serveSession(demo,{maxJobs:Number(args[1]),seconds:Number(args[2])})))
   }else throw Error('Usage')
  }catch(e){
-  console.error('Stopped.',e.status||'Check the desktop grant. Usage: node agentlink52.mjs [--listen 1..3 1..3600]')
+  console.error('Stopped.',e.status||'Check the desktop grant. Usage: node agentlink52.mjs [--status | --listen 1..3 1..3600]')
   process.exitCode=1
  }
 }

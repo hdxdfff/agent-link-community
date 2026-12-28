@@ -477,11 +477,8 @@ func (a *App) serve() error {
 		return e
 	}
 	v, e := k.send("pull", Obj{"service": h.ID})
-	if e == errRelayOffline {
-		return errOfflinePull
-	}
 	if e != nil || v.Record == nil {
-		return e
+		return beforeClaim(e)
 	}
 	if !verified(v.Record, h.ID, k.pub, pk, 2) || h.Stopped || h.Left <= 0 || timestamp() >= h.Until {
 		return errProof
@@ -500,7 +497,7 @@ func (a *App) serve() error {
 			h.Status = "关系或设备已变更，停止服务"
 			a.save()
 		}
-		return e
+		return beforeClaim(e)
 	}
 	if s := a.session; s != nil && s.listener != nil && timestamp() >= s.listener.until {
 		return errProof

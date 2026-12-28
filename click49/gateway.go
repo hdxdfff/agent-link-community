@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -18,6 +19,8 @@ type providerSession struct {
 	grant, token string
 	listener     *localListener
 	nextPoll     int64
+	resumeAt     time.Time
+	stage        string
 	current      *localJob
 	lastID       string
 	lastSum      [32]byte
@@ -106,6 +109,9 @@ func (a *App) gateway(w http.ResponseWriter, r *http.Request) {
 }
 func (a *App) dispatch(x serviceInput) (int, Obj) {
 	s, h := a.session, &a.Host
+	if x.Op == "status" {
+		return 200, s.observation(time.Now())
+	}
 	at := timestamp()
 	a.pruneListener(at)
 	if x.Op == "listen" {
@@ -143,16 +149,30 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		if h.Left < 1 {
 			return 410, nil
 		}
+		if s.paused(time.Now()) > 0 {
+			// Existing SDKs poll locally every five seconds. Let the owner of
+			// this exact slot stay present without making an upstream request.
+			s.idle()
+			return 429, nil
+		}
 		if timestamp() < s.nextPoll {
 			return 429, nil
 		}
 		s.nextPoll = timestamp() + 4
 		// Claim under the same lock as revoke. A second poll cannot claim the job.
 		if e := a.serve(); e != nil {
+			if delay, ok := e.(pollPause); ok && l != nil && timestamp() < l.until {
+				s.resumeAt = delay.until
+				s.stage = "waiting"
+				s.idle()
+				return 429, nil
+			}
 			if l != nil && e == errOfflinePull && timestamp() < l.until {
+				s.stage = "offline"
 				s.idle()
 				return 200, Obj{"waiting": true, "offline": true}
 			}
+			s.stage = "review"
 			s.closeListener()
 			if e == errJobStopped {
 				return 410, nil
@@ -168,6 +188,7 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 			return 410, nil
 		}
 		if s.current == nil {
+			s.stage = "waiting"
 			s.idle()
 			return 200, Obj{"waiting": true}
 		}
@@ -253,6 +274,7 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	s.lastID = x.Job
 	s.lastSum = digest
 	s.current = nil
+	s.stage = "submitted"
 	s.idle()
 	h.Status = "程序已提交加密回答"
 	a.save()

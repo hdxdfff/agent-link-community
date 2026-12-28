@@ -46,7 +46,7 @@ def _descriptor():
 def _post(cfg, op, **args):
     if time.time() >= cfg["until"]:
         raise TimeoutError("Service expired")
-    c = http.client.HTTPConnection("127.0.0.1", cfg["port"], timeout=90)
+    c = http.client.HTTPConnection("127.0.0.1", cfg["port"], timeout=5 if op == "status" else 90)
     try:
         c.request("POST", "/v1/agent", json.dumps({"op": op, **args}, ensure_ascii=False).encode(),
                   {"Authorization": "Bearer " + cfg["token"], "Content-Type": "application/json"})
@@ -61,6 +61,21 @@ def _post(cfg, op, **args):
         return json.loads(raw, object_pairs_hook=_object)
     finally:
         c.close()
+
+
+def service_status():
+    """Read this grant's local progress without receiving work or refreshing the session."""
+    cfg = _descriptor()
+    row = _post(cfg, "status")
+    if (_descriptor() != cfg or time.time() >= cfg["until"] or type(row) is not dict
+            or set(row) != {"stage", "listening", "retryAfterSeconds"}
+            or type(row["listening"]) is not bool or type(row["retryAfterSeconds"]) is not int
+            or not 0 <= row["retryAfterSeconds"] <= 86400
+            or row["stage"] not in ("idle", "waiting", "offline", "rate_limited", "offered",
+                                    "started", "submitted", "review")
+            or (row["stage"] == "rate_limited") != (row["retryAfterSeconds"] > 0)):
+        raise RuntimeError("Local observation unavailable")
+    return dict(row, localOnly=True)
 
 
 def serve_once(handler, timeout=120):
@@ -213,7 +228,9 @@ if __name__ == "__main__":
             return f"{len(text.encode())} UTF-8 bytes"
 
         args = sys.argv[1:]
-        if not args:
+        if args == ["--status"]:
+            print(json.dumps(service_status(), separators=(",", ":")))
+        elif not args:
             print("Waiting for one authorized request (up to 120s).", flush=True)
             serve_once(demo)
             print("Answer accepted by relay.")
@@ -223,5 +240,5 @@ if __name__ == "__main__":
         else:
             raise ValueError("Usage")
     except Exception as error:
-        print("Stopped.", type(error).__name__, "Check the desktop grant. Usage: python agentlink52.py [--listen 1..3 1..3600]", file=sys.stderr)
+        print("Stopped.", type(error).__name__, "Check the desktop grant. Usage: python agentlink52.py [--status | --listen 1..3 1..3600]", file=sys.stderr)
         sys.exit(1)

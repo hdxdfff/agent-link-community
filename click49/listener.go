@@ -99,6 +99,8 @@ func serviceCommand(r io.Reader) (serviceInput, bool) {
 		return true
 	}
 	switch cmd.Op {
+	case "status":
+		return cmd, shape("op")
 	case "listen":
 		return cmd, shape("op", "grant", "seconds", "limit")
 	case "finish":
@@ -118,6 +120,9 @@ func serviceCommand(r io.Reader) (serviceInput, bool) {
 func (s *providerSession) closeListener() {
 	if s.listener == nil {
 		return
+	}
+	if s.current != nil {
+		s.stage = "review"
 	}
 	s.listener = nil
 	s.current = nil
@@ -143,13 +148,17 @@ func (a *App) retireListener(status string) {
 	}
 }
 
+func (l *localListener) expired(at int64, job *localJob) bool {
+	return at < l.opened-1 || at >= l.until || (job == nil && at >= l.idle) || (job != nil && at >= job.until)
+}
+
 func (a *App) pruneListener(at int64) {
 	s := a.session
 	l := s.listener
 	if l == nil {
 		return
 	}
-	if at < l.opened-1 || at >= l.until || (s.current == nil && at >= l.idle) || (s.current != nil && at >= s.current.until) {
+	if l.expired(at, s.current) {
 		a.retireListener("本机程序处理时限已到")
 	}
 }

@@ -35,7 +35,7 @@ type listenerProcesses struct {
 	barrier   chan struct{}
 }
 
-func listenerHarness(t *testing.T, mode string, n int) *listenerProcesses {
+func listenerHarness(t *testing.T, mode string, n int, beforeStart ...func()) *listenerProcesses {
 	t.Helper()
 	x := &listenerProcesses{listenerLab: newListenerLab(t, n), barrier: make(chan struct{})}
 	a := x.a
@@ -123,6 +123,10 @@ func listenerHarness(t *testing.T, mode string, n int) *listenerProcesses {
 		w.WriteHeader(rr.Code)
 		_, _ = w.Write(rr.Body.Bytes())
 	})
+	// Install any synthetic response schedule before accepting connections.
+	for _, setup := range beforeStart {
+		setup()
+	}
 	srv.Start()
 	t.Cleanup(srv.Close)
 	x.server = srv

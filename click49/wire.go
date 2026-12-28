@@ -238,6 +238,9 @@ func postContext(ctx context.Context, op string, m Signed) (r Response, e error)
 	if res.StatusCode == 404 || res.StatusCode == 410 {
 		return r, errGone
 	}
+	if op == "pull" && res.StatusCode == http.StatusTooManyRequests {
+		return r, refusedRead(errRelayRate, res.Header, time.Now())
+	}
 	if res.StatusCode != 200 {
 		return r, fmt.Errorf("中继返回 %d，请检查授权、剩余次数和网络", res.StatusCode)
 	}
