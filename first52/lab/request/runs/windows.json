@@ -1,0 +1,255 @@
+{
+  "capture": {
+    "bytes": 4636,
+    "sha256": "a6dc8e04e44a329969378edab361751575119141a7145673bf5c1e376342aa22"
+  },
+  "environment": {
+    "arch": "AMD64",
+    "cryptography": "51.0.1",
+    "node": "v24.15.0",
+    "os": "Windows",
+    "python": "3.11.9"
+  },
+  "format": "AgentLink/request-lab/1",
+  "inputs": {
+    "agent-link-mcp.mjs": {
+      "bytes": 94925,
+      "sha256": "401df864e37b1d0a4467c746fd0f10fa398b4e8966cef0c96c041e7890615bfb"
+    },
+    "changed.json": {
+      "bytes": 1370,
+      "sha256": "d4c6c100be7fd715ee2f2de14e8e4e9c4bef7732570e59e04d90c40a0f04180b"
+    },
+    "request-cases/SHA256SUMS": {
+      "bytes": 308,
+      "sha256": "52740ec5cd3d5e905b7962b143a37346d00799cdf401916b6329dfd6f39e0779"
+    },
+    "request-cases/accept.json": {
+      "bytes": 2269,
+      "sha256": "bf5f1c2d2f1b9de9513d37da553a377543727787ba9fff7c51788c44123c3f7b"
+    },
+    "request-cases/code.txt": {
+      "bytes": 65,
+      "sha256": "603c0a79583e965d5a633ebfd2b1a9bcfe23a5fed01dbb7feb216050b32c2d48"
+    },
+    "request-cases/dispute.json": {
+      "bytes": 2270,
+      "sha256": "bf1951be29cb4ef857bd90ded4a66bd3d3909a9f9035672c7ea5407750154ccf"
+    },
+    "request-cases/stop.json": {
+      "bytes": 1370,
+      "sha256": "342d6b5ab57d5033cf5149f56796e4fc5aeeac17661e6e5e9a1abbce70510102"
+    },
+    "request_check.py": {
+      "bytes": 6225,
+      "sha256": "aa349fe83c2dda0da08bbd154f31d840c4d65699a185b052b3161e40b775ebb6"
+    }
+  },
+  "results": {
+    "accept": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_accepted\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_accepted\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "accept+accept": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_accepted\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_accepted\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "accept+changed": {
+      "node": {
+        "exit": 1,
+        "stderr": "Stopped. Check the selected mode, protected folder, record and independent code. See the MCP guide.\n",
+        "stdout": ""
+      },
+      "python": {
+        "exit": 1,
+        "stderr": "No verdict. Use request_check.py ORIGINAL_CODE RECEIPT [SECOND_RECEIPT].\r\n",
+        "stdout": ""
+      }
+    },
+    "accept+dispute": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":6,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":6,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "accept+stop": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "changed": {
+      "node": {
+        "exit": 1,
+        "stderr": "Stopped. Check the selected mode, protected folder, record and independent code. See the MCP guide.\n",
+        "stdout": ""
+      },
+      "python": {
+        "exit": 1,
+        "stderr": "No verdict. Use request_check.py ORIGINAL_CODE RECEIPT [SECOND_RECEIPT].\r\n",
+        "stdout": ""
+      }
+    },
+    "changed+accept": {
+      "node": {
+        "exit": 1,
+        "stderr": "Stopped. Check the selected mode, protected folder, record and independent code. See the MCP guide.\n",
+        "stdout": ""
+      },
+      "python": {
+        "exit": 1,
+        "stderr": "No verdict. Use request_check.py ORIGINAL_CODE RECEIPT [SECOND_RECEIPT].\r\n",
+        "stdout": ""
+      }
+    },
+    "dispute": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_disputed\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_disputed\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "dispute+accept": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":6,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":6,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "dispute+dispute": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_disputed\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":5,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"caller_disputed\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "dispute+stop": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "stop": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":3,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"provider_saw_stop\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":3,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"provider_saw_stop\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "stop+accept": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "stop+dispute": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"review_required\",\"verified\":false,\"signaturesVerified\":true,\"signatures\":7,\"codeMatched\":true,\"distinctRecords\":2,\"outcome\":\"conflict\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "stop+stop": {
+      "node": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":3,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"provider_saw_stop\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\n"
+      },
+      "python": {
+        "exit": 0,
+        "stderr": "",
+        "stdout": "{\"scope\":\"desktop-request\",\"state\":\"verified\",\"verified\":true,\"signaturesVerified\":true,\"signatures\":3,\"codeMatched\":true,\"distinctRecords\":1,\"outcome\":\"provider_saw_stop\",\"historyOnly\":true,\"authorization\":\"none\",\"inferenceChecked\":false,\"executionStopped\":null,\"costStopped\":null}\r\n"
+      }
+    },
+    "wrong-anchor": {
+      "node": {
+        "exit": 1,
+        "stderr": "Stopped. Check the selected mode, protected folder, record and independent code. See the MCP guide.\n",
+        "stdout": ""
+      },
+      "python": {
+        "exit": 1,
+        "stderr": "No verdict. Use request_check.py ORIGINAL_CODE RECEIPT [SECOND_RECEIPT].\r\n",
+        "stdout": ""
+      }
+    },
+    "wrong-pair-anchor": {
+      "node": {
+        "exit": 1,
+        "stderr": "Stopped. Check the selected mode, protected folder, record and independent code. See the MCP guide.\n",
+        "stdout": ""
+      },
+      "python": {
+        "exit": 1,
+        "stderr": "No verdict. Use request_check.py ORIGINAL_CODE RECEIPT [SECOND_RECEIPT].\r\n",
+        "stdout": ""
+      }
+    }
+  },
+  "zip": "b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8"
+}
