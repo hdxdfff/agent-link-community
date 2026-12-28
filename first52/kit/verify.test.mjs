@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.5.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.6.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.5.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.6.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,230)
+ assert.equal(r.checkedFiles,271)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
@@ -371,4 +371,93 @@ test('a new file pin cannot legitimize changed signatures, extra data, a forged 
   if(kind==='linkedProof')linkSync(join(folder,'proof.json'),join(tmp,'external-proof'))
   run(['--reopen',kind,recordsPin(proof,draft)],1)
  }
+})
+
+// Explicitly synthetic. No relay or external registration is needed to check
+// the eight linked signatures, including acknowledgement and closure.
+async function practiceFixture(){
+ const load=path=>import(pathToFileURL(join(dir,'exchange',path)))
+ const {sign}=await load('open48/protocol.mjs')
+ const {encode}=await load('open48/practice48.mjs')
+ const {ref,now,keypair}=await load('federation/wire.mjs')
+ const at=now(),a=keypair(),b=keypair()
+ const stamp=(k,op,fields)=>sign(k,op,fields,at,true)
+ const offer=stamp(b,'publish',{label:'sum-v1',peer:a.key,limit:1,listed:0,until:at+600})
+ const call=stamp(a,'call',{service:ref(offer),text:'23 50'}),job=ref(call)
+ const claim=stamp(b,'claim',{job})
+ const answer=stamp(b,'answer',{job,claim:ref(claim),text:'73'})
+ const confirm=stamp(a,'confirm',{job,answer:ref(answer),decision:'accept'})
+ const keys={job,answer:ref(answer),confirm:ref(confirm)}
+ const share=stamp(a,'sharedecision',{...keys,provider:b.key,until:at+120})
+ const seen=stamp(b,'seendecision',{...keys,share:ref(share)})
+ const closed=stamp(a,'closedecision',keys)
+ return {encode,proof:{schema:'agentlink.practice/1',record:{offer,call,claim,answer,confirm},delivery:{share,seen,closed}}}
+}
+
+test('eight linked signatures offline keep permissions and current state separate',async()=>{
+ const {proof,encode}=await practiceFixture()
+ const path=join(dir,'known-service')
+ mkdirSync(path)
+ const bytes=encode(proof)
+ writeFileSync(join(path,'practice.json'),bytes)
+ const cmd=['--receipt','known-service',hash(bytes)]
+ const r=JSON.parse(run([...cmd,'--json']))
+ assert.equal(r.mode,'offline')
+ assert.equal(r.signatures,8)
+ assert.equal(r.answer,73)
+ assert.equal(r.providerAcknowledged,true)
+ assert.equal(r.sha256,hash(bytes))
+ assert.equal(r.withdrawalObserved,null)
+ assert.equal(r.onlinePermission,'none')
+ for(const key of ['workAuthorized','independentOperatorsConfirmed','humanReadConfirmed','modelExecutionConfirmed'])assert.equal(r[key],false)
+ assert.match(run([...cmd,'--zh']),/73.*验收/)
+ run(['--receipt','known-service','0'.repeat(64)],1)
+ run(['--exchange','known-service'],1)
+ assert.deepEqual(readFileSync(join(path,'practice.json')),bytes)
+ writeFileSync(join(path,'extra'),'not expected')
+ run(cmd,1)
+})
+
+test('mismatched acknowledgements, missing closure and recomputed digests still fail',async()=>{
+ const {proof,encode}=await practiceFixture()
+ const other=await practiceFixture()
+ const path=join(dir,'changed-service')
+ mkdirSync(path)
+ for(const mutate of [
+  r=>r.delivery.seen=null,r=>r.delivery.seen=other.proof.delivery.seen,
+  r=>r.delivery.closed=null,r=>r.record.answer.p.text='74',r=>r.record.confirm.p.decision='dispute',
+  r=>r.delivery.share=other.proof.delivery.share,r=>r.schema='unknown'
+ ]){
+  const copy=structuredClone(proof)
+  mutate(copy)
+  const bytes=encode(copy)
+  writeFileSync(join(path,'practice.json'),bytes)
+  run(['--receipt','changed-service',hash(bytes)],1)
+ }
+})
+
+test('lost practice attempt reserves one folder and never silently starts again',()=>{
+ const cmd=['--exchange','reserved-service']
+ run(cmd,1,true)
+ run(cmd,1)
+ assert.deepEqual(readdirSync(join(dir,'reserved-service')),[])
+ run(['--receipt','reserved-service','f'.repeat(64)],1)
+})
+
+test('operator help is offline. Direct private values and missing or excess consent are refused',()=>{
+ const meta=JSON.parse(run(['--peer','help','--json']))
+ assert.equal(meta.networkRequests,0)
+ assert.equal(meta.workAuthorized,false)
+ assert.ok(meta.commands.includes('node start.mjs --peer share OPERATOR/ROUND --private'))
+ assert.match(run(['--peer','help','--zh']),/隐藏提示/)
+ for(const cmd of [
+  ['--peer','share','lab/day1','a'.repeat(64)],['--peer','share','lab/day1'],
+  ['--peer','state','../other'],['--peer','state','lab/a/b'],['--peer','address','lab/CON'],
+  ['--peer','visit','lab/day1'],['--peer','reserve','lab/day1'],['--peer','resume','lab/day1'],
+  ['--peer','share-slot','lab/day1'],['--peer','status','lab/day1','--agreed'],
+  ['--peer','inspect','lab/day1','x'],['--peer','verify','lab/day1','b'.repeat(64)],
+  ['--peer','help','extra'],['--peer','help','--json','--zh'],
+  ['--exchange','exchange'],['--exchange','../outside'],['--exchange','name','x'],
+  ['--receipt','missing'],['--receipt','name','bad']
+ ])run(cmd,1)
 })

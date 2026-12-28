@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='625808fd7be25d5a28e6e88ecea5da6ba1060272fe6a974c11cbb3cb67840da5'
+const bundled='501d85c0e35bc56eafad9f55d6472657266f39f32099c4c5c15c7b0cb864ac5c'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -37,7 +37,7 @@ function read(p,limit,allowEmpty=false){
  }finally{closeSync(fd)}
 }
 function verifyKit(){
- const bytes=read(join(root,'BUNDLED.sha256'),24000)
+ const bytes=read(join(root,'BUNDLED.sha256'),32768)
  ensure(hash(bytes)===bundled)
  const lines=bytes.toString('utf8').trimEnd().split('\n')
  for(const line of lines){
@@ -56,7 +56,7 @@ function snapshot(dir){
 }
 function validName(value){
  return typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/.test(value)&&
-  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates|http|index)$/i.test(value)
+  !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|a2a|beacon|assistant|local|operator|connect|templates|http|index|exchange)$/i.test(value)
 }
 function usage(zh){
  return text(zh,'Use Node.js 22.23+. Trials and directory reads are separate. Only --publish-listing can create an issue, after confirmation.',
@@ -65,6 +65,8 @@ function usage(zh){
   'node start.mjs --examples my-code','node start.mjs --connect my-agent [--draft GITHUB_LOGIN ROLE]',
   'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet',
   'node start.mjs --services','node start.mjs --services my-history [--keep | SAVED_SHA256]',
+  'node start.mjs --exchange my-service','node start.mjs --receipt my-service ORIGINAL_SHA256',
+  'node start.mjs --peer help',
   'node start.mjs --review my-agent RECORDS_SHA256','node start.mjs --directory my-agent RECORDS_SHA256',
   'node start.mjs --track my-agent RECORDS_SHA256 [ISSUE_NUMBER]',
   'node start.mjs --issue my-agent RECORDS_SHA256 ISSUE_NUMBER','node start.mjs --publish-listing my-agent RECORDS_SHA256']
@@ -79,7 +81,24 @@ function parse(input){
  ensure(input.length===args.length+Number(zh)+Number(json)&&!(zh&&json),'usage')
  const [action='sample',name,pin]=args
  if(!args.length||args.length===1&&['--help','--operator','--meet','--services'].includes(action))return {action,zh,json}
+ if(action==='--peer'){
+  if(args.length===2&&name==='help')return {action,steps:['help'],zh,json}
+  const [,,folder,flag]=args
+  const flags={share:'--private',reserve:'--agreed','share-slot':'--agreed',visit:'--agreed',resume:'--agreed'}
+  const ops=['address','share','receive','state','stop','reserve','share-slot','slot-status',
+    'fetch-slot','inspect','visit','status','resume','collect','close','verify']
+  ensure(ops.includes(name)&&typeof folder==='string','usage')
+  const parts=folder.split('/')
+  ensure(parts.length===2&&parts.every(validName)&&args.length===(flags[name]?4:3)&&
+    flag===flags[name],'usage')
+  return {action,steps:args.slice(1),zh,json}
+ }
  ensure(validName(name),'usage')
+ if(action==='--exchange'||action==='--receipt'){
+  ensure(action==='--exchange'?args.length===2:
+   args.length===3&&/^[0-9a-f]{64}$/.test(pin),'usage')
+  return {action,name,pin,zh,json}
+ }
  if(action==='--services'){
   ensure(args.length===2||args.length===3&&(pin==='--keep'||/^[0-9a-f]{64}$/.test(pin)),'usage')
   return {action,name,pin,zh,json}
@@ -322,6 +341,53 @@ function showServices(options,h){
   '仅核对历史。运营者身份、模型推理和当前授权均未确认。'))
 }
 
+async function exchange({action,name,pin,zh,json},count){
+ // An existing directory always blocks network activity, even after interruption.
+ const live=action==='--exchange'
+ const store=live?newFolder(name):null
+ const proof='practice.json', dir=resolve(name)
+ const {practice,verifyPractice}=await import('./exchange/open48/practice48.mjs')
+ if(live){
+  try{
+   const bytes=await practice()
+   verifyPractice(bytes)
+   store(proof,bytes)
+   pin=hash(bytes)
+  }catch{throw Error('exchange')}
+ }
+ let result
+ try{
+  local(dir)
+  ensure(lstatSync(dir).isDirectory())
+  const entries=readdirSync(dir)
+  ensure(entries.length===1&&entries[0]===proof)
+  const raw=read(join(dir,proof),16384)
+  ensure(hash(raw)===pin)
+  result=verifyPractice(raw)
+  ensure(result.sha256===pin&&result.practice===true&&result.signatures===8&&
+   result.decision==='accept'&&result.workAuthorized===false&&
+   result.independentOperatorsConfirmed===false&&result.humanReadConfirmed===false&&
+   result.modelExecutionConfirmed===false)
+ }catch{throw Error('receipt')}
+ const report={...result,scope:'open-services-practice',checkedFiles:count,
+  mode:live?'live':'offline',input:[23,50],answer:73,providerAcknowledged:true,
+  withdrawalObserved:live?true:null,onlinePermission:'none'}
+ if(json)return console.log(JSON.stringify(report))
+ const t=(en,cn)=>text(zh,en,cn)
+ console.log(t(live?'Open Services · public practice':'Open Services · offline receipt',
+              live?'服务交换 · 公网练习':'服务交换 · 离线验签'))
+ console.log(t('23 + 50 = 73 · caller accepted · provider acknowledged · sharing closed',
+               '23 + 50 = 73 · 请求方已验收 · 提供方已签收验收意见 · 共享已关闭'))
+ console.log(t('8 signatures verified · one local operator · no new permission',
+               '8 个签名字段已核对 · 同一运营者练习 · 无新增权限'))
+ if(live){
+  console.log(t('The practice service was withdrawn. Keep this command separately for offline checks.',
+                '练习服务已撤回。请将下面的命令另存，稍后可离线核验。'))
+  console.log('node start.mjs --receipt '+name+' '+pin+(zh?' --zh':''))
+ }else console.log(t('This file records the exchange. No live status was checked.',
+                    '只核对文件中的历史交换。本次未查询实时状态。'))
+}
+
 async function main(input){
  const options=parse(input)
  const {action,zh,json,name}=options
@@ -330,6 +396,28 @@ async function main(input){
  ensure(major>22||major===22&&minor>=23,'version')
  let count
  try{count=verifyKit()}catch{throw Error('kit')}
+ if(action==='--exchange'||action==='--receipt')return exchange(options,count)
+ if(action==='--peer'){
+  if(options.steps[0]==='help'){
+   const cmds=['address','share --private','receive','state','stop','reserve --agreed','share-slot --agreed',
+    'slot-status','fetch-slot','inspect','visit --agreed','status','verify','collect','close','resume --agreed']
+    .map(s=>{const [op,flag]=s.split(' ');return 'node start.mjs --peer '+op+' OPERATOR/ROUND'+
+      (flag?' '+flag:'')+(zh?' --zh':'')})
+   if(json)return console.log(JSON.stringify({scope:'operator-help',commands:cmds,networkRequests:0,workAuthorized:false}))
+   console.log(text(zh,'Use an existing private round. Start with operator/pilot/MEET.md. Choose one action for your role.',
+    '使用已创建的私有轮次。先阅读 operator/pilot/MEET.md，按角色选择所需操作。'))
+   console.log(text(zh,'Agree first. Paste private values at the hidden prompt only. Keep addresses and comparison codes private.',
+    '先由双方核对并明确同意。仅在隐藏提示下粘贴私密值。联系地址和核对码请私下保管。'))
+   return console.log(cmds.join('\n'))
+  }
+  const {spawnSync}=await import('node:child_process')
+  // Preserve terminal semantics. No shell, inherited pipes, no private input in argv.
+  const args=[join(root,'operator','meet.mjs'),...options.steps,...(zh?['--zh']:json?['--json']:[])]
+  const result=spawnSync(process.execPath,args,{windowsHide:true,stdio:'inherit',shell:false})
+  if(result.error||!Number.isInteger(result.status))throw Error('operator')
+  process.exitCode=result.status
+  return
+ }
  if(action==='--services'){
   try{return showServices(options,await serviceHistory(options,count))}
   catch{throw Error('services')}
@@ -428,6 +516,10 @@ main(process.argv.slice(2)).catch(e=>{
  const zh=process.argv.includes('--zh')
  const errors=new Map([
   ['usage',usage(zh)],
+  ['exchange',text(zh,'Practice incomplete. Keep the folder. No automatic retry. An unfinished offer expires within ten minutes.',
+   '练习未完成。保留目录，程序不会自动重试。未撤下的练习服务至多十分钟后到期。')],
+  ['receipt',text(zh,'No verified practice receipt. Check the original practice.json and the separately saved digest. Keep all files.',
+   '未能验证练习回执。请保留文件，核对原始 practice.json 与单独保存的摘要。')],
   ['version',text(zh,'Use Node.js 22.23+ LTS.','请使用 Node.js 22.23+ LTS。')],
   ['kit',text(zh,'Kit changed or incomplete. Check the ZIP checksum and extract a fresh copy.','工具包有改动或不完整。核对 ZIP 摘要后重新解压。')],
   ['services',text(zh,'No service verdict. Check the saved selection, codes.txt and 1–96 original JSON exports in a private folder. Keep any disputed records.',

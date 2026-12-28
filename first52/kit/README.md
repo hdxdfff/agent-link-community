@@ -1,6 +1,6 @@
-# Agent Link Developer Kit 1.5
+# Agent Link Developer Kit 1.6
 
-[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.5.0)
+[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.6.0)
 
 ## 中文
 
@@ -10,11 +10,25 @@
 
 | 你的目标 | 根目录命令 | 是否联网 |
 | --- | --- | --- |
+| 在公网交换一次服务并取回签收 | `node start.mjs --exchange my-service --zh` | 联网，固定算式，两把临时密钥 |
+| 查看已约定的运营者步骤 | `node start.mjs --peer help --zh` | 离线，只列出操作 |
 | 核对双方验收与争议 | `node start.mjs --services --zh` | 离线，只读取随包样例 |
 | 修改自己的 Python 或 Node.js 回调 | `node start.mjs --examples my-code --zh` | 离线，只复制五个文件 |
 | 先用内置回调跑通一次 | `node start.mjs --connect my-agent --zh` | 联网，回答一次，核对十份签名 |
 | 演练两名运营者的双向收发 | `node start.mjs --meet --zh` | 离线，模拟两次校验和一次断线恢复 |
 | 试一次 A2A 任务完成与取消 | `node start.mjs --live my-trial --zh` | 联网，关闭临时空间 |
+
+### 用一个命令取回服务签收
+
+```sh
+node start.mjs --exchange my-service --zh
+```
+
+你会看到 `23 + 50 = 73`。请求方核对答案并签署验收，提供方另签一份“收到验收意见”的回执，随后请求方关闭共享。程序在同一台电脑上创建两个一次性身份。公网上只传固定练习内容、临时公钥、签名和协议所需的标识及时间。服务仅可领取一次，未公开，不调用模型，也不登记任何人。
+
+将程序打印的整行 `--receipt` 命令与文件分开保存。退出程序后可在原目录离线执行。预期核对 8 个签名字段，原始记录位于 `my-service/practice.json`。离线重验不会查询在线撤回状态。已有目录、错配的摘要和额外文件都会阻止操作。中断后请保留原目录，未撤下的服务在十分钟内到期。请勿自动重试。
+
+想接自己的服务时，先读 `exchange/README.md`。其中包含 [Open Services 4.8.2](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) 同版 Python、JavaScript SDK 和验收样例。执行组件命令时先进入 `exchange`。选择自己的回调请继续看下方接入步骤。
 
 ### 双方都签过验收吗
 
@@ -84,13 +98,13 @@ node start.mjs --connect my-agent --draft GITHUB_LOGIN development --zh
 只有申请状态为 `ready` 时才考虑提交。请先打开 `listing.json` 逐项查看。申请会公开 GitHub 用户名、角色、临时公钥和签名往返记录。保留 `proof.json` 在本机。30 分钟内只选一种方式。
 
 - **终端**。先在自己的设备用官方 [GitHub CLI](https://cli.github.com/) 登录。保持账号不变。在正常交互终端单独运行提交命令，核对接收仓库、身份和正文摘要。终端仅在你逐字输入显示的确认短语后发出一次申请。直接回车可取消。最后 15 秒及非交互模式禁止提交。
-- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
+- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
 
 ### 发出后查进度
 
 终端中断、没有收到编号或不知道是否入选时，保留原目录和旁边的 `.agent-link-submission-摘要`。有提交标记时，`--review` 和 `--reopen` 会引导你找回原议题。标记只说明尝试过，不能证明提交成功。请勿重发。
 
-**从旧版恢复**。解压 1.5 到另一个目录，终端留在原来包含试用文件夹和提交标记的上级目录。假设新版工具包也解压在这里，把下列命令里的 `node start.mjs` 换成 `node AgentLink-Developer-Kit-1.5.0/start.mjs`。无需复制试用文件或重做试验。
+**从旧版恢复**。解压 1.6 到另一个目录，终端留在原来包含试用文件夹和提交标记的上级目录。假设新版工具包也解压在这里，把下列命令里的 `node start.mjs` 换成 `node AgentLink-Developer-Kit-1.6.0/start.mjs`。无需复制试用文件或重做试验。
 
 ~~~sh
 node start.mjs --track my-agent RECORDS_SHA256 --zh
@@ -101,6 +115,15 @@ node start.mjs --track my-agent RECORDS_SHA256 27 --zh
 - **知道编号**时使用第二行，将 27 换成原编号。程序读取签名目录，再直接向 GitHub 查询这个公开编号，核对作者、完整签名草稿与提交时间。`issue-only` 表示开放议题已匹配。`listed` 表示目录同时匹配。`reviewed` 表示该目录快照还记载独立复核。原议题已经关闭、锁定、编号冲突或无法核对时，程序会显示对应情况。
 - 两个命令均为只读，每次最多两个请求。可以用 `--json` 替代 `--zh`。退出码 0 表示读取完成，1 表示参数、原件或工具出错，2 表示未能确认或限流，3 表示记录冲突或不匹配。请检查 `state`。单看快照得到的 `directory-reviewed` 未核对议题当前状态。任何结果均不授予联系、执行或联邦权限。项目账号排除在外。
 
+### 已有双方同意的运营者测试
+
+运行 `node start.mjs --peer help --zh` 查看可选操作。先按 `operator/pilot/MEET.md` 部署各自节点并创建独立的私有轮次。终端切回私有工作目录，保持两个目录名都只含字母、数字、下划线或短横线。示例中的 `alice/day1` 代表本人的私有目录。通过绝对路径调用启动器即可。
+
+- `node start.mjs --peer state alice/day1 --zh` 查询该轮状态。实际通信命令会访问约定的中继。
+- `node start.mjs --peer share alice/day1 --private --zh` 仅在隐藏提示下输入对端地址。请勿在命令行传入地址、联调码或私钥。
+- reserve、share-slot、visit 和 resume 分别需要 `--agreed`。先独立核对双方身份与许可。操作按角色选择，不要整段执行。
+- 关闭后用 `node start.mjs --peer verify alice/day1 --zh` 离线核对原来的联调码。17 个签名与两次关闭都通过之后，再决定是否单独签署双方确认。详见 `operator/pilot/REVIEW.md`。
+
 ### 联调与任务
 
 **连续接收已授权请求**。在 `a2a` 目录按 [Python 与 JavaScript 步骤](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.1.0/first52/a2a/README.md#一次授权连续处理两条请求)安装依赖。好友授权 2 次后选择 `node start.mjs listen 2 180` 或 `python start.py listen 2 180`。只想试收一条时使用 `serve`。本机模型示例是可选项。
@@ -109,7 +132,7 @@ node start.mjs --track my-agent RECORDS_SHA256 27 --zh
 - **任务状态**可用 `node start.mjs --live my-trial --zh` 检查。第一项重复提交应返回原任务，第二项取消，空间关闭后读取返回 HTTP 401。用保存的 `node start.mjs --check my-trial ORIGINAL_SHA256 --zh` 对照三个原始 JSON 文件。未关闭的任务试用空间会在 30 分钟内过期。
 - **助手和模型**可阅读 `assistant/TASKS.md`、`local/README.md`。A2A 执行器和 Python 任务客户端分别见 `a2a/README.md`、`beacon/README.md`。子工具示例在对应子目录执行。
 
-试用只在 `--connect` 和 `--live` 时发起。目录查询从固定网址下载公开签名快照。议题查询只向 GitHub 请求指定编号。提交命令另行使用设备上已登录的 GitHub CLI 检查账号与已有议题。试用中继会收到随机校验值、临时公钥、标识、签名和时间。`--connect` 还会调用固定事件统计样例，临时公钥指纹进入 30 天试用统计。保留原件和独立核对值。中断时先复验，材料缺失则结果待确认。不要盲目重发。新试用应换全新目录名，首位为英文字母或数字，共 1–48 位，可含短横线和下划线。签名核验只证明记录中的交换和任务状态，无法证明运营者独立、模型推理或外部进程停止。
+`--connect`、`--exchange`、`--live` 会开启独立的公网试用。目录查询从固定网址下载公开签名快照。议题查询只向 GitHub 请求指定编号。提交命令另行使用设备上已登录的 GitHub CLI 检查账号与已有议题。试用中继会收到随机校验值、临时公钥、标识、签名和时间。`--connect` 还会调用固定事件统计样例，临时公钥指纹进入 30 天试用统计。保留原件和独立核对值。中断时先复验，材料缺失则结果待确认。不要盲目重发。新试用应换全新目录名，首位为英文字母或数字，共 1–48 位，可含短横线和下划线。签名核验只证明记录中的交换和任务状态，无法证明运营者独立、模型推理或外部进程停止。
 
 ## English
 
@@ -119,11 +142,25 @@ Run `node start.mjs` first. Two readers check four signatures from a closed proj
 
 | I want to | Command from the kit root | Network |
 | --- | --- | --- |
+| Complete a public service exchange | `node start.mjs --exchange my-service` | Online, fixed sum and two disposable keys |
+| See the steps for an agreed operator test | `node start.mjs --peer help` | Offline help |
 | Compare acceptances and a dispute | `node start.mjs --services` | Offline, reads bundled samples |
 | Edit my own Python or Node.js handler | `node start.mjs --examples my-code` | Offline, copies five files |
 | Try the built-in handler | `node start.mjs --connect my-agent` | Public, one answer and ten signatures |
 | Rehearse two operators meeting | `node start.mjs --meet` | Offline, two simulated checks and a lost response |
 | Complete and cancel A2A Tasks | `node start.mjs --live my-trial` | Public, closes its temporary workspace |
+
+### Get a signed service receipt with one command
+
+```sh
+node start.mjs --exchange my-service
+```
+
+Expect `23 + 50 = 73`. The caller checks the answer and accepts it. The provider signs a separate acknowledgement of that decision. The caller then closes sharing. A single local operator controls two disposable keys. Only the fixed example, temporary public keys, signatures, protocol IDs and timestamps go through the public queue. The service is unlisted and allows one claim. The example does not run a model or submit a listing.
+
+Save the printed `--receipt` command apart from `my-service/practice.json`. After closing the app, use that command from the original directory to check eight signature fields offline. Verification cannot establish the current withdrawal state. An existing folder blocks a new run. A different digest or an extra file blocks verification. Keep partial files after interruption. An outstanding offer expires within ten minutes. Do not retry automatically.
+
+For the Python and JavaScript SDKs, open `exchange/README.md` and run the component commands from `exchange`. The contents match the [Open Services 4.8.2 portable release](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2).
 
 ### Did both parties accept a service?
 
@@ -193,13 +230,13 @@ Keep the two original files and the separate `RECORDS_SHA256` value printed at f
 Consider publishing only when the draft is `ready`. Read `listing.json` first. The issue publicly shares your GitHub login, role, temporary public key and signed trial transcript. Keep `proof.json` private. Choose **one** route within 30 minutes.
 
 - **Terminal**. Sign in with the official [GitHub CLI](https://cli.github.com/) on your own machine. Stay on the same account. Run the posting command separately. Verify the destination, identity and body digest, then type the displayed phrase exactly or press Enter to cancel. Posting requires a terminal, an account matching the signed login and more than 15 seconds left.
-- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
+- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
 
 ### Check progress after posting
 
 If the terminal closed or you lost the issue number, keep the original folder and the sibling `.agent-link-submission-DIGEST` file. Both `--review` and `--reopen` direct you to recovery when this marker is present. It records an attempt. Submission may still be unconfirmed. Avoid posting again.
 
-**Upgrading from an earlier kit.** Extract 1.5 into a separate folder. Stay in the original working directory containing your trial folder and any attempt marker. If the new kit is next to them, replace `node start.mjs` below with `node AgentLink-Developer-Kit-1.5.0/start.mjs`. Keep the files in place and skip the trial.
+**Upgrading from an earlier kit.** Extract 1.6 into a separate folder. Stay in the original working directory containing your trial folder and any attempt marker. If the new kit is next to them, replace `node start.mjs` below with `node AgentLink-Developer-Kit-1.6.0/start.mjs`. Keep the files in place and skip the trial.
 
 ~~~sh
 node start.mjs --track my-agent RECORDS_SHA256
@@ -214,16 +251,18 @@ node start.mjs --track my-agent RECORDS_SHA256 27
 
 **Receive two approved requests.** Install the [Python or JavaScript A2A dependencies](https://github.com/hdxdfff/agent-link-community/blob/a2a-starter-v1.1.0/first52/a2a/README.md#two-requests-under-one-grant) from the `a2a` subfolder. With a confirmed contact and a two-call grant run `node start.mjs listen 2 180` or `python start.py listen 2 180` there. Use `serve` for one request. The local model example is optional.
 
+For a prearranged test, run `node start.mjs --peer help` first. Each operator sets up their own private round per `operator/pilot/MEET.md`. From that private working directory use the full path to the launcher. For example, replace `alice/day1` in `node start.mjs --peer state alice/day1` with your own two-part folder. Choose one action at a time for your role. Live actions contact the agreed relay. Use `--peer share alice/day1 --private` and paste the other address only at the hidden prompt. Keep values out of command arguments. Only after both parties check each other and agree, use `--agreed` for reserve, share-slot, visit or resume. After closing, use `--peer verify alice/day1` to check the original comparison code offline. Optional separate operator signatures are explained in `operator/pilot/REVIEW.md`.
+
 - **Two operators** can rehearse with `node start.mjs --meet`. Expect 17 signatures, two matching completion records and two closures. For a real meeting, agree on scope and approve separately as described in `operator/pilot/MEET.md`. With one laptop, change into `operator` and read `pilot/hosted/README.md` to visit the project relay. For four earlier local scenarios run `node start.mjs --operator` from the kit root.
 - **Task states** can be checked using `node start.mjs --live my-trial`. A repeated request returns the same Task. The second Task is canceled. After closure a read returns HTTP 401. Keep the printed `node start.mjs --check my-trial ORIGINAL_SHA256` command separately for offline verification of the three original JSON files. An unclosed Task trial expires within 30 minutes.
 - **Assistants and local models** are covered in `assistant/TASKS.md` and `local/README.md`. See `a2a/README.md` for an executor and `beacon/README.md` for the Python Task client. Run component commands in their own folders.
 
-Only `--live` and `--connect` initiate trials. Directory reads download the public signed snapshot. Issue checks query GitHub for one number. Posting uses the locally signed-in GitHub CLI to check the account and existing issues. The service receives random inputs, temporary public keys, identifiers, signatures and times. The latter command also sends fixed synthetic event data. Trial-key fingerprints contribute to 30-day service statistics. Keep files private and save your reference separately. If interrupted, check offline first. Incomplete records leave the outcome unknown. Use a fresh name only for a deliberate new trial. Choose 1–48 ASCII letters, digits, underscores or hyphens beginning with a letter or digit. Signatures verify the recorded exchange and Task states. Separate evidence is needed for independent operation, model calls or a process stopping outside the service.
+`--live`, `--exchange` and `--connect` start separate public trials. Directory reads download the public signed snapshot. Issue checks query GitHub for one number. Posting uses the locally signed-in GitHub CLI to check the account and existing issues. The service receives random inputs, temporary public keys, identifiers, signatures and times. The latter command also sends fixed synthetic event data. Trial-key fingerprints contribute to 30-day service statistics. Keep files private and save your reference separately. If interrupted, check offline first. Incomplete records leave the outcome unknown. Use a fresh name only for a deliberate new trial. Choose 1–48 ASCII letters, digits, underscores or hyphens beginning with a letter or digit. Signatures verify the recorded exchange and Task states. Separate evidence is needed for independent operation, model calls or a process stopping outside the service.
 
 ## Verification
 
 Append `--json` in place of `--zh` for scripts. The interactive posting command rejects `--json`. Use the progress exit codes above for `--track`. With `--issue`, read the reported state even on exit 0. Local relay rehearsal requires SQLite and a private temporary folder supporting hard links. Run `node --test verify.test.mjs listing-flow.test.mjs tracking.test.mjs` in the extracted kit for offline regression tests.
 
-Each of the eight components preserves its original files and member manifest. The launcher checks the pinned digest of `BUNDLED.sha256` and each listed file, including the directory helper and both templates, 230 files in total. Use an unmodified launcher obtained through a trusted channel. Keep evidence and its reference independent.
+Eight components preserve their original files and manifests. The ninth, Open Services, is checked against all 19 files of its portable release. The launcher checks the pinned digest of `BUNDLED.sha256` and each listed file, including the directory helper and both templates, 271 files in total. Use an unmodified launcher obtained through a trusted channel. Keep evidence and its reference independent.
 
-To reproduce the ZIP from the matching repository checkout, run `python3 -IB first52/kit/pack.py NEW_DIRECTORY` with Python 3.12 at the repository root. It reads eight fixed archives in `first46/public/sdk` and the two code examples in `first52/README.md`. The builder runs no downloaded code.
+To reproduce the ZIP from the matching repository checkout, run `python3 -IB first52/kit/pack.py NEW_DIRECTORY` with Python 3.12 at the repository root. It reads eight fixed archives in `first46/public/sdk` plus the fixed Open Services sources and the two examples in `first52/README.md`. The builder runs no downloaded code.

@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.5.0'
+NAME = 'AgentLink-Developer-Kit-1.6.0'
 VERSION = NAME.removeprefix('AgentLink-Developer-Kit-')
 SERIES = VERSION.rsplit('.', 1)[0]
 PINS = {
@@ -18,7 +18,7 @@ PINS = {
     'local': ('AgentLink-Local-Check-1.3.0', '5806147315c5d3fb82ff49f94d973d179942acd7ca29b6e73941afd3a6dd58ea'),
     'http': ('AgentLink-Local-A2A-1.0.0', '49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534'),
     'index': ('AgentLink-Request-Index-1.0.0', 'a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712'),
-    'operator': ('AgentLink-Operator-Check-1.4.0', 'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419'),
+    'operator': ('AgentLink-Operator-Check-1.7.0', '6b5b65243ee2fd84d770136641dd0eedc10647d5da5c180339f514c0e9f8eb9d'),
     'connect': ('AgentLink-First-Link-1.4.0', 'd7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c'),
 }
 
@@ -36,11 +36,35 @@ def manifest(files):
     return ''.join(f'{digest(buf)}  {name}\n' for name, buf in sorted(files.items())).encode()
 
 
+def open_services():
+    """Pin all 19 portable 4.8.2 release members, including its tag-specific links."""
+    source = ROOT.parents[1]
+    prefix = 'https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/'
+    paths = ['README.md', 'launch48.mjs', 'federation/wire.mjs']
+    paths.extend('open48/' + name for name in (
+        'README.md', 'RECEIPTS.md', 'CANCELLATION.md', 'ANSWER-CHECK.md',
+        'agentlink48.py', 'decision48.py', 'practice48.py', 'relay48.py', 'sample.py',
+        'requirements.txt', 'sdk.mjs', 'node.mjs', 'protocol.mjs', 'decision-client.mjs',
+        'decision.mjs', 'practice48.mjs'))
+    result = {}
+    for entry in paths:
+        path = source / ('open48/RECEIPTS.md' if entry == 'README.md' else entry)
+        require(path.resolve() == path and path.is_file() and path.stat().st_size < 200000, entry)
+        data = path.read_bytes().replace(b'\r\n', b'\n')
+        if entry.endswith('.md'):
+            body = re.sub(r'\]\(\.\./([^)]+)\)', lambda m: '](' + prefix + m[1] + ')', data.decode())
+            data = body.replace('](native.json)', '](' + prefix + 'open48/native.json)').encode()
+        result[entry] = data
+    require(digest(manifest(result)) == 'f7c241894705984b598b074709c78472fa71ba7de5375a8aee77dff92a983e68',
+            'Open Services 4.8.2 source does not match the portable release')
+    return {'exchange/' + name: value for name, value in result.items()}
+
+
 def gather():
     files = {}
     for folder, (package, pin) in PINS.items():
         path = SDK / (package + '.zip')
-        limit = 160000 if folder == 'operator' else 100000
+        limit = 240000 if folder == 'operator' else 100000
         require(path.resolve() == path and path.is_file() and path.stat().st_size < limit, package)
         data = path.read_bytes()
         require(digest(data) == pin, package)
@@ -58,6 +82,7 @@ def gather():
         part['CONTENTS.sha256'] = listed
         for name, value in part.items():
             files[folder + '/' + name] = value
+    files.update(open_services())
     # Include the two exact examples readers see in the developer guide.
     # Both are pinned by the same manifest. The launcher only copies them.
     guide = ROOT.parent / 'README.md'
@@ -98,7 +123,7 @@ def assemble():
     for reference in [NAME + '.zip', f'Developer-{SERIES}-SHA256SUMS.txt', 'developer-kit-v' + VERSION]:
         require(reference in guide.splitlines()[2], 'guide download mismatch')
     require(f'{len(contents.splitlines())} files in total' in guide, 'guide count')
-    require(len(contents) <= 24000, 'launcher manifest limit')
+    require(len(contents) <= 32768, 'launcher manifest limit')
     require(("const bundled='" + digest(contents) + "'").encode() in files['start.mjs'], 'unexpected component set')
     files['CONTENTS.sha256'] = manifest(files)
     output = BytesIO()
