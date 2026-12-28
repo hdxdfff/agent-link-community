@@ -149,6 +149,17 @@ func (a *App) deliverStop() error {
 		return errProof
 	}
 	if e = a.read(""); e != nil {
+		// The signed response won the race. If the original grant has
+		// since ended, don't reveal the preview or report a cancellation.
+		if r.Stop != nil && r.Stop.Stage == "pending" {
+			original := r.Stop
+			r.Stop = nil
+			if a.retirePreview(e) {
+				r.Status = "回答先到，未能取消。" + r.Status
+				return a.save()
+			}
+			r.Stop = original
+		}
 		return e
 	}
 	if a.result == "" || r.Stop == nil || r.Stop.Stage != "pending" {

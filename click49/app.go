@@ -383,7 +383,7 @@ func (a *App) action(x Input) (any, error) {
 			return nil, errProof
 		}
 		if e := a.read(x.Decision); e != nil {
-			return nil, e
+			return nil, a.closeUnavailablePreview(e)
 		}
 		return true, nil
 	default:
@@ -448,6 +448,13 @@ func (a *App) read(decision string) error {
 	}
 	if v.Record.Confirm.P != nil || v.Record.Confirm.Sig != "" {
 		return errProof
+	}
+	// A verified response may have been queued before the contact was removed.
+	// Existing signed receipts use the offline verification path above.
+	if decision == "" && r.Epoch != "" {
+		if e := a.reviewAccess(); e != nil {
+			return e
+		}
 	}
 	text, e := k.decrypt(v.Record.Answer)
 	if e != nil {
@@ -629,6 +636,10 @@ func (a *App) tick() {
 	if r.Stop != nil || r.Decision != nil {
 		return
 	}
+	if a.preview != "" && r.Until <= timestamp() && a.retirePreview(nil) {
+		_ = a.save()
+		return
+	}
 	if r.Until > timestamp() && !r.Done && a.result == "" {
 		prev := r.Status
 		if r.Pending != nil && num(r.Pending.P["at"]) > timestamp()-105 {
@@ -651,6 +662,10 @@ func (a *App) tick() {
 			}
 		}
 		if e := a.read(""); e != nil {
+			if (e == errFriend || e == errDeviceMissing) && a.retirePreview(e) {
+				_ = a.save()
+				return
+			}
 			r.Status = "核对未完成，将重试至到期，可取消"
 			if errors.Is(e, errGone) {
 				r.Pending = nil

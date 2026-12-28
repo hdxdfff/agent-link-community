@@ -49,7 +49,10 @@ func (a *App) reviewAccess() error {
 		return errProof
 	}
 	if a.Out.Epoch != "" {
-		_, e := a.relation(a.Out.Card, a.Out.Epoch, "pair", nil)
+		_, changed, e := a.inspectRelation(a.Out.Card, a.Out.Epoch, "pair", nil)
+		if e == errFriend && !changed {
+			return errProof
+		}
 		return e
 	}
 	return nil

@@ -197,6 +197,10 @@ func (a *App) social(x Input) (any, error) {
 	// A completed remote removal must cancel service in memory even if the
 	// combined state/journal write fails.
 	if x.Op == "drop" {
+		if a.Out.Card == x.Card && a.preview != "" {
+			a.retirePreview(errFriend)
+		}
+		// forgetChat stores the changed request and the journal together.
 		if err := a.forgetChat(str(p, "target")); err != nil {
 			return nil, err
 		}
@@ -204,6 +208,7 @@ func (a *App) social(x Input) (any, error) {
 	if x.Op != "list" {
 		return true, nil
 	}
+	a.checkPreviewHint(v.People)
 	rows := []Obj{}
 	for _, f := range v.People {
 		data := f.Entry.Msg.P
@@ -219,10 +224,17 @@ func (a *App) social(x Input) (any, error) {
 	return rows, nil
 }
 func (a *App) relation(card, epoch string, op string, m *Signed) (Page, error) {
+	v, _, e := a.inspectRelation(card, epoch, op, m)
+	return v, e
+}
+
+// A missing or invalid proof blocks an operation but is not evidence of
+// relationship loss. Only a verified, different pairing sets changed.
+func (a *App) inspectRelation(card, epoch string, op string, m *Signed) (page Page, changed bool, err error) {
 	var zero Page
 	pk, _, e := peer(card)
 	if e != nil || epoch == "" || a.Name == "" {
-		return zero, errFriend
+		return zero, false, errFriend
 	}
 	p := Obj{"name": a.Name, "target": pk}
 	if m != nil {
@@ -230,12 +242,12 @@ func (a *App) relation(card, epoch string, op string, m *Signed) (Page, error) {
 	}
 	v, e := a.keys.names(op, p, nil, m)
 	if e != nil {
-		return zero, e
+		return zero, false, e
 	}
 	if v.Entry.Msg.P["card"] != card || v.Epoch != epoch {
-		return zero, errFriend
+		return zero, true, errFriend
 	}
-	return v, nil
+	return v, false, nil
 }
 func (a *App) guard(h *Grant) error {
 	if h.Epoch == "" {

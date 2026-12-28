@@ -61,7 +61,10 @@ func TestDecisionChecksRelationshipOnBothSidesOfRead(t *testing.T) {
 		for _, code := range []int{200, 403, 404} {
 			d := newDecisionDirectory(t)
 			d.loseBefore = true
-			if e := d.click("accept"); e != errReviewPending || d.checks != 2 {
+			if d.checks != 1 {
+				t.Fatal("must check before displaying the first preview")
+			}
+			if e := d.click("accept"); e != errReviewPending || d.checks != 3 {
 				t.Fatal("must check before reading and sending", e, d.checks)
 			}
 			d.mustWait(t)
