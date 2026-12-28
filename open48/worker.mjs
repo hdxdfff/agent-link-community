@@ -2,6 +2,12 @@ import {now,ref,must,raw} from '../federation/wire.mjs'
 import {day,tag,retention,validate,audit} from './protocol.mjs'
 const json=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 const pack=JSON.stringify,unpack=JSON.parse
+// Both the first write and any provider retries echo the same four signed
+// envelopes. A later caller decision belongs to the caller's own receipt.
+function written(op,r){
+ if(op==='answer')return {record:{offer:r.offer,call:r.call,claim:r.claim,answer:r.answer}}
+ return {record:r}
+}
 export class Desk{
  constructor(ctx,env){
   this.env=env
@@ -164,7 +170,7 @@ export class Desk{
   }
   if(r[op]){
    must(op!=='claim'&&ref(r[op])===token,409)
-   return {record:r}
+   return written(op,r)
   }
   const [before,after]={claim:['queued','claimed'],answer:['claimed','answered'],confirm:['answered','closed']}[op]
   must(item.state===before,409)
@@ -178,7 +184,7 @@ export class Desk{
     this.sql('INSERT INTO cohorts VALUES(?,?,?) ON CONFLICT(who) DO UPDATE SET last=excluded.last',tag(k),d,d)
    }
   }
-  return {record:r}
+  return written(op,r)
  }
  async fetch(req){
   try{
