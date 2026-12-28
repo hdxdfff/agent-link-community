@@ -69,6 +69,24 @@ class Starter(TestCase):
             self.assertEqual(p.read_bytes(), b'keep')
             post.assert_not_called()
 
+    def test_listener_uses_explicit_limits_and_never_infers_acceptance(self):
+        with patch('first52.a2a.quickstart.serve_executor_session', return_value=dict(
+                limit=1, answered=1, offlineWaits=0, recoveredPolls=0, reason='limit')) as listen:
+            for args in ([], ['1'], ['1', '0'], ['01', '30'], ['4', '30'], ['1', '3601'], ['2', '30', '1']):
+                with self.assertRaises(ValueError):
+                    main(['listen', *args])
+            listen.assert_not_called()
+            result = main(['listen', '2', '30'])
+            self.assertEqual(result["answered"], 1)
+            self.assertIsNone(result["acceptedByCustomer"])
+            fn = listen.call_args.args[0]
+            self.assertIsNot(fn(lambda: True), fn(lambda: True))
+            kwargs = listen.call_args.kwargs
+            self.assertEqual((kwargs['max_jobs'], kwargs['seconds']), (2, 30))
+            self.assertFalse(kwargs['allow']('other'))
+            self.assertTrue(kwargs['allow']('Hello, Agent Link!'))
+            self.assertFalse(kwargs['release']('Hello, Agent Link!', 'other'))
+
     def test_unknown_switch_never_runs(self):
         with patch("first52.first_link._post") as post:
             for values in (['trial'], ['trial','--draft'], ['serve','two'], ['trial','one','x','y','z']):

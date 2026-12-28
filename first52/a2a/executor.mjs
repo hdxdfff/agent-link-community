@@ -5,7 +5,7 @@ import { Message, Role, SendMessageRequest, TaskState } from '@a2a-js/sdk'
 import {
   AgentEvent, DefaultExecutionEventBus, RequestContext, ServerCallContext, UnauthenticatedUser
 } from '@a2a-js/sdk/server'
-import { serveCancellable } from '../../click49/sdk/agentlink52.mjs'
+import { serveCancellable, serveSession } from '../../click49/sdk/agentlink52.mjs'
 
 const { TASK_STATE_SUBMITTED: SUBMITTED, TASK_STATE_WORKING: WORKING, TASK_STATE_COMPLETED: COMPLETE } = TaskState
 const stopped = () => new Error('No approved text response. Check the grant, policy and execution budget.')
@@ -146,17 +146,21 @@ async function cancel(executor, id) {
 // An in-process budget is cooperative. It cannot forcibly stop synchronous
 // code or a detached process. The answer path is sealed on every exit.
 export async function runOne(executor, input, { active, budget = 60 } = {}) {
+  return runWithin(executor, input, active, budget, Infinity)
+}
+
+async function runWithin(executor, input, active, budget, limit) {
   settings(executor, budget)
   need(typeof active === 'function')
   const ctx = request(input)
   const state = new Output(ctx)
   const bus = new LocalBus(state)
-  const deadline = performance.now() + budget * 1000
+  const deadline = Math.min(limit, performance.now() + budget * 1000)
   let deadlineTimer, pollTimer, fail
   let pending = Promise.resolve(), running = false
   const watchdog = new Promise((_, reject) => {
     fail = () => reject(stopped())
-    deadlineTimer = setTimeout(fail, budget * 1000)
+    deadlineTimer = setTimeout(fail, Math.max(0, deadline - performance.now()))
   })
   function poll() {
     pending = (async () => {
@@ -211,6 +215,65 @@ export async function serveExecutorOnce(executor, { allow, release, timeout = 12
       throw stopped()
     }
   }, timeout)
+}
+
+// A session consumes one explicitly selected desktop grant. Never move on
+// to the next slot after a denial, uncertain broker reply or executor error.
+export async function serveExecutorSession(factory, options) {
+  need(typeof factory === 'function' && options && typeof options === 'object' && !Array.isArray(options))
+  const keys = Object.keys(options)
+  need(keys.every(k => ['maxJobs','seconds','allow','release','budget'].includes(k)))
+  need(['maxJobs','allow','release'].every(k => keys.includes(k)))
+  const {allow, release, maxJobs, seconds = 120, budget = 60} = options
+  need(typeof allow === 'function' && typeof release === 'function')
+  need(Number.isInteger(maxJobs) && maxJobs >= 1 && maxJobs <= 3)
+  need(Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600)
+  need(Number.isInteger(budget) && budget >= 1 && budget <= 120)
+  const used = new WeakSet()
+  return serveSession(async (input, active) => {
+    let closed = false
+    const end = performance.now() + budget * 1000
+    const current = async () => {
+      if (closed || performance.now() >= end) return false
+      try {
+        if (await active() === true && !closed && performance.now() < end) return true
+      } catch {}
+      closed = true
+      return false
+    }
+    // Bound trusted application hooks too. Late fulfillment cannot construct
+    // an executor, publish a result or advance the next listener slot.
+    async function hook(fn) {
+      let timer
+      need(!closed && performance.now() < end)
+      try {
+        const value = await Promise.race([
+          Promise.resolve().then(fn),
+          new Promise((_, reject) => {timer = setTimeout(() => reject(stopped()), Math.max(0, end - performance.now()))})
+        ])
+        need(!closed && performance.now() < end)
+        return value
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    try {
+      need(await hook(() => allow(text(input))) === true)
+      need(await hook(current))
+      const executor = await hook(() => factory(current))
+      settings(executor, budget)
+      need(!used.has(executor))
+      used.add(executor)
+      const reply = await runWithin(executor, input, current, budget, end)
+      need(await hook(current))
+      need(await hook(() => release(input, reply)) === true)
+      return reply
+    } catch {
+      throw stopped()
+    } finally {
+      closed = true
+    }
+  }, {maxJobs, seconds})
 }
 
 export function answerMessage(ctx, reply) {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { openSync, writeFileSync, closeSync, fsyncSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { runTrial, reviewDraft } from '../first-link.mjs'
-import { answerMessage, runOne, CountBytes, serveExecutorOnce } from './executor.mjs'
+import { answerMessage, runOne, CountBytes, serveExecutorOnce, serveExecutorSession } from './executor.mjs'
 
 const allowed = new Set(['messaging','research','development','operations'])
 const check = value => { if (!value) throw new Error('No verified exchange') }
@@ -77,9 +77,19 @@ export async function main(args) {
     })
     return { acceptedByRelay:true, acceptedByCustomer:null }
   }
+  if (mode === 'listen' && args.length === 3) {
+    check(/^[123]$/.test(folder) && /^[1-9][0-9]{0,3}$/.test(flag) && Number(flag) <= 3600)
+    const result = await serveExecutorSession(() => new CountBytes(), {
+      maxJobs:Number(folder), seconds:Number(flag),
+      allow: text => text === 'Hello, Agent Link!',
+      release: (_, result) => result === '18 UTF-8 bytes'
+    })
+    return { ...result, acceptedByCustomer:null }
+  }
   if (!args.length || (args.length === 1 && mode === '--help')) {
     return { offline:'node start.mjs check', live:'node start.mjs trial NEW_FOLDER [--draft LOGIN ROLE]',
-      desktop:'node start.mjs serve', help:'See README.md before using trial or serve.' }
+      desktop:'node start.mjs serve', session:'node start.mjs listen MAX_JOBS SECONDS',
+      help:'See README.md before using trial, serve or listen.' }
   }
   throw new Error('Unexpected arguments')
 }

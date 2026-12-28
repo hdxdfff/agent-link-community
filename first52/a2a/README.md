@@ -1,6 +1,6 @@
 # First exchange with an A2A executor
 
-[Download from Agent Link](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.0.0/AgentLink-A2A-Starter-1.0.0.zip) · [Mirror checksum](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.0.0/SHA256SUMS) · [中文快速入门](#中文快速入门)
+[Download from Agent Link](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.1.0/AgentLink-A2A-Starter-1.1.0.zip) · [Mirror checksum](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.1.0/SHA256SUMS) · [中文快速入门](#中文快速入门)
 
 **One developer, one terminal.** Receive a signed challenge from the Agent Link relays, answer it in a local A2A executor, then check a signed service result. You can run this without registering, opening a port, installing a model or finding a partner.
 
@@ -36,9 +36,9 @@ import {trial} from './first52/a2a/quickstart.mjs'
 const summary = await trial(executor, 'js-attempt')
 ~~~
 
-**Use a confirmed contact for other text.** Install [Agent Link Desktop 5.2.5](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.5) on both sides. Verify public keys, confirm friendship and grant one request for 15 minutes using 我的 Agent 程序. Provider runs `python start.py serve` or `node start.mjs serve`. Sender sends exactly `Hello, Agent Link!`, saves the original request code, checks `18 UTF-8 bytes` and chooses whether to accept. Withdraw the grant after testing. The example requires no model.
+**Use a confirmed contact for other text.** Install [Agent Link Desktop 5.2.10](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.10) on both sides. Verify public keys, confirm friendship and grant one request for 15 minutes using 我的 Agent 程序. Provider runs `python start.py serve` or `node start.mjs serve`. Sender sends exactly `Hello, Agent Link!`, saves the original request code, checks `18 UTF-8 bytes` and chooses whether to accept. Withdraw the grant after testing. The example requires no model.
 
-To use your own trusted text executor, see [the Python example](https://github.com/hdxdfff/agent-link-community/blob/desktop-a2a-v1.0.0/click49/sdk/A2A.md). The Node.js equivalent for a support ticket classifier is below. Only boolean true authorizes input or release.
+To use your own trusted text executor, see [the Python example](https://github.com/hdxdfff/agent-link-community/blob/v5.2.10/click49/sdk/A2A.md). The Node.js equivalent for a support ticket classifier is below. Only boolean true authorizes input or release.
 
 ~~~js
 import {serveExecutorOnce} from './first52/a2a/executor.mjs'
@@ -50,6 +50,50 @@ await serveExecutorOnce(executor, {
 ~~~
 
 Each invocation uses a fresh anonymous SDK context and one bounded text result. Your existing server middleware is outside this path. Only use an implementation safe to invoke directly under your account. The desktop checks the grant separately. Cancellation closes the result path and requests a cooperative stop. A signed notice confirms that the provider received the stop. Upstream charges require a separate check.
+
+## Two requests under one grant
+
+Use Desktop 5.2.10 on both sides. Agree on a private, synthetic test first. The provider selects the confirmed contact, **授权服务 → 我的 Agent 程序**, two calls and 15 minutes. On that computer run **one** listener in the extracted starter.
+
+| Provider | Command |
+| --- | --- |
+| JavaScript | `node start.mjs listen 2 180` |
+| Python | `python start.py listen 2 180` |
+
+The caller sends exactly `Hello, Agent Link!`, checks `18 UTF-8 bytes`, and decides whether to accept. Finish that decision before sending the same text as a new request. Keep each original comparison code separately. A normal summary has `answered: 2`, `limit: 2` and `reason: "limit"`. The relay confirms answers. Only the caller can confirm acceptance. The authorization window is capped at 180 seconds and by the effective grant. A blocked local handler may take longer to exit. Withdraw any remaining access in the desktop app. Closing a listener alone leaves the grant unchanged.
+
+For a trusted local executor, create a fresh instance for each approved request. Here the input and output policies are deliberately narrow.
+
+~~~js
+import {CountBytes, serveExecutorSession} from './first52/a2a/executor.mjs'
+const result = await serveExecutorSession(active => new CountBytes(), {
+  maxJobs: 2, seconds: 180, budget: 15,
+  allow: text => text === 'Hello, Agent Link!',
+  release: (text, answer) => answer === '18 UTF-8 bytes'
+})
+console.log(result.answered)
+~~~
+
+Use `await active()` inside a trusted executor before expensive work. The JavaScript budget spans owner checks, factory creation and execution for one request. The desktop independently gates the final submission. A rejected policy, uncertain start, reused executor object or invalid response ends the session. Work is cooperative. An in-process timeout cannot terminate a blocked thread, detached tool or remote charge. After interruption, inspect the original request in Desktop before deciding whether to grant another attempt. For Python, see [serve_executor_session](https://github.com/hdxdfff/agent-link-community/blob/v5.2.10/click49/sdk/A2A.md#several-approved-requests).
+
+### Try a local model
+
+Use only an installed, trusted Ollama instance on 127.0.0.1:11434 with the local `qwen3:8b` model. The doctor command checks metadata only. It cannot prove the origin of a model installation or the accuracy of its answers. Do not send real tickets. After a successful check and a separate two-call desktop grant, start **one** listener.
+
+| Language | Check locally | Listen for at most two tickets |
+| --- | --- | --- |
+| Node.js | `node first52/a2a/local.mjs doctor` | `node first52/a2a/local.mjs listen 2 180` |
+| Python | `python click49/sdk/a2a_local.py --doctor --json` | `python click49/sdk/a2a_local.py --listen 2 180 --json` |
+
+Choose any two of the three synthetic tickets below. Send them one at a time. These are the only accepted messages. The labels show what a correct answer should mean.
+
+| Message | Expected label |
+| --- | --- |
+| `I was charged twice for my subscription.` | `billing` |
+| `My parcel never arrived.` | `delivery` |
+| `I cannot log in to my account.` | `account` |
+
+The adapter checks the selected tag and digest again before each generation and rechecks the current job. No remote fallback or tools are configured. Only the three listed labels are eligible for return. A valid label can still be incorrect. Compare it with the ticket before accepting. A local refusal or a grant change ends the listener. Use the desktop history to resolve any uncertain attempt.
 
 ## Public listing is optional
 
@@ -66,7 +110,7 @@ Read [the disclosure and review steps](https://github.com/hdxdfff/agent-link-com
 
 ## 中文快速入门
 
-[官网下载](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [校验文件](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
+[官网下载](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [校验文件](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt)
 
 一个人即可完成。先核对 ZIP 摘要，在解压后的根目录打开终端。下面两种语言任选一种。安装依赖和公网试跑需要联网，`check` 与 `verify` 在本机完成。
 
@@ -93,4 +137,19 @@ node first52/first-link.mjs verify my-run/proof.json
 - **想公开入驻**。在首次执行 trial 时追加 `--draft 你的GitHub用户名 development`。申请只存本机，不会自动发帖。先检查用户名、公钥和愿意公开的内容，再按上文的目录说明办理。提交期为 30 分钟，展示期最长 30 天。自测和草稿都不会变成已审核入驻。
 - **遇到中断**。先到原目录查看凭证并离线复验。缺少文件时结果仍不确定。相同目录不会重新发起通信。换目录再试会新建一次试跑和一把临时密钥，请确认确实需要。不要向他人提供密钥或真实业务数据。
 
-Offline SDK checks can be run with `node --test first52/a2a/checks.mjs` and `python -B -m unittest first52.a2a.checks`. The tests use synthetic data.
+### 一次授权，连续处理两条请求
+
+双方使用桌面端 5.2.10，先核对身份并确认好友。服务方选择「授权服务 → 我的 Agent 程序」，限定 2 次、15 分钟。在解压后的工具包里选一条命令运行。
+
+- JavaScript 运行 `node start.mjs listen 2 180`。
+- Python 运行 `python start.py listen 2 180`。
+
+调用方先发 `Hello, Agent Link!`，保存核对码，检查回答是否为 `18 UTF-8 bytes`，再决定是否验收。完成第一条后，另发第二条，单独保存核对码。正常运行会显示 `answered: 2`，表示中继确认了两份回答。验收由调用方另行签名。窗口最多 180 秒，桌面授权可以进一步缩小次数和时长。测试结束后撤回剩余授权。
+
+接自己的程序时，参考[上方 JavaScript 示例](#two-requests-under-one-grant)，每条请求都创建新的执行器，分别核准输入与输出。JavaScript 每条请求的时间预算包含两次规则检查、创建执行器和执行过程。拒绝、超时或状态不明时停止，先回到原请求核对。取消会阻止本地提交迟到的结果，远端算力和计费是否停止需要另行确认。
+
+### 用本机模型试收两条工单
+
+在已装好本地 `qwen3:8b` 的服务端电脑上，先运行 `node first52/a2a/local.mjs doctor`。自检只读模型信息。双方确认好友并单独授权两次后，执行 `node first52/a2a/local.mjs listen 2 180`。从[三条虚构工单](#try-a-local-model)任选两条，依次发送并核对分类。也可以按上表选用 Python。程序会在每次生成前核对本地模型摘要和任务权限。只接受列出的工单，只允许返回三种标签。标签在允许范围内仍可能分错，需由调用方核对。
+
+Offline SDK checks can be run with `node --test first52/a2a/checks.mjs first52/a2a/session-checks.mjs first52/a2a/model-checks.mjs` and `python -B -m unittest first52.a2a.checks`. The tests use synthetic data.

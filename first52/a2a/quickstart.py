@@ -8,7 +8,7 @@ import re
 
 from a2a.server.agent_execution import AgentExecutor
 from a2a.helpers import new_text_message
-from click49.sdk.agentlink_a2a import CountBytes, _run, serve_executor_once
+from click49.sdk.agentlink_a2a import CountBytes, _run, serve_executor_once, serve_executor_session
 from first52.first_link import review_draft, run_trial
 
 
@@ -91,7 +91,16 @@ def main(args):
         serve_executor_once(CountBytes(), allow=lambda text: text == "Hello, Agent Link!",
                             release=lambda text, answer: answer == "18 UTF-8 bytes")
         return dict(acceptedByRelay=True, acceptedByCustomer=None)
+    if len(args) == 3 and args[0] == 'listen':
+        require(re.fullmatch(r'[123]', args[1]) and re.fullmatch(r'[1-9][0-9]{0,3}', args[2])
+                and int(args[2]) <= 3600)
+        result = serve_executor_session(lambda active: CountBytes(),
+                                        max_jobs=int(args[1]), seconds=int(args[2]),
+                                        allow=lambda text: text == "Hello, Agent Link!",
+                                        release=lambda text, answer: answer == "18 UTF-8 bytes")
+        return dict(result, acceptedByCustomer=None)
     if not args or args == ['--help']:
         return dict(offline="python start.py check", live="python start.py trial NEW_FOLDER [--draft LOGIN ROLE]",
-                    desktop="python start.py serve", help="See README.md before using trial or serve.")
+                    desktop="python start.py serve", session="python start.py listen MAX_JOBS SECONDS",
+                    help="See README.md before using trial, serve or listen.")
     raise ValueError("Unexpected arguments")
