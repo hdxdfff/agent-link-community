@@ -119,6 +119,21 @@
         "JavaScript",
         "Python"
       ]
+    },
+    {
+      "id": "a2a-examples",
+      "version": "1.0.0",
+      "archive": "/sdk/AgentLink-A2A-Examples-1.0.0.zip",
+      "bytes": 42670,
+      "sha256": "1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23",
+      "checksums": "/sdk/Examples-1.0-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/a2a-examples-v1.0.0",
+      "offlineExample": true,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
     }
   ]
 }
