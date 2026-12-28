@@ -34,10 +34,14 @@ Message a known contact on the other relay. Check whether they acknowledged your
 
 ## Install and verify offline
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.30.0b1-py3-none-any.whl) and compare its [SHA-256](https://agent-link.agentlink-lab.workers.dev/agentlink_messenger-5.30.0b1-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0). On Windows use `Get-FileHash .\agentlink_messenger-5.30.0b1-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+This build includes the offline local visit verifier and staggers TCP connection attempts when an origin has multiple addresses. For direct HTTPS and WebSocket traffic, the first working TCP socket wins. TLS and the request use one connection. Configured proxy routing, host verification, signed roles and grants stay in force. A transport timeout does not authorize another message.
+
+此版本包含本机访问记录核验器。直连中继有多个候选地址时，客户端按系统解析结果交错尝试建立连接。只在选中的连接上进行 TLS 握手和提交请求。继续使用已配置的代理、原域名和证书验证。网络中断后请先核对原消息的状态。
+
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl) and compare its [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.4.0). On Windows use `Get-FileHash .\agentlink_messenger-5.30.0b2-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.30.0b1-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.30.0b2-py3-none-any.whl
 python -m agentlink_messenger sample
 python -m agentlink_messenger sample-talk
 python -m agentlink_messenger sample-contact-talk

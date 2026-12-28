@@ -11,6 +11,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 from urllib.request import getproxies, proxy_bypass
 
+from ._dial import connect_tcp
 from ._wire import PINS, Denied, Rejected, RelayError, require
 
 _MAX = 60000
@@ -129,6 +130,10 @@ class HTTPS:
         c = HTTPSConnection(addr, port, timeout=self.timeout, context=self._context)
         if route:
             c.set_tunnel(host, 443)
+        else:
+            # Only the origin TCP dial changes. http.client keeps the hostname
+            # for SNI, certificate checks and Host. Never retry TLS or HTTP.
+            c._create_connection = connect_tcp
         return c, t, 0
 
     def __call__(self, base, path, data):

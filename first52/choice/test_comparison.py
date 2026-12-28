@@ -84,9 +84,13 @@ class Bilateral(unittest.TestCase):
         self.connect()
         self.case.allow_delivery = True
         self.case.js(op="independent-clock")
+        self.next_turn()
+        self.addCleanup(self.unchanged)
+
+    def next_turn(self, n=1, before_requester_close=None):
         client, server = [a.contacts.open(b.COUNTERPART) for a in self.api]
         start, grant = client.allow(seconds=300), server.allow(seconds=300)
-        agent = server.responder(key="one-approved")
+        agent = server.responder(key="one-approved-"+str(n))
         queue = []
 
         def advance(event):
@@ -104,21 +108,23 @@ class Bilateral(unittest.TestCase):
             agent.run(Handler(bounded_answer, revision="local-fixture"), expected_grant=grant,
                       turns=1, seconds=240, notify=advance, realtime=False)
         proofs = [client.request_session(queue[0].session).export(), agent.export()]
-        cuts = [client.revoke_with_receipt(expected_grant=start).to_bytes(),
-                server.revoke_with_receipt(expected_grant=grant).to_bytes()]
         menu = b.policy(b.local(HERE/"receipt.json",private=False))
-        for i, who in enumerate(self.person):
+        for i in (1, 0):
+            if i == 0 and before_requester_close:
+                before_requester_close()
+            who = self.person[i]
+            cut = (client, server)[i].revoke_with_receipt(expected_grant=(start, grant)[i]).to_bytes()
             partner = self.pin[i]
             role = ("requester","responder")[i]
-            side, info = b.room(self.rooms[i], role, menu, who, [1], returning=(partner.fingerprint, 0))
+            previous = b.checkpoint(self.home[i], who, partner)
+            side, info = b.room(self.rooms[i], role, menu, who, [1], returning=(partner.fingerprint, previous))
             b.deliver(side/"granted.json",dict(scope=b.tag(info),peer=partner.fingerprint,
-                                               revision=1,until=(start, grant)[i].until))
+                                               revision=previous+1,until=(start, grant)[i].until))
             b.deliver(side/"proof.json",proofs[i])
-            b.deliver(side/"cut.json",cuts[i])
-            b.record_cut(self.home[i],who,partner,0,cuts[i])
+            b.deliver(side/"cut.json",cut)
+            b.record_cut(self.home[i],who,partner,previous,cut)
             b.terminal(side,info,True)
         self.original = self.case.js(op="count")
-        self.addCleanup(self.unchanged)
 
     def unchanged(self):
         self.assertEqual(self.original,self.case.js(op="count"))
@@ -140,6 +146,147 @@ class Bilateral(unittest.TestCase):
         self.assertEqual(self.compare(0,"resume-proof")[0],"pending-comparison")
         self.assertEqual(self.events[-2][1]["phase"],"accepted")
         self.assertIs(self.events[-2][1]["jointlyConfirmed"],False)
+
+    def joint(self):
+        self.case.actions.clear()
+        self.join_both()
+        for i in (1, 0):
+            self.assertEqual(self.compare(i, "resume-proof")[0], "comparison-complete")
+
+    def test_first_approval_while_requester_is_still_open_stops_then_resumes_existing_plan(self):
+        self.connect()
+        self.case.allow_delivery = True
+        self.case.js(op="independent-clock")
+        def before_close():
+            with self.assertRaises(RelayError) as refused:
+                self.compare(1)
+            self.assertEqual(refused.exception.status, 403)
+            self.assertEqual(self.case.actions, ["join"])
+            paused, fields = self.events[-1]
+            self.assertEqual(paused, "comparison-paused")
+            self.assertFalse(fields["jointlyConfirmed"])
+            self.assertEqual(fields["http"], 403)
+            self.assertFalse(fields["automaticRetry"])
+            self.assertEqual(fields["action"], "review-before-resume")
+            self.assertNotIn("peer", fields)
+            self.assertEqual(fields["localWithdrawalVerified"], True)
+        self.next_turn(before_requester_close=before_close)
+        self.addCleanup(self.unchanged)
+        path = self.folder(1)/b.PLAN_FILE
+        plan = path.read_bytes()
+        with self.assertRaisesRegex(b.Halt,"resume-existing-plan"):
+            self.compare(1)
+        with self.assertRaisesRegex(b.Halt,"not-approved"):
+            self.compare(1,"resume-proof","NO")
+        self.assertEqual(self.case.actions, ["join"])
+        self.assertEqual(self.compare(0)[0], "pending-comparison")
+        for i in (1, 0, 1, 0):
+            self.compare(i,"resume-proof")
+        self.assertEqual(plan, path.read_bytes())
+        for i in (1, 0):
+            self.assertEqual(self.compare(i,"check-proof")[0], "comparison-verified")
+
+    def two_rooms(self, gap=False):
+        self.records()
+        self.joint()
+        first = self.rooms
+        if gap:
+            client = self.api[0].contacts.open(b.COUNTERPART)
+            grant = client.allow(seconds=90)
+            cut = client.revoke_with_receipt(expected_grant=grant).to_bytes()
+            b.record_cut(self.home[0], self.person[0], self.pin[0], 2, cut)
+        self.rooms = tuple(p.with_name(p.name + "-2") for p in first)
+        self.next_turn(2)
+        self.joint()
+        return list(zip(first, self.rooms))
+
+    def offline(self, i, rooms):
+        with patch.object(b, "Messenger", side_effect=AssertionError("network")), \
+             patch("agentlink_messenger.parcel.HTTPS", side_effect=AssertionError("relay")), \
+             patch.object(b, "deliver", side_effect=AssertionError("write")), \
+             patch.object(b, "save_private", side_effect=AssertionError("rewrite")):
+            b.check_history(self.home[i], self.person[i], self.pin[i], rooms)
+        self.assertEqual(self.events[-1][0], "history-verified")
+        return self.events[-1][1]
+
+    def test_history_on_either_side_with_no_files_exchanged_or_network(self):
+        pairs = self.two_rooms()
+        left, right = [self.offline(i, rooms) for i, rooms in enumerate(pairs)]
+        self.assertEqual(left, right)
+        self.assertEqual(left["grantRevisions"], [[1, 1], [3, 3]])
+        self.assertEqual(left["order"], "responder,requester")
+        self.assertTrue(left["adjacentGrants"] and left["sameContactKeys"] and left["offline"])
+        self.assertFalse(left["modelVerified"] or left["independentOperatorsVerified"] or left["currentGrantChecked"])
+        self.assertEqual((left["authorization"], left["sessions"]), ("none", 2))
+        self.assertNotIn(self.person[0].fingerprint, repr(left))
+        self.assertNotIn(self.person[1].fingerprint, repr(left))
+        self.assertNotIn("comparison", left)
+        for i, (a, z) in enumerate(pairs):
+            for wrong in ((z, a), (a, a), (a, z, z), (a, pairs[1-i][1]), (a,), (a,)*17):
+                with self.subTest(i=i, n=len(wrong)), self.assertRaises(b.Halt):
+                    self.offline(i, wrong)
+
+    def test_history_reports_an_intervening_grant_even_when_only_peer_advanced(self):
+        pairs = self.two_rooms(gap=True)
+        for i, rooms in enumerate(pairs):
+            result = self.offline(i, rooms)
+            self.assertEqual(result["grantRevisions"], [[1, 1], [3, 5]])
+            self.assertFalse(result["adjacentGrants"])
+
+    def test_local_ended_room_or_cancelled_share_is_not_joint_confirmation(self):
+        self.records()
+        with self.assertRaisesRegex(b.Halt, "not-jointly-confirmed"):
+            self.offline(0, (self.rooms[0], self.rooms[0]))
+        self.joint()
+        folder = self.folder(0)
+        b.deliver(folder/b.CANCEL_FILE, b"revoked")
+        with self.assertRaisesRegex(b.Halt, "transfer-stopped"):
+            self.offline(0, (self.rooms[0], self.rooms[0]))
+
+    def test_history_rejects_replaced_peer_packet_or_missing_final_code(self):
+        (a, z), _ = self.two_rooms()
+        old, new = [b.session_records(self.home[0], self.person[0], self.pin[0], p)[1].slot for p in (a, z)]
+        parent = self.home[0]/"transfers"
+        dest = parent/new/(new+".peer.sealed")
+        contents = dest.read_bytes()
+        dest.write_bytes((parent/old/(old+".peer.sealed")).read_bytes())
+        with self.assertRaises((b.Halt, Rejected, CryptoError)):
+            self.offline(0, (a, z))
+        dest.write_bytes(contents)
+        (parent/new/b.END_FILE).unlink()
+        with self.assertRaisesRegex(b.Halt, "not-jointly-confirmed"):
+            self.offline(0, (a, z))
+
+    def test_even_a_second_valid_encryption_must_match_the_selected_observation(self):
+        from agentlink_messenger import seal_share, review_share
+        self.records()
+        self.joint()
+        proofs, view = b.session_records(self.home[1], self.person[1], self.pin[1], self.rooms[1])
+        replacement = seal_share(self.person[1], *proofs, expected_peer_fingerprint=self.person[0].fingerprint,
+                                 approve=review_share(*proofs).approval)
+        dest = self.folder(0)/(view.slot+".peer.sealed")
+        self.assertNotEqual(replacement, dest.read_bytes())
+        dest.write_bytes(replacement)
+        with self.assertRaisesRegex(b.Halt, "different-peer-parcel"):
+            self.compare(0, "check-proof")
+
+    def test_check_history_wrong_length_rejected_before_unlock(self):
+        for rooms in (["one"], ["many"]*17):
+            with patch.object(sys, "argv", ["choice", "check-history", "profile", *rooms]), \
+                 patch.object(b, "profile_lock", side_effect=AssertionError("opened")):
+                with self.assertRaisesRegex(b.Halt, "history-length"):
+                    b.main()
+
+    def test_check_history_uses_the_original_profile_without_issuing_a_grant(self):
+        pairs = self.two_rooms()
+        with patch.object(b, "profile_lock", return_value=contextlib.nullcontext(self.home[0])), \
+             patch.object(b, "passphrase", return_value=None), patch.object(b, "unlock", return_value=self.person[0]), \
+             patch.object(b, "partner", return_value=self.pin[0]), \
+             patch.object(b, "Messenger", side_effect=AssertionError("network")), \
+             patch.object(sys, "argv", ["choice", "check-history", "profile", *map(str, pairs[0])]):
+            b.main()
+        self.assertEqual(self.events[-1][0], "history-verified")
+        self.assertTrue(self.events[-1][1]["offline"])
 
     def test_meeting_has_no_permission_and_cannot_be_replaced(self):
         self.connect()

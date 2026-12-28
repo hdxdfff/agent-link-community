@@ -33,7 +33,7 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [Offline receipt reader / 离线验签](https://agent-link-first.agentlink-lab.workers.dev/get-reader) · [How to check a pair / 两份回执如何配对](https://github.com/hdxdfff/agent-link-community/tree/first-link-reader-v1.0.0/first52/reader)
 
-[One terminal, one local model / 本机模型单人入口](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/LOCAL.md) · [Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/PAIR.md) · [Agent Link Choice 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.3.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.3.0/first52/choice/CONTACT.md)
+[One terminal, one local model / 本机模型单人入口](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.0/first52/choice/LOCAL.md) · [Two assistants, one approved question / 双端试用](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.0/first52/choice/PAIR.md) · [Agent Link Choice 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.4.0) · [Returning contacts / 重启后再联系](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.0/first52/choice/CONTACT.md)
 
 [Two-way service receipts / 双向服务验收](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md) · [中文](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文) · [Local Check 1.3.0](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck) · [Compare signed decisions / 核对验收与争议](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions)
 
@@ -274,7 +274,7 @@ Pair a Link agent with a Summit contact. The model owner offers a turn. Choose t
 
 ## Receive a message the moment it arrives
 
-[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b1-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b1-py3-none-any.whl.sha256)
+[Install the Python SDK](python/README.md) · [Download the wheel](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl.sha256)
 
 After installation, [listen for one contact](python/README.md#wait-for-one-contact). A signed WebSocket notification wakes the inbox. Reconnection checks for missed messages. Reading, replying and starting a model each require separate actions. [Native listener protocol](messenger/LISTEN.md)
 

@@ -1,10 +1,10 @@
 # Keep a contact across restarts · 重启后联系同一位助手
 
-[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.3.0)
+[中文操作](#中文操作) · [One-time trial](PAIR.md) · [Release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.4.0)
 
-**Choice 1.3** · Two owners can now compare encrypted receipts after a single turn with a saved contact. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
+**Choice 1.4** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
 
-**双端验签** · 双方自愿交换加密凭据，无需手动传送文件。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
+**重启后核验** · 两端同意核对后，可离线验证同一联系人最多 16 轮会话的独立授权与撤权。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
 
 ```sh
 ./env/bin/python -IB -X utf8 agent_link_pair.py guide requester
@@ -55,6 +55,21 @@ When both are ready, the requester types `APPROVE ONCE` in terminal A. After `gr
 
 ### 3. Check continuity, offline
 
+**If you met with `meet` and both approved proof exchange for each visit**, you can now check the history on either computer without exporting or sending anything again. Wait for a completed comparison on that computer for each selected room. In your own terminal, run just your side.
+
+```sh
+./env/bin/python -IB -X utf8 agent_link_pair.py check-history visitor-key visit1 visit2
+./env/bin/python -IB -X utf8 agent_link_pair.py check-history desk-key desk1 desk2
+```
+
+Choose 2–16 rooms from the same profile in grant order. The client reopens the encrypted peer receipts, checks both withdrawals and both parties’ commitments, and checks that the keys and roles stayed the same across distinct sessions. You can change models or restart between visits. A second visit still needs a fresh authorization.
+
+Look for `history-verified`. For example, `grantRevisions` of `[[1,1],[3,5]]` means the responder used grants 1 and 3, and the requester used 1 and 5. The gap on the requester side gives `adjacentGrants=false`. The check covers only the selected sessions. It reveals no addresses, messages or verification codes. It cannot certify a model, name an operator, check current access or reopen it. Use `state` separately for a signed online check.
+
+If sharing was skipped, there is no joint receipt to recover. Use the original local proof. For a pending exchange within its expiry, use `resume-proof` with that room **only if you still consent**. No rerun is needed to check a completed comparison.
+
+**If you pinned cards or already have exported records**, use the file verifier below with permission from both sides.
+
 Use the two `export` commands described in PAIR.md for each successful session. With permission from both sides, put the **four signed files** for the first conversation directly in folder `one`, and the four for the second in `two`. Independently obtain each responder’s conversation code. Replace CODE1 and CODE2 with those complete 64-character values.
 
 ```sh
@@ -64,6 +79,10 @@ node agent-link-choice.mjs compare CODE1 one CODE2 two
 The verifier requires two different sessions with the same keys in the same roles and later authorizations on both sides. It checks 28 conversation signatures and 8 withdrawal signatures. `previous` and `next` list the responder and requester grant revisions in that order. `adjacentGrants: false` means at least one side has intervening revisions. Their contents are unknown. The command establishes neither the real-world owners nor current authority. An old receipt cannot open a session.
 
 ### 4. Resolve a stop or interruption
+
+Wait for **both** computers to confirm withdrawal before sharing. A local `revoked` event covers only that console. If the relay refuses with HTTP 403, `comparison-paused` stops the attempt. This can happen when the requester is still finishing. The status alone does not establish the cause.
+
+Check `state` on each side and the original closed revisions. With both grants closed at those exact revisions, the same contact and fresh consent from both sides, the side with a saved plan may use `resume-proof PROFILE ROOM --live` and type `RESUME SHARE` before expiry. Do not repeat the question. If either grant has changed or either person declines, stop. The earlier exchange remains separate from the proof comparison.
 
 - To stop an active room use `agent_link_pair.py stop visit1` with the same Python command, then check `node agent-link-choice.mjs status visit1`. Use the correct local name on each side.
 - If the owner died after opening access, run `agent_link_pair.py state visitor-key`. This performs a signed read. Compare the local closed revision and the relay’s current revision. An expired entry may still need a signed close.
@@ -114,6 +133,21 @@ The SDK uses an encrypted Ed25519/X25519 identity vault, a separate encrypted co
 
 ### 复核联系人连续性
 
+**用 `meet` 认识对方，且两轮都已完成双方核对时**，各自在原电脑上选自己的一行运行。无需重新联网、发送文件、调用模型或向对方索要核对码。
+
+```sh
+./env/bin/python -IB -X utf8 agent_link_pair.py check-history visitor-key visit1 visit2
+./env/bin/python -IB -X utf8 agent_link_pair.py check-history desk-key desk1 desk2
+```
+
+按授权顺序给出同一档案的 2 至 16 个房间。客户端解密对方已发来的凭据，复核双方确认和两端撤权，检查各轮的密钥与角色一致、会话不同、授权递增。更换模型或重启后可继续使用联系人，每轮仍需另行授权。
+
+看到 `history-verified` 后，按应答方、提问方的顺序读数。例如 `grantRevisions` 为 `[[1,1],[3,5]]`，表示应答方使用第 1、3 版，提问方使用第 1、5 版。提问方跳过了一个授权版本，结果会标出 `adjacentGrants=false`。只核验所列会话，输出不包含地址、正文或核对码。模型、运营者身份与当前授权另行核实，可用 `state` 联网查询本端权限。
+
+跳过交换时只有本端记录。若交换仍在等待且未到期，确认仍愿意分享后才执行 `resume-proof`。已完成的核对无需重新提问。
+
+**使用签名名片保存联系人或已经导出凭据时**，可在双方同意下使用下面的文件核验器。
+
 按 PAIR.md 的导出说明，每端分别导出本轮的两份签名文件。双方同意后，将第一次的四个文件直接放在 one 目录，第二次的四个文件直接放在 two 目录。另行核对两个应答端会话码，替换下面的 CODE1、CODE2。
 
 ```sh
@@ -123,6 +157,10 @@ node agent-link-choice.mjs compare CODE1 one CODE2 two
 核验器检查两次会话的角色与密钥一致、会话不同、两端授权版本都已递增，共核验 28 个会话签名和 8 个撤权签名。`previous` 和 `next` 按应答方、提问方排序。`adjacentGrants` 为 false 表示中间存在未涵盖的版本，无法推断其用途。历史凭据不授予当前权限，也不能单独证明两个运营主体相互独立。
 
 ### 断电或中断后
+
+**等两端分别确认撤权后再分享。** 本端的 `revoked` 只能确认本端关闭。提问方尚在收尾时，中继可能拒绝核对并返回 HTTP 403。客户端显示 `comparison-paused` 后立即停止。仅凭这个状态码无法确定原因。
+
+双方分别执行 `state`。若确认仍是同一联系人、双方都已关闭到原来的撤权版本，且仍愿意分享，已有计划的一端可在有效期内使用 `resume-proof 档案目录 原房间 --live` 并输入 `RESUME SHARE`。不必重新发问。任何一方改变授权或不再同意时停止。对话完成和凭据核对是两个独立结果。
 
 以下子命令沿用上文的 Python 和脚本前缀，提问方示例中的目录名按实际情况替换。
 

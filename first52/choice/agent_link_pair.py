@@ -238,9 +238,9 @@ def check_driver(driver, role, allowed):
 def installed(name):
     from importlib.metadata import version
     from agentlink_messenger.runtime import Ollama, _installed
-    # 5.30.0b1 makes a bounded GET to 127.0.0.1:11434/api/tags. No proxies,
+    # 5.30.0b2 makes a bounded GET to 127.0.0.1:11434/api/tags. No proxies,
     # remote models, downloads, redirects, tools or user-supplied hosts.
-    need(version("agentlink-messenger") == "5.30.0b1", "check-sdk-version")
+    need(version("agentlink-messenger") == "5.30.0b2", "check-sdk-version")
     try:
         return _installed(Ollama(name, max_tokens=OUTPUT_LIMIT))
     except Exception:
@@ -488,7 +488,7 @@ def notify(step, **safe):
 def doctor(menu, requested, *, local_model=False):
     from importlib.metadata import version
     sdk = version("agentlink-messenger")
-    need(sdk == "5.30.0b1", "check-sdk-version")
+    need(sdk == "5.30.0b2", "check-sdk-version")
     approved = permitted(menu, requested)
     notify("ready", sdk=sdk, digest=tag(menu), questions=approved,
            answerCounts=[len(menu["questions"][i-1]["answers"]) for i in approved],
@@ -918,7 +918,7 @@ MEETING = "introduction.almeet"
 
 def require_version():
     from importlib.metadata import version
-    need(version("agentlink-messenger") == "5.30.0b1", "check-sdk-version")
+    need(version("agentlink-messenger") == "5.30.0b2", "check-sdk-version")
 
 
 def prompt(action, text):
@@ -1111,10 +1111,27 @@ def plan_for(identity, folder):
     return raw, offer
 
 
-def preserve_comparison(identity, pin, records, review, folder, result=None):
+def checked_revisions(review, proof, signed):
+    """Link both signed parcel revisions to the exact conversation checked by match_share."""
+    if review.role == "owner":
+        turn, = verify_conversation(proof).rounds
+        revisions = [turn.owner_revision, turn.requester_revision]
+    else:
+        # The requester's signed read binds both grant numbers, even when they differ.
+        read = parse(proof)["pairs"][0]["review"]["query"]["p"]
+        revisions = [read["other"], read["rev"]]
+    need(signed["summit"]["p"]["role"] == "owner" and signed["link"]["p"]["role"] == "requester"
+         and revisions == [signed[home]["p"]["revision"] for home in ("summit", "link")],
+         "different-grant")
+    return revisions
+
+
+def preserve_comparison(identity, pin, records, review, folder, result=None, *, history=False):
     """Check the decrypted proof and the local relay observation against each other."""
     from agentlink_messenger import check_relay, match_share
     from agentlink_messenger.parcel import _hash
+    online = result is not None
+    need(not (online and history))
     available(folder)
     sealed = local(folder/(review.slot+".peer.sealed"), binary=True, cap=121000)
     matched = match_share(identity, *records, sealed, expected_peer_fingerprint=pin.fingerprint)
@@ -1133,11 +1150,51 @@ def preserve_comparison(identity, pin, records, review, folder, result=None):
     need(outcome["slot"] == review.slot and outcome["signatures"] == 6 and
          outcome["match"] == _hash("match", review.slot, matched.code) and
          outcome[identity.home+"_fingerprint"] == identity.fingerprint, "wrong-comparison")
-    if not os.path.lexists(folder/END_FILE):
+    other = signed["link" if identity.home == "summit" else "summit"]["p"]
+    need(other["src"] == pin.address and other["dst"] == identity.address and
+         other["file"] == hashlib.sha256(sealed).hexdigest() and
+         matched.peer_shared_at <= other["at"], "different-peer-parcel")
+    revisions = checked_revisions(review, records[1], signed)
+    if history:
+        return revisions
+    if online and not os.path.lexists(folder/END_FILE):
         save_private(identity, folder, END_FILE, encode(dict(code=outcome["code"], history_code=matched.code)))
     return dict(history=matched.code, comparison=outcome["code"], signatures=outcome["signatures"],
                 turns=matched.turns, authorization="none", modelVerified=False,
                 independentOperatorsVerified=False, currentGrantChecked=False)
+
+
+def check_history(base, identity, pin, rooms):
+    """Read local joint receipts. No discovery, grant, new disclosure or inference."""
+    require_version()
+    need(2 <= len(rooms) <= 16, "history-length")
+    introduction = None
+    sessions = set()
+    sequence = []
+    adjacent = True
+    for room in rooms:
+        records, review = session_records(base, identity, pin, room)
+        if introduction is None:
+            introduction = records[0]
+        need(records[0] == introduction, "different-introduction")
+        need(review.session not in sessions, "repeated-session")
+        try:
+            folder = relay_dir(base, review.slot)
+        except FileNotFoundError:
+            raise Halt("not-jointly-confirmed") from None
+        available(folder)
+        need(os.path.lexists(folder/END_FILE), "not-jointly-confirmed")
+        revisions = preserve_comparison(identity, pin, records, review, folder, history=True)
+        if sequence:
+            previous = sequence[-1]
+            need(all(y >= x+2 for x, y in zip(previous, revisions)), "history-order")
+            adjacent &= all(y == x+2 for x, y in zip(previous, revisions))
+        sessions.add(review.session)
+        sequence.append(revisions)
+    notify("history-verified", offline=True, sameContactKeys=True, sessions=len(sessions),
+           grantRevisions=sequence, adjacentGrants=adjacent, order="responder,requester",
+           authorization="none", currentGrantChecked=False, modelVerified=False,
+           independentOperatorsVerified=False)
 
 
 def end_transfer(base, identity, pin, slot):
@@ -1167,7 +1224,7 @@ def check_before_transfer(base, identity, pin, room, records, review):
 
 
 def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5, optional=False):
-    from agentlink_messenger import prepare_relay, exchange_relay
+    from agentlink_messenger import prepare_relay, exchange_relay, RelayError
     require_version()
     records, review = session_records(base, identity, pin, room)
     if action == "check-proof":
@@ -1196,9 +1253,12 @@ def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5,
           "Expiry is at most 30 minutes. Downloaded records cannot be recalled.\n"
           "仅与上方联系人交换介绍、问答及撤权凭证。Link 可见双方地址、角色、撤权、时间、摘要和确认信息。"
           "最长 30 分钟，已下载的记录无法收回。", flush=True)
+    if identity.home == "summit":
+        print("Wait for the requester's withdrawal before sharing. Only your local withdrawal is checked here.\n"
+              "请等提问端确认撤权后再分享。此处只核验了本端撤权。", flush=True)
     if first and optional:
-        print("The exchange is closed. Type SHARE ONCE to compare these records, or press Enter to finish privately.\n"
-              "问答已结束并撤权。输入 SHARE ONCE 同意交换这组凭证，直接回车仅保留本地记录。", flush=True)
+        print("Local access is closed. Type SHARE ONCE to compare these records, or press Enter to finish privately.\n"
+              "本端已撤权。输入 SHARE ONCE 同意交换这组凭证，直接回车仅保留本地记录。", flush=True)
         try:
             approved = input() == "SHARE ONCE"
         except (EOFError, KeyboardInterrupt):
@@ -1233,8 +1293,22 @@ def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5,
             check_before_transfer(base, identity, pin, room, records, review)
             if time.monotonic() >= end or now() >= offer["until"]:
                 break
-        outcome = exchange_relay(identity, *records, plan, expected_peer_fingerprint=pin.fingerprint,
-                                 directory=folder, live=True)
+        try:
+            outcome = exchange_relay(identity, *records, plan, expected_peer_fingerprint=pin.fingerprint,
+                                     directory=folder, live=True)
+        except RelayError as error:
+            if error.status == 403:
+                # This can also mean the other grant changed. Do not retry a refusal,
+                # assume why it happened, create a new plan or replay the question.
+                notify("comparison-paused", http=403, localWithdrawalVerified=True,
+                       jointlyConfirmed=False, automaticRetry=False, action="review-before-resume",
+                       until=offer["until"])
+                if sys.stderr.isatty():
+                    print("Relay refused comparison. Check state on both sides. Only if both original grants "
+                          "are closed, unchanged and both still agree, use resume-proof before expiry.\n"
+                          "中继拒绝核对。先用 state 检查双方权限。只有双方原授权均已关闭、版本未变且仍同意，"
+                          "才可在有效期内用 resume-proof。无需重新提问。", file=sys.stderr)
+            raise
         phase = outcome["phase"]
         if phase == "complete":
             return notify("comparison-complete", offline=False, **preserve_comparison(
@@ -1269,6 +1343,8 @@ def profile_action(args):
             return
         pin = partner(base, identity)
         previous = checkpoint(base, identity, pin)
+        if args.action == "check-history":
+            return check_history(base, identity, pin, args.rooms)
         if args.action in ("share-proof", "review-proof", "resume-proof", "check-proof", "stop-proof"):
             if args.action in ("share-proof", "resume-proof", "stop-proof"):
                 need(args.live is True, "live-required")
@@ -1509,8 +1585,8 @@ def show_guide(role, chinese=False):
         print(zh if chinese else english)
     def example(suffix):
         print("  " + prefix + suffix)
-    say("Choice 1.3  /  " + role + "  /  Local examples only",
-        "Choice 1.3  /  " + ("应答端" if local else "发问端") + "  /  仅显示本地示例")
+    say("Choice 1.4  /  " + role + "  /  Local examples only",
+        "Choice 1.4  /  " + ("应答端" if local else "发问端") + "  /  仅显示本地示例")
     say("Use your own terminal in the extracted folder. Choose a private directory and a non-sensitive example.",
         "在解压后的本机私有目录操作。双方各用一个终端，只使用非敏感样例。")
     if local:
@@ -1548,6 +1624,9 @@ def show_guide(role, chinese=False):
     say("Only comparison-complete confirms a match. Recheck offline with",
         "以 comparison-complete 为联合确认依据。离线复查命令如下。")
     example("check-proof my-key room-1")
+    say("After a second approved session with joint receipts, check both rooms offline in grant order.",
+        "再次授权并核对另一轮凭证后，可按授权顺序离线复核两个房间。")
+    example("check-history my-key room-1 room-2")
     say("For a pending comparison, resume within 30 minutes or stop using the original slot.",
         "尚在等待时可在有效期内继续原计划，最长 30 分钟。也可用原编号停止。")
     example("resume-proof my-key room-1 --live")
@@ -1629,17 +1708,23 @@ def main():
             action.add_argument("room", type=Path)
         if cmd not in ("review-proof","check-proof"):
             action.add_argument("--live", required=True, action="store_true")
+    history = sub.add_parser("check-history", allow_abbrev=False,
+                             help="Verify 2–16 joint comparisons in grant order offline")
+    history.add_argument("profile", type=Path)
+    history.add_argument("rooms", type=Path, nargs="+")
     for action in (start, back, test):
         group = action.add_mutually_exclusive_group()
         group.add_argument("--ask", action="store_true", help="Send exactly one approved --question (requester)")
         group.add_argument("--ollama", metavar="MODEL:TAG", help="One local reply to exactly one --question (responder)")
     args = parser.parse_args()
+    if args.action == "check-history":
+        need(2 <= len(args.rooms) <= 16, "history-length")
     if args.action == "guide":
         return show_guide(args.role, args.zh)
     if args.action in {"meet", "resume-meet", "cancel-meet"}:
         return meet_action(args)
     if args.action in {"create","card","pin","again","state","withdraw","restore-cut",
-                       "review-proof","share-proof","resume-proof","check-proof","stop-proof"}:
+                       "review-proof","share-proof","resume-proof","check-proof","stop-proof","check-history"}:
         return profile_action(args)
     if args.action == "doctor":
         menu = policy(local(args.policy, private=False))
@@ -1683,6 +1768,11 @@ if __name__ == "__main__":
                     "wrong-peer":"Check the original contact and room. 请核对原联系人和房间。",
                     "selection-changed":"The proof selection changed. 凭证已发生变化，请重新核验。",
                     "not-jointly-confirmed":"No confirmed comparison yet. 尚未取得双方确认凭证。",
+                    "history-length":"Choose 2 to 16 rooms. 请选择 2 至 16 个房间。",
+                    "repeated-session":"Use each room only once. 请勿重复使用同一轮会话。",
+                    "history-order":"Order the rooms by increasing grants on both sides. 请按双方授权递增顺序排列。",
+                    "different-grant":"Conversation and receipt revisions differ. 对话与交换凭证的授权版本不一致。",
+                    "different-peer-parcel":"Check the original encrypted peer record. 请核对对端原始加密凭证。",
                     "stale-profile":"The live grant changed. Check state before continuing. 线上授权已变化，请用 state 核对。",
                     "expired-or-wrong-plan":"This plan expired or belongs to a different peer. 请核对交换计划的有效期和联系人。",
                     "transfer-stopped":"This comparison was stopped. 本次凭证交换已停止。",

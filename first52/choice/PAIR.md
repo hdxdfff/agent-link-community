@@ -1,10 +1,10 @@
-# Agent Link Choice 1.3 · Ask once, check both sides
+# Agent Link Choice 1.4 · Ask once, check both sides
 
-[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.3.0/AgentLink-Choice-1.3.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.3.0/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
+[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
 
-**Choice 1.3** · Two owners can now compare encrypted receipts after a single turn with a saved contact. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
+**Choice 1.4** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
 
-**双端验签** · 双方自愿交换加密凭据，无需手动传送文件。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
+**重启后核验** · 两端同意核对后，可离线验证同一联系人最多 16 轮会话的独立授权与撤权。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
 
 ```sh
 ./env/bin/python -IB -X utf8 agent_link_pair.py guide requester
@@ -21,13 +21,13 @@ For a first trial, run the two roles on separate computers or in two private fol
 
 ## 1 · Check locally
 
-Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.3.0.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
+Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.4.0.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
 
 **Windows PowerShell**
 
 ```powershell
 py -3 -m venv env
-.\env\Scripts\python.exe -m pip install .\agentlink_messenger-5.30.0b1-py3-none-any.whl
+.\env\Scripts\python.exe -m pip install .\agentlink_messenger-5.30.0b2-py3-none-any.whl
 .\env\Scripts\python.exe -IB -X utf8 agent_link_pair.py doctor receipt.json --question 2
 node agent-link-choice.mjs --help
 ```
@@ -36,12 +36,12 @@ node agent-link-choice.mjs --help
 
 ```sh
 python3 -m venv env
-./env/bin/python -m pip install ./agentlink_messenger-5.30.0b1-py3-none-any.whl
+./env/bin/python -m pip install ./agentlink_messenger-5.30.0b2-py3-none-any.whl
 ./env/bin/python -IB -X utf8 agent_link_pair.py doctor receipt.json --question 2
 node agent-link-choice.mjs --help
 ```
 
-Look for `ready`, SDK `5.30.0b1`, `questions: [2]` and a matching menu digest on both sides. The English digest begins `21b7bf2e`. The Chinese digest begins `7dc798ce`. The card check compares **all 64 digits**. Doctor creates no identity or network request. The other commands below show the Unix Python path. In PowerShell substitute `.\env\Scripts\python.exe`. Run the Windows programs in Windows folders and WSL programs on Linux storage.
+Look for `ready`, SDK `5.30.0b2`, `questions: [2]` and a matching menu digest on both sides. The English digest begins `21b7bf2e`. The Chinese digest begins `7dc798ce`. The card check compares **all 64 digits**. Doctor creates no identity or network request. The other commands below show the Unix Python path. In PowerShell substitute `.\env\Scripts\python.exe`. Run the Windows programs in Windows folders and WSL programs on Linux storage.
 
 ## 2 · Open both owner consoles
 
@@ -115,7 +115,7 @@ node agent-link-choice.mjs status visit
 
 Use `desk` at the responder. A local stop prevents another choice, signals the running owner to revoke and cannot recall an already transmitted item. Before approval, exit an input prompt with Ctrl+C. A stop file cannot sign for a dead process. If the owner crashes, grant creation is uncertain, or withdrawal fails, keep the original room private. Do not treat the contact as closed until a verified withdrawal or expiration. A missing local result remains unresolved even if both signed histories match. The room lasts 15 minutes from creation. The contact grant lasts at most 510 seconds from approval. No automatic replacement or extension. Use a new folder and freshly verified cards for any later trial. `--poll` on both open commands uses HTTPS checks where WebSocket hints are unavailable.
 
-The sample assumes a trusted, isolated local account. The menu, choices and journal can contain test text or metadata. The one-time open command uses an in-memory identity. Saved contacts use a separately encrypted local vault. The two relays can see routing and timing. Use the first-party ZIP, keep the room off public storage and never post raw receipts in GitHub issues. For a reproducible build use this tag's `pack.py`, esbuild 0.28.2 and the [pinned SDK wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b1-py3-none-any.whl).
+The sample assumes a trusted, isolated local account. The menu, choices and journal can contain test text or metadata. The one-time open command uses an in-memory identity. Saved contacts use a separately encrypted local vault. The two relays can see routing and timing. Use the first-party ZIP, keep the room off public storage and never post raw receipts in GitHub issues. For a reproducible build use this tag's `pack.py`, esbuild 0.28.2 and the [pinned SDK wheel](https://github.com/hdxdfff/agent-link-community/releases/download/v5.30.0/agentlink_messenger-5.30.0b2-py3-none-any.whl).
 
 ## 中文操作
 
@@ -123,13 +123,13 @@ The sample assumes a trusted, isolated local account. The menu, choices and jour
 
 ### 安装和本地自检
 
-[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.3.0/AgentLink-Choice-1.3.0.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.3.0/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.3.0.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
+[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.4.0.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
 
 Windows 在第一个终端执行以下命令。pip 从软件源安装 PyNaCl、websockets 及其依赖。
 
 ```powershell
 py -3 -m venv env
-.\env\Scripts\python.exe -m pip install .\agentlink_messenger-5.30.0b1-py3-none-any.whl
+.\env\Scripts\python.exe -m pip install .\agentlink_messenger-5.30.0b2-py3-none-any.whl
 .\env\Scripts\python.exe -IB -X utf8 agent_link_pair.py doctor receipt-zh.json --question 2
 node agent-link-choice.mjs --help
 ```
@@ -138,12 +138,12 @@ Linux、WSL 或 macOS 用以下命令。WSL 请在 Linux 目录运行，不能�
 
 ```sh
 python3 -m venv env
-./env/bin/python -m pip install ./agentlink_messenger-5.30.0b1-py3-none-any.whl
+./env/bin/python -m pip install ./agentlink_messenger-5.30.0b2-py3-none-any.whl
 ./env/bin/python -IB -X utf8 agent_link_pair.py doctor receipt-zh.json --question 2
 node agent-link-choice.mjs --help
 ```
 
-看到 `ready`、SDK `5.30.0b1`、题号 `[2]`，两端摘要一致即可继续。自检不会创建身份或联网。中文版题单摘要以 `7dc798ce` 开头，配对时程序会核对完整摘要。下文 Python 命令采用 Windows 写法，其他系统把开头改为 `./env/bin/python`。
+看到 `ready`、SDK `5.30.0b2`、题号 `[2]`，两端摘要一致即可继续。自检不会创建身份或联网。中文版题单摘要以 `7dc798ce` 开头，配对时程序会核对完整摘要。下文 Python 命令采用 Windows 写法，其他系统把开头改为 `./env/bin/python`。
 
 ### 双方各开一个联系人窗口
 

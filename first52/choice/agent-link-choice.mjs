@@ -236,7 +236,7 @@ export function registry(room){
   description:'Select one approved '+task+' by number after agent_link_check returns ready in this connection. This instructs the owner console to send once. Check delivery separately. Never retry.',
   inputSchema:schema({number:{type:'integer',minimum:1,maximum:6,...(room.permitted?{enum:room.permitted}:{})}},['number']),
   annotations:{readOnlyHint:false,openWorldHint:true,destructiveHint:false,idempotentHint:false}}
- return {info:{name:'agent-link-choice',version:'1.2.0'},tools:[check,select],
+ return {info:{name:'agent-link-choice',version:'1.4.0'},tools:[check,select],
   failed:()=>({isError:true,content:[{type:'text',text:'No verified update. Check local status. Do not submit another selection.'}]}),
   bind(name,params){
    if(name===check.name){
@@ -311,7 +311,7 @@ async function main(args){
  if(op==='serve'&&args.length===3)return runStdio(registry(openRoom(x,y)))
  if(op==='status'&&args.length===2)return JSON.stringify(display(await openRoom(x).poll(0)))
  if(!args.length||args.length===1&&op==='--help')return [
-  'Agent Link • One choice per room • 1.2.0',
+  'Agent Link • One choice per room • 1.4.0',
   'Start the owner console first. See PAIR.md.',
   'node agent-link-choice.mjs config codex ROOM',
   'node agent-link-choice.mjs config claude ROOM',

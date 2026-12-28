@@ -10,6 +10,14 @@ import {stdioProtocol} from '../mcp-stdio.mjs'
 import {openRoom,registry,config} from './agent-link-choice.mjs'
 import menu from './receipt-zh.json' with {type:'json'}
 
+test('MCP server announces the same release as the bundled owner console',t=>{
+ const version=readFileSync(new URL('./pack.py',import.meta.url),'utf8').match(/^NAME = "AgentLink-Choice-([0-9.]+)"$/m)[1]
+ assert.equal(registry(sample(t).room).info.version,version)
+ const src=readFileSync(new URL('./agent-link-choice.mjs',import.meta.url),'utf8')
+ assert.ok(src.includes('One choice per room • '+version))
+ assert.ok(readFileSync(new URL('./sample.mjs',import.meta.url),'utf8').includes("version:'"+version+"'"))
+})
+
 const d=v=>hash(JSON.stringify(v))
 function sample(t,role='requester'){
  const parent=mkdtempSync(join(tmpdir(),'agent-link-choice-'))

@@ -30,6 +30,17 @@ class _Socket:
         self._stack.close()
 
 
+def _hint_socket(url, timeout):
+    """Leave proxied connections entirely to websockets, including proxy DNS."""
+    from websockets.proxy import get_proxy
+    from websockets.uri import parse_uri
+    from ._dial import connect_tcp
+    endpoint = parse_uri(url)
+    if get_proxy(endpoint) is not None:
+        return None
+    return connect_tcp((endpoint.host, endpoint.port), timeout)
+
+
 def _connect(base, query):
     """The peer is fixed by the SDK. Refuse redirects before sending another request."""
     from websockets.exceptions import InvalidHandshake, InvalidStatus, WebSocketException
@@ -47,13 +58,26 @@ def _connect(base, query):
 
     require(base in {url for url, _ in PINS.values()})
     log = logging.Logger("agentlink.listener", level=logging.CRITICAL + 1)
+    url = "wss://" + base[8:] + "/v1/listen"
+    context = _context()
+    headers = {"X-Agent-Link-Listen": dumps(query).decode("ascii")}
     try:
-        ws = connect("wss://" + base[8:] + "/v1/listen",
-                     subprotocols=[_PROTOCOL], create_connection=Direct, logger=log,
-                     additional_headers={"X-Agent-Link-Listen": dumps(query).decode("ascii")},
-                     compression=None, max_size=1024, max_queue=4, open_timeout=18,
-                     ssl=_context(), close_timeout=3, ping_interval=25, ping_timeout=15)
-        return _Socket(ws)
+        deadline = time.monotonic() + 18
+        sock = _hint_socket(url, 18)
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError()
+            ws = connect(url, sock=sock,
+                         subprotocols=[_PROTOCOL], create_connection=Direct, logger=log,
+                         additional_headers=headers,
+                         compression=None, max_size=1024, max_queue=4, open_timeout=remaining,
+                         ssl=context, close_timeout=3, ping_interval=25, ping_timeout=15)
+            return _Socket(ws)
+        except BaseException:
+            if sock is not None:
+                sock.close()
+            raise
     except (ssl.SSLCertVerificationError, InvalidHandshake):
         raise Rejected("The relay connection could not be verified") from None
     except (OSError, WebSocketException):

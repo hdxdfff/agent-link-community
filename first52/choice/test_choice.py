@@ -231,7 +231,7 @@ class Turn(unittest.TestCase):
             bridge.doctor(self.menu,[2])
             identity.assert_not_called()
             messenger.assert_not_called()
-            notify.assert_called_once_with("ready",sdk="5.30.0b1",digest=bridge.tag(self.menu),
+            notify.assert_called_once_with("ready",sdk="5.30.0b2",digest=bridge.tag(self.menu),
                                            questions=[2],answerCounts=[3],network=False,identityCreated=False)
             with patch("importlib.metadata.version",return_value="0.0.0"):
                 with self.assertRaises(bridge.Halt):

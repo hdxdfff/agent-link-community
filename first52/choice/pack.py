@@ -1,6 +1,6 @@
 """Build Agent Link Choice from this tag and a verified Agent Link SDK wheel.
 
-python3 pack.py path/to/agentlink_messenger-5.30.0b1-py3-none-any.whl new-output-directory
+python3 pack.py path/to/agentlink_messenger-5.30.0b2-py3-none-any.whl new-output-directory
 Requires Node.js 22.12+ and esbuild 0.28.2. No upload or installation.
 """
 from hashlib import sha256
@@ -9,9 +9,9 @@ import subprocess
 import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-NAME = "AgentLink-Choice-1.3.0"
-WHEEL = "agentlink_messenger-5.30.0b1-py3-none-any.whl"
-SDK_SHA = "03562587d4c4484002f86837676ede009096f485a0459f25466b4c6a0083623b"
+NAME = "AgentLink-Choice-1.4.0"
+WHEEL = "agentlink_messenger-5.30.0b2-py3-none-any.whl"
+SDK_SHA = "ba89a0b5d2349405ff8c346aea5ff01f46244ca473c06a31f03523090a116685"
 ROOT = Path(__file__).resolve().parent
 
 
@@ -42,7 +42,7 @@ def pack(wheel, out):
     archive = out/(NAME+".zip")
     with ZipFile(archive, "x") as bundle:
         for file, body in sorted(data.items()):
-            info = ZipInfo(NAME + "/" + file, date_time=(2026, 12, 27, 0, 0, 0))
+            info = ZipInfo(NAME + "/" + file, date_time=(2026, 12, 29, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             bundle.writestr(info, body, compress_type=ZIP_DEFLATED, compresslevel=9)

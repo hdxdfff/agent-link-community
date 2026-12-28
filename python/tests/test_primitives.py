@@ -307,6 +307,11 @@ class Local(unittest.TestCase):
         answers.close()
 
 class WebSocketTransport(unittest.TestCase):
+    def setUp(self):
+        dial = patch("agentlink_messenger.live._hint_socket", return_value=None)
+        self.dial = dial.start()
+        self.addCleanup(dial.stop)
+
     def test_direct_handshake_rejects_redirects_and_strips_exception_context(self):
         from agentlink_messenger.live import _connect
         from websockets.exceptions import InvalidStatus
@@ -317,6 +322,7 @@ class WebSocketTransport(unittest.TestCase):
             with self.assertRaises(Rejected):
                 _connect("https://untrusted.invalid", {"a": 0})
             handshake.assert_not_called()
+            self.dial.assert_not_called()
             handshake.return_value.__enter__.return_value.subprotocol = "agentlink.inbox.v1"
             client = _connect(PINS["link"][0], {"a": 1})
             client.close()
