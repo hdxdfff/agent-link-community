@@ -8,6 +8,23 @@ const kit = 'AgentLink-A2A-Starter-1.1.0.zip'
 const guide = 'https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52'
 const expected = 'e979ddf942654e9be7439fca4ea022a0f098d266676ad8a8fe56db9c3daabc7d'
 
+test('both SDK guides offer the pinned resume helper and an offline verification command',()=>{
+  const from=name=>readFileSync(new URL('../first52/'+name,import.meta.url))
+  const doc=from('GET.md').toString()
+  const start=from('START.md').toString()
+  const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+  const script=sha(from('get-kit.mjs'))
+  const zip=sha(read('sdk/AgentLink-Developer-Kit-1.6.0.zip'))
+  const link='https://raw.githubusercontent.com/hdxdfff/agent-link-community/2d2747ccc4bb4434eb9ae14c55e2a1e2ae20f59d/first52/get-kit.mjs'
+  const parts=doc.split(/^## (?:中文|English)$/m).slice(1)
+  assert.equal(parts.length,2)
+  for(const [i,s] of parts.entries()){
+    for(const value of [script,zip,link,'node get-kit.mjs --fetch','node get-kit.mjs --check'])
+      assert.ok(s.includes(value),value)
+    assert.ok(start.includes('](GET.md#'+(i===0?'中文':'english')+')'))
+  }
+})
+
 test('A2A starter download is the pinned, cross-checked public kit', () => {
   const bytes = read('sdk/' + kit)
   assert.equal(bytes.byteLength, 95462)
@@ -18,7 +35,7 @@ test('A2A starter download is the pinned, cross-checked public kit', () => {
   assert.ok(config.includes('/sdk/A2A-1.1-SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/a8634e930214eae517d6643e7aaf4ec4c741b6c0/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/54939801e3778881be1c15913c200ecf77cfae1e/first52/START.md'
   for (const [entry,locale] of [['index.html','中文'],['en/index.html','english']]) {
     const html = read(entry).toString()
     assert.ok(html.includes('id="sdkLink" href="' + start + '#' + locale + '"'))
