@@ -15,6 +15,8 @@ import (
 )
 
 type listenerLab struct {
+	checks                                           int
+	onCheck                                          func(Signed) (*http.Response, error)
 	t                                                *testing.T
 	a, b                                             *App
 	row                                              *Record
@@ -88,6 +90,16 @@ func newListenerLab(t *testing.T, limit int) *listenerLab {
 		case "noticed":
 			x.notices++
 			return testReply(Response{})
+		case "answercheck":
+			x.checks++
+			if x.onCheck != nil {
+				return x.onCheck(m)
+			}
+			if len(m.P) != 8 || m.P["job"] != ref(x.row.Call) || m.P["claim"] != ref(x.row.Claim) ||
+				m.P["answer"] != ref(x.row.Answer) || x.row.Answer.Sig == "" {
+				return nil, errProof
+			}
+			return testReply(Obj{"request": ref(m), "service": a.Host.ID, "job": ref(x.row.Call), "state": "stored"})
 		case "answer":
 			if x.row.Answer.Sig != "" && ref(x.row.Answer) != ref(m) {
 				return nil, errProof

@@ -1,6 +1,6 @@
 # Did both sides accept a service?
 
-[中文](#中文) · [MCP 1.4 download](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.4.0) · [Desktop export](https://github.com/hdxdfff/agent-link-community/tree/v5.2.14/click49)
+[中文](#中文) · [MCP 1.4 download](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.4.0) · [Desktop export](https://github.com/hdxdfff/agent-link-community/tree/v5.2.15/click49)
 
 Check service requests made in opposite directions by the **same two signing keys**. A checked history can show how many distinct requests each side accepted. It cannot establish who controlled the keys, whether a relay delivered the messages, which model ran, or whether a current grant exists.
 

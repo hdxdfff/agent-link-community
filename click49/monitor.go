@@ -128,12 +128,14 @@ func (a *App) endJob(w claimWatch, m *Signed, cause error) error {
 		s.current = nil
 	}
 	if cause == errFriend || cause == errAccount {
+		a.AnswerChecks = nil
 		h.Stopped = true
 		h.Status = "关系或设备已变更，停止服务"
 		if a.session != nil {
 			a.clearSession()
 		}
 	} else if cause == errJobStopped && m != nil {
+		delete(a.AnswerChecks, w.job)
 		h.Status = errJobStopped.Error()
 	} else if cause == errWorkLimited {
 		h.Status = errWorkLimited.Error()

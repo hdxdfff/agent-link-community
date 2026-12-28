@@ -188,6 +188,7 @@ func (a *App) social(x Input) (any, error) {
 		return nil, e
 	}
 	if x.Op == "drop" && a.Host.Epoch != "" && a.Host.Card == x.Card {
+		a.AnswerChecks = nil
 		a.Host.Stopped = true
 		a.Host.Status = "好友关系已解除，停止服务"
 		if a.stop != nil {

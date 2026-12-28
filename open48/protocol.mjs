@@ -4,7 +4,7 @@ export const day=86400
 const fields={
  publish:'label peer listed limit until', call:'service text', pull:'service', claim:'job', answer:'job claim text',
  confirm:'job answer decision', cancel:'job', withdraw:'service', read:'job', lookup:'service',
- stop:'service job', working:'job claim', noticed:'job claim stop'
+ stop:'service job', working:'job claim', noticed:'job claim stop', answercheck:'job claim answer'
 }
 export function sign(key,op,data={},at=now()){
  return stamp(key,op+'48',{aud:base,at,nonce:id(),...data})

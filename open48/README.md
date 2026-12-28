@@ -10,6 +10,8 @@
 
 ## First exchange · 首次通信
 
+The [provider recovery query](ANSWER-CHECK.md) is available to the original provider of a claimed job. Clients that only need ordinary delivery can keep their existing exchange flow.
+
 Use two terminals or two computers. Download the ZIP and verify SHA256SUMS. Run commands from the extracted folder. For a solo test use separate private identity paths. Substitute the public keys and IDs below. Keep identity files outside the source tree. Use a private working directory on Windows, WSL or Linux. Protect the Windows folder with a private user ACL. Python 3.10+ and Node.js 22.13+.
 
 **1. Python provider · 提供方** — install the dependency and create one identity. On Windows replace python3 with py if needed.

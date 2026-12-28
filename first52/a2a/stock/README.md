@@ -29,7 +29,7 @@ The Python SDK creates two A2A 1.0 `SendMessage` requests. A JavaScript executor
 
 ## Over Agent Link Desktop
 
-1. Confirm each other as contacts and compare identities independently. On the provider side open [Desktop 5.2.14](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) and grant this one contact two SDK requests. Leave public listing off. Run the provider in the same user profile.
+1. Confirm each other as contacts and compare identities independently. On the provider side open [Desktop 5.2.15](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15) and grant this one contact two SDK requests. Leave public listing off. Run the provider in the same user profile.
 2. Start `node first52/a2a/stock/provider.mjs serve`. It waits for up to 120 seconds. The executor has a five-second budget per comparison. Only the two expected payloads in order may release a result.
 3. The caller prints the first input using `python -B -m first52.a2a.stock.requester sample missing-item`. Send the single output line, with no added newline or formatting, to the approved service. The desktop transports the sample text inside the authenticated request. It does not forward a JSON-RPC request to a third party.
 4. Save just the answer as a UTF-8 file without a byte order mark. Run the following local check from the release root. Compare it with the preview for the same pending desktop job, then accept or dispute that specific answer.

@@ -225,6 +225,7 @@ func (a *App) beginWithdrawal(id string) error {
 		return a.retryWithdrawal(true)
 	}
 	h.Stopped = true
+	a.AnswerChecks = nil
 	if a.session != nil {
 		a.clearSession()
 	}

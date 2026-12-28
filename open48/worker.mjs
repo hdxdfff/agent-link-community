@@ -85,7 +85,7 @@ export class Desk{
   const row=this.sql('SELECT * FROM offers WHERE s=?',s)[0]
   must(row&&row.until>t&&p.at<row.until,410)
   const offer=unpack(row.data),{peer,key:owner,label}=offer.p
-  const provider=['pull','claim','answer','withdraw','working','noticed'].includes(op)
+  const provider=['pull','claim','answer','withdraw','working','noticed','answercheck'].includes(op)
   must(p.key===(provider?owner:peer),403)
   if(op==='withdraw'){
    this.sql('UPDATE offers SET active=0 WHERE s=?',s)
@@ -96,7 +96,7 @@ export class Desk{
    return {withdrawn:true,request:token,service:s}
   }
   must(row.active,410)
-  if(['pull','lookup','read','working'].includes(op)){
+  if(['pull','lookup','read','working','answercheck'].includes(op)){
    must(!this.sql('SELECT n FROM reads WHERE n=?',token).length,409)
    this.sql('INSERT INTO reads VALUES(?,?)',token,p.at+120)
   }
@@ -123,6 +123,16 @@ export class Desk{
    return {record:first?unpack(first.data):null}
   }
   const r=unpack(item.data)
+  // A provider recovering from a missing response knows all three references.
+  // Only corroborate that exact envelope over this connection. Never return
+  // contents, a decision, an execution permit or a reusable credential.
+  if(op==='answercheck'){
+   must(r.claim&&p.claim===ref(r.claim)&&p.at>=r.claim.p.at-30,409)
+   const stored=item.state==='answered'||item.state==='closed'
+   if(stored)must(r.answer&&ref(r.answer)===p.answer,409)
+   else must(!r.answer&&['claimed','cancelled'].includes(item.state),409)
+   return {request:token,service:s,job:p.job,state:stored?'stored':item.state}
+  }
   const stopped=()=>({state:'cancelled',stop:r.stop,claim:r.claim,noticed:r.noticed})
   if(op==='read')return item.state==='cancelled'?
    {...stopped(),record:{offer,call:r.call}}:{state:item.state,record:r}

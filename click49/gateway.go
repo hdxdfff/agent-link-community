@@ -255,10 +255,14 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		return 403, nil
 	}
 	w := a.watchJob(j.job, j.claim)
-	if j.pending == nil {
+	// If the first local commit failed, the envelope has not gone on the
+	// wire. A later submission still needs a current claim check.
+	if _, staged := a.AnswerChecks[j.job]; !staged {
 		if e := a.checkJob(w, false); e != nil || timestamp() >= j.until {
 			return 410, nil
 		}
+	}
+	if j.pending == nil {
 		msg, e := a.keys.seal("answer", Obj{"job": j.job, "claim": j.claim}, to, x.Text)
 		if e != nil {
 			return 400, nil
@@ -267,6 +271,12 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		j.sum = digest
 	}
 	// A lost response may be retried with exactly the original encrypted envelope.
+	if e := a.prepareAnswer(*j.pending); e != nil {
+		return 503, nil
+	}
+	if timestamp() >= j.until || timestamp() >= h.Until {
+		return 410, nil
+	}
 	v, e := post("answer", *j.pending)
 	if e != nil {
 		if stop, check := w.permission(context.Background(), false); check == errJobStopped {
@@ -284,6 +294,6 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	s.stage = "submitted"
 	s.idle()
 	h.Status = "程序已提交加密回答"
-	a.save()
+	_ = a.putAnswerCheck(j.job, nil)
 	return 200, Obj{"answered": true}
 }

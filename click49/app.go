@@ -36,6 +36,7 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	AnswerChecks  map[string]Signed     `json:",omitempty"`
 	Withdrawal    *Signed               `json:",omitempty"`
 	LocalReceipts *bookEnvelope         `json:",omitempty"`
 	Drafts        map[string]Signed     `json:",omitempty"`
@@ -121,6 +122,9 @@ func load(dir string) (*App, error) {
 		a.Host.Status = "客户端已重启，程序接入已停用，请撤回后重新授权"
 	}
 	if e = a.restoreWithdrawal(); e != nil {
+		return nil, e
+	}
+	if e = a.restoreAnswerChecks(); e != nil {
 		return nil, e
 	}
 	if e = a.restoreStop(); e != nil {
@@ -296,6 +300,7 @@ func (a *App) action(x Input) (any, error) {
 			a.clearSession()
 		}
 		a.Withdrawal = nil // the previous grant has expired
+		a.AnswerChecks = nil
 		*h = Grant{Epoch: x.Epoch, Engine: x.Engine, ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
 		if x.Epoch != "" {
 			if e := a.save(); e != nil {
@@ -567,6 +572,12 @@ func (a *App) serve() error {
 	if e != nil {
 		return e
 	}
+	if e = a.prepareAnswer(m); e != nil {
+		return e
+	}
+	if timestamp() >= h.Until {
+		return errProof
+	}
 	v, e = post("answer", m)
 	if e != nil {
 		if stop, check := w.permission(context.Background(), false); check == errJobStopped {
@@ -578,6 +589,7 @@ func (a *App) serve() error {
 		return errProof
 	}
 	h.Status = "加密回答已提交"
+	_ = a.putAnswerCheck(job, nil)
 	return nil
 }
 
@@ -618,6 +630,7 @@ func (a *App) tick() {
 	if a.session != nil {
 		a.checkDelegated()
 	}
+	a.reconcileAnswer()
 	if h.Engine != "sdk" && !h.Stopped && h.Until > timestamp() && h.Left > 0 && timestamp() >= h.PollAfter {
 		if h.PollAfter != 0 {
 			h.PollAfter = 0
