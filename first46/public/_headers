@@ -106,3 +106,15 @@
   Content-Disposition: attachment; filename="AgentLink-Local-A2A-1.0.0.zip"
 /sdk/Local-A2A-1.0-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-First-Link-MCP-1.4.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-First-Link-MCP-1.4.0.zip"
+/sdk/MCP-1.4-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Local-Check-1.3.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Local-Check-1.3.0.zip"
+/sdk/Local-1.3-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

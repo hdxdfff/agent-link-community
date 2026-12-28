@@ -37,13 +37,22 @@ function response(doc,clock){
  return {code:codeFor(v.caller,v.provider,v.service,v.job),records,
   outcome:v.decision==='accept'?'caller_accepted':'caller_disputed'}
 }
-function inspect(code,filename,clock){
+// Internal data for the local readers. Never return this to an MCP client.
+export function checkedRequest(filename,clock){
  const bytes=readEvidence(filename,16384,true)
  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
  const doc=parseJSON(text)
- const entry=Object.hasOwn(doc,'format')?observation(doc,clock):response(doc,clock)
+ const stopped=Object.hasOwn(doc,'format')
+ const entry=stopped?observation(doc,clock):response(doc,clock)
+ const caller=(stopped?doc.intent:doc.call).p
+ return {code:entry.code,outcome:entry.outcome,ids:entry.records.map(ref),caller:caller.key,
+  provider:doc.claim.p.key,service:caller.service,job:doc.claim.p.job,
+  limit:stopped?null:doc.offer.p.limit}
+}
+function inspect(code,filename,clock){
+ const entry=checkedRequest(filename,clock)
  must(code===entry.code)
- return {outcome:entry.outcome,ids:entry.records.map(ref)}
+ return entry
 }
 export function requestEvidence(code,first,second){
  must(typeof code==='string'&&/^[0-9a-f]{64}$/.test(code))

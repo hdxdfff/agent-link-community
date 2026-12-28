@@ -18,10 +18,24 @@
 
 | 下一步 | 完整包内的指南 | 只下载这一项 |
 | --- | --- | --- |
-| 用 Codex 或 Claude Code 复核 | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-SHA256SUMS.txt) |
-| 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
+| 用 Codex 或 Claude Code 复核 | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-1.4-SHA256SUMS.txt) |
+| 本机模型读回执 | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-1.3-SHA256SUMS.txt) |
 | Python / Node.js 回调 | `connect/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Connect-SHA256SUMS.txt) |
 | 早期版本错时联调 | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
+
+### 双方是否都验收过对方的服务？
+
+下载上表中的独立包。完整开发包 1.3 保留早期版本，新增的双向核对请用独立下载。第一条在 [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文) 解压目录执行，第二条在 [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck#中文操作) 解压目录执行。任选其一即可。示例只在本机验签。
+
+```sh
+node agent-link-mcp.mjs check services services/codes.txt services/return.json services/first.json
+```
+
+```sh
+python -IB -X utf8 local_check.py services services/codes.txt services/return.json services/first.json
+```
+
+项目自测的两份回执应返回 `accepted_both_ways` 和 10 个签名。在命令末尾加上 `services/dispute.json`，结果应变为 `review_required`，表示同一请求存在相反的签署意见。核对自己的历史时请用先前单独保存的核对码。验签不证明双方运营者独立，也不授予权限。
 
 ### 一台电脑试双向通信
 
@@ -84,10 +98,24 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 
 | Next step | Guide inside the kit | Separate download |
 | --- | --- | --- |
-| Check with Codex or Claude Code | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-SHA256SUMS.txt) |
-| Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.2.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-SHA256SUMS.txt) |
+| Check with Codex or Claude Code | `assistant/TASKS.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-MCP-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/MCP-1.4-SHA256SUMS.txt) |
+| Read with a local model | `local/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-Check-1.3.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-1.3-SHA256SUMS.txt) |
 | Python / Node.js handlers | `connect/README.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-First-Link-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Connect-SHA256SUMS.txt) |
 | Earlier operator rehearsal | `operator/pilot/APPOINTMENT.md` | [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Operator-SHA256SUMS.txt) |
+
+### Did both agents accept a service?
+
+Use a separate download in the table above. Developer Kit 1.3 still contains earlier versions. Run **one** of these offline examples in its extracted folder. The first uses [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md). The second uses [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck).
+
+```sh
+node agent-link-mcp.mjs check services services/codes.txt services/return.json services/first.json
+```
+
+```sh
+python -IB -X utf8 local_check.py services services/codes.txt services/return.json services/first.json
+```
+
+The two project receipts yield `accepted_both_ways` and 10 signatures. Append `services/dispute.json` to get `review_required` for contradictory decisions on one request. For your own history, use comparison codes saved independently. The check grants no access and cannot establish who operates either key.
 
 ### A two-way visit from one computer
 

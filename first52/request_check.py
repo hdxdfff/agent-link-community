@@ -33,9 +33,9 @@ def compact(data):
     return json.dumps(data, ensure_ascii=True, separators=(",", ":")).encode("ascii")
 
 
-def load_file(path):
+def read_file(path, limit):
     before = os.lstat(path)
-    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size <= 16384)
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size <= limit)
     flags = os.O_RDONLY
     for flag in ("O_BINARY", "O_NOFOLLOW", "O_NONBLOCK"):
         flags |= getattr(os, flag, 0)
@@ -43,8 +43,13 @@ def load_file(path):
         current = os.fstat(stream.fileno())
         require(stat.S_ISREG(current.st_mode) and current.st_nlink == 1)
         require(os.path.samestat(before, current) and before.st_size == current.st_size)
-        raw = stream.read(16385)
+        raw = stream.read(limit + 1)
         require(len(raw) == current.st_size)
+    return raw
+
+
+def load_file(path):
+    raw = read_file(path, 16384)
     doc = json.loads(raw.decode("ascii"))
     # In this profile no field name or value may contain whitespace.
     # Reject duplicate properties, escaped aliases and alternate number spellings.
@@ -87,7 +92,7 @@ def checked(msg, kind, clock):
     return p, digest(body)
 
 
-def inspect(path, code, clock):
+def checked_request(path, clock):
     doc = load_file(path)
     if "format" in doc:
         shape(doc, "format intent claim noticed")
@@ -118,8 +123,16 @@ def inspect(path, code, clock):
         require(f["decision"] in ("accept", "dispute"))
         outcome = "caller_accepted" if f["decision"] == "accept" else "caller_disputed"
         ids = (service, job, claim, answer, confirmation)
-    require(caller != provider and code == digest(compact([FORMAT, caller, provider, service, job])))
-    return outcome, ids
+    require(caller != provider)
+    return dict(caller=caller, provider=provider, service=service, job=job, outcome=outcome, ids=ids,
+                limit=None if "format" in doc else p["limit"],
+                code=digest(compact([FORMAT, caller, provider, service, job])))
+
+
+def inspect(path, code, clock):
+    result = checked_request(path, clock)
+    require(result["code"] == code)
+    return result["outcome"], result["ids"]
 
 
 def review(code, first, second=None):

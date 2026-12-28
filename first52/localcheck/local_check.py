@@ -25,7 +25,7 @@ from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 MCP_FILE = "agent-link-mcp.mjs"
-MCP_SHA = "401df864e37b1d0a4467c746fd0f10fa398b4e8966cef0c96c041e7890615bfb"
+MCP_SHA = "dd4442c12033fa1b8824b379d18ce1627cc93319ee5666824142acd281adc677"
 GROUP, CHECK = "mcp__agent_link", "agent_link_check"
 GROUPS = (GROUP, GROUP + "__")
 SERVER = "agent_link"
@@ -106,11 +106,16 @@ def isolation(home):
 
 
 def files(args, home):
-    need(args.mode in ("browser", "directory", "request", "task", "tasks"), "unexpected_mode")
+    need(args.mode in ("browser", "directory", "request", "task", "tasks", "services"), "unexpected_mode")
     built = regular(ROOT / MCP_FILE, 200000)
     need(sha256(built).hexdigest() == MCP_SHA, "bundle_changed")
     last = getattr(args, "cancel", None)
-    if args.mode == "tasks":
+    more = getattr(args, "more", [])
+    need(not more or args.mode == "services", "unexpected_file")
+    if args.mode == "services":
+        need(args.result is not None and len(more) <= 94 and (not more or last is not None),
+             "select_service_records")
+    elif args.mode == "tasks":
         need(args.result is not None and last is not None, "three_files_required")
     else:
         need(last is None and (args.mode in ("browser", "request") or args.result is None), "unexpected_file")
@@ -122,12 +127,14 @@ def files(args, home):
     else:
         need(args.code is None, "unexpected_code")
     # Snapshot without copying source paths into Codex settings.
-    for i, path in enumerate([args.receipt, args.result, last]):
+    for i, path in enumerate([args.receipt, args.result, last, *more]):
         if path is None:
             continue
         small = args.mode == "request" or (args.mode == "browser" and i == 0)
         limit = 512 if args.mode == "tasks" and i == 0 else (16384 if small else 32768)
-        blob = regular(path, limit, single=args.mode in ("request", "task", "tasks"))
+        if args.mode == "services":
+            limit = 64 * 66 + 3 if i == 0 else 16384
+        blob = regular(path, limit, single=args.mode in ("request", "task", "tasks", "services"))
         target = home / f"proof-{i}.json"
         target.write_bytes(blob)
         argv.append(str(target))
@@ -171,11 +178,54 @@ def task_report(result, pair):
     return expected
 
 
+def service_report(result, file_count):
+    """Pass only the bounded counters and recomputed judgments to the local model."""
+    def integer(obj, key, low, high):
+        n = obj.get(key)
+        need(type(n) is int and low <= n <= high, "unexpected_receipt")
+        return n
+
+    def counts(side):
+        r = result.get(side)
+        need(type(r) is dict, "unexpected_receipt")
+        return {k: integer(r, k, 0, requests) for k in
+                ("accepted", "disputed", "cancellationSeen", "conflicting")}
+
+    need(type(result) is dict and type(file_count) is int and 1 <= file_count <= 96, "unexpected_receipt")
+    requests = integer(result, "requests", 1, min(64, file_count))
+    first, other = counts("firstCaller"), counts("otherCaller")
+    need(sum(first.values()) > 0 and sum(first.values()) + sum(other.values()) == requests,
+         "unexpected_receipt")
+    variants = first["conflicting"] + other["conflicting"]
+    distinct = integer(result, "distinctRecords", requests + variants,
+                       file_count if variants else requests)
+    signatures = integer(result, "signatures", 3, distinct * 5)
+    reused = integer(result, "reusedJobs", 0, requests // 2)
+    conflicts = integer(result, "grantConflicts", 0, requests // 2)
+    decisions = sum(r["accepted"] + r["disputed"] for r in (first, other))
+    need(not decisions or signatures >= 5, "unexpected_receipt")
+    review = bool(variants or reused or conflicts or first["disputed"] or other["disputed"])
+    sides = sum(r["accepted"] > 0 for r in (first, other))
+    status = "review_required" if review else "verified"
+    outcome = "review_required" if review else ("none_accepted", "accepted_one_way", "accepted_both_ways")[sides]
+    expected = dict(scope="desktop-services", state=status, outcome=outcome, verified=not review,
+                    signaturesVerified=True, signatures=signatures, codeMatched=True,
+                    selectedFiles=file_count, distinctRecords=distinct, duplicates=file_count - distinct,
+                    requests=requests, firstCaller=first, otherCaller=other,
+                    reusedJobs=reused, grantConflicts=conflicts, acceptedBothWays=None if review else sides == 2,
+                    historyOnly=True, authorization="none", inferenceChecked=False, independentOperators=None,
+                    currentRelationship=None, executionStopped=None, costStopped=None)
+    need(dump(expected) == dump(result), "unexpected_receipt")
+    return expected
+
+
 def verify(argv, env, home):
     run = sp.run([*argv[:2], "check", *argv[2:]], env=env, cwd=home, timeout=18,
                  capture_output=True, stdin=sp.DEVNULL, creationflags=FLAGS)
     need(run.returncode == 0, "receipt_rejected")
     result = parse(run.stdout)
+    if argv[2] == "services":
+        return service_report(result, len(argv) - 4)
     if argv[2] == "request":
         return request_report(result, len(argv) == 6)
     if argv[2] in ("task", "tasks"):
@@ -193,7 +243,7 @@ def verify(argv, env, home):
 
 
 def question(proof):
-    if proof["scope"] in ("desktop-request", "a2a-task"):
+    if proof["scope"] in ("desktop-request", "a2a-task", "desktop-services"):
         return REQUEST_PROMPT, "CHECK {outcome} {signatures} {state} {authorization}".format(**proof)
     directory = proof["scope"] == "directory-snapshot"
     fragment = str(proof["observedAt"]) if directory else proof["exchange"][:8]
@@ -687,17 +737,18 @@ def execute(args, report):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    p.add_argument("mode", choices=["browser", "directory", "request", "task", "tasks"])
+    p.add_argument("mode", choices=["browser", "directory", "request", "task", "tasks", "services"])
     p.add_argument("--code", help="original 64-character code for request or task mode")
     p.add_argument("receipt", type=Path)
     p.add_argument("result", type=Path, nargs="?")
-    p.add_argument("cancel", type=Path, nargs="?", help="third file in tasks mode only")
+    p.add_argument("cancel", type=Path, nargs="?", help="third file in tasks or services mode")
+    p.add_argument("more", type=Path, nargs="*", help="extra records for services only")
     p.add_argument("--live", action="store_true", help="also require a real local Codex model readback")
     p.add_argument("--model", default="qwen3:8b", help="an installed local Ollama model with tools")
     p.add_argument("--ollama-port", default=11434, type=int, help="loopback only (default 11434)")
     args = p.parse_args()
     start = monotonic()
-    report = dict(version="1.2.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
+    report = dict(version="1.3.0", live=args.live, verified=False, modelRequests=0, mcpCalls=0,
                   summaryMatches=False, answerMatches=False, success=False)
     try:
         execute(args, report)

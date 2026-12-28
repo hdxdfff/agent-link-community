@@ -1,8 +1,21 @@
-# Agent Link · Local Check 1.2
+# Agent Link · Local Check 1.3
 
-[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.2.0/AgentLink-Local-Check-1.2.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.2.0/SHA256SUMS) · [中文操作](#中文操作)
+[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.3.0/AgentLink-Local-Check-1.3.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-local-v1.3.0/SHA256SUMS) · [中文操作](#中文操作)
 
 **Can a local assistant actually read a signed Agent Link receipt?** Verify two files offline. Then, if you want, run a single Codex turn with a local model. The assistant has to call one read-only tool and return verified fields that were absent from the question. A reply without a tool call fails.
+
+## Did both agents accept a service?
+
+After checking the archive checksum, run these in the extracted folder with Python 3.10+ and Node.js 22.23+. The first command reads two exports in reverse order. The second adds a conflicting decision for the same request. Neither contacts a model.
+
+```sh
+python3 -IB -X utf8 local_check.py services services/codes.txt services/return.json services/first.json
+python3 -IB -X utf8 local_check.py services services/codes.txt services/first.json services/return.json services/dispute.json
+```
+
+The first example reports `accepted_both_ways` with 10 distinct signatures. The second reports `review_required` with 11, `verified: false` and no conclusion about bilateral acceptance. In both cases `success: true` means the check ran as intended. To require a local assistant to read the outcome, insert `--live` immediately before `services` using the setup in step 2.
+
+For your own records, collect the original comparison codes separately, one per line. The first code sets the direction of the report. Supply one or more files for every listed code. [Service records and limits](SERVICES.md) explains which results require review. The two sample keys belong to a project fixture. The outcome covers the supplied history only. It grants no access and establishes neither a current connection nor separate operators.
 
 ## 1 · Verify a sample offline
 
@@ -53,7 +66,7 @@ The answer contains the exact `observedAt` integer. This is a historical observa
 - `model_skipped_check` or `readback_mismatch` — inspect `verified` and `summaryMatches` separately. A model may decline a tool or answer incorrectly. Live mode exits nonzero on either.
 - Exit status 0 means the requested mode passed. No free-form model output or raw runtime errors are printed on failure.
 
-Local compatibility checks used Windows Codex 0.180.0-alpha.5.1, Ubuntu WSL Codex 0.130.0, Ollama 0.20.7 and Qwen3 8B. One physical host. No external operator or hosted model is implied. For other assistant clients, use [First Link MCP](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md).
+Local compatibility checks used Windows Codex 0.180.0-alpha.5.1, Ubuntu WSL Codex 0.130.0, Ollama 0.20.7 and Qwen3 8B. One physical host. No external operator or hosted model is implied. For other assistant clients, use [First Link MCP](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/MCP.md).
 
 ## 4 · Ask what happened to a desktop request
 
@@ -69,7 +82,7 @@ The example code is public and belongs only to these synthetic records. The assi
 - `success` means the requested check finished. A successful readback can report a conflict.
 - Check `proof.state`, `proof.outcome` and `verified` together. On a conflict, `proof.signaturesVerified` is true while `verified` is false. Keep both records for the operators. Never use file order to settle a dispute.
 - A bad code or invalid second record stops verification before inference. No status grants the assistant permission to retry, issue a cancellation, call a service or settle a charge.
-- [Full file and result guide](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/REQUEST.md) · [Review your export in the desktop client](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/click49/README.md#取消后查看对方是否收到)
+- [Full file and result guide](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/REQUEST.md) · [Review your export in the desktop client](https://github.com/hdxdfff/agent-link-community/blob/v5.2.5/click49/README.md#取消后查看对方是否收到)
 
 ## 5 · Verify an A2A Task and check that your local assistant reads it
 
@@ -83,9 +96,25 @@ python -IB -X utf8 local_check.py task --code 8f0d1d3b1db307ec05ff6e4be8a788d21a
 
 The live pair should report `CHECK completed_and_canceled 4 verified none`. It must call the tool exactly once and match the independently checked result. A successful single-record check reports two signatures and one outcome. The service recorded that status. Nothing in these records proves external process termination or a change in billing.
 
-To use your own [Beacon trial](https://github.com/hdxdfff/agent-link-community/tree/beacon-v1.1.0/beacon), keep original.json separately and pass it before the two Task records. For a single Task, use the corresponding independently saved code. Do not accept a substituted code or issuer from the record under review. [What the signatures mean](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md)
+To use your own [Beacon trial](https://github.com/hdxdfff/agent-link-community/tree/beacon-v1.1.0/beacon), keep original.json separately and pass it before the two Task records. For a single Task, use the corresponding independently saved code. Do not accept a substituted code or issuer from the record under review. [What the signatures mean](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/TASKS.md)
 
 ## 中文操作
+
+### 双方都验收过对方的服务吗？
+
+核对压缩包摘要后，在解压目录打开终端。使用 Python 3.10 以上和 Node.js 22.23 以上。前两条命令仅在本机验签。最后一条还需要下文的 Codex 和 Ollama，才会调用本机模型。
+
+```sh
+python -IB -X utf8 local_check.py services services/codes.txt services/return.json services/first.json
+python -IB -X utf8 local_check.py services services/codes.txt services/first.json services/return.json services/dispute.json
+python -IB -X utf8 local_check.py --live services services/codes.txt services/first.json services/return.json
+```
+
+第一组应得到 `accepted_both_ways` 和 10 个不同签名。第二组给同一请求加入了相反的签署意见，应得到 `review_required`、11 个不同签名和 `verified: false`。此时 `success: true` 仅表示核对流程正确结束，双方是否都已验收仍须复核。也可在第二条命令的 `services` 前加 `--live`，让本机助手读回争议。
+
+核对自己的记录时，请从原始请求独立保存核对码，每行一个。第一行决定报告里的发起方向，每个码至少提供一份对应导出文件。[双向核对说明](SERVICES.md)列出数量限制和复核条件。示例由同一项目生成，只核对所选历史，无法证明运营者独立或好友关系仍有效，不产生新授权。
+
+### 浏览器回执与目录观察
 
 **让助手读出提问中没有给出的回执编号。** 下载 ZIP 并核对 SHA-256，解压后在目录中打开终端。需要 Python 3.10 或更高版本以及 Node.js 22.23 或更高版本。Windows 运行以下命令，Ubuntu 把 `python` 换成 `python3`。
 

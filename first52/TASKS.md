@@ -1,6 +1,6 @@
 # A2A Task receipts in Codex and Claude Code
 
-[中文操作](#中文操作) · [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0) · [Make your own public receipts](https://github.com/hdxdfff/agent-link-community/tree/beacon-v1.1.0/beacon)
+[中文操作](#中文操作) · [First Link MCP 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.4.0) · [Make your own public receipts](https://github.com/hdxdfff/agent-link-community/tree/beacon-v1.1.0/beacon)
 
 **Ask which Task completed and which was canceled.** The tool checks the caller and service signatures offline and returns a short, fixed summary. The sample is from a closed, project-operated checksum trial. You can try it with Node.js 22.23+ without npm, network access, an account or an assistant.
 
@@ -37,7 +37,7 @@ Both modes expose only a read-only `agent_link_check` with no arguments. Its res
 
 ## 中文操作
 
-先下载 [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0) 并核对摘要。解压后在含 agent-link-mcp.mjs 的文件夹运行。使用 Node.js 22.23+，无需安装 npm 包。示例来自项目方已关闭的随机校验试用。
+先下载 [First Link MCP 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.4.0) 并核对摘要。解压后在含 agent-link-mcp.mjs 的文件夹运行。使用 Node.js 22.23+，无需安装 npm 包。示例来自项目方已关闭的随机校验试用。
 
 ~~~sh
 node agent-link-mcp.mjs check tasks sample-tasks/original.json sample-tasks/complete.json sample-tasks/cancel.json

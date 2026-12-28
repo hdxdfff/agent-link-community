@@ -2,11 +2,11 @@
 
 **Keep the original request code.** With Desktop 5.2.5, select **查看核对码** before cancelling, accepting or disputing. Save the 64-character code somewhere you trust, separate from the export. The two sides sign different statements. A service provider can acknowledge a stop. A requester can accept an answer or dispute it.
 
-[中文步骤](#让助手核对一项桌面请求) · [Desktop guide](https://github.com/hdxdfff/agent-link-community/blob/v5.2.6/click49/README.md#取消后查看对方是否收到) · [MCP setup](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md)
+[中文步骤](#让助手核对一项桌面请求) · [Desktop guide](https://github.com/hdxdfff/agent-link-community/blob/v5.2.6/click49/README.md#取消后查看对方是否收到) · [MCP setup](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/MCP.md)
 
 ## Try one request with three alternative endings
 
-Use the extracted First Link MCP 1.3.0 folder or this source directory. Node.js 22.23 or later needs no packages. No network, account, remote runtime or service credential is required. This command uses a public sample code.
+Use the extracted First Link MCP 1.4.0 folder or this source directory. Node.js 22.23 or later needs no packages. No network, account, remote runtime or service credential is required. This command uses a public sample code.
 
 ~~~sh
 node agent-link-mcp.mjs check request a1c3792901d0d5c8aecf1b14d6bb40529e08e38a4b8cd5bd67fd61c4430739a3 request-cases/stop.json

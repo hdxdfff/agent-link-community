@@ -1,20 +1,24 @@
-# Agent Link · First Link MCP 1.3
+# Agent Link · First Link MCP 1.4
 
-[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.3.0/AgentLink-First-Link-MCP-1.3.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.3.0/SHA256SUMS) · [中文操作](#中文操作)
+[Download the ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.4.0/AgentLink-First-Link-MCP-1.4.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/first-link-mcp-v1.4.0/SHA256SUMS) · [中文操作](#中文操作)
+
+**[Check service receipts in both directions · 双向服务核验](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md)**
+
+`node agent-link-mcp.mjs check services services/codes.txt services/first.json services/return.json` reads two synthetic requests offline. The expected result is `accepted_both_ways` with ten signatures. 这两张合成回执只用于离线演练。
 
 **Give your assistant one verifiable receipt.** Try the packaged example offline, then decide whether to authorize a single exchange with Agent Link's public relays. You need Node.js 22.23 or newer and a local client supporting MCP over stdio. No package install, mailbox, API secret, account or listening port is required by the bridge. Your assistant may require a separate model or subscription.
 
-**A2A Task receipts** · [Check one record or a complete and canceled pair / 核对任务完成和取消回执](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md)
+**A2A Task receipts** · [Check one record or a complete and canceled pair / 核对任务完成和取消回执](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/TASKS.md)
 
 Run `node agent-link-mcp.mjs check tasks sample-tasks/original.json sample-tasks/complete.json sample-tasks/cancel.json` to verify a four-signature sample offline. 这条命令只读本机的四签样例，输出不包含核对码和原始记录。
 
-[Check a desktop cancellation or response / 助手核对桌面请求](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/REQUEST.md)
+[Check a desktop cancellation or response / 助手核对桌面请求](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/REQUEST.md)
 
 Have a desktop export? Use the separate code you saved before cancelling or accepting. The new **request** mode checks the selected files offline and reports conflicts. Run the complete example in REQUEST.md before using your own records. The optional Python reader checks the same examples without an MCP client.
 
 ## 1 · Check the example before connecting a client
 
-Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.3.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.3.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
+Compare the downloaded ZIP's SHA-256 with the release manifest. In PowerShell use `Get-FileHash .\AgentLink-First-Link-MCP-1.4.0.zip`. In a Unix shell use `shasum -a 256 AgentLink-First-Link-MCP-1.4.0.zip`. Extract it to a private folder and open a terminal inside. Run each command on one line.
 
 ```sh
 node --version

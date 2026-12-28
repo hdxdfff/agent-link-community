@@ -118,7 +118,7 @@ test('MCP exposes a frozen snapshot and only one argument-free read-only tool',a
  t.after(stop)
  const send=(id,method,params={})=>receive({jsonrpc:'2.0',...(id?{id}:{}),method,params})
  send(1,'initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'offline',version:'1'}})
- assert.equal(messages.pop().result.serverInfo.version,'1.3.0')
+ assert.equal(messages.pop().result.serverInfo.version,'1.4.0')
  send(0,'notifications/initialized')
  send(2,'tools/list')
  const tools=messages.pop().result.tools

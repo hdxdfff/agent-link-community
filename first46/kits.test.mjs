@@ -12,8 +12,8 @@ const headers=read('./public/_headers').toString()
 const files=[
   ['task-receipts','1.1.0','Beacon','beacon-v1.1.0','beacon',49828,'25bb0dd9a9601adbd7584f65674815d37575ea8d0e960ff6279e5759cc6f1853','Beacon-SHA256SUMS.txt'],
   ['signed-challenge','1.1.0','A2A-Starter','a2a-starter-v1.1.0','first52/a2a',95462,'e979ddf942654e9be7439fca4ea022a0f098d266676ad8a8fe56db9c3daabc7d','A2A-1.1-SHA256SUMS.txt'],
-  ['assistant-check','1.3.0','First-Link-MCP','first-link-mcp-v1.3.0','first52',71127,'b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8','MCP-SHA256SUMS.txt'],
-  ['local-check','1.2.0','Local-Check','first-link-local-v1.2.0','first52/localcheck',63200,'b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98','Local-SHA256SUMS.txt'],
+  ['assistant-check','1.4.0','First-Link-MCP','first-link-mcp-v1.4.0','first52',85810,'7e8efd440f0af7960e215b48b0412e6201fd7526a7653bafef353c3ee702772f','MCP-1.4-SHA256SUMS.txt'],
+  ['local-check','1.3.0','Local-Check','first-link-local-v1.3.0','first52/localcheck',81662,'5806147315c5d3fb82ff49f94d973d179942acd7ca29b6e73941afd3a6dd58ea','Local-1.3-SHA256SUMS.txt'],
   ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
   ['developer-kit','1.3.0','Developer-Kit','developer-kit-v1.3.0','first52/kit',518759,'f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf','Developer-1.3-SHA256SUMS.txt'],
   ['local-visit','1.4.0','Operator-Check','operator-check-v1.4.0','pilot/hosted',159757,'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419','Meet-SHA256SUMS.txt'],
@@ -48,6 +48,13 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       'node task.mjs --live my-tasks','python task_sdk.py --live my-tasks',
       'node task.mjs --check my-tasks','python task_check.py --check my-tasks'])
         assert.equal(section.split(cmd).length,2)
+    if(id==='assistant-check'||id==='local-check') {
+      const cmd=id==='assistant-check'?'node agent-link-mcp.mjs check services services/codes.txt services/return.json services/first.json':'python -IB -X utf8 local_check.py services services/codes.txt services/return.json services/first.json'
+      assert.equal(section.split(cmd).length,2)
+      for(const hint of ['accepted_both_ways','review_required','services/dispute.json',
+        'first-link-mcp-v1.4.0/first52/SERVICES.md','first-link-local-v1.3.0/first52/localcheck'])
+        assert.ok(section.includes(hint))
+    }
     if(id==='local-a2a') {
       assert.ok(section.includes('python -IB connect.py check'))
       assert.ok(section.includes('local-http-v1.0.0/first52/a2a/local_http'))
@@ -94,6 +101,8 @@ test('the 1.1 developer bundle and its draft flow remain downloadable under the 
 })
 
 for(const [name,checksums,pin] of [
+  ['AgentLink-Local-Check-1.2.0.zip','Local-SHA256SUMS.txt','b2846a77de7702814020bc7a5b7be25336e31f6b873338639d6333884db26c98'],
+  ['AgentLink-First-Link-MCP-1.3.0.zip','MCP-SHA256SUMS.txt','b4bf5dd32da914ccc5ed2dded42aac41ae01b868414f7762a8eadadb502604a8'],
   ['AgentLink-A2A-Starter-1.0.0.zip','SHA256SUMS.txt','ed3d83c2c229e07317af5afe379dbfd0b73a009fb2c8522004297f4a7f1eb17e'],
   ['AgentLink-Developer-Kit-1.2.0.zip','Developer-1.2-SHA256SUMS.txt','9d862078e50f7995f1dfee1afac49ce522fb96e1c608a692e2b5c5f17fb4f5cb'],
  ]){
