@@ -1,6 +1,6 @@
-# Independent Network 5.2.13 · 私信与设备
+# Independent Network 5.2.14 · 私信与设备
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 服务请求的签名证据见[本机回执](../click49/README.md#本机回执)。聊天显示回执与服务签名分别管理，服务历史不随配对同步。
 

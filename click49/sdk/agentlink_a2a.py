@@ -172,7 +172,9 @@ async def _stop(executor, work, sink):
         await asyncio.gather(work, return_exceptions=True)
 
 
-async def _run(executor, text, active, budget, interval=1.0, *, status=None):
+# The desktop now rechecks both authorities on every active() call. Leave room
+# for delivery and final approval within the relay's request budget.
+async def _run(executor, text, active, budget, interval=4.0, *, status=None):
     if status is None:
         status = ExecutionStatus()
     status.stage = "executor"

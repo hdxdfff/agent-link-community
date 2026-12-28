@@ -99,7 +99,7 @@ func serviceCommand(r io.Reader) (serviceInput, bool) {
 		return true
 	}
 	switch cmd.Op {
-	case "status":
+	case "status", "checks":
 		return cmd, shape("op")
 	case "listen":
 		return cmd, shape("op", "grant", "seconds", "limit")
@@ -207,12 +207,10 @@ func (a *App) startListenerJob(x serviceInput) (int, Obj) {
 	if timestamp() >= j.until {
 		return 410, nil
 	}
-	if a.checkJob(a.watchJob(j.job, j.claim), true) != nil || timestamp() >= j.until {
-		a.retireListener("本机程序处理时限已到")
+	if a.localCheckpoint(j) != nil {
 		return 410, nil
 	}
 	j.offered = false
 	j.text = ""
-	j.checked = timestamp()
 	return 200, Obj{"active": true, "until": j.until}
 }

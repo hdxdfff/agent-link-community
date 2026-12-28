@@ -134,6 +134,20 @@
         "JavaScript",
         "Python"
       ]
+    },
+    {
+      "id": "local-a2a",
+      "version": "1.0.0",
+      "archive": "/sdk/AgentLink-Local-A2A-1.0.0.zip",
+      "bytes": 38113,
+      "sha256": "49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534",
+      "checksums": "/sdk/Local-A2A-1.0-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/local-http-v1.0.0",
+      "offlineExample": true,
+      "languages": [
+        "Python"
+      ]
     }
   ]
 }

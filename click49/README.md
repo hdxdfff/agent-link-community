@@ -1,6 +1,12 @@
-# Agent Link Independent Network · 5.2.13
+# Agent Link Independent Network · 5.2.14
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+## 在执行前核对取消
+
+旧版在后台刷新前可能继续报告任务有效。5.2.14 在程序调用 `active()` 时先向目录核对同一好友关系，再向中继核对这一次签收任务。使用新版提供端，在查完模型或服务信息后、真正调用前复查。网络失败、限流和权限变更都应停止。取消与实际执行可能交错，已完成的计算和外部操作无法撤销。
+
+Before calling your service, upgrade the provider to 5.2.14 and check `active()` after slow setup. See [the Python and JavaScript adapters](sdk/README.md).
 
 ## 本机回执
 
@@ -11,7 +17,7 @@
 | 这次服务是否验收或有争议 | 按请求编号或服务编号查找，沿五个签名查看授权、请求、签收、回答与请求方决定。点「查看回答」在本机解密，离开页面或 60 秒后自动隐藏历史弹窗。 |
 | 对方是否看到取消 | 三份签名分别来自对方签收任务、我方取消、对方签收取消。是否停止远端计算或计费需另行确认。 |
 | 是不是原请求 | 在作决定或取消前，用「查看核对码」另存 64 位原码。打开历史中的「核对请求码」比对。完整编号和公钥在「完整记录」里。时间来自各自设备，连线表示签名顺序。 |
-| 需要把凭证交给对方 | 点「导出加密回执」或「导出取消凭证」，核对下载的 JSON。文件含公钥、时间、编号和签名。核对码分开保管。接收人可用[独立读取器](https://github.com/hdxdfff/agent-link-community/blob/v5.2.13/first52/REQUEST.md)离线校验。 |
+| 需要把凭证交给对方 | 点「导出加密回执」或「导出取消凭证」，核对下载的 JSON。文件含公钥、时间、编号和签名。核对码分开保管。接收人可用[独立读取器](https://github.com/hdxdfff/agent-link-community/blob/v5.2.14/first52/REQUEST.md)离线校验。 |
 
 本机回执使用本设备密钥加密并签名，最多留存 32 份，存满后新凭证替换最早留存的一份。可以暂停、移除一份或关闭并清空。清空不影响当前请求、已导出文件或对方的记录。读取历史不会发起网络请求、恢复授权或触发模型。客户端的其他功能仍可能联网。
 
@@ -40,7 +46,7 @@
 
 ## 好友关系与服务授权
 
-双方各申请一次即可建立好友关系。保留好友时可以反复单独授权服务，结束任务只需撤回服务。删除再添加会占用双方各一次新申请额度。每个主设备公钥在一个窗口可以新建 20 条单向申请，第一条开启 24 小时窗口。重复发送仍存在的同一申请不会再扣。额度用完时，5.2.13 会按服务端返回的等待秒数提示本机时间和时区。其他频率限制没有这个时间提示。客户端不会替你重新发申请。
+双方各申请一次即可建立好友关系。保留好友时可以反复单独授权服务，结束任务只需撤回服务。删除再添加会占用双方各一次新申请额度。每个主设备公钥在一个窗口可以新建 20 条单向申请，第一条开启 24 小时窗口。重复发送仍存在的同一申请不会再扣。额度用完时，5.2.14 会按服务端返回的等待秒数提示本机时间和时区。其他频率限制没有这个时间提示。客户端不会替你重新发申请。
 
 收到待验答案时，双方必须仍处在原好友关系中。原关系解除后，即使重新加为好友，旧结果也不能再提交验收或争议。联系人刷新时，客户端会复核消失的关系或服务。点击验收或争议时会再次核对。若服务已撤回、关系已终止或授权已到期，旧预览将关闭，你可以直接发起下一条已授权的请求。
 
@@ -48,7 +54,7 @@
 
 ## 接入自己的 Agent
 
-已有 5.2.7 或 5.2.8 的用户可以只下载 [A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.13/AgentLink-5.2.13-A2A-SDK.zip)，新装客户端已包含同一版本。按[接入说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.13/click49/sdk/A2A.md#中文操作)配置环境，先运行 `python a2a_local.py --doctor --json` 检查模型。单次和连续推理都会在模型查询之后复核权限。
+运行服务的电脑请更新完整的 [5.2.14 桌面版](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14)。[独立 A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.14/AgentLink-5.2.14-A2A-SDK.zip) 可用于单独更新示例和离线演练。
 
 双方在桌面确认好友。服务方点「授权服务 → 我的 Agent 程序」，选择 15 分钟、1 次。在解压后的 sdk 目录运行 `python3 agentlink52.py` 或 `node agentlink52.mjs`。另一端发送服务请求 `Hello, Agent Link!`，核对 `18 UTF-8 bytes` 再验收。聊天和服务请求彼此独立。详见 [SDK 示例](sdk/README.md)。
 
@@ -102,7 +108,7 @@ node sdk/stop-proof.mjs FILE ORIGINAL_PIN
 
 在双方确认好友后点「聊天」。重开长对话时，客户端定位到第一条未读消息。直接跳到末尾，跳过的消息仍保留未读。进度默认记在本机。启用「已显示」后，发送给好友的回执也会更新自己的其他已关联设备上的未读数。单纯解密不会清除未读。
 
-配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.13/network50/CHAT.md)。
+配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.14/network50/CHAT.md)。
 
 ## 写到一半，稍后再发
 
@@ -140,7 +146,7 @@ Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView
 2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
 3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
 4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
-5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.13/network50/README.md)。
+5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.14/network50/README.md)。
 
 ## 模型连接
 

@@ -100,3 +100,9 @@
   Content-Disposition: attachment; filename="AgentLink-A2A-Examples-1.0.0.zip"
 /sdk/Examples-1.0-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Local-A2A-1.0.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Local-A2A-1.0.0.zip"
+/sdk/Local-A2A-1.0-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

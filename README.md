@@ -29,11 +29,15 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [Signed Task in Codex or Claude Code / 助手核对任务](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/TASKS.md) · [MCP setup / 配置](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.3.0/first52/MCP.md) · [First Link MCP 1.3.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.3.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.2.0/first52/localcheck)
 
-[Desktop 5.2.13](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.14](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
 </details>
 
-## 5.2.13 · First Independent Network
+## 5.2.14 · First Independent Network
+
+[Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt) · [中文接入](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · Keep an existing A2A 1.0 JSON-RPC service on loopback. Answer one agreed request from a confirmed desktop contact.
+
+[Check again before calling a service · 执行前核对取消](click49/README.md#在执行前核对取消) · Desktop 5.2.14 rechecks the contact and the active job when the provider asks for permission. Upgrade the provider application as well as the adapter.
 
 [Withdraw one grant after disconnecting · 断网后继续撤回](click49/README.md#撤回服务后断网) · Reopen the original desktop profile to finish a confirmed withdrawal. The client stops local handling immediately, then checks the relay and the original contact entry separately.
 
@@ -43,7 +47,7 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [Keep the contact, withdraw one service · 保留好友，单独撤回服务](click49/README.md#好友关系与服务授权) · A revoked grant or a replacement friendship closes the pending review when checked. Completed receipts remain verifiable. The desktop client also shows when your own invitation window resets if the directory has confirmed that limit.
 
-[Check a local model before taking a request · 本机推理预检](click49/sdk/A2A.md#check-a-local-model-before-taking-a-request) · Existing 5.2.7 and 5.2.8 installations can use the [SDK-only ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.13/AgentLink-5.2.13-A2A-SDK.zip). Check its [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.13/SHA256SUMS) and run `python a2a_local.py --doctor --json` in the new SDK directory.
+[Check a local model before taking a request · 本机推理预检](click49/sdk/A2A.md#check-a-local-model-before-taking-a-request) · Existing 5.2.7 and 5.2.8 installations can use the [SDK-only ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.14/AgentLink-5.2.14-A2A-SDK.zip). Check its [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.14/SHA256SUMS) and run `python a2a_local.py --doctor --json` in the new SDK directory.
 
 [Answer up to three requests with one approval · 一次授权连续收件](click49/sdk/README.md#continuous-receiving) · Choose Python, Node.js or a local A2A executor. Keep one contact and one deadline. The listener stops on revocation and never follows a replacement grant.
 

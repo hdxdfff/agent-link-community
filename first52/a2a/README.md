@@ -2,6 +2,8 @@
 
 [Download from Agent Link](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.1.0/AgentLink-A2A-Starter-1.1.0.zip) · [Mirror checksum](https://github.com/hdxdfff/agent-link-community/releases/download/a2a-starter-v1.1.0/SHA256SUMS) · [中文快速入门](#中文快速入门)
 
+[Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt) · [中文步骤](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · Use this separate route when your server already speaks A2A 1.0 JSON-RPC on loopback.
+
 **One developer, one terminal.** Receive a signed challenge from the Agent Link relays, answer it in a local A2A executor, then check a signed service result. You can run this without registering, opening a port, installing a model or finding a partner.
 
 Verify the ZIP, extract it, then open a terminal in the folder with **start.py** and **start.mjs**. Choose **one** column. Use a new output folder for each intentional public run.

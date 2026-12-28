@@ -18,9 +18,10 @@ const files=[
   ['developer-kit','1.3.0','Developer-Kit','developer-kit-v1.3.0','first52/kit',518759,'f8f1095f1a4cb1a9e277aa6429558eef77819eb110014f5f6010f408c04b7baf','Developer-1.3-SHA256SUMS.txt'],
   ['local-visit','1.4.0','Operator-Check','operator-check-v1.4.0','pilot/hosted',159757,'a61fd5e447861275b8d319a35ed3e2244048bd0405cc74b1eec30ee994888419','Meet-SHA256SUMS.txt'],
   ['first-link','1.4.0','First-Link','first-link-v1.4.0','first52',32257,'d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c','Connect-SHA256SUMS.txt'],
-  ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt']
+  ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt'],
+  ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt']
 ]
-test('the machine-readable index is static metadata for the nine fixed release archives',()=>{
+test('the machine-readable index is static metadata for the ten fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
   assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
   assert.equal(manifest.kits.length,files.length)
@@ -32,7 +33,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
   const archive='/sdk/'+file
   const checksums='/sdk/'+sum
   assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:gh+'/tree/'+tag+'/'+dir,
-      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
+      release:gh+'/releases/tag/'+tag,offlineExample:true,languages:id==='local-a2a'?['Python']:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
   const data=read('./public'+archive)
   assert.equal(data.length,bytes)
   assert.equal(createHash('sha256').update(data).digest('hex'),sha256)
@@ -47,6 +48,10 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       'node task.mjs --live my-tasks','python task_sdk.py --live my-tasks',
       'node task.mjs --check my-tasks','python task_check.py --check my-tasks'])
         assert.equal(section.split(cmd).length,2)
+    if(id==='local-a2a') {
+      assert.ok(section.includes('python -IB connect.py check'))
+      assert.ok(section.includes('local-http-v1.0.0/first52/a2a/local_http'))
+    }
     if(id==='a2a-examples') {
       assert.ok(section.includes('python -IB check.py'))
       assert.ok(section.includes('/tree/a2a-examples-v1.0.0/first52/examples'))

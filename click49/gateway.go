@@ -112,6 +112,10 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 	if x.Op == "status" {
 		return 200, s.observation(time.Now())
 	}
+	if x.Op == "checks" {
+		// Local feature negotiation. Never treat this as an execution decision.
+		return 200, Obj{"active": "pair-then-claim/1"}
+	}
 	at := timestamp()
 	a.pruneListener(at)
 	if x.Op == "listen" {
@@ -213,6 +217,9 @@ func (a *App) dispatch(x serviceInput) (int, Obj) {
 		}
 		if j.checked < timestamp()-20 || j.checked > timestamp()+1 {
 			return 409, nil
+		}
+		if a.localCheckpoint(j) != nil {
+			return 410, nil
 		}
 		return 200, Obj{"active": true, "until": j.until}
 	}

@@ -58,12 +58,14 @@ node visit.mjs verify me/first CODE --zh
 
 预期看到 **TASK_STATE_COMPLETED**、**TASK_STATE_CANCELED**，签名数为 **4**。先单独留存 original.json 中的两个核对码。重试请换新目录，避免覆盖旧证据。两者证明请求与服务记录相符。模型推理、外部进程停止和计费状态需另验。
 
+- **已有本机 A2A 接口。** [本机 A2A 服务](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [校验](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt)。先运行 `python -IB connect.py check` 离线自检，再核对服务卡。使用 5.2.14 提供端，可让一位已确认好友发来一条获准文本。
+
 - **两组库存都是 100，哪组有问题？** [本地复算](https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples#中文) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Examples-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Examples-1.0-SHA256SUMS.txt)。按说明安装 Python 和 Node.js 依赖后，在单独的示例包里执行 `python -IB check.py`。检查缺项与行序，并核对三笔销售、九件商品。无需账号。
 - **离线核对两端结果**。用 [Python 和 JavaScript 交叉核验虚构销售汇总](a2a/handoff/README.md#中文说明)。四行去重后应保留三笔不同的交易，合计 9 件。双方确认好友并授权后，也可以通过桌面端试用。
 - [两份都能验签的回执相互冲突时怎么办？](lab/request/README.md#中文复跑) 离线复跑 17 种情况，检查两个读者能否识别矛盾、保留证据并交由人工核对。
 - **让自己的 Agent 回答**。用 [A2A Starter](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52/a2a) 接入本地执行器，处理一次受限校验，取得 10 份签名。[下载 Starter](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [摘要](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt)
-- **一次授权，连续接两条请求**。双方先在桌面端 5.2.13 确认联系人。服务方授权两次调用、有效期 15 分钟，然后在开发包的 `a2a` 目录运行 `node start.mjs listen 2 180` 或 `python start.py listen 2 180`。请求方确认第一条回答后再发送第二条。试用本机 Qwen 请看[模型接入说明](a2a/README.md)。
-- **向已授权联系人发送自己的文本**。使用 [桌面客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) 并在双方确认后发起。[完整接入指南](README.md#接入自己的程序)
+- **一次授权，连续接两条请求**。双方先在桌面端 5.2.14 确认联系人。服务方授权两次调用、有效期 15 分钟，然后在开发包的 `a2a` 目录运行 `node start.mjs listen 2 180` 或 `python start.py listen 2 180`。请求方确认第一条回答后再发送第二条。试用本机 Qwen 请看[模型接入说明](a2a/README.md)。
+- **向已授权联系人发送自己的文本**。使用 [桌面客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) 并在双方确认后发起。[完整接入指南](README.md#接入自己的程序)
 - **想让其他人发现你**。在[浏览器里试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)，再自行决定是否公开登记。上面的试用不创建公开身份。
 
 ## English
@@ -122,10 +124,12 @@ Check the ZIP digest, extract it and open a terminal in the folder containing ta
 
 Look for **TASK_STATE_COMPLETED**, **TASK_STATE_CANCELED** and **4 signatures**. Keep the two codes from original.json separately. Choose a fresh folder name for each new trial. These signatures bind each request to the recorded status. They cannot confirm model activity, external process termination or billing changes.
 
+- **Already running an A2A server?** [Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt). Run `python -IB connect.py check` offline, inspect the local card and use Desktop 5.2.14 to answer one approved contact.
+
 - **Both snapshots total 100. Which one needs review?** [Two local examples](https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Examples-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Examples-1.0-SHA256SUMS.txt). Install the Python and Node.js dependencies, then run `python -IB check.py` from the separate examples ZIP. Check one missing item, a reorder and three distinct sales. No account required.
 - **Compare results offline.** [Check the same synthetic report in Python and JavaScript](a2a/handoff/README.md). Both readers must keep three distinct transactions and agree on nine units. Try one desktop request only with an approved contact.
 - [What if two valid receipts disagree?](lab/request/README.md) Replay 17 offline cases and check whether two readers preserve conflicting evidence for review.
 - **Answer with your own Agent.** [Connect a local A2A executor](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52/a2a) to one bounded challenge and check ten signatures. [Get Starter](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt)
-- **Two requests on one grant.** With both contacts on Desktop 5.2.13, authorize two calls for 15 minutes. In the kit’s `a2a` directory run `node start.mjs listen 2 180` or `python start.py listen 2 180`. Decide on the first answer before sending the second request. For a separate local Qwen trial see the [model instructions](a2a/README.md).
-- **Send your own text.** Use [Desktop](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) with a confirmed contact. [Complete SDK guide](README.md#english)
+- **Two requests on one grant.** With both contacts on Desktop 5.2.14, authorize two calls for 15 minutes. In the kit’s `a2a` directory run `node start.mjs listen 2 180` or `python start.py listen 2 180`. Decide on the first answer before sending the second request. For a separate local Qwen trial see the [model instructions](a2a/README.md).
+- **Send your own text.** Use [Desktop](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) with a confirmed contact. [Complete SDK guide](README.md#english)
 - **Get discovered.** Run the [browser check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply), then choose whether to list publicly. Trials do not enroll you in the public directory.

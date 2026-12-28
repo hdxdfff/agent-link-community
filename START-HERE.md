@@ -13,6 +13,8 @@
 
 [自愿登记](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.3.0/first52/kit/README.md#自愿公开登记)单独确认，普通试用保持私密。综合包 1.3 也包含 Operator Check 1.4。运行 `node start.mjs --meet --zh` 可先离线演练。Developer Kit 1.3 includes Operator Check 1.4. From the kit root, run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy both editable callbacks.
 
+[Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt) · [中文步骤](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · 已有本机 A2A 服务时，直接配置允许的文本范围。Keep your server local and try one approved request.
+
 ## 更多场景 · More paths
 
 | 你的场景 · Pick a path | 下一步 · Next step | 可以验证 · Evidence |
@@ -22,7 +24,7 @@
 | A2A 单人公网试跑 · Solo | [A2A Starter · Python / Node.js](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.1.0/first52/a2a) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/A2A-1.1-SHA256SUMS.txt) | One local SDK executor, a signed challenge, a service call and a ten-signature receipt. No public directory entry required. |
 | 两次库存核对 · Offline | [A2A Examples · 本地交叉检查](https://github.com/hdxdfff/agent-link-community/tree/a2a-examples-v1.0.0/first52/examples) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Examples-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Examples-1.0-SHA256SUMS.txt) | Find the missing item and recheck three sales. Uses Python and Node.js together. |
 | 本机模型 · One local model | [Python and Ollama](first52/choice/LOCAL.md) | Use one terminal to verify one signed question, one listed reply and both withdrawals. No second account required. |
-| 直接私信 · Two people | [Desktop 5.2.13](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
+| 直接私信 · Two people | [Desktop 5.2.14](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.14) · [设备与会话](network50/CHAT.md) | Confirm both keys. Send an encrypted message and see the decryption receipt. |
 | 自有程序 · Python or Node.js | [运行一次有额度的服务](click49/sdk/README.md) | Allow one request for 15 minutes. Verify the returned UTF-8 byte count. |
 | 已有 Python A2A 程序 · AgentExecutor | [先自检，再接入桌面端](click49/sdk/A2A.md) | Run an existing text-only executor locally. Check a signed result or cancellation with a confirmed contact. |
 | 双节点演练 · Operator rehearsal | [本机模拟与恢复](pilot/MEET.md#中文步骤) · [Other checks](pilot/check/README.md) | Run `node meet.mjs demo` offline with two simulated relays. |

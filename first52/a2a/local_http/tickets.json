@@ -1,0 +1,20 @@
+{
+  "port": 18742,
+  "path": "/rpc",
+  "seconds": 45,
+  "mode": "exact",
+  "pairs": [
+    {
+      "input": "I was charged twice for my subscription.",
+      "outputs": [
+        "billing"
+      ]
+    },
+    {
+      "input": "My parcel never arrived.",
+      "outputs": [
+        "delivery"
+      ]
+    }
+  ]
+}

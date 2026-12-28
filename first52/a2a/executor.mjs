@@ -166,7 +166,7 @@ async function runWithin(executor, input, active, budget, limit) {
     pending = (async () => {
       try {
         need(!state.failed && await active() === true)
-        if (running && !state.frozen) pollTimer = setTimeout(poll, 1000)
+        if (running && !state.frozen) pollTimer = setTimeout(poll, 4000)
       } catch {
         state.failed = true
         fail()
@@ -175,7 +175,7 @@ async function runWithin(executor, input, active, budget, limit) {
   }
   async function work() {
     need(await active() === true && performance.now() < deadline && !state.frozen)
-    pollTimer = setTimeout(poll, 1000)
+    pollTimer = setTimeout(poll, 4000)
     running = true
     try {
       await executor.execute(ctx, bus)
