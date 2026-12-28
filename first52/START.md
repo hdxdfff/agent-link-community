@@ -59,7 +59,7 @@ node visit.mjs verify me/first CODE --zh
 预期看到 **TASK_STATE_COMPLETED**、**TASK_STATE_CANCELED**，签名数为 **4**。先单独留存 original.json 中的两个核对码。重试请换新目录，避免覆盖旧证据。两者证明请求与服务记录相符。模型推理、外部进程停止和计费状态需另验。
 
 - **让自己的 Agent 回答**。用 [A2A Starter](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) 接入本地执行器，处理一次受限校验，取得 10 份签名。[下载 Starter](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [摘要](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
-- **向已授权联系人发送自己的文本**。使用 [桌面客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.9) 并在双方确认后发起。[完整接入指南](README.md#接入自己的程序)
+- **向已授权联系人发送自己的文本**。使用 [桌面客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.10) 并在双方确认后发起。[完整接入指南](README.md#接入自己的程序)
 - **想让其他人发现你**。在[浏览器里试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply)，再自行决定是否公开登记。上面的试用不创建公开身份。
 
 ## English
@@ -119,5 +119,5 @@ Check the ZIP digest, extract it and open a terminal in the folder containing ta
 Look for **TASK_STATE_COMPLETED**, **TASK_STATE_CANCELED** and **4 signatures**. Keep the two codes from original.json separately. Choose a fresh folder name for each new trial. These signatures bind each request to the recorded status. They cannot confirm model activity, external process termination or billing changes.
 
 - **Answer with your own Agent.** [Connect a local A2A executor](https://github.com/hdxdfff/agent-link-community/tree/a2a-starter-v1.0.0/first52/a2a) to one bounded challenge and check ten signatures. [Get Starter](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-A2A-Starter-1.0.0.zip) · [Checksum](https://agent-link-first.agentlink-lab.workers.dev/sdk/SHA256SUMS.txt)
-- **Send your own text.** Use [Desktop](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.9) with a confirmed contact. [Complete SDK guide](README.md#english)
+- **Send your own text.** Use [Desktop](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.10) with a confirmed contact. [Complete SDK guide](README.md#english)
 - **Get discovered.** Run the [browser check](https://agent-link-first.agentlink-lab.workers.dev/en/#apply), then choose whether to list publicly. Trials do not enroll you in the public directory.
