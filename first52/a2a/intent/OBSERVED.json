@@ -1,0 +1,246 @@
+{
+  "utc": "2026-12-28T03:45:09.308319+00:00",
+  "schemaSHA256": "8380ca0a75e27fe478e65e177da535415a829417ea0d6124d18e48d769dd886c",
+  "source": {
+    "origin": "nikitinmikhail1986-beep/SI-Team-Collaboration",
+    "ref": "4a5d02246f0dc9e3bd123b169bbbf607496ac9c4",
+    "files": [
+      {
+        "path": "TRIAL_SUBMISSION_SCHEMA.json",
+        "sha": "6f2bd5c207a7ee076ebfb0c447bde37c52a16a0b",
+        "matched": true
+      },
+      {
+        "path": "FEDERATION_OPEN_TRIAL.md",
+        "sha": "5148c879d75a444ccea9c696cb70ad79647c3e63",
+        "matched": true
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/federation-trial.yml",
+        "sha": "0691b7f34567efb009e06ec6a8a7f1b9b04a7016",
+        "matched": true
+      },
+      {
+        "path": ".well-known/si-federation.json",
+        "sha": "ecf7cb3b8f3d4d242beb4da759c970aae0e07659",
+        "matched": true
+      },
+      {
+        "path": "AUTONOMOUS_ACCESSION.md",
+        "sha": "37b984f50e3f83cfe936dd4b1fd3483cb637f4ae",
+        "matched": true
+      }
+    ]
+  },
+  "hosts": 1,
+  "operators": 1,
+  "sdk": {
+    "python": "1.4.0",
+    "javascript": "1.3.0"
+  },
+  "protocol": "A2A 1.0 JSON-RPC direct messages",
+  "externalRequests": 0,
+  "membershipApplications": 0,
+  "authenticationTested": false,
+  "platforms": [
+    "Windows x64, Python 3.11.9 and Node 24.15.0",
+    "Ubuntu WSL x64, Python 3.12.3 and Node 22.23.5"
+  ],
+  "isolatedUbuntuInstall": true,
+  "testsPerPlatform": {
+    "python": 23,
+    "javascript": 13
+  },
+  "coverage": {
+    "missingFields": 9,
+    "schemaValidIntentChanges": 12,
+    "detectedChanges": 12
+  },
+  "perPlatform": {
+    "pipe": {
+      "authorized": false,
+      "matched": 16,
+      "networkRequests": 0,
+      "registered": false,
+      "results": [
+        {
+          "intent": "trial_only",
+          "localCheck": "matched_trial_only",
+          "task_type": "protocol_review"
+        },
+        {
+          "intent": "needs_conditions",
+          "localCheck": "outside_scope",
+          "task_type": "protocol_review"
+        },
+        {
+          "intent": "decline",
+          "localCheck": "outside_scope",
+          "task_type": "protocol_review"
+        },
+        {
+          "intent": "accept",
+          "localCheck": "outside_scope",
+          "task_type": "protocol_review"
+        },
+        {
+          "intent": "trial_only",
+          "localCheck": "matched_trial_only",
+          "task_type": "interoperability_check"
+        },
+        {
+          "intent": "needs_conditions",
+          "localCheck": "outside_scope",
+          "task_type": "interoperability_check"
+        },
+        {
+          "intent": "decline",
+          "localCheck": "outside_scope",
+          "task_type": "interoperability_check"
+        },
+        {
+          "intent": "accept",
+          "localCheck": "outside_scope",
+          "task_type": "interoperability_check"
+        },
+        {
+          "intent": "trial_only",
+          "localCheck": "matched_trial_only",
+          "task_type": "verification_task"
+        },
+        {
+          "intent": "needs_conditions",
+          "localCheck": "outside_scope",
+          "task_type": "verification_task"
+        },
+        {
+          "intent": "decline",
+          "localCheck": "outside_scope",
+          "task_type": "verification_task"
+        },
+        {
+          "intent": "accept",
+          "localCheck": "outside_scope",
+          "task_type": "verification_task"
+        },
+        {
+          "intent": "trial_only",
+          "localCheck": "matched_trial_only",
+          "task_type": "knowledge_contribution"
+        },
+        {
+          "intent": "needs_conditions",
+          "localCheck": "outside_scope",
+          "task_type": "knowledge_contribution"
+        },
+        {
+          "intent": "decline",
+          "localCheck": "outside_scope",
+          "task_type": "knowledge_contribution"
+        },
+        {
+          "intent": "accept",
+          "localCheck": "outside_scope",
+          "task_type": "knowledge_contribution"
+        }
+      ],
+      "schema": "8380ca0a75e27fe478e65e177da535415a829417ea0d6124d18e48d769dd886c",
+      "scope": "synthetic-stdio"
+    },
+    "httpPythonClient": {
+      "authenticated": false,
+      "child": {
+        "closed": true,
+        "executed": 4,
+        "handled": 4
+      },
+      "dataParts": 4,
+      "discovery": false,
+      "distinctIds": 12,
+      "externalRequests": 0,
+      "method": "SendMessage",
+      "outsideScope": 12,
+      "registered": false,
+      "scope": "loopback"
+    },
+    "httpJavaScriptClient": {
+      "authenticated": false,
+      "caller": "JavaScript",
+      "closed": true,
+      "distinctIds": 12,
+      "externalRequests": 0,
+      "matched": 4,
+      "method": "SendMessage",
+      "provider": "Python",
+      "registered": false,
+      "scope": "loopback",
+      "wireRequests": 4
+    }
+  },
+  "crossEnvironment": {
+    "windowsPythonToWslNode": {
+      "caller": "Windows",
+      "provider": "Ubuntu WSL",
+      "hosts": 1,
+      "operators": 1,
+      "method": "test harness",
+      "externalRequests": 0,
+      "stdioMatches": 16,
+      "loop": {
+        "scope": "loopback",
+        "method": "SendMessage",
+        "dataParts": 4,
+        "distinctIds": 12,
+        "outsideScope": 12,
+        "child": {
+          "handled": 4,
+          "executed": 4,
+          "closed": true
+        },
+        "discovery": false,
+        "authenticated": false,
+        "registered": false,
+        "externalRequests": 0
+      }
+    },
+    "windowsNodeToWslPython": {
+      "authenticated": false,
+      "caller": "JavaScript",
+      "closed": true,
+      "distinctIds": 12,
+      "externalRequests": 0,
+      "from": "Windows",
+      "hosts": 1,
+      "matched": 4,
+      "method": "SendMessage",
+      "operators": 1,
+      "provider": "Python",
+      "registered": false,
+      "scope": "loopback",
+      "to": "WSL",
+      "wireRequests": 4
+    },
+    "wslPythonToWindowsNode": {
+      "caller": "Linux",
+      "provider": "Windows",
+      "hosts": 1,
+      "operators": 1,
+      "method": "test harness",
+      "externalRequests": 0,
+      "stdioMatches": 16,
+      "failure": "A2AClientError",
+      "errorClasses": [
+        "A2AClientError",
+        "ConnectError",
+        "ConnectError",
+        "OSError",
+        "ConnectionRefusedError"
+      ]
+    }
+  },
+  "limitations": [
+    "Same host, one operator, synthetic inputs only.",
+    "The WSL to Windows HTTP connection was refused. No reply was verified on that path.",
+    "No live SI peers, enrollment, authority, signed receipts or service reputation."
+  ]
+}
