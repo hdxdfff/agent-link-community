@@ -1,4 +1,4 @@
-"""Build Operator Check 1.5.0 offline. Input is an explicit public source list."""
+"""Build Operator Check 1.6.0 offline. Input is an explicit public source list."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -8,9 +8,11 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "AgentLink-Operator-Check-1.5.0"
-WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/"
+NAME = "AgentLink-Operator-Check-1.6.0"
+WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/"
 FILES = """
+review.mjs pilot/REVIEW.md pilot/operator-review.mjs pilot/review-session.mjs pilot/review-cli.mjs
+pilot/check/review-demo.mjs pilot/check/review-cross.mjs pilot/check/review.test.mjs pilot/check/verify_review.py
 mesh/vendor/LICENSE mesh/vendor/nacl-fast.cjs mesh/wire.mjs mesh/agent.mjs
 resident/verify.mjs resident/protocol.mjs joint/evidence.mjs
 pilot/README.md pilot/APPOINTMENT.md pilot/after-close.mjs pilot/appointment.json

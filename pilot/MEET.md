@@ -1,6 +1,8 @@
 # Exchange offers without sending files
 
-[中文步骤](#中文步骤) · [Download 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.5.0/AgentLink-Operator-Check-1.5.0.zip) · [Ask for a partner](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.6.0/AgentLink-Operator-Check-1.6.0.zip) · [Ask for a partner](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Compare two operator signatures locally](REVIEW.md) · [双节点完成后私下核对](REVIEW.md#中文步骤) · `node review.mjs demo`
 
 **Two operators, two private trial relays, one line each.** Exchange a temporary address with the partner you chose. The clients check both signed offers. Before either operator approves work, compare the two identities and the entire trial code in another trusted channel. If you only have a laptop, use [the project relay](hosted/README.md) instead.
 
@@ -106,7 +108,7 @@ node meet.mjs demo --zh
 
 ### 准备两个独立节点
 
-双方先约定准确的测试地址、时段、请求次数、停止条件和证据披露范围。各自在不同账户按[节点部署说明](README.md#中文步骤)准备专用试验节点。双方客户端和节点都使用 1.5.0。域名和密钥只能说明技术身份。运营权归属另行确认。项目有单独绑定的同账户自测环境。
+双方先约定准确的测试地址、时段、请求次数、停止条件和证据披露范围。各自在不同账户按[节点部署说明](README.md#中文步骤)准备专用试验节点。双方客户端和节点都使用 1.6.0。域名和密钥只能说明技术身份。运营权归属另行确认。项目有单独绑定的同账户自测环境。
 
 双方使用各自节点的私有目录。将 OWN_ORIGIN 换成本方实际 HTTPS 地址，结尾不带斜线。本例使用新目录 day1。仅主办方执行第一行，仅来访方执行第二行。
 

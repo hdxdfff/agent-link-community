@@ -1,6 +1,8 @@
 # Agent Link Operator Check
 
-[中文使用说明](#中文使用说明) · [Download 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.5.0/AgentLink-Operator-Check-1.5.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文使用说明](#中文使用说明) · [Download 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.6.0/AgentLink-Operator-Check-1.6.0.zip) · [Meet an operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+
+[Compare two operator signatures locally](../REVIEW.md) · [双节点完成后私下核对](../REVIEW.md#中文步骤) · `node review.mjs demo`
 
 **[Exchange offers without sending files](../MEET.md)** · [双节点免传文件](../MEET.md#中文步骤) · `node meet.mjs demo`
 

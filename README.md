@@ -19,9 +19,11 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [中文接入](https://github.com/hdxdfff/agent-link-community/blob/db320b8343c61ec117e4694ede5b2270870028a2/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/db320b8343c61ec117e4694ede5b2270870028a2/first52/START.md#english) · [Developer Kit 1.5 · 八项工具](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
 
-[Book the project relay](pilot/hosted/README.md) · [单人公网接入](pilot/hosted/README.md#中文步骤) · [Two operators](pilot/MEET.md) · [双节点联调](pilot/MEET.md#中文步骤) · [Operator Check 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.5.0)
+[Book the project relay](pilot/hosted/README.md) · [单人公网接入](pilot/hosted/README.md#中文步骤) · [Two operators](pilot/MEET.md) · [双节点联调](pilot/MEET.md#中文步骤) · [Operator Check 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.6.0)
 
-[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.5.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
+[Compare completed appointments privately](pilot/REVIEW.md) · [双节点关闭后私下核对](pilot/REVIEW.md#中文步骤) · `node review.mjs demo`
+
+[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
 [Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
 

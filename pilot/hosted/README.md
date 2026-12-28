@@ -1,6 +1,6 @@
 # One public visit
 
-[中文步骤](#中文步骤) · [Operator Check 1.5.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.5.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Operator Check 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.6.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **Can your computer receive a request and send one back without opening an inbound port?** Try one visit to the Agent Link project relay. Both ends issue a fixed SHA-256 challenge and verify the answers. Only your computer initiates connections.
 
