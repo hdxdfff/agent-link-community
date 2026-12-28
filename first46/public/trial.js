@@ -34,6 +34,10 @@ const pins={
     "node": "JTYvG8wlfM2dHDVBrLFc_dRZNYbhG0EERq7brnMPsG8"
   }
 }
+// The two public examples need no roster or review response.
+export function projectServices(){
+ return ['east','west'].map(name=>({name,key:pins[name].node,relay:pins[name].relay,url:pins[name].url}))
+}
 async function validate(t,q,complete){
  if(complete)guard(Object.keys(t).sort().join(' ')==='ack done f pass q r receipt w')
  const {east:a,west:b,link}=pins

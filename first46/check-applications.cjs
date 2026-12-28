@@ -4,11 +4,13 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const {join}=require('node:path')
 const root=join(__dirname,'public')
-const member={key:'A'.repeat(43),issue:8,login:'isolated-test',role:'research',expires:1900000000}
+const member={key:'A'.repeat(43),issue:8,login:'isolated-test',role:'research',digest:'a'.repeat(64)}
 const services=[{key:'B'.repeat(43)},{key:'C'.repeat(43)}]
 const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
  ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}
 const main=async()=>{
+ const proof=(await import('./view-fixture.mjs')).viewFixture()
+ const other=(await import('./view-fixture.mjs')).viewFixture()
  const browser=await chromium.launch()
  try{
   for(const width of [320,1440]){
@@ -22,10 +24,22 @@ const main=async()=>{
    await p.route('**/*',async r=>{
     const file=new URL(r.request().url()).pathname.slice(1)||'index.html'
     if(r.request().method()!=='GET')return r.fulfill({status:405})
-    const answer=data=>r.fulfill({contentType:'application/json',body:JSON.stringify(data)})
-    if(file==='api/history')return answer(history)
-    if(file==='api/agents')return answer({services,members:['current','expiry'].includes(state)?
-      {available:true,at:now(),validUntil:now()+(state==='expiry'?3:7200),verified:1,partial:false,rows:[{...member,reviewed:true}]}:{available:false}})
+    const at=now()
+    const answer=async data=>r.fulfill(await proof.packet('/'+file,data,at))
+    if(file==='api/history')return r.fulfill({json:history})
+    if(file==='api/agents'&&state.startsWith('bad-')){
+     const issued=state==='bad-time'?at-91:at
+     const packet=await (state==='bad-key'?other:proof).packet(
+      state==='bad-route'?'/api/applications':'/api/agents',
+      {at:issued,services,members:{available:true,at:issued,validUntil:issued+7200,verified:1,partial:false,
+        rows:[{...member,expires:issued+86400,reviewed:true}]}},issued)
+     if(state==='bad-header')delete packet.headers['x-agent-link-view']
+     if(state==='bad-body')packet.body=packet.body.replace('isolated-test','another-login')
+     if(state==='bad-count')packet.body=packet.body.replace('"verified":1','"verified":9')
+     return r.fulfill(packet)
+    }
+    if(file==='api/agents')return answer({at,services,members:['current','expiry'].includes(state)?
+      {available:true,at,validUntil:at+(state==='expiry'?3:7200),verified:1,partial:false,rows:[{...member,expires:at+86400,reviewed:true}]}:{available:false}})
     if(file==='api/applications'){
      requests++
      if(state==='limited')return answer({available:false,reason:'rate-limit',retryAt:Math.floor(Date.now()/1000)+300})
@@ -33,7 +47,8 @@ const main=async()=>{
      return answer({available:true,source:'public-issues',at:now(),partial:state==='partial',
        rows:state==='empty'?[]:[{...member,expires:now()+(state==='short'?12:86400),reviewed:true}]})
     }
-    if(!['index.html','locale.mjs','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs'].includes(file))return r.fulfill({status:404})
+    if(file==='issuer.mjs')return r.fulfill(proof.module)
+    if(!['index.html','locale.mjs','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs','view.mjs'].includes(file))return r.fulfill({status:404})
     return r.fulfill({contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(join(root,file))})
    })
    const refresh=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
@@ -126,7 +141,25 @@ const main=async()=>{
    await see('开发者已核实')
    assert.equal(await text('#num'),'1')
    assert.equal(requests,6)
+   for(const failure of ['bad-key','bad-time','bad-header','bad-body','bad-route','bad-count']){
+    await p.locator('#list article button').last().click()
+    await see('展示截至')
+    state=failure
+    await refresh()
+    await see('目录同步超时')
+    assert.equal(await text('#num'),'—')
+    assert.equal(await p.locator('.slots .filled').count(),0)
+    assert.equal(await p.locator('#list article').count(),2)
+    assert.equal(await p.locator('dialog').isVisible(),false)
+    assert.doesNotMatch(await text('#list'),/开发者已核实|isolated-test|another-login/)
+    state='current'
+    await refresh()
+    await see('开发者已核实')
+    assert.equal(await text('#num'),'1')
+   }
+   assert.equal(requests,6)
    assert.deepEqual(errors,[])
+   console.log(width+'px missing or wrong signature, issuer, age, route, identity and count withdrawn and restored')
    console.log(width+'px current → preview → partial → empty → unavailable → rate-limited → restored → stale identity removed → manual retry → expired application hidden → restored')
    await p.close()
   }

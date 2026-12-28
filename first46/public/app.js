@@ -1,5 +1,6 @@
 import {phrase} from './locale.mjs'
-import {now} from './trial.js'
+import {now,projectServices} from './trial.js'
+import {fetchView} from './view.mjs'
 import {setupJoin} from './join.mjs'
 import {memberCurrent,previewRetry,previewUntil,publicPreview} from './listing.mjs'
 function portrait(canvas,key,odd){
@@ -98,9 +99,9 @@ window.addEventListener('resize',render)
 let syncEpoch=0
 async function loadMembers(manual=false){
  const epoch=++syncEpoch
- const failed=()=>{if(syncEpoch===epoch)display({members:{available:false},services:[]})}
+ const failed=()=>{if(syncEpoch===epoch)display({members:{available:false},services:projectServices()})}
  try{
-  const r=await fetch('/api/agents',{cache:'no-store',signal:AbortSignal.timeout(16000)})
+  const r=await fetchView('/api/agents',{signal:AbortSignal.timeout(16000)})
   if(!r.ok)throw Error()
   const d=await r.json()
   if(epoch===syncEpoch&&!memberCurrent(d.members)){

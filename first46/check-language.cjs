@@ -13,6 +13,7 @@ const fixture={members:{at:Math.floor(Date.now()/1000),available:true,partial:fa
 const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
  ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}
 async function main(){
+ const proof=(await import('./view-fixture.mjs')).viewFixture()
  const browser=await chromium.launch()
  const audit=[]
  try{
@@ -22,13 +23,17 @@ async function main(){
    const errors=[],blocked=[]
    page.on('pageerror',e=>errors.push(e.name))
    page.setDefaultTimeout(13000)
-   await page.route('**/*',r=>{
+   await page.route('**/*',async r=>{
     const req=r.request(),url=new URL(req.url()),path=url.pathname
     if(req.method()!=='GET'||url.origin!==origin){
      blocked.push(path);return r.abort()
     }
     if(live)return r.continue()
-    if(path==='/api/agents')return r.fulfill({json:fixture})
+    if(path==='/issuer.mjs')return r.fulfill(proof.module)
+    if(path==='/api/agents'){
+     const at=Math.floor(Date.now()/1000)
+     return r.fulfill(await proof.packet(path,{...fixture,at,members:{...fixture.members,at,validUntil:at+7201}},at))
+    }
     if(path==='/api/history')return r.fulfill({json:history})
     if(path==='/api/funnel')return r.fulfill({status:503})
     let name=path.slice(1)

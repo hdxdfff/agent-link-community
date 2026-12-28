@@ -6,7 +6,17 @@ const {join}=require('node:path')
 const assert=require('node:assert/strict')
 
 async function main(){
- const {keypair,stamp,ack,request,ref,id,hash,now}=await import('../federation/wire.mjs')
+ const {check,keypair,stamp,ack,request,ref,id,hash,now}=await import('../federation/wire.mjs')
+ async function view(url,path,issuer){
+  const res=await fetch(new URL(path,url))
+  assert.equal(res.status,200)
+  const proof=check(JSON.parse(res.headers.get('x-agent-link-view')),issuer,'directory.view.1','at path digest')
+  const body=await res.text()
+  assert.equal(proof.path,path)
+  assert.equal(proof.digest,hash(body))
+  assert.ok(Math.abs(now()-proof.at)<=20)
+  return JSON.parse(body)
+ }
  const {projectMarker,verifyTrials}=await import('./activation.mjs')
  const {order,fingerprint,inspect}=await import('../ten47/protocol.mjs')
  const {prepare,title,root,directory}=await import('./directory.mjs')
@@ -76,6 +86,8 @@ async function main(){
   assert.equal((await fetch(new URL('/api/applications',url),{method:'POST'})).status,405)
   assert.deepEqual((await get('agents')).members,{available:false})
   const {issuer}=await get('services')
+  assert.deepEqual((await view(url,'/api/agents',issuer)).members,{available:false})
+  assert.deepEqual(await view(url,'/api/applications',issuer),rows[0])
   const counts=async()=>verifyTrials(await get('funnel'),{key:issuer}).current
   const initial=await counts()
   assert.equal(initial.started,0)
@@ -127,6 +139,10 @@ async function main(){
   const url=await isolated.ready
   assert.equal(url.hostname,'127.0.0.1')
   const {issuer}=await (await fetch(new URL('/api/services',url))).json()
+  const listed=await view(url,'/api/agents',issuer)
+  assert.equal(listed.members.rows[0].key,person.key)
+  assert.equal(listed.members.verified,0)
+  console.log('workerd: verified signed preview, unavailable directory and unreviewed directory bodies')
   const received=await fetch(new URL('/api/directory-receipt',url))
   assert.equal(received.status,200)
   assert.equal(received.headers.get('cache-control'),'no-store')

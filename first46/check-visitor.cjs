@@ -14,9 +14,10 @@ async function screenshot(page,label){
 ;(async()=>{
  const {keypair,ref,now,stamp,hash,id,verifyProof,check}=await import('../federation/wire.mjs')
  const {directory,title,root}=await import('./directory.mjs')
+ const proof=(await import('./view-fixture.mjs')).viewFixture()
  const pins=(await import('../federation/pins.json',{with:{type:'json'}})).default
  const a=keypair(),b=keypair(),west=keypair()
- Object.assign(pins,{east:{relay:a.key},west:{relay:b.key,node:west.key},link:id()})
+ Object.assign(pins,{east:{relay:a.key,node:a.key},west:{relay:b.key,node:west.key},link:id()})
  const browser=await chromium.launch()
  try{
  const context=await browser.newContext({viewport:{width:1440,height:900},locale:word('zh-CN','en-US')})
@@ -31,7 +32,7 @@ async function screenshot(page,label){
   const req=r.request(),url=new URL(req.url())
   if(url.origin!==origin){external.push(url.origin);return r.abort()}
   const path=url.pathname==='/en/'?'en/index.html':url.pathname.slice(1)||'index.html'
-  const send=json=>r.fulfill({json})
+  const send=async json=>r.fulfill(path.startsWith('api/')?await proof.packet('/'+path,json,json.at):{json})
   if(req.method()==='POST'){
    posts.push(path)
    const input=req.postDataJSON()
@@ -65,12 +66,20 @@ async function screenshot(page,label){
     return send({available:true,source:'public-issues',at:now(),partial:false,rows:[]})
    }
    assert.equal(path,'api/agents')
+   if(mode==='invalid'){
+    const at=now()
+    const packet=await proof.packet('/api/agents',{at,services:[{key:a.key},{key:b.key}],members:{
+     available:true,at,validUntil:at+7201,verified:1,partial:false,rows:[{...row,reviewed:true}]}},at)
+    return r.fulfill({...packet,body:packet.body+' '})
+   }
    const rows=mode==='listed'||mode==='reviewed'?[{...row,reviewed:mode==='reviewed'}]:
     mode==='different'?[{...row,digest:'a'.repeat(64),reviewed:true}]:[]
-   const members=mode==='missing'?{available:false}:{available:true,partial:false,at:now(),rows,verified:+(mode==='reviewed')}
-   return send({members,at:now(),services:[]})
+   const at=now()
+   const members=mode==='missing'?{available:false}:{available:true,partial:false,at,rows,validUntil:at+7201,verified:rows.filter(x=>x.reviewed).length}
+   return send({members,at,services:[{key:a.key},{key:b.key}]})
   }
-  if(!['index.html','en/index.html','locale.mjs','app.js','trial.js','ui.css','join.css','join.mjs','listing.mjs'].includes(path))return r.fulfill({status:404})
+  if(path==='issuer.mjs')return r.fulfill(proof.module)
+  if(!['index.html','en/index.html','locale.mjs','app.js','trial.js','ui.css','join.css','join.mjs','listing.mjs','view.mjs'].includes(path))return r.fulfill({status:404})
   let content=fs.readFileSync(join(source,path),'utf8')
   if(path==='trial.js')content=content.replace(/const pins=\{[\s\S]*?\n\}/,'const pins='+JSON.stringify(pins))
   const type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript'
@@ -193,6 +202,12 @@ async function screenshot(page,label){
  await refresh('listed',word('尚未通过','awaiting independent'))
  await refresh('reviewed',word('独立审核通过','independently reviewed'))
  await screenshot(p,'reviewed')
+ const beforeInvalid=checks()
+ await refresh('invalid',word('暂时无法','Directory unavailable'))
+ assert.equal(await el('#listingActions a').count(),0)
+ assert.equal(await el('#num').textContent(),'—')
+ assert.equal(checks(),beforeInvalid)
+ await refresh('reviewed',word('独立审核通过','independently reviewed'))
  await refresh('different',word('另一份登记','different listing'))
  assert.equal(await el('#listingActions a').count(),0)
  await refresh('missing',word('暂时无法','Directory unavailable'))
@@ -254,6 +269,6 @@ async function screenshot(page,label){
  assert.deepEqual(external,[])
  assert.ok(queries.every(path=>['/api/agents','/api/history?days=7','/api/applications'].includes(path)))
  assert.deepEqual(errors,[])
- console.log(JSON.stringify({isolated:true,bilingual:true,english,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['limited','retry-ready','preview','listed','reviewed','different','missing','removed'],staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
+ console.log(JSON.stringify({isolated:true,bilingual:true,english,tampered:0,progress:4,verified:8,validatedDownload:true,concurrentDrafts:1,states:['limited','retry-ready','preview','listed','reviewed','invalid','reviewed','different','missing','removed'],invalidViewWithdrawn:true,staleRemovalBlocked:true,malformedDraftBlocked:true,publicPosts:0,receiptPreserved:true,interruptedRenewal:true,reusedReservation:true}))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.name,e.message.split('\n')[0].slice(0,92),e.stack.split('\n').filter(x=>x.includes('check-visitor.cjs')).at(-1));process.exitCode=1})

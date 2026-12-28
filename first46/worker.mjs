@@ -1,4 +1,5 @@
 import {signDirectory} from './directory-receipt.mjs'
+import {signedView} from './view.mjs'
 import {Applications,projectMembers} from './applications.mjs'
 import {observation,publication,directoryBody} from './freshness.mjs'
 import {sample,series,hour} from './history.mjs'
@@ -107,7 +108,7 @@ export class History{
   }
   if(url.pathname==='/api/run')return this.execute(req)
   if(url.pathname==='/sync')return this.sync(req)
-  if(url.pathname==='/api/applications')return send(await this.applications.read())
+  if(url.pathname==='/api/applications')return signedView(this.identity,url.pathname,await this.applications.read())
   if(url.pathname==='/api/directory-receipt'){
    if(url.search||req.method!=='GET')return send({},400)
    try{
@@ -122,7 +123,8 @@ export class History{
   }
   if(url.pathname==='/api/agents'){
    const members=await this.members()
-   return send({at:now(),members,services:['east','west'].map(side=>({name:side,key:pins[side].node,relay:pins[side].relay,url:pins[side].url}))})
+   const at=now()
+   return signedView(this.identity,url.pathname,{at,members,services:['east','west'].map(side=>({name:side,key:pins[side].node,relay:pins[side].relay,url:pins[side].url}))},at)
   }
   if(url.pathname!=='/api/history')return send({},404)
   const days=url.searchParams.get('days')||'7'

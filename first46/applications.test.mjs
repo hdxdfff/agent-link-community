@@ -77,7 +77,7 @@ test('public preview can never create a directory member or raise the reviewed c
  const expired={at:at-7300,rows:[{...result.rows[0],reviewed:true,reviewedUntil:at+8000}]}
  data.set('directory',expired)
  assert.deepEqual(await History.prototype.members.call({s:store}),{available:false})
- const actual={s:store,applications:app,members:History.prototype.members}
+ const actual={s:store,identity:keypair(),applications:app,members:History.prototype.members}
  const response=await History.prototype.fetch.call(actual,new Request('https://example.invalid/api/agents'))
  assert.deepEqual((await response.json()).members,{available:false})
  const page=await History.prototype.fetch.call(actual,new Request('https://example.invalid/api/applications'))

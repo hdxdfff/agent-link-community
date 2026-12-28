@@ -7,6 +7,7 @@ const agents={members:{at:Math.floor(Date.now()/1000),available:true,partial:fal
 const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEntries(
  ['exchange','models','sent','read'].map(k=>[k,{observed:0,peak:null,delta24:null}]))}
 ;(async()=>{
+ const proof=(await import('./view-fixture.mjs')).viewFixture()
  const b=await chromium.launch()
  try{
  for(const [width,height,target,action] of [[320,740,'apply'],[390,844,'apply'],[1440,940,'apply'],[1024,720,'trends'],[390,844,'apply','manual'],[390,844,'','link'],[390,844,'apply','failed']]){
@@ -18,9 +19,14 @@ const history={start:479900,rows:[],samples:0,expected:168,metrics:Object.fromEn
    if(path.startsWith('api/')){
     await wait(path.endsWith('agents')?520:850)
     if(action==='failed')return r.fulfill({status:503})
-    return r.fulfill({contentType:'application/json',body:JSON.stringify(path.endsWith('agents')?agents:history)})
+    if(path==='api/agents'){
+     const at=Math.floor(Date.now()/1000)
+     return r.fulfill(await proof.packet('/'+path,{...agents,at,members:{...agents.members,at,validUntil:at+7201}},at))
+    }
+    return r.fulfill({json:history})
    }
-   if(!['index.html','locale.mjs','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs'].includes(path))return r.fulfill({status:404})
+   if(path==='issuer.mjs')return r.fulfill(proof.module)
+   if(!['index.html','locale.mjs','app.js','trial.js','ui.css','join.css','listing.mjs','join.mjs','view.mjs'].includes(path))return r.fulfill({status:404})
    await r.fulfill({contentType:path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(root+path)})
   })
   await p.goto('https://isolated.invalid/'+(target?'#'+target:''),{waitUntil:'domcontentloaded'})

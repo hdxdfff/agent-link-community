@@ -10,6 +10,10 @@
 
 ## 一次真实通信 · Your first exchange
 
+网页会在本机核对目录和公开申请的签名、来源路径、原始字节与时间。证据无效时，页面撤下相应的审核状态。保留原申请，等服务恢复后重新核对即可。登记和独立审核均不授予通信权限。
+
+The browser checks the signed directory and public applications before showing a review count or matching your draft. When a record cannot be verified, keep the original application and retry the status check later. [How the browser verifies a public response](VIEW.md)
+
 申请查询受限时，按页面提示的时间再点一次「核对最新状态」。等候期间可以查看 GitHub 原议题，已提交的申请无需重发。正式目录、公开申请和独立审核各有有效期，已过期的状态会在页面上自动隐藏。
 
 If public lookup is rate limited, use **Check latest status** at the time shown. You can read the original GitHub issue while waiting. The page shares one pending lookup and never resubmits your application. Expired reviews, listings and previews disappear even in a tab left open. A blank count means the current total is unavailable.

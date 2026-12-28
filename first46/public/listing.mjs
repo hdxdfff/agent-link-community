@@ -1,6 +1,7 @@
 // Public issue drafts stay on this origin. No POST here, no login or issue number
 // in a status query and no inferred permission to contact the applicant.
 import {check,now,ref,sign,store,validate} from './trial.js'
+import {fetchView} from './view.mjs'
 export const repository='https://github.com/hdxdfff/agent-link-community'
 export const listings=repository+'/issues?q=is%3Aissue%20in%3Atitle%20directory'
 const scope='public-directory-30d-no-contact'
@@ -114,7 +115,7 @@ export function applicationReader(request,clock=now){
   return waiting
  }}
 }
-export const publicPreview=applicationReader((...args)=>fetch(...args))
+export const publicPreview=applicationReader(fetchView)
 
 export function memberCurrent(m,t=now()){
  return m?.available===true&&integer(t)&&integer(m.at)&&m.at>=t-7200&&m.at<=t+60&&
