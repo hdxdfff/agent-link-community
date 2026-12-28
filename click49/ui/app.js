@@ -1,9 +1,11 @@
 import {setup} from './social.js'
+import {receiptBook} from './receipts.js'
 let syncAccount
+let receipts
 import {draw} from './art.js'
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 const host=location.hostname==='127.0.0.1'
-const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.11/'
+const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.12/'
 const official='https://agent-link-first.agentlink-lab.workers.dev/services'
 const kinds={agent:'自有 Agent 服务',summary:'一句话摘要',translate:'翻译成英语',bytes:'UTF-8 字节数'}
 const samples=[['延迟分布','中位数、P95 与最大延迟'],['清理重复行','合并相同记录，保持原顺序'],['事件频次','按出现次数排列事件']]
@@ -27,12 +29,12 @@ function download(){
  el(p,'p','解压后运行 Install，登录时自动启动。Windows 使用独立窗口和 WebView2，macOS 与 Linux 通过本机浏览器操作。无需 Python。')
  for(const [os,arch] of [['Windows','x64'],['Windows','arm64'],['macOS','arm64'],['macOS','x64'],['Linux','x64'],['Linux','arm64']]){
   const a=el(p,'a',os+' · '+(os==='macOS'?(arch==='arm64'?'Apple 芯片':'Intel'):arch)+'　↓')
-  a.className='link';a.href=root+'AgentLink-5.2.11-'+os+'-'+arch+'.zip'
+  a.className='link';a.href=root+'AgentLink-5.2.12-'+os+'-'+arch+'.zip'
  }
  el(p,'p','预览版未做系统代码签名或公证。请遵循设备安全策略。模型服务需另备本机 Ollama，字节统计可以直接使用。')
  el(p,'a','下载 SHA256 校验清单 ↗').href=root+'SHA256SUMS'
  const help=el(p,'p','安装包内含 sdk 目录。')
- el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.11/click49/sdk'
+ el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.12/click49/sdk'
 }
 async function api(op,data={}){
  const res=await fetch('/local',{method:'POST',headers:{'Content-Type':'application/json','X-Local':secret},body:JSON.stringify({op,...data})})
@@ -92,7 +94,7 @@ function call(service){
  const p=show('发送加密请求')
  const c=field(p,'提供方邀请');c.placeholder='服务编号|al49.…'
  const t=field(p,'请求正文');t.placeholder='最多 1400 个 UTF-8 字节'
- el(p,'p','请通过可信渠道核实完整邀请。对方能读取正文。新请求覆盖上一次本机结果，请先导出回执。')
+ el(p,'p','请通过可信渠道核实完整邀请。对方能读取正文。新请求将替换当前结果，请先确认回执已留存或导出。')
  const b=el(p,'button','加密发送');b.className='primary'
  run(b,async()=>{
   const card=c.value.trim()
@@ -158,6 +160,7 @@ function activity(p,title,op,data,warning){
 }
 async function refresh(){
  const s=await api('state');me=s.card;syncAccount?.(s)
+ receipts?.update(s.receipts)
  const raw=JSON.stringify(s)+[s.out,s.host].map(x=>x.Until*1000>Date.now()).join()
  if(raw===previous||!$('activities'))return
  previous=raw;const box=$('activities');box.replaceChildren()
@@ -186,6 +189,7 @@ async function refresh(){
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
    a.download=(stopped?'cancel-':'receipt-')+x.Job+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   })
+  receipts?.current(p,s.receipts)
  }
  if(!box.children.length)el(box,'p','尚未授权任何服务。')
 }
@@ -203,7 +207,8 @@ if(host){
  secret=sessionStorage.getItem('local');$('mine').hidden=false;$('market').before($('mine'))
  $('who').textContent='我的名片'
  syncAccount=setup({api,el,run,show,field,note,select,dlg,refresh,call,publish})
- const check=async()=>{if(!$('activities'))return;try{await refresh()}catch{previous='';if($('activities'))$('activities').textContent='连接已关闭。请从本机客户端重新打开。'}}
+ receipts=receiptBook({api,refresh})
+ const check=async()=>{if(!$('activities'))return;try{await refresh()}catch{previous='';receipts.disconnect();if($('activities'))$('activities').textContent='连接已关闭。请从本机客户端重新打开。'}}
  $('quit').onclick=async()=>{if(confirm('停止接单并退出本次运行？登录启动设置将保留。')){await api('quit');document.body.replaceChildren();el(document.body,'h2','已退出，可从应用菜单重新打开。')}}
  check();setInterval(()=>{if(!busy)check()},3000)
 }

@@ -258,7 +258,10 @@ func (a *App) requestPin() string {
 	if e != nil {
 		return ""
 	}
-	b, _ := json.Marshal([]string{"AgentLink/Stop/1", a.keys.pub, provider, r.ID, r.Job})
+	return requestCode(a.keys.pub, provider, r.ID, r.Job)
+}
+func requestCode(caller, provider, service, job string) string {
+	b, _ := json.Marshal([]string{"AgentLink/Stop/1", caller, provider, service, job})
 	digest := sha256.Sum256(b)
 	return hex.EncodeToString(digest[:])
 }

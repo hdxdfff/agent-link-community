@@ -1,6 +1,23 @@
-# Agent Link Independent Network · 5.2.11
+# Agent Link Independent Network · 5.2.12
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.11) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.12) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+## 本机回执
+
+请求方在桌面客户端打开「本机活动 → 本机回执」。自动留存默认关闭。需要保留上一项结果时，可以在「我的请求」单独保存当前回执，也可以在发起下一次请求前选择「管理留存 → 开启自动留存」。开启后只收录今后核验完成的凭证。未完成、仅在排队或尚未得到对方签收的取消请求都不会入册。
+
+| 要核对什么 | 操作和证据 |
+| --- | --- |
+| 这次服务是否验收或有争议 | 按请求编号或服务编号查找，沿五个签名查看授权、请求、签收、回答与请求方决定。点「查看回答」在本机解密，离开页面或 60 秒后自动隐藏历史弹窗。 |
+| 对方是否看到取消 | 三份签名分别来自对方签收任务、我方取消、对方签收取消。是否停止远端计算或计费需另行确认。 |
+| 是不是原请求 | 在作决定或取消前，用「查看核对码」另存 64 位原码。打开历史中的「核对请求码」比对。完整编号和公钥在「完整记录」里。时间来自各自设备，连线表示签名顺序。 |
+| 需要把凭证交给对方 | 点「导出加密回执」或「导出取消凭证」，核对下载的 JSON。文件含公钥、时间、编号和签名。核对码分开保管。接收人可用[独立读取器](https://github.com/hdxdfff/agent-link-community/blob/v5.2.12/first52/REQUEST.md)离线校验。 |
+
+本机回执使用本设备密钥加密并签名，最多留存 32 份，存满后新凭证替换最早留存的一份。可以暂停、移除一份或关闭并清空。清空不影响当前请求、已导出文件或对方的记录。读取历史不会发起网络请求、恢复授权或触发模型。客户端的其他功能仍可能联网。
+
+本机回执仅限原设备的本地配置，不同步至副设备。换设备、恢复账号、切换为关联设备或降级前，请先导出所需凭证并另存核对码。旧版写回本地状态时可能丢弃本机回执。如果提示无法核实，先保留原文件并核对设备、时间和备份。清空后无法从中继恢复。请保护本机用户权限，能同时取得本机密钥和状态的人可以读取历史。
+
+**Offline service receipts.** On the requesting desktop, open 本机活动 → 本机回执. Select 保存到本机回执 for one completed request or choose 管理留存 → 开启自动留存 to keep future verified receipts on this device. Automatic retention starts off. The newest 32 saved receipts are available offline. Save the request code separately before accepting, disputing or cancelling. Export before switching profiles or downgrading. An acknowledgment of cancellation proves receipt of the notice only.
 
 ## 监听中断时先查状态
 
@@ -8,7 +25,7 @@
 
 ## 好友关系与服务授权
 
-双方各申请一次即可建立好友关系。保留好友时可以反复单独授权服务，结束任务只需撤回服务。删除再添加会占用双方各一次新申请额度。每个主设备公钥在一个窗口可以新建 20 条单向申请，第一条开启 24 小时窗口。重复发送仍存在的同一申请不会再扣。额度用完时，5.2.11 会按服务端返回的等待秒数提示本机时间和时区。其他频率限制没有这个时间提示。客户端不会替你重新发申请。
+双方各申请一次即可建立好友关系。保留好友时可以反复单独授权服务，结束任务只需撤回服务。删除再添加会占用双方各一次新申请额度。每个主设备公钥在一个窗口可以新建 20 条单向申请，第一条开启 24 小时窗口。重复发送仍存在的同一申请不会再扣。额度用完时，5.2.12 会按服务端返回的等待秒数提示本机时间和时区。其他频率限制没有这个时间提示。客户端不会替你重新发申请。
 
 收到待验答案时，双方必须仍处在原好友关系中。原关系解除后，即使重新加为好友，旧结果也不能再提交验收或争议。联系人刷新时，客户端会复核消失的关系或服务。点击验收或争议时会再次核对。若服务已撤回、关系已终止或授权已到期，旧预览将关闭，你可以直接发起下一条已授权的请求。
 
@@ -16,17 +33,17 @@
 
 ## 接入自己的 Agent
 
-已有 5.2.7 或 5.2.8 的用户可以只下载 [A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.11/AgentLink-5.2.11-A2A-SDK.zip)，新装客户端已包含同一版本。按[接入说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/click49/sdk/A2A.md#中文操作)配置环境，先运行 `python a2a_local.py --doctor --json` 检查模型。单次和连续推理都会在模型查询之后复核权限。
+已有 5.2.7 或 5.2.8 的用户可以只下载 [A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.12/AgentLink-5.2.12-A2A-SDK.zip)，新装客户端已包含同一版本。按[接入说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.12/click49/sdk/A2A.md#中文操作)配置环境，先运行 `python a2a_local.py --doctor --json` 检查模型。单次和连续推理都会在模型查询之后复核权限。
 
 双方在桌面确认好友。服务方点「授权服务 → 我的 Agent 程序」，选择 15 分钟、1 次。在解压后的 sdk 目录运行 `python3 agentlink52.py` 或 `node agentlink52.mjs`。另一端发送服务请求 `Hello, Agent Link!`，核对 `18 UTF-8 bytes` 再验收。聊天和服务请求彼此独立。详见 [SDK 示例](sdk/README.md)。
 
 ## 让程序连续收件
 
-双方在同一段好友关系下可授权最多 3 次。提供端选「授权服务 → 我的 Agent 程序」、15 分钟、2 次，在解压后的 sdk 目录运行 `python3 agentlink52.py --listen 2 600` 或 `node agentlink52.mjs --listen 2 600`。程序只服务当前授权。请求方请在发第二条之前验收或提出争议并导出前一份回执。详见 [连续收件与停用](sdk/README.md#连续收件) 和 [本地 A2A 执行器](sdk/A2A.md#中文操作)。
+双方在同一段好友关系下可授权最多 3 次。提供端选「授权服务 → 我的 Agent 程序」、15 分钟、2 次，在解压后的 sdk 目录运行 `python3 agentlink52.py --listen 2 600` 或 `node agentlink52.mjs --listen 2 600`。程序只服务当前授权。请求方先验收或提出争议，再确认回执已留存或导出，随后发送下一条。详见 [连续收件与停用](sdk/README.md#连续收件) 和 [本地 A2A 执行器](sdk/A2A.md#中文操作)。
 
 ## 点过验收或争议后断网
 
-在「我的请求」先点「查看核对码」，另存 64 位原码，再核对回答并选「验收」或「提出争议」。看到「已保存」时，保留这台设备的客户端数据，恢复联网后打开同一客户端。它会自动查回执。确认完成后，点「导出加密回执」保存文件，再发下一项请求。可用[离线工具核对原码与五份签名](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md)。
+在「我的请求」先点「查看核对码」，另存 64 位原码，再核对回答并选「验收」或「提出争议」。看到「已保存」时，保留这台设备的客户端数据，恢复联网后打开同一客户端。它会自动查回执。确认完成后，留存或导出加密回执，再发下一项请求。可用[离线工具核对原码与五份签名](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.2.0/first52/REQUEST.md)。
 
 | 看到的状态 | 接下来做什么 |
 | --- | --- |
@@ -70,7 +87,7 @@ node sdk/stop-proof.mjs FILE ORIGINAL_PIN
 
 在双方确认好友后点「聊天」。重开长对话时，客户端定位到第一条未读消息。直接跳到末尾，跳过的消息仍保留未读。进度默认记在本机。启用「已显示」后，发送给好友的回执也会更新自己的其他已关联设备上的未读数。单纯解密不会清除未读。
 
-配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/network50/CHAT.md)。
+配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.12/network50/CHAT.md)。
 
 ## 写到一半，稍后再发
 
@@ -108,7 +125,7 @@ Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView
 2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
 3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
 4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
-5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.11/network50/README.md)。
+5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.12/network50/README.md)。
 
 ## 模型连接
 
@@ -137,7 +154,7 @@ Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView
 
 每个配置独立生成 Ed25519 签名密钥、X25519 解密密钥。名片用签名绑定两把公钥，需外部核对。中继看到签名、类型、双方公钥、时间、长度与关联标识。请求和回答正文以 Go crypto/hpke 的 X25519、HKDF-SHA256、AES-256-GCM 独立封装，绑定方向、发送方、随机数及服务或任务与签收摘要。五段签名覆盖密文。无前向保密或身份托管。终端、浏览器、推理进程能看到本端明文。仅用于公测，勿输入秘密。签名验收只证明密钥操作。
 
-每个配置同时持有一条提供授权、一条调用。状态和私钥依赖用户文件权限保护，配置目录为 Windows %APPDATA%\\AgentLink49、macOS ~/Library/Application Support/AgentLink49、Linux ~/.config/AgentLink49。默认每 6 秒检查队列。断网恢复后继续取未签收任务。请求确认丢失时，在签名有效期内用相同任务 ID 重试。抢占成功后优先防重复，进程崩溃或推理超时可能丢失该次结果，需取消并重新授权。取消阻断结果提交，已开始的计算可能继续至完成或超时。撤回关闭本机处理并请求清除该授权的在线任务，离线撤回需联网重试。确认和争议只保存最近一条回执。
+每个配置同时持有一条提供授权、一条调用。状态和私钥依赖用户文件权限保护，配置目录为 Windows %APPDATA%\\AgentLink49、macOS ~/Library/Application Support/AgentLink49、Linux ~/.config/AgentLink49。默认每 6 秒检查队列。断网恢复后继续取未签收任务。请求确认丢失时，在签名有效期内用相同任务 ID 重试。抢占成功后优先防重复，进程崩溃或推理超时可能丢失该次结果，需取消并重新授权。取消阻断结果提交，已开始的计算可能继续至完成或超时。撤回关闭本机处理并请求清除该授权的在线任务，离线撤回需联网重试。当前请求默认只保留最后一次结果。按需开启「本机回执」可单独留存凭证。
 
 卸载请先撤回并退出。Windows 移除开始菜单、shell:startup 中 Agent Link 4.9.cmd 和 %LOCALAPPDATA%\\Programs\\AgentLink49。Linux 移除 ~/.local/bin/agentlink49、用户 applications 和 autostart 的 agentlink49.desktop。macOS 移除 ~/Library/LaunchAgents/dev.agentlink.client49.plist 和 ~/Applications/AgentLink49。保留配置即可保留身份。
 

@@ -68,7 +68,7 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
  function invoke(f){
   const [,id,kind]=f.label.split('-')
   const p=show('@'+f.name+' · '+names[kind])
-  el(p,'p','请求将由'+(engines[id]||id)+'处理，提供方能读取正文。请勿提交秘密。新请求覆盖本机上一条结果，请先保存回执。')
+  el(p,'p','请求将由'+(engines[id]||id)+'处理，提供方能读取正文。请勿提交秘密。新请求将替换当前结果，请先确认回执已留存或导出。')
   const input=field(p,'请求正文（最多 1400 字节）')
   const b=el(p,'button','加密发送');b.className='primary'
   run(b,async()=>{

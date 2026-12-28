@@ -160,6 +160,11 @@ func (a *App) chat(x Input) (any, error) {
 		if a.Name != "" || a.Host.Until > timestamp() || a.Out.Decision != nil {
 			return nil, errAccount
 		}
+		// A linked device is forbidden to open an owner's private archive.
+		// Never make a local archive inaccessible as a side effect of linking.
+		if a.LocalReceipts != nil {
+			return nil, errors.New("此设备有本机回执设置或记录。请另选新设备，或先导出并关闭、清空本机回执")
+		}
 		name = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(x.Name), "@"))
 		if !namePattern.MatchString(name) {
 			return nil, errAccount

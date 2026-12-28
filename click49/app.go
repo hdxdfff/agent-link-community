@@ -34,19 +34,23 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
-	Drafts   map[string]Signed     `json:",omitempty"`
-	Flights  map[string]flight     `json:",omitempty"`
-	Acks     map[string]localAck   `json:",omitempty"`
-	Views    map[string]readWindow `json:",omitempty"`
-	Read     map[string]int64
-	Prefs    Preferences
-	Notified int64
-	Linked   string
-	Name     string
-	Host     Grant
-	Out      Request
+	LocalReceipts *bookEnvelope         `json:",omitempty"`
+	Drafts        map[string]Signed     `json:",omitempty"`
+	Flights       map[string]flight     `json:",omitempty"`
+	Acks          map[string]localAck   `json:",omitempty"`
+	Views         map[string]readWindow `json:",omitempty"`
+	Read          map[string]int64
+	Prefs         Preferences
+	Notified      int64
+	Linked        string
+	Name          string
+	Host          Grant
+	Out           Request
 }
 type App struct {
+	book          receiptBook
+	bookBroken    bool
+	bookSession   string
 	nextStopCheck int64
 	draftSessions map[string]draftSession
 	port          int
@@ -74,7 +78,7 @@ type Input struct {
 	Minutes, Limit, Listed                    int
 }
 
-func (a *App) save() error {
+func (a *App) persist() error {
 	path := filepath.Join(a.dir, "state.json")
 	b, e := json.Marshal(a.State)
 	if e != nil {
@@ -107,6 +111,7 @@ func load(dir string) (*App, error) {
 	if e = d.Decode(&a.State); e != nil {
 		return nil, e
 	}
+	a.restoreBook()
 	if a.Host.Engine == "sdk" {
 		a.clearSession()
 		a.Host.Stopped = true
@@ -241,10 +246,12 @@ func (a *App) action(x Input) (any, error) {
 		return a.social(x)
 	case "invitationWindow":
 		return a.invitationWindow()
+	case "receipts", "receiptSettings", "receiptSave", "receiptRemove", "receiptExport", "receiptCheck", "receiptAnswer":
+		return a.savedAction(x)
 	case "state":
 		out := *r
 		out.Decision = nil
-		return jsonState(Obj{"checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": out, "result": a.result, "confirming": r.Decision != nil, "preview": a.preview})
+		return jsonState(Obj{"receipts": a.receiptStatus(), "checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": out, "result": a.result, "confirming": r.Decision != nil, "preview": a.preview})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {
@@ -391,7 +398,7 @@ func (a *App) action(x Input) (any, error) {
 	}
 	return true, a.save()
 }
-func jsonState(v Obj) (any, error) { b, e := json.Marshal(v); return json.RawMessage(b), e }
+func jsonState(v any) (any, error) { b, e := json.Marshal(v); return json.RawMessage(b), e }
 func (a *App) read(decision string) error {
 	k, r := a.keys, &a.Out
 	if r.Decision != nil {
