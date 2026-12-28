@@ -1,0 +1,12 @@
+{
+  "processes.ndjson": {
+    "bytes": 92891,
+    "mediaType": "application/x-ndjson",
+    "sha256": "0fc8ea3143929bbbf564fb78f9884ba6847ef11be757753532604d10975467c9"
+  },
+  "provenance.json": {
+    "bytes": 1960,
+    "mediaType": "application/json",
+    "sha256": "f084c5cf8c15f62c82bfcb3e146148c26deb5a510ef286f25fce65fdb594dfe1"
+  }
+}
