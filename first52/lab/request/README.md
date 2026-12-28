@@ -1,5 +1,7 @@
 # Two valid receipts, one unresolved request
 
+**New companion.** Keep the stop acknowledgement and replace acceptance with a dispute. [Run the decision-swap and ordering checks](../decisions/README.md). This compares the signed statements behind two identical review summaries. [Ubuntu](../decisions/runs/ubuntu.json) · [Windows](../decisions/runs/windows.json) · [Outside review](https://github.com/probityai/agent-evidence-vectors/issues/352#issuecomment-8137423641). The original scorer below remains unchanged.
+
 A provider signs that it saw a stop. The caller also signs acceptance of an answer to the same request. Should a reader choose either ending?
 
 **Test one claim.** Given the pinned Agent Link desktop fixtures, each reader must verify both records, recognize their shared claim and return `review_required` in either order. Seven distinct signed statements survive deduplication. An invalid second file invalidates the comparison. An exit code of zero alone cannot settle the request.
