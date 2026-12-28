@@ -161,8 +161,10 @@ class Original(unittest.TestCase):
                 self.assertFalse(dest.exists())
 
     def test_redirect_never_followed(self):
+        response = io.BytesIO()
         with self.assertRaises(week.Rejected):
-            week.NoRedirect().redirect_request(None, None, 301, "", {}, "https://example.org/")
+            week.NoRedirect().redirect_request(None, response, 301, "", {}, "https://example.org/")
+        self.assertTrue(response.closed)
 
     def test_single_get_reports_failure_without_retry_or_output_file(self):
         error = week.urllib.error.HTTPError(week.URL, 403, "omitted", {}, None)
@@ -172,6 +174,7 @@ class Original(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()) as out:
                 self.assertEqual(week.main(["--live", "--save", str(dest)]), 1)
             self.assertEqual(json.loads(out.getvalue()), {"status": "unavailable", "httpStatus": 403})
+            self.assertTrue(error.closed)
             op.return_value.open.assert_called_once()
             req = op.return_value.open.call_args.args[0]
             self.assertEqual((req.full_url, req.get_method(), req.data), (week.URL, "GET", None))

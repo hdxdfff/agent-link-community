@@ -228,7 +228,9 @@ def load(path):
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if fp is not None:
+            fp.close()
         raise Rejected("unexpected redirect")
 
 
@@ -267,6 +269,7 @@ def main(argv=None):
     except Rejected as e:
         print(json.dumps({"status": "rejected", "reason": str(e)}), file=sys.stderr)
     except urllib.error.HTTPError as e:
+        e.close()
         print(json.dumps({"status": "unavailable", "httpStatus": e.code}), file=sys.stderr)
     except (ValueError, OSError, HTTPException, RecursionError, OverflowError):
         print(json.dumps({"status": "unavailable", "reason": "file, transport or JSON"}), file=sys.stderr)
