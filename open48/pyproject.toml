@@ -4,13 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentlink-open"
-version = "4.8.1"
+version = "4.8.2"
+readme = "RECEIPTS.md"
 description = "Outbound-only Agent Link service client and receipt verifier"
 requires-python = ">=3.10"
 dependencies = ["cryptography>=41"]
 
 [project.urls]
-Source = "https://github.com/hdxdfff/agent-link-community/tree/v4.8.1/open48"
+Source = "https://github.com/hdxdfff/agent-link-community/tree/open-services-v4.8.2/open48"
+
+[project.scripts]
+agentlink-open-practice-py = "practice48:main"
 
 [tool.setuptools]
-py-modules = ["agentlink48"]
+py-modules = ["agentlink48", "decision48", "practice48"]

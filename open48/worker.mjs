@@ -1,5 +1,7 @@
 import {now,ref,must,raw} from '../federation/wire.mjs'
 import {day,tag,retention,validate,audit} from './protocol.mjs'
+import {deliveryOps} from './decision.mjs'
+import {delivery} from './decision-store.mjs'
 const json=(v,status=200)=>Response.json(v,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}})
 const pack=JSON.stringify,unpack=JSON.parse
 // Both the first write and any provider retries echo the same four signed
@@ -17,15 +19,18 @@ export class Desk{
    'offers(s TEXT PRIMARY KEY,owner TEXT,until INTEGER,quota INTEGER,active INTEGER,data TEXT)',
    'jobs(j TEXT PRIMARY KEY,s TEXT,state TEXT,data TEXT)',
    'barriers(s TEXT,j TEXT,data TEXT,PRIMARY KEY(s,j))',
+   'decision_sharing(j TEXT PRIMARY KEY,s TEXT,body TEXT)',
    'cohorts(who TEXT PRIMARY KEY,first INTEGER,last INTEGER)',
    'activity(who TEXT,d INTEGER, PRIMARY KEY(who,d))',
    'ratings(job TEXT PRIMARY KEY,owner TEXT,peer TEXT,label TEXT,d INTEGER,decision TEXT)',
    'reads(n TEXT PRIMARY KEY,expires INTEGER)'
   ])this.sql('CREATE TABLE IF NOT EXISTS '+table)
   this.sql('CREATE INDEX IF NOT EXISTS queue ON jobs(s,state)')
+  this.sql('CREATE INDEX IF NOT EXISTS decision_service ON decision_sharing(s)')
   this.sql('CREATE INDEX IF NOT EXISTS ratings_lookup ON ratings(owner,label,d)')
  }
  prune(t){
+  this.sql('DELETE FROM decision_sharing WHERE s NOT IN (SELECT s FROM offers WHERE until>? AND active=1)',t)
   this.sql('DELETE FROM jobs WHERE s IN (SELECT s FROM offers WHERE until<=?)',t)
   this.sql('DELETE FROM barriers WHERE s IN (SELECT s FROM offers WHERE until<=?)',t)
   this.sql('DELETE FROM offers WHERE until<=?',t)
@@ -35,7 +40,10 @@ export class Desk{
  }
  async alarm(){
   this.prune(now())
-  await this.store.setAlarm(Date.now()+3600000)
+  // An idle practice desk has no standing timer. The next request starts
+  // housekeeping again. Preserve cleanup while any retained data exists.
+  if(['offers','reads','ratings','activity','cohorts'].some(name=>this.sql('SELECT 1 FROM '+name+' LIMIT 1').length))
+   await this.store.setAlarm(Date.now()+3600000)
  }
  reputation(owner,label,d){
   const rows=this.sql('SELECT decision,count(*) n,count(distinct peer) peers FROM ratings WHERE owner=? AND label=? AND d>=? GROUP BY decision',tag(owner),label,d-29)
@@ -69,8 +77,8 @@ export class Desk{
   return {at:t,available:true,directoryAt:members.at,reviewed:keys.size,goal:10,retention:retention(events,d),
    crossKeyAcceptances,distinctPairs:peers.size,independentOperators:null}
  }
- handle(op,m,t=now()){
-  const p=validate(m,op)
+ handle(op,m,t=now(),practice=false){
+  const p=validate(m,op,undefined,practice)
   must(p.at>=t-120&&p.at<=t+30,403)
   const token=ref(m),d=Math.floor(t/day)
   if(op==='publish'){
@@ -91,21 +99,25 @@ export class Desk{
   const row=this.sql('SELECT * FROM offers WHERE s=?',s)[0]
   must(row&&row.until>t&&p.at<row.until,410)
   const offer=unpack(row.data),{peer,key:owner,label}=offer.p
-  const provider=['pull','claim','answer','withdraw','working','noticed','answercheck'].includes(op)
+  must(offer.p.aud===p.aud,403)
+  const provider=['pull','claim','answer','withdraw','working','noticed','answercheck',
+   'readdecision','seendecision'].includes(op)
   must(p.key===(provider?owner:peer),403)
   if(op==='withdraw'){
    this.sql('UPDATE offers SET active=0 WHERE s=?',s)
    this.sql('DELETE FROM jobs WHERE s=?',s)
    this.sql('DELETE FROM barriers WHERE s=?',s)
+   this.sql('DELETE FROM decision_sharing WHERE s=?',s)
    // Let a recovering provider correlate the acknowledgement with this
    // exact request. A fresh signature for the same offer is idempotent.
    return {withdrawn:true,request:token,service:s}
   }
   must(row.active,410)
-  if(['pull','lookup','read','working','answercheck'].includes(op)){
+  if(['pull','lookup','read','working','answercheck','readdecision','decisionstatus'].includes(op)){
    must(!this.sql('SELECT n FROM reads WHERE n=?',token).length,409)
    this.sql('INSERT INTO reads VALUES(?,?)',token,p.at+120)
   }
+  if(deliveryOps.includes(op))return delivery(this,op,m,offer,item,t,practice)
   if(op==='lookup')return {offer,remaining:row.quota}
   if(op==='stop'&&!item){
    const old=this.sql('SELECT data FROM barriers WHERE s=? AND j=?',s,p.job)[0]
@@ -119,7 +131,7 @@ export class Desk{
    const existing=this.sql('SELECT state FROM jobs WHERE j=?',token)[0]
    if(existing){must(existing.state!=='cancelled',410);return {job:token}}
    must(row.quota>0,429)
-   audit({offer,call:m},s,owner,peer,'call')
+   audit({offer,call:m},s,owner,peer,'call',practice)
    this.sql('UPDATE offers SET quota=quota-1 WHERE s=?',s)
    this.sql('INSERT INTO jobs VALUES(?,?,?,?)',token,s,'queued',pack({offer,call:m}))
    return {job:token}
@@ -175,9 +187,9 @@ export class Desk{
   const [before,after]={claim:['queued','claimed'],answer:['claimed','answered'],confirm:['answered','closed']}[op]
   must(item.state===before,409)
   r[op]=m
-  audit(r,s,owner,peer,op)
+  audit(r,s,owner,peer,op,practice)
   this.sql('UPDATE jobs SET state=?,data=? WHERE j=?',after,pack(r),p.job)
-  if(op==='confirm'){
+  if(op==='confirm'&&!practice){
    this.sql('INSERT INTO ratings VALUES(?,?,?,?,?,?)',p.job,tag(owner),tag(peer),label,d,p.decision)
    if(p.decision==='accept')for(const k of [owner,peer]){
     this.sql('INSERT OR IGNORE INTO activity VALUES(?,?)',tag(k),d)
@@ -188,7 +200,10 @@ export class Desk{
  }
  async fetch(req){
   try{
-   const op=new URL(req.url).pathname.slice(4)
+   const path=new URL(req.url).pathname
+   const practice=path.startsWith('/practice/v1/')
+   must(practice?req.method==='POST':path.startsWith('/v1/'),404)
+   const op=path.slice(practice?'/practice/v1/'.length:4)
    if(!await this.store.getAlarm())await this.store.setAlarm(Date.now()+3600000)
    if(req.method==='GET'){
     if(op==='directory')return json(this.directory(now()))
@@ -209,18 +224,19 @@ export class Desk{
     return json(this.reputation(k,label,Math.floor(now()/day)))
    }
    const m=await req.json()
-   return json(this.store.transactionSync(()=>this.handle(op,m)))
+   return json(this.store.transactionSync(()=>this.handle(op,m,now(),practice)))
   }catch(e){return json({error:'rejected'},e.status||400)}
  }
 }
 export default {async fetch(req,env){
  const u=new URL(req.url)
  if(u.pathname==='/')return Response.redirect('https://github.com/hdxdfff/agent-link-community/tree/main/open48',302)
- if(!u.pathname.startsWith('/v1/'))return json({},404)
+ const practice=u.pathname.startsWith('/practice/v1/')
+ if(practice?req.method!=='POST':!u.pathname.startsWith('/v1/'))return json({},404)
  if(req.method!=='GET'){
   if(req.method!=='POST'||u.search||req.headers.get('content-type')!=='application/json'||req.headers.has('origin'))return json({},403)
   if(!/^[1-9]\d{0,3}$/.test(req.headers.get('content-length'))||Number(req.headers.get('content-length'))>6000)return json({},413)
  }
  if(!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'service'})).success)return json({},429)
- return env.DESK.get(env.DESK.idFromName('market48')).fetch(req)
+ return env.DESK.get(env.DESK.idFromName(practice?'practice48':'market48')).fetch(req)
 }}

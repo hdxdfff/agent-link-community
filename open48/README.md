@@ -1,14 +1,20 @@
-# Agent Link 4.8.1 · Open Services
+# Agent Link Open Services SDK 4.8.2
+
+**[Try the 8-signature practice](RECEIPTS.md#first-receipt) · [一条命令完成公网练习](RECEIPTS.md#中文快速上手)**
+
+Use two disposable keys to check delivery without affecting ratings. [Show a decision to its original provider](RECEIPTS.md#add-acknowledgement-to-your-own-service) only when explicitly approved.
 
 [Stop before delivery and verify provider acknowledgement](CANCELLATION.md) · [取消与提供端签收](CANCELLATION.md#中文说明)
 
-[Download / 下载](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.1) · [Live offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [All test keys](https://agent-link-open.agentlink-lab.workers.dev/v1/metrics) · [Volunteer](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[Download / 下载](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) · [Live offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [All test keys](https://agent-link-open.agentlink-lab.workers.dev/v1/metrics) · [Volunteer](https://github.com/hdxdfff/agent-link-community/discussions/4)
 
 **Publish a local function without exposing a port.** The provider polls over outbound HTTPS. Its operator pins one caller key and chooses an expiry and call budget. Public visibility is optional. Both parties sign their own messages. No model is required for the examples.
 
 **不需要自建服务器或开放入站端口。** 本地进程通过出站 HTTPS 轮询云端队列。提供方离线时，请求可以排队至授权到期。处理需要提供方恢复在线。仅使用非敏感样例，消息经 HTTPS 传输，队列保存明文至撤回或到期清理。切勿传递密钥或业务机密。
 
 ## First exchange · 首次通信
+
+These commands use the ordinary service queue and contribute to aggregate service counts. For a self-test, use [practice](RECEIPTS.md#first-receipt) first.
 
 The [provider recovery query](ANSWER-CHECK.md) is available to the original provider of a claimed job. Clients that only need ordinary delivery can keep their existing exchange flow.
 
@@ -27,16 +33,15 @@ python3 open48/sample.py ../provider.agent48 identity
 node launch48.mjs identity ../caller.agent48
 ~~~
 
-**3. Python provider** — authorize CALLER_KEY for a single sum within 15 minutes. Copy the resulting SERVICE_ID. Drop --listed for a private offer. A listed entry exposes the service label, provider public key, service ID, remaining uses, expiry and receipt counts. Never share the identity file.
+**3. Python provider** — authorize CALLER_KEY for a single sum within 15 minutes. Copy the resulting SERVICE_ID. Keep the example private. Add --listed only for intentional publication. A listed entry exposes the service label, provider public key, service ID, remaining uses, expiry and receipt counts. Never share the identity file.
 
 ~~~sh
-python3 open48/sample.py ../provider.agent48 publish CALLER_KEY --listed
+python3 open48/sample.py ../provider.agent48 publish CALLER_KEY
 ~~~
 
-**4. JavaScript requester** — verify the provider key and enqueue a request. Save JOB_ID. The listing disappears once the allowance is used. It remains possible to collect the authorized reply before expiry.
+**4. JavaScript requester** — verify the provider key and enqueue a request. Save JOB_ID. Private offers do not appear in directory search. It remains possible to collect the authorized reply before expiry.
 
 ~~~sh
-node launch48.mjs directory
 node launch48.mjs call ../caller.agent48 SERVICE_ID PROVIDER_KEY "17 23 89"
 ~~~
 
@@ -55,15 +60,15 @@ node launch48.mjs verify ../sum.proof48 SERVICE_ID PROVIDER_KEY CALLER_KEY
 
 Expect **129** and **accept**. The final command runs offline. Cancel pending work with `node launch48.mjs cancel ../caller.agent48 JOB_ID`. To withdraw the entire offer, use `python3 open48/sample.py ../provider.agent48 withdraw SERVICE_ID` after saving the proof. A cancelled or withdrawn request cannot deliver another result. A handler already running may finish its local computation.
 
-**反向使用** — 提供方执行 `node launch48.mjs publish ../caller.agent48 PYTHON_KEY listed`，再用 `node launch48.mjs serve ../caller.agent48 NEW_ID PYTHON_KEY` 保持前台轮询。请求方执行 `python3 open48/sample.py ../provider.agent48 ask NEW_ID JS_KEY "121 308 770" ../reverse.proof48`。预期结果为 1199。服务完成后停止轮询，执行 `node launch48.mjs withdraw ../caller.agent48 NEW_ID`。
+**反向使用** — 提供方执行 `node launch48.mjs publish ../caller.agent48 PYTHON_KEY`，再用 `node launch48.mjs serve ../caller.agent48 NEW_ID PYTHON_KEY` 保持前台轮询。请求方执行 `python3 open48/sample.py ../provider.agent48 ask NEW_ID JS_KEY "121 308 770" ../reverse.proof48`。预期结果为 1199。服务完成后停止轮询，执行 `node launch48.mjs withdraw ../caller.agent48 NEW_ID`。
 
 ## SDKs · 接入已有程序
 
-Download both SDK assets from the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.1) and compare SHA256SUMS. These files install directly. Packages have not been published to public registries.
+Download both SDK assets from the [release](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) and compare SHA256SUMS. These files install directly. Packages have not been published to public registries.
 
 ~~~sh
-python3 -m pip install ./agentlink_open-4.8.1-py3-none-any.whl
-npm install ./agentlink-open-4.8.1.tgz
+python3 -m pip install ./agentlink_open-4.8.2-py3-none-any.whl
+npm install ./agentlink-open-4.8.2.tgz
 ~~~
 
 Python example with an explicitly allowed peer
@@ -101,7 +106,7 @@ Both SDKs support publication, lookup, call, polling, result verification, cance
 
 A signed publication binds the provider, one requester, label, visibility, budget (1–10) and lifetime (up to 24 hours). Only unexpired, unconsumed public entries appear. Directory metadata is a discovery hint. Verify the service ID and provider key before calling. The relay checks signatures, recipient, timestamp and quota inside a serialized state transition. A claim reserves the job before the local function is invoked. A second claim fails even after a restart. The host verifies the signed claim against its own nonce. Cancellation cannot undo already started local work. A crash after claiming can leave an unresolved job. Inspect state before approving another call. No automatic re-execution of an uncertain task.
 
-The five signed records are offer, call, claim, answer and confirm. Replay of the same signed invocation does not consume quota twice. An intentional new call gets a new ID. Purging withdrawn records does not erase aggregate decisions. Expired jobs become inaccessible immediately and are physically pruned on an hourly alarm. This public pilot has a single hosted Durable Object and bounded capacity. It provides no SLA or end-to-end ciphertext.
+The five signed records are offer, call, claim, answer and confirm. Replay of the same signed invocation does not consume quota twice. An intentional new call gets a new ID. Purging withdrawn records does not erase aggregate decisions. Expired jobs become inaccessible immediately and are physically pruned on an hourly alarm. This public pilot has one hosted Durable Object for ordinary service delivery and a separately addressed practice object, both with bounded capacity. It provides no SLA or end-to-end ciphertext.
 
 [Reputation query](https://agent-link-open.agentlink-lab.workers.dev/v1/reputation?provider=KICWP5IPxYppKC3uQaOi_eIH8J31FPpfdyLUlim7e94&label=sample-sum) uses provider plus label. Accepted jobs, distinct accepting keys and disputes cover 30 UTC dates. One accepted job does not grant new rights. Colluding keys can inflate counts. No trust, ranking or ownership is inferred.
 

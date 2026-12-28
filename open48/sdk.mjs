@@ -1,49 +1,79 @@
-import {sign,validate,audit,base} from './protocol.mjs'
-import {must,ref,now} from '../federation/wire.mjs'
+import {sign,validate,audit,audience,example} from './protocol.mjs'
+import {must,ref,now,raw} from '../federation/wire.mjs'
+import {DecisionClient,localTicket,stillWorking} from './decision-client.mjs'
+export {auditDelivery} from './decision.mjs'
 export {audit}
-export async function request(op,message,transport=fetch){
- const opts={redirect:'manual',signal:AbortSignal.timeout(18000)}
+export async function request(op,message,transport=fetch,practice=false){
+ const opts={redirect:'manual',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(18000)}
  if(message)Object.assign(opts,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(message)})
- const r=await transport(base+'/v1/'+op,opts)
+ const r=await transport(audience(practice)+'/v1/'+op,opts)
  must(r.ok,r.status)
  return r.json()
 }
 export class Agent{
  #key
  #transport
- constructor(key,transport=fetch){this.#key=key;this.#transport=transport;this.key=key.key}
- async send(op,msg){validate(msg,op,this.key);return request(op,msg,this.#transport)}
+ #practice
+ constructor(key,transport=fetch,options={}){
+  must(options&&Object.getPrototypeOf(options)===Object.prototype&&Object.keys(options).every(k=>k==='practice'))
+  const practice=Object.hasOwn(options,'practice')?options.practice:false
+  must(typeof practice==='boolean')
+  audience(practice)
+  this.#key=key;this.#transport=transport;this.key=key.key;this.#practice=practice
+ }
+ #sign(op,data){return sign(this.#key,op,data,now(),this.#practice)}
+ #audit(r,service,owner,peer,stage='confirm'){
+  return audit(r,service,owner,peer,stage,this.#practice)
+ }
+ async send(op,msg){validate(msg,op,this.key,this.#practice);return request(op,msg,this.#transport,this.#practice)}
  async publish(label,peer,{ttl=600,limit=1,listed=false}={}){
-  const offer=sign(this.#key,'publish',{label,peer,listed:+listed,limit,until:now()+ttl})
+  const offer=this.#sign('publish',{label,peer,listed:+listed,limit,until:now()+ttl})
   const {service}=await this.send('publish',offer)
   must(service===ref(offer))
   return service
  }
  async lookup(service,provider){
-  const {offer,remaining}=await this.send('lookup',sign(this.#key,'lookup',{service}))
-  const p=validate(offer,'publish',provider)
+  raw(provider)
+  const {offer,remaining}=await this.send('lookup',this.#sign('lookup',{service}))
+  const p=validate(offer,'publish',provider,this.#practice)
   must(ref(offer)===service&&p.peer===this.key&&now()<p.until)
   return {offer,remaining}
  }
  async call(service,provider,text){
+  if(this.#practice)must(text===example.question,422)
   await this.lookup(service,provider)
-  const m=sign(this.#key,'call',{service,text})
+  const m=this.#sign('call',{service,text})
   const {job}=await this.send('call',m)
   must(job===ref(m))
   return job
  }
+ decisions(){return new DecisionClient(this.#key,this.#transport,this.#practice)}
  async serveOnce(service,peer,handler){
-  const {record}=await this.send('pull',sign(this.#key,'pull',{service}))
+  return this.#serveOne(service,peer,handler,null)
+ }
+ async serveTracked(service,peer,handler,remember){
+  must(typeof handler==='function'&&typeof remember==='function')
+  return this.#serveOne(service,peer,handler,remember)
+ }
+ async #serveOne(service,peer,handler,remember){
+  const {record}=await this.send('pull',this.#sign('pull',{service}))
   if(!record)return null
-  const q=audit(record,service,this.key,peer,'call'),job=ref(record.call)
-  const claim=sign(this.#key,'claim',{job})
+  const q=this.#audit(record,service,this.key,peer,'call'),job=ref(record.call)
+  const claim=this.#sign('claim',{job})
   const {record:r}=await this.send('claim',claim)
-  audit(r,service,this.key,peer,'claim')
+  this.#audit(r,service,this.key,peer,'claim')
   must(ref(r.claim)===ref(claim)&&now()<r.offer.p.until)
+  const active=()=>stillWorking(this.#key,job,claim,r.offer.p.until,this.#transport,this.#practice)
+  if(remember)await active()
   const text=await handler(q.text,job)
-  const answer=sign(this.#key,'answer',{job,claim:ref(claim),text})
+  const answer=this.#sign('answer',{job,claim:ref(claim),text})
+  if(remember){
+   const saved=await remember(localTicket(this.#key,{...r,answer},service,peer,this.#practice))
+   must(saved!==false,409)
+   await active()
+  }
   const result=await this.send('answer',answer)
-  audit(result.record,service,this.key,peer,'answer')
+  this.#audit(result.record,service,this.key,peer,'answer')
   must(ref(answer)===ref(result.record.answer))
   return job
  }
@@ -55,20 +85,25 @@ export class Agent{
   }
  }
  async finish(service,provider,job,judge){
-  const {record:r,state}=await this.send('read',sign(this.#key,'read',{job}))
+  const {record:r,state}=await this.send('read',this.#sign('read',{job}))
   must(ref(r.call)===job)
-  audit(r,service,provider,this.key,'call')
+  this.#audit(r,service,provider,this.key,'call')
   must(state!=='cancelled',409)
   if(!r.answer)return null
-  const a=audit(r,service,provider,this.key,'answer')
-  if(r.confirm){audit(r,service,provider,this.key);return r}
+  const a=this.#audit(r,service,provider,this.key,'answer')
+  if(r.confirm){this.#audit(r,service,provider,this.key);return r}
   const decision=await judge(a.text,r.call.p.text)
-  const ack=sign(this.#key,'confirm',{job,answer:ref(r.answer),decision})
+  const ack=this.#sign('confirm',{job,answer:ref(r.answer),decision})
   const {record}=await this.send('confirm',ack)
-  audit(record,service,provider,this.key)
+  this.#audit(record,service,provider,this.key)
   must(ref(record.confirm)===ref(ack))
   return record
  }
- cancel(job){return this.send('cancel',sign(this.#key,'cancel',{job}))}
- withdraw(service){return this.send('withdraw',sign(this.#key,'withdraw',{service}))}
+ cancel(job){return this.send('cancel',this.#sign('cancel',{job}))}
+ async withdraw(service){
+  const msg=this.#sign('withdraw',{service})
+  const r=await this.send('withdraw',msg)
+  must(r?.withdrawn===true&&r.service===service&&r.request===ref(msg),403)
+  return r
+ }
 }

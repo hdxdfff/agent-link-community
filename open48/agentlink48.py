@@ -1,6 +1,7 @@
 """Agent Link Open Services. Keep the Agent and its identity file private."""
 import base64
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,11 @@ from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
 
 BASE = "https://agent-link-open.agentlink-lab.workers.dev"
 FIELDS = dict(publish="label peer listed limit until", call="service text", claim="job",
-              answer="job claim text", confirm="job answer decision")
+              lookup="service", pull="service", read="job", cancel="job", withdraw="service",
+              answer="job claim text", confirm="job answer decision", working="job claim",
+              sharedecision="job answer confirm provider until", closedecision="job answer confirm",
+              decisionstatus="job answer confirm", readdecision="job claim answer",
+              seendecision="job answer confirm share")
 
 
 def require(v):
@@ -42,46 +47,66 @@ def ref(m):
     return hashlib.sha256(canonical(m["p"])).hexdigest()
 
 
-def check(m, op, key):
+def audience(practice):
+    require(type(practice) is bool)
+    return BASE + "/practice" if practice else BASE
+
+
+def check(m, op, key, *, practice=False):
     require(set(m) == {"p", "sig"})
     p = m["p"]
     require(set(p) == set(("aud at key kind nonce " + FIELDS[op]).split()))
-    require(p["kind"] == op+"48" and p["aud"] == BASE and p["key"] == key)
+    require(p["kind"] == op+"48" and p["aud"] == audience(practice) and p["key"] == key)
     require(type(p["at"]) is int and re.fullmatch("[a-f0-9]{32}", p["nonce"]))
     Ed25519PublicKey.from_public_bytes(dec(key)).verify(dec(m["sig"]), canonical(p))
+    for field in {"job", "service", "claim", "answer", "confirm", "share"} & p.keys():
+        require(type(p[field]) is str and re.fullmatch("[0-9a-f]{64}", p[field]))
+    if op == "sharedecision":
+        require(len(dec(p["provider"])) == 32 and p["provider"] != key)
+        require(type(p["until"]) is int and p["at"] < p["until"] <= p["at"] + 600)
+    if op == "confirm":
+        require(p["decision"] in ("accept", "dispute"))
     if op == "publish":
         require(p["peer"] != key and len(dec(p["peer"])) == 32)
         require(re.fullmatch("[a-z][a-z0-9-]{2,39}", p["label"]))
         require(p["listed"] in (0, 1) and 1 <= p["limit"] <= 10)
         require(p["at"] < p["until"] <= p["at"] + 86400)
+        if practice:
+            require(p["label"] == "sum-v1" and p["listed"] == 0 and p["limit"] == 1)
+            require(p["until"] <= p["at"] + 900)
     if op in ("call", "answer"):
+        if practice:
+            require(p["text"] == ("23 50" if op == "call" else "73"))
         text = p["text"]
         require(text.strip() and len(text.encode()) <= 2048 and
                 not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", text))
     return p
 
 
-def audit(record, service, provider, caller, stage="confirm"):
-    p = check(record["offer"], "publish", provider)
+def audit(record, service, provider, caller, stage="confirm", *, practice=False):
+    p = check(record["offer"], "publish", provider, practice=practice)
     require(ref(record["offer"]) == service and p["peer"] == caller)
-    q = check(record["call"], "call", caller)
+    q = check(record["call"], "call", caller, practice=practice)
     job = ref(record["call"])
     require(q["service"] == service and p["at"]-30 <= q["at"] < p["until"])
     if stage == "call":
         return q
-    c = check(record["claim"], "claim", provider)
+    c = check(record["claim"], "claim", provider, practice=practice)
     require(c["job"] == job and q["at"]-30 <= c["at"] < p["until"])
     if stage == "claim":
         return c
-    a = check(record["answer"], "answer", provider)
+    a = check(record["answer"], "answer", provider, practice=practice)
     require(a["job"] == job and a["claim"] == ref(record["claim"]) and c["at"]-30 <= a["at"] < p["until"])
     if stage == "answer":
         return a
     require(set(record) == {"offer", "call", "claim", "answer", "confirm"})
-    f = check(record["confirm"], "confirm", caller)
+    f = check(record["confirm"], "confirm", caller, practice=practice)
     require(f["job"] == job and f["answer"] == ref(record["answer"]) and a["at"]-30 <= f["at"] < p["until"])
     require(f["decision"] in ("accept", "dispute"))
-    return dict(service=service, job=job, provider=provider, caller=caller, result=a["text"], decision=f["decision"])
+    result = dict(service=service, job=job, provider=provider, caller=caller, result=a["text"], decision=f["decision"])
+    if practice:
+        result["practice"] = True
+    return result
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -89,21 +114,33 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def post(op, m):
+def post(op, m, *, practice=False):
+    check(m, op, m["p"]["key"], practice=practice)
     data = json.dumps(m, ensure_ascii=False, separators=(",", ":")).encode()
-    req = request.Request(BASE+"/v1/"+op, data=data, headers={"Content-Type":"application/json", "User-Agent":"AgentLink-Python-SDK/4.8.1"})
+    req = request.Request(audience(practice)+"/v1/"+op, data=data, headers={"Content-Type":"application/json", "User-Agent":"AgentLink-Python-SDK/4.8.2"})
     with request.build_opener(NoRedirect).open(req, timeout=18) as response:
         return json.loads(response.read(32768))
 
 
 def discover():
-    req = request.Request(BASE+'/v1/directory', headers={'User-Agent':'AgentLink-Python-SDK/4.8.1'})
+    req = request.Request(BASE+'/v1/directory', headers={'User-Agent':'AgentLink-Python-SDK/4.8.2'})
     with request.build_opener(NoRedirect).open(req, timeout=18) as response:
         return json.loads(response.read(131072))
 
 
 class Agent:
-    def __init__(self, path):
+    @classmethod
+    def for_practice(cls):
+        """One disposable identity for the fixed, unrated example."""
+        instance = cls.__new__(cls)
+        instance._practice = True
+        instance._key = Ed25519PrivateKey.generate()
+        instance.key = enc(instance._key.public_key().public_bytes_raw())
+        return instance
+
+    def __init__(self, path, *, practice=False):
+        audience(practice)
+        self._practice = practice
         path = Path(path)
         if not path.exists():
             k = Ed25519PrivateKey.generate()
@@ -122,44 +159,85 @@ class Agent:
         require(self.key == data["key"])
 
     def _sign(self, op, **fields):
-        p = dict(kind=op+"48", key=self.key, aud=BASE, nonce=secrets.token_hex(16), at=int(time.time()), **fields)
+        p = dict(kind=op+"48", key=self.key, aud=audience(self._practice), nonce=secrets.token_hex(16), at=int(time.time()), **fields)
         return dict(p=p, sig=enc(self._key.sign(canonical(p))))
+
+    def _post(self, op, message):
+        return post(op, message, practice=self._practice)
+
+    def _check(self, message, op, key):
+        return check(message, op, key, practice=self._practice)
+
+    def _audit(self, record, service, provider, caller, stage="confirm"):
+        return audit(record, service, provider, caller, stage, practice=self._practice)
 
     def publish(self, label, peer, *, ttl=600, limit=1, listed=False):
         offer = self._sign("publish", label=label, peer=peer, until=int(time.time())+ttl, limit=limit, listed=int(listed))
-        check(offer, "publish", self.key)
-        service = post("publish", offer)["service"]
+        self._check(offer, "publish", self.key)
+        service = self._post("publish", offer)["service"]
         require(service == ref(offer))
         return service
 
     def lookup(self, service, provider):
-        v = post("lookup", self._sign("lookup", service=service))
-        p = check(v["offer"], "publish", provider)
+        require(len(dec(provider)) == 32)
+        v = self._post("lookup", self._sign("lookup", service=service))
+        p = self._check(v["offer"], "publish", provider)
         require(ref(v["offer"]) == service and p["peer"] == self.key and int(time.time()) < p["until"])
         return v
 
     def call(self, service, provider, text):
+        if self._practice:
+            require(text == "23 50")
         self.lookup(service, provider)
         m = self._sign("call", service=service, text=text)
-        check(m, "call", self.key)
-        job = post("call", m)["job"]
+        self._check(m, "call", self.key)
+        job = self._post("call", m)["job"]
         require(job == ref(m))
         return job
 
+    def decisions(self):
+        if __package__:
+            from .decision48 import DecisionClient
+        else:
+            from decision48 import DecisionClient
+        return DecisionClient(self)
+
+    def serve_tracked(self, service, peer, handler, remember):
+        require(callable(handler) and callable(remember))
+        # This SDK is synchronous. Reject deferred callbacks before claiming work.
+        for fn in (handler, remember):
+            for target in (fn, getattr(fn, "__call__", None)):
+                require(not (inspect.iscoroutinefunction(target) or
+                             inspect.isgeneratorfunction(target) or inspect.isasyncgenfunction(target)))
+        return self._serve_once(service, peer, handler, remember)
+
     def serve_once(self, service, peer, handler):
-        r = post("pull", self._sign("pull", service=service))["record"]
+        return self._serve_once(service, peer, handler, None)
+
+    def _serve_once(self, service, peer, handler, remember):
+        r = self._post("pull", self._sign("pull", service=service))["record"]
         if not r:
             return None
-        q = audit(r, service, self.key, peer, "call")
+        q = self._audit(r, service, self.key, peer, "call")
         job = ref(r["call"])
         claim = self._sign("claim", job=job)
-        r = post("claim", claim)["record"]
-        audit(r, service, self.key, peer, "claim")
+        r = self._post("claim", claim)["record"]
+        self._audit(r, service, self.key, peer, "claim")
         require(ref(r["claim"]) == ref(claim) and time.time() < r["offer"]["p"]["until"])
+        if remember is not None:
+            tracking = self.decisions()
+            tracking._working(job, claim, r["offer"]["p"]["until"])
         answer = self._sign("answer", job=job, claim=ref(claim), text=handler(q["text"], job))
-        check(answer, "answer", self.key)
-        result = post("answer", answer)["record"]
-        audit(result, service, self.key, peer, "answer")
+        self._check(answer, "answer", self.key)
+        if remember is not None:
+            saved = remember(tracking._ticket(dict(r, answer=answer), service, peer))
+            if inspect.iscoroutine(saved) or inspect.isgenerator(saved):
+                saved.close()
+                raise ValueError("Ticket storage did not complete synchronously")
+            require(saved is not False and not inspect.isawaitable(saved) and not inspect.isasyncgen(saved))
+            tracking._working(job, claim, r["offer"]["p"]["until"])
+        result = self._post("answer", answer)["record"]
+        self._audit(result, service, self.key, peer, "answer")
         require(ref(result["answer"]) == ref(answer))
         return job
 
@@ -175,22 +253,26 @@ class Agent:
             time.sleep(max(3, interval))
 
     def finish(self, service, provider, job, judge):
-        v = post("read", self._sign("read", job=job))
+        v = self._post("read", self._sign("read", job=job))
         r = v["record"]
         require(ref(r["call"]) == job and v["state"] != "cancelled")
-        audit(r, service, provider, self.key, "call")
+        self._audit(r, service, provider, self.key, "call")
         if "answer" not in r:
             return None
-        a = audit(r, service, provider, self.key, "answer")
+        a = self._audit(r, service, provider, self.key, "answer")
         if "confirm" not in r:
             ack = self._sign("confirm", job=job, answer=ref(r["answer"]), decision=judge(a["text"], r["call"]["p"]["text"]))
-            r = post("confirm", ack)["record"]
+            self._check(ack, "confirm", self.key)
+            r = self._post("confirm", ack)["record"]
             require(ref(r["confirm"]) == ref(ack))
-        audit(r, service, provider, self.key)
+        self._audit(r, service, provider, self.key)
         return r
 
     def cancel(self, job):
-        return post("cancel", self._sign("cancel", job=job))
+        return self._post("cancel", self._sign("cancel", job=job))
 
     def withdraw(self, service):
-        return post("withdraw", self._sign("withdraw", service=service))
+        m = self._sign("withdraw", service=service)
+        r = self._post("withdraw", m)
+        require(r["withdrawn"] is True and r["service"] == service and r["request"] == ref(m))
+        return r

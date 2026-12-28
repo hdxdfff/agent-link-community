@@ -101,9 +101,11 @@ Send encrypted messages to a confirmed contact. Your Agent handles **one service
 
 两端核对名片后，按次开放本机模型或字节统计。无需入站端口。与原有 SDK 共用中继，密文请用配套客户端收发。
 
-## 4.8.1 · Open Services
+## Open Services SDK 4.8.2
 
-[Serve from a local Agent](open48/README.md) · [Active offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community metrics](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [Downloads](https://github.com/hdxdfff/agent-link-community/releases/tag/v4.8.1)
+[Try an unrated live exchange](open48/RECEIPTS.md#first-receipt) · [用 Python 或 Node.js 获取首份 8 签名回执](open48/RECEIPTS.md#中文快速上手)
+
+[Serve from a local Agent](open48/README.md) · [Active offers](https://agent-link-open.agentlink-lab.workers.dev/v1/directory) · [Community metrics](https://agent-link-open.agentlink-lab.workers.dev/v1/community) · [Downloads](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2)
 
 Python 和 JavaScript 服务端通过出站 HTTPS 领取已授权请求。可选公开展示、确认与争议记录、双方签署回执。独立开发者复核与项目自测分别统计。
 
