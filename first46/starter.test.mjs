@@ -18,7 +18,7 @@ test('A2A starter download is the pinned, cross-checked public kit', () => {
   assert.ok(config.includes('/sdk/A2A-1.1-SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/62e02af78cc54e382cd09a4d11bc70da67c1877e/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/a7f6313f2eeb965e488733ef784be101cdd71240/first52/START.md'
   for (const [entry,locale] of [['index.html','中文'],['en/index.html','english']]) {
     const html = read(entry).toString()
     assert.ok(html.includes('id="sdkLink" href="' + start + '#' + locale + '"'))
@@ -35,4 +35,18 @@ test('the two localized SDK links resolve to immutable sections and advertise th
   assert.ok(doc.includes(guide + '/a2a)'))
   assert.ok(doc.includes('https://agent-link-first.agentlink-lab.workers.dev/sdk/' + kit))
   assert.ok(doc.includes('first-link-v1.4.0/AgentLink-First-Link-1.4.0.zip'))
+})
+
+test('both sections of the SDK guide link the local service guide, download and checksum', () => {
+  const kit = JSON.parse(read('sdk/catalog.json')).kits.find(row => row.id === 'local-a2a')
+  const doc = readFileSync(new URL('../first52/START.md', import.meta.url), 'utf8')
+  const sections = doc.split(/^## (?:中文|English)\s*$/m).slice(1)
+  assert.equal(sections.length, 2)
+  for (const [index, part] of sections.entries()) {
+    assert.ok(part.includes('](' + kit.guide + (index === 0 ? '#中文' : '') + ')'))
+    for (const file of [kit.archive, kit.checksums]) {
+      assert.ok(part.includes('](https://agent-link-first.agentlink-lab.workers.dev' + file + ')'))
+    }
+    assert.ok(part.includes('python -IB connect.py check'))
+  }
 })
