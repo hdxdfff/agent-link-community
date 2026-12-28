@@ -239,6 +239,8 @@ func (a *App) action(x Input) (any, error) {
 		return a.account(x)
 	case "list", "invite", "drop":
 		return a.social(x)
+	case "invitationWindow":
+		return a.invitationWindow()
 	case "state":
 		out := *r
 		out.Decision = nil

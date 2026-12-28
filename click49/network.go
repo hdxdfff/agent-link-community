@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 )
 
 const directory = "https://agent-link-names.agentlink-lab.workers.dev"
@@ -35,7 +36,8 @@ type Page struct {
 	Devices          []Signed
 	Lines            []Line
 	Person
-	People []Person
+	People           []Person
+	InvitationWindow json.RawMessage
 }
 
 func signed50(key ed25519.PrivateKey, p Obj) Signed {
@@ -111,7 +113,7 @@ func (k *Keys) postNameContext(ctx context.Context, op string, body Obj) (page P
 		return page, errDeviceMissing
 	}
 	if r.StatusCode == 429 {
-		return page, errNameRate
+		return page, nameRateError(op, r.Header, time.Now())
 	}
 	if r.StatusCode != 200 {
 		return page, errAccount
