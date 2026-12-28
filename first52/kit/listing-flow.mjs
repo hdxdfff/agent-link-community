@@ -32,7 +32,7 @@ export function preview(selection){
  need(parsed.proof.q.p.key===review.agentKey)
  return {login:review.login,role:review.role,posting:review.posting,claimId:review.claimId,agentKey:review.agentKey,
   expires:review.expires,submitBy:review.submitBy,bodySha256:hash(body),bodyBytes:Buffer.byteLength(body),
-  repository:home,title,manual:home+'/issues/new?title='+encodeURIComponent(title),
+  repository:home,title,manual:review.posting==='ready'?home+'/issues/new?title='+encodeURIComponent(title):null,
   authorization:'none',directoryChecked:false,submitted:false}
 }
 function fresh(read,expected){
@@ -102,6 +102,16 @@ export async function submitOnce(read,io){
  }catch{throw Error('uncertain')}
 }
 
+export function attempted(pin){
+ need(hex(pin))
+ try{
+  lstatSync(join(process.cwd(),'.agent-link-submission-'+pin))
+  return true
+ }catch(e){
+  if(e.code==='ENOENT')return false
+  throw Error('marker')
+ }
+}
 export function reserveOnce(pin){
  need(hex(pin))
  // A sibling marker leaves the two pinned files untouched. If the response
@@ -186,6 +196,21 @@ export function guidance(kind,zh){
 export async function runListing(read,options,sdk){
  const {action,name,pin,issue,zh,json}=options
  const before=read(),initial=preview(before)
+ if(action==='--track'){
+  const {track,explain}=await import('./tracking.mjs')
+  const progress=await track(read,issue,sdk)
+  if(['unconfirmed','rate-limited'].includes(progress.state))process.exitCode=2
+  if(['conflict','different-record'].includes(progress.state))process.exitCode=3
+  return console.log(json?JSON.stringify(progress):explain(progress,zh))
+ }
+ if(action==='--review'||action==='--publish-listing'){
+  initial.attemptOnFile=attempted(before.pin)
+  if(initial.attemptOnFile){
+   need(action!=='--publish-listing','marker')
+   initial.posting='check-original'
+   initial.manual=null
+  }
+ }
  let result=initial
  if(action==='--publish-listing'){
   result=await publish(read,zh)
@@ -213,6 +238,7 @@ export async function runListing(read,options,sdk){
   console.log(msg(zh,'GitHub read the new issue back. Directory review is separate.',
    '已从 GitHub 读回新议题。目录审核另行进行。'))
   console.log(result.issue)
+  console.log(command('--track',' '+result.number))
   console.log(command('--issue',' '+result.number))
  }else if(result.github){
   console.log(msg(zh,'GitHub issue','GitHub 议题')+' · '+result.github.state)
@@ -230,7 +256,11 @@ export async function runListing(read,options,sdk){
   console.log(msg(zh,'Private review · no network','本机预检 · 全程离线')+' · '+initial.posting)
   console.log('@'+initial.login+' · '+initial.role+' · '+initial.agentKey)
   console.log('listing.json · '+initial.bodyBytes+' bytes · SHA-256 '+initial.bodySha256)
-  if(initial.posting==='ready'){
+  if(initial.attemptOnFile){
+   console.log(msg(zh,'A local attempt marker exists. Keep it and check the original issue. Do not submit again.',
+    '已有提交尝试标记。保留标记，先核对原申请，请勿再次提交。'))
+   console.log(command('--track'))
+  }else if(initial.posting==='ready'){
    console.log(msg(zh,'Submit by ','最迟提交时间 ')+initial.submitBy)
    console.log(msg(zh,'Optional public GitHub issue. This shares the signed trial, login, public key and role.',
     '可自愿公开 GitHub 议题。这将公开签名试用记录、用户名、公钥和类别。'))
@@ -241,7 +271,10 @@ export async function runListing(read,options,sdk){
    console.log(msg(zh,'2. Or use the same account in your browser. Paste only listing.json as plain text.',
     '2. 或在浏览器用同一账号登录，正文只粘贴 listing.json 纯文本。'))
    console.log(initial.manual)
-  }else console.log(msg(zh,'Do not post this draft. You can still check its history.','这份草稿不能提交，仍可核对历史。'))
+  }else{
+   console.log(msg(zh,'Do not post this draft. You can still check its history.','这份草稿不能提交，仍可核对历史。'))
+   if(initial.posting==='window-closed')console.log(command('--track'))
+  }
  }
  console.log(msg(zh,'Read the signed directory','查询签名目录'))
  console.log(command('--directory'))

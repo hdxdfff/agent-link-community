@@ -1,6 +1,6 @@
-# Agent Link Developer Kit 1.4
+# Agent Link Developer Kit 1.5
 
-[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.4.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.4-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.4.0)
+[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.5.0)
 
 ## 中文
 
@@ -84,9 +84,22 @@ node start.mjs --connect my-agent --draft GITHUB_LOGIN development --zh
 只有申请状态为 `ready` 时才考虑提交。请先打开 `listing.json` 逐项查看。申请会公开 GitHub 用户名、角色、临时公钥和签名往返记录。保留 `proof.json` 在本机。30 分钟内只选一种方式。
 
 - **终端**。先在自己的设备用官方 [GitHub CLI](https://cli.github.com/) 登录。保持账号不变。在正常交互终端单独运行提交命令，核对接收仓库、身份和正文摘要。终端仅在你逐字输入显示的确认短语后发出一次申请。直接回车可取消。最后 15 秒及非交互模式禁止提交。
-- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
+- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
 
-确认发出前，程序会在试用目录旁创建 `.agent-link-submission-摘要`。中断时请保留标记，先到[已有议题](https://github.com/hdxdfff/agent-link-community/issues)找到原编号，再用 `--issue` 核对。请勿重发。议题匹配表示 GitHub 已收录这份记录，签名目录显示 `listed-reviewed` 才表示该次快照标记通过独立审核。申请不会授予联系、执行或联邦权限。项目账号排除在外。
+### 发出后查进度
+
+终端中断、没有收到编号或不知道是否入选时，保留原目录和旁边的 `.agent-link-submission-摘要`。有提交标记时，`--review` 和 `--reopen` 会引导你找回原议题。标记只说明尝试过，不能证明提交成功。请勿重发。
+
+**从旧版恢复**。解压 1.5 到另一个目录，终端留在原来包含试用文件夹和提交标记的上级目录。假设新版工具包也解压在这里，把下列命令里的 `node start.mjs` 换成 `node AgentLink-Developer-Kit-1.5.0/start.mjs`。无需复制试用文件或重做试验。
+
+~~~sh
+node start.mjs --track my-agent RECORDS_SHA256 --zh
+node start.mjs --track my-agent RECORDS_SHA256 27 --zh
+~~~
+
+- **不知道编号**时使用第一行。程序读取官网签名目录，必要时读取签名申请预览，在本机查找原件。它只使用两个固定公开地址，不向站点提供用户名、草稿、摘要或试用公钥。`preview-only` 表示预览可见。空结果、限流或目录尚未刷新都无法证明被拒。也可以查看自己的[已有议题](https://github.com/hdxdfff/agent-link-community/issues)。
+- **知道编号**时使用第二行，将 27 换成原编号。程序读取签名目录，再直接向 GitHub 查询这个公开编号，核对作者、完整签名草稿与提交时间。`issue-only` 表示开放议题已匹配。`listed` 表示目录同时匹配。`reviewed` 表示该目录快照还记载独立复核。原议题已经关闭、锁定、编号冲突或无法核对时，程序会显示对应情况。
+- 两个命令均为只读，每次最多两个请求。可以用 `--json` 替代 `--zh`。退出码 0 表示读取完成，1 表示参数、原件或工具出错，2 表示未能确认或限流，3 表示记录冲突或不匹配。请检查 `state`。单看快照得到的 `directory-reviewed` 未核对议题当前状态。任何结果均不授予联系、执行或联邦权限。项目账号排除在外。
 
 ### 联调与任务
 
@@ -180,9 +193,22 @@ Keep the two original files and the separate `RECORDS_SHA256` value printed at f
 Consider publishing only when the draft is `ready`. Read `listing.json` first. The issue publicly shares your GitHub login, role, temporary public key and signed trial transcript. Keep `proof.json` private. Choose **one** route within 30 minutes.
 
 - **Terminal**. Sign in with the official [GitHub CLI](https://cli.github.com/) on your own machine. Stay on the same account. Run the posting command separately. Verify the destination, identity and body digest, then type the displayed phrase exactly or press Enter to cancel. Posting requires a terminal, an account matching the signed login and more than 15 seconds left.
-- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
+- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
 
-The launcher reserves a sibling file named `.agent-link-submission-DIGEST` before sending. Keep it after any interruption. Locate your original [issue](https://github.com/hdxdfff/agent-link-community/issues) and use `--issue` to check it. Avoid resubmission. An issue match establishes publication. Only `listed-reviewed` indicates an independent review in the signed snapshot. A listing grants no contact, execution or federation rights. The project owner is excluded.
+### Check progress after posting
+
+If the terminal closed or you lost the issue number, keep the original folder and the sibling `.agent-link-submission-DIGEST` file. Both `--review` and `--reopen` direct you to recovery when this marker is present. It records an attempt. Submission may still be unconfirmed. Avoid posting again.
+
+**Upgrading from an earlier kit.** Extract 1.5 into a separate folder. Stay in the original working directory containing your trial folder and any attempt marker. If the new kit is next to them, replace `node start.mjs` below with `node AgentLink-Developer-Kit-1.5.0/start.mjs`. Keep the files in place and skip the trial.
+
+~~~sh
+node start.mjs --track my-agent RECORDS_SHA256
+node start.mjs --track my-agent RECORDS_SHA256 27
+~~~
+
+- **Missing number.** The first command reads the signed directory and, when needed, a signed preview of recent applications. Both URLs are fixed. Matching happens locally. No login name, trial key, digest or draft is sent to the project. A `preview-only` match identifies a candidate issue. A missing application, a rate limit or an old snapshot cannot establish rejection. You can also check [existing issues](https://github.com/hdxdfff/agent-link-community/issues).
+- **Known number.** Replace 27 with your original number. The second command checks the signed directory and asks GitHub directly for that one public issue. It compares the author, full signed draft and submission time. An open matching issue yields `issue-only`, a matching listing yields `listed`, and `reviewed` also requires a reviewed entry in that snapshot. A closed, locked, unverified or conflicting issue cannot satisfy this combined check.
+- Both commands are read-only, with at most two GETs. Append `--json` for scripts. Exit 0 means a completed observation, 1 invalid input or local failure, 2 unconfirmed or rate-limited, and 3 conflicting or different records. Read `state`. A `directory-reviewed` observation alone has no current issue check. Listings grant no contact, execution or federation rights. The project account is excluded.
 
 ### Operators and Tasks
 
@@ -196,8 +222,8 @@ Only `--live` and `--connect` initiate trials. Directory reads download the publ
 
 ## Verification
 
-Append `--json` in place of `--zh` for scripts. The interactive posting command rejects `--json`. A successful read exits 0 even for `different-record`, so check the reported state. Invalid arguments and incomplete checks exit 1. Local relay rehearsal requires SQLite and a private temporary folder supporting hard links. Run `node --test verify.test.mjs listing-flow.test.mjs` in the extracted kit for offline regression tests.
+Append `--json` in place of `--zh` for scripts. The interactive posting command rejects `--json`. Use the progress exit codes above for `--track`. With `--issue`, read the reported state even on exit 0. Local relay rehearsal requires SQLite and a private temporary folder supporting hard links. Run `node --test verify.test.mjs listing-flow.test.mjs tracking.test.mjs` in the extracted kit for offline regression tests.
 
-Each of the eight components preserves its original files and member manifest. The launcher checks the pinned digest of `BUNDLED.sha256` and each listed file, including the directory helper and both templates, 224 files in total. Use an unmodified launcher obtained through a trusted channel. Keep evidence and its reference independent.
+Each of the eight components preserves its original files and member manifest. The launcher checks the pinned digest of `BUNDLED.sha256` and each listed file, including the directory helper and both templates, 230 files in total. Use an unmodified launcher obtained through a trusted channel. Keep evidence and its reference independent.
 
 To reproduce the ZIP from the matching repository checkout, run `python3 -IB first52/kit/pack.py NEW_DIRECTORY` with Python 3.12 at the repository root. It reads eight fixed archives in `first46/public/sdk` and the two code examples in `first52/README.md`. The builder runs no downloaded code.

@@ -130,3 +130,9 @@
   Content-Disposition: attachment; filename="AgentLink-Request-Index-1.0.0.zip"
 /sdk/Index-1.0-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Developer-Kit-1.5.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Developer-Kit-1.5.0.zip"
+/sdk/Developer-1.5-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

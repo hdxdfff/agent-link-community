@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.4.0'
+NAME = 'AgentLink-Developer-Kit-1.5.0'
 VERSION = NAME.removeprefix('AgentLink-Developer-Kit-')
 SERIES = VERSION.rsplit('.', 1)[0]
 PINS = {
@@ -70,6 +70,18 @@ def gather():
     helper = ROOT / 'listing-flow.mjs'
     require(helper.is_file() and helper.resolve() == helper, 'directory helper')
     files['listing-flow.mjs'] = helper.read_bytes().replace(b'\r\n', b'\n')
+    # Preserve the web verifier verbatim. Keep .js ESM even when extracted
+    # under an application whose package.json defaults to CommonJS.
+    for name in ['listing.mjs', 'issuer.mjs', 'trial.js', 'view.mjs']:
+        source = SDK.parent / name
+        require(source.resolve() == source and source.is_file(), name)
+        files['directory.read/' + name] = source.read_bytes().replace(b'\r\n', b'\n')
+    files['directory.read/package.json'] = b'{"private":true,"type":"module"}\n'
+    path = ROOT / 'tracking.mjs'
+    require(path.resolve() == path and path.is_file(), 'tracking')
+    tracker = path.read_bytes().replace(b'\r\n', b'\n')
+    require(tracker.count(b'../../first46/public/') == 2, 'shared directory reader')
+    files['tracking.mjs'] = tracker.replace(b'../../first46/public/', b'./directory.read/')
     return files
 
 
@@ -77,7 +89,7 @@ def assemble():
     files = gather()
     contents = manifest(files)
     files['BUNDLED.sha256'] = contents
-    for file in ['README.md', 'start.mjs', 'verify.test.mjs', 'listing-flow.test.mjs']:
+    for file in ['README.md', 'start.mjs', 'verify.test.mjs', 'listing-flow.test.mjs', 'tracking.test.mjs']:
         path = ROOT / file
         require(path.is_file() and path.resolve() == path, file)
         files[file] = path.read_bytes().replace(b'\r\n', b'\n')

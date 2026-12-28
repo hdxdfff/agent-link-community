@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.4.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.5.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.4.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.5.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -67,7 +67,7 @@ test('check all pinned files, validate the same pair twice, never double count',
  const before=readdirSync(dir)
  const r=JSON.parse(run(['--json']))
  assert.equal(r.source,'sample')
- assert.equal(r.checkedFiles,224)
+ assert.equal(r.checkedFiles,230)
  assert.equal(r.verified,true)
  assert.equal(r.originalSha256,pin())
  assert.deepEqual(r.readers,['beacon','mcp'])
@@ -309,7 +309,7 @@ test('an absent, foreign or damaged draft does not trigger GitHub, HTTP or a mod
  const proof=sample()
  writeFileSync(join(f,'proof.json'),proof)
  const check=pin=>{
-  for(const cmd of ['--review','--directory','--publish-listing','--issue']){
+  for(const cmd of ['--review','--directory','--publish-listing','--issue','--track']){
    const args=[cmd,'no-application',pin,...(cmd==='--issue'?['1']:[])]
    assert.match(run(args,1),/No verified draft/)
   }
@@ -320,7 +320,8 @@ test('an absent, foreign or damaged draft does not trigger GitHub, HTTP or a mod
  check(recordsPin(proof,foreign))
  check(recordsPin(proof))
  for(const args of [['--publish-listing','no-application',recordsPin(proof,foreign),'--json'],
-   ...['0','-1','1?user','abc','0001','1.5','9999999999999'].map(x=>['--issue','no-application',recordsPin(proof,foreign),x])]){
+   ...['0','-1','1?user','abc','0001','1.5','9999999999999'].flatMap(x=>
+    ['--issue','--track'].map(flag=>[flag,'no-application',recordsPin(proof,foreign),x]))]){
   assert.match(run(args,1),/Use Node.js/)
  }
  assert.deepEqual(readdirSync(f).sort(),['listing.json','proof.json'])

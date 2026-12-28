@@ -53,6 +53,14 @@ function inspect(data,path,at){
 export async function fetchView(path,options){
  insist(path==='/api/agents'||path==='/api/applications')
  const response=await fetch(path,{...options,credentials:'omit',cache:'no-store',redirect:'error'})
+ const {data}=await readView(path,response)
+ return Response.json(data)
+}
+
+// The terminal and browser use the same pinned verification. Keep the
+// observation deadline so a slow second read cannot revive expired facts.
+export async function readView(path,response){
+ insist(path==='/api/agents'||path==='/api/applications')
  insist(response.status===200&&!response.redirected)
  const header=response.headers.get('x-agent-link-view')
  insist(header&&header.length<=640)
@@ -68,7 +76,5 @@ export async function fetchView(path,options){
  inspect(data,path,p.at)
  const t=now()
  insist(p.at<=t+20&&p.at>=t-90)
- // Keep the existing Response interface. Only checked, bounded bytes reach
- // the roster or the public-application fallback.
- return Response.json(data)
+ return {data,observedAt:p.at,validBefore:p.at+91}
 }

@@ -166,3 +166,37 @@ test('preview links contain no login, claim body, public key or local file name'
  assert.equal(result.submitted,false)
  assert.ok(!('body'in result)&&!('data'in result))
 })
+test('offline review hides new issue links after closing, expiry and project exclusion',()=>{
+ const x=lab()
+ for(const p of ['expired','window-closed','project-excluded']){
+  x.record.review.posting=p
+  assert.equal(preview(x.record).manual,null)
+ }
+})
+test('private review with a local marker hides both posting routes and stops a new submission before I/O',async t=>{
+ const x=lab(),dir=mkdtempSync(join(tmpdir(),'agent-link-recover-'))
+ const cwd=process.cwd(),logs=[]
+ t.mock.method(console,'log',s=>logs.push(s))
+ try{
+  process.chdir(dir)
+  const o={action:'--review',name:'my-agent',pin:x.record.pin}
+  await runListing(x.read,o,{})
+  assert(logs.some(s=>s.includes('--publish-listing')))
+  logs.length=0
+  writeFileSync(join(dir,'.agent-link-submission-'+o.pin),'attempt pending')
+  await runListing(x.read,o,{})
+  assert(logs.some(s=>s.includes('--track ')))
+  assert(!logs.some(s=>s.includes('--publish-listing')||s.includes('/issues/new')))
+  logs.length=0
+  await runListing(x.read,{...o,json:true},{})
+  const r=JSON.parse(logs[0])
+  assert.equal(r.posting,'check-original')
+  assert.equal(r.attemptOnFile,true)
+  assert.equal(r.manual,null)
+  await assert.rejects(runListing(x.read,{...o,action:'--publish-listing'},{}),/marker/)
+  assert.equal(readdirSync(dir).length,1)
+ }finally{
+  process.chdir(cwd)
+  rmSync(dir,{recursive:true,force:true,maxRetries:3})
+ }
+})

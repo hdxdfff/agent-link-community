@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='34d1e23ed332cf0bba8f7cf2851aca64fe8f83fd161f61071f490d997ba24cca'
+const bundled='625808fd7be25d5a28e6e88ecea5da6ba1060272fe6a974c11cbb3cb67840da5'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -66,6 +66,7 @@ function usage(zh){
   'node start.mjs --reopen my-agent RECORDS_SHA256','node start.mjs --operator','node start.mjs --meet',
   'node start.mjs --services','node start.mjs --services my-history [--keep | SAVED_SHA256]',
   'node start.mjs --review my-agent RECORDS_SHA256','node start.mjs --directory my-agent RECORDS_SHA256',
+  'node start.mjs --track my-agent RECORDS_SHA256 [ISSUE_NUMBER]',
   'node start.mjs --issue my-agent RECORDS_SHA256 ISSUE_NUMBER','node start.mjs --publish-listing my-agent RECORDS_SHA256']
   .map(s=>s+(zh?' --zh':'')).join('\n')+'\n'+
  text(zh,'Use one new local name, for example my-trial. Use --json for scripts.',
@@ -83,9 +84,10 @@ function parse(input){
   ensure(args.length===2||args.length===3&&(pin==='--keep'||/^[0-9a-f]{64}$/.test(pin)),'usage')
   return {action,name,pin,zh,json}
  }
- if(['--review','--directory','--issue','--publish-listing'].includes(action)){
-  ensure(args.length===(action==='--issue'?4:3)&&/^[0-9a-f]{64}$/.test(pin)&&
-   (action!=='--issue'||/^[1-9][0-9]{0,9}$/.test(args[3]))&&
+ if(['--review','--directory','--track','--issue','--publish-listing'].includes(action)){
+  const numbered=action==='--issue'||action==='--track'&&args.length>3
+  ensure(args.length===(numbered?4:3)&&/^[0-9a-f]{64}$/.test(pin)&&
+   (!numbered||/^[1-9][0-9]{0,9}$/.test(args[3]))&&
    (action!=='--publish-listing'||!json),'usage')
   return {action,zh,json,name,pin,issue:args[3]}
  }
@@ -176,7 +178,8 @@ async function connection({action,name,pin,draft},count){
   const claim=decode(files.listing)
   const review=sdk.reviewDraft(proof,claim,draft?.login??claim.claim.p.login)
   ensure(!draft||draft.role===review.role)
-  posting=review.posting
+  const {attempted}=await import('./listing-flow.mjs')
+  posting=attempted(pin)?'check-original':review.posting
   submitBy=review.submitBy
  }
  ensure(connectionSnapshot(dir).pin===pin)
@@ -331,7 +334,7 @@ async function main(input){
   try{return showServices(options,await serviceHistory(options,count))}
   catch{throw Error('services')}
  }
- if(['--review','--directory','--issue','--publish-listing'].includes(action)){
+ if(['--review','--directory','--track','--issue','--publish-listing'].includes(action)){
   const app=await import('./listing-flow.mjs')
   try{
    const sdk=await import(pathToFileURL(join(root,'connect','first-link.mjs')).href)
@@ -388,6 +391,14 @@ async function main(input){
    if(r.posting==='ready'){
     console.log(text(zh,'Review listing.json privately before ','请在以下时间前自行检查 listing.json  ')+r.submitBy)
     console.log('node start.mjs --review '+name+' '+r.recordsSha256+(zh?' --zh':''))
+   }else if(r.posting==='check-original'){
+    console.log(text(zh,'Keep your submission marker and check the original issue. Do not resubmit.',
+     '请保留提交标记并核对原议题，勿重发。'))
+    console.log('node start.mjs --track '+name+' '+r.recordsSha256+(zh?' --zh':''))
+   }else if(r.posting==='window-closed'){
+    console.log(text(zh,'Posting has closed. If you already submitted, check the original application.',
+     '提交期限已过。如果先前已发出，请核对原申请。'))
+    console.log('node start.mjs --track '+name+' '+r.recordsSha256+(zh?' --zh':''))
    }
   }
   console.log(text(zh,'No model calls, directory submission or ongoing access.',

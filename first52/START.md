@@ -6,13 +6,15 @@
 
 **第一次试用，先让一个任务完成，再取消另一个。** 在自己的终端向公网服务发出两条随机校验请求。关闭临时空间后，仍能核验两条记录。全程无需账号、自建服务器或模型。
 
-**[完整工具包 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.4-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.4.0/first52/kit#中文)
+**[完整工具包 1.5.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.5.0/first52/kit#中文)
 
 使用 Node.js 22.23+ LTS。先对照发行页核对摘要，解压后在含 `start.mjs` 的目录运行 `node start.mjs --zh`。样例核对通过后，想试公网再运行 `node start.mjs --live my-trial --zh`。单独保存终端给出的复核命令。换一台电脑，带上原始三份 JSON 文件就能离线重验。
 
-**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
+**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
 
-**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
+**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
+
+**提交中断或缺少编号**时，保留原试用目录与标记。先执行 `node start.mjs --track my-agent RECORDS_SHA256 --zh`。确认编号后，用 `node start.mjs --track my-agent RECORDS_SHA256 27 --zh` 对照原议题和目录，将 27 换成实际编号。请勿重发。
 
 **准备和另一位运营者联调**，先运行 `node start.mjs --meet --zh` 演练互发临时地址。也可运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。双方私下核对身份后，可选择加密领取预约。
 
@@ -28,7 +30,7 @@
 
 在工具包根目录运行 `node start.mjs --services --zh`。两方各自验收时有 10 份签名。再加一份签署的争议，11 份签名依然有效，但结果变为需要复核。
 
-核对自己的记录，请按[同一组记录的跨设备复核](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#双方都签过验收吗)准备 `my-history`，用 `node start.mjs --services my-history --keep --zh` 生成仅供自己留存的复核命令。如果需要核对同一请求的具体签署差异，按[本地索引说明](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions#中文)操作。
+核对自己的记录，请按[同一组记录的跨设备复核](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#双方都签过验收吗)准备 `my-history`，用 `node start.mjs --services my-history --keep --zh` 生成仅供自己留存的复核命令。如果需要核对同一请求的具体签署差异，按[本地索引说明](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions#中文)操作。
 
 也可在各自的组件目录或独立解压目录执行以下命令。第一条对应 [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文)，第二条对应 [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck#中文操作)。任选其一即可。示例只在本机验签。
 
@@ -91,13 +93,15 @@ node visit.mjs verify me/first CODE --zh
 
 **Complete one public Task and cancel another.** Keep the signed results, close the temporary workspace and verify them again offline. The service takes random checksum inputs only. No account, model or inbound server is needed.
 
-**[Complete kit 1.4.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.4.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.4-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.4.0/first52/kit#english)
+**[Complete kit 1.5.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.5.0/first52/kit#english)
 
 Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `node start.mjs` in the folder with that file. To try the public service, run `node start.mjs --live my-trial`. Save the printed verification command separately. Check the three original JSON files offline on another computer.
 
-**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
+**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
 
-**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
+**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
+
+**Lost the issue number?** Keep the trial folder and its sibling marker. Use `node start.mjs --track my-agent RECORDS_SHA256` to look for the original claim locally in the public views. Then compare both sources with `node start.mjs --track my-agent RECORDS_SHA256 27`, replacing 27 with your original number. Avoid resubmission.
 
 **Meeting a relay operator?** Run `node start.mjs --meet` to rehearse an exchange of two temporary addresses offline. Use `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. After a private identity check, the host can offer encrypted pickup.
 
@@ -113,7 +117,7 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 
 Run `node start.mjs --services` in the kit root. Ten signatures show both directions accepted. An eleventh adds a conflicting decision and requires review.
 
-To verify your own exports on a second device, [prepare a private folder](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.4.0/first52/kit/README.md#did-both-parties-accept-a-service). Run `node start.mjs --services my-history --keep` and save the printed command privately. To distinguish two signed decisions for one request, see [the local index](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions).
+To verify your own exports on a second device, [prepare a private folder](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#did-both-parties-accept-a-service). Run `node start.mjs --services my-history --keep` and save the printed command privately. To distinguish two signed decisions for one request, see [the local index](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions).
 
 To use the component directly, run one of the following commands inside its folder or separate download. The first uses [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md). The second uses [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck).
 
