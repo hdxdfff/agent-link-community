@@ -1,0 +1,6 @@
+# These fixture hashes and paired captures are checked as exact bytes.
+reference.cjs text eol=lf
+check-reference.cjs text eol=lf
+reference-browser.json text eol=lf
+freshness-browser.json text eol=lf
+freshness-windows.json text eol=lf
