@@ -14,8 +14,10 @@ from urllib import request
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 if __package__:
+    from .relay48 import RelayHTTPS
     from .agentlink48 import NoRedirect, audience, audit, canonical, check, dec, enc, ref, require
 else:
+    from relay48 import RelayHTTPS
     from agentlink48 import NoRedirect, audience, audit, canonical, check, dec, enc, ref, require
 
 
@@ -114,7 +116,7 @@ def _transmit(op, m, practice):
     req = request.Request(url, data=_encode(m), method="POST",
                           headers={"Content-Type": "application/json", "Cache-Control": "no-store",
                                    "User-Agent": "AgentLink-Decision-Receipt/1"})
-    with request.build_opener(NoRedirect).open(req, timeout=18) as resp:
+    with request.build_opener(NoRedirect, RelayHTTPS).open(req, timeout=18) as resp:
         require(resp.status == 200 and resp.geturl() == url and resp.headers.get_content_type() == "application/json")
         body = resp.read(6001)
     require(0 < len(body) <= 6000)

@@ -18,7 +18,7 @@ with TemporaryDirectory() as tmp:
     base = Path(tmp)
     py = base / "py"
     py.mkdir()
-    for name in ("pyproject.toml", "agentlink48.py", "decision48.py", "practice48.py", "RECEIPTS.md"):
+    for name in ("pyproject.toml", "agentlink48.py", "decision48.py", "practice48.py", "relay48.py", "RECEIPTS.md"):
         shutil.copyfile(root/"open48"/name, py/name)
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--disable-pip-version-check",
                     "--no-build-isolation", "--no-deps", "--no-index", "-w", str(out), "."], cwd=py, check=True)
@@ -45,7 +45,7 @@ url = f"https://github.com/hdxdfff/agent-link-community/blob/{tag}/"
 files = ["launch48.mjs", "federation/wire.mjs"]
 files += ["open48/" + f for f in (
     "README.md", "RECEIPTS.md", "CANCELLATION.md", "ANSWER-CHECK.md",
-    "agentlink48.py", "decision48.py", "practice48.py", "sample.py", "requirements.txt",
+    "agentlink48.py", "decision48.py", "practice48.py", "relay48.py", "sample.py", "requirements.txt",
     "sdk.mjs", "node.mjs", "protocol.mjs", "decision-client.mjs", "decision.mjs", "practice48.mjs")]
 archive = out / "AgentLink-Open-Services-4.8.2.zip"
 with ZipFile(archive, "w", compression=ZIP_DEFLATED) as z:

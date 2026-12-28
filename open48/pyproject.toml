@@ -17,4 +17,4 @@ Source = "https://github.com/hdxdfff/agent-link-community/tree/open-services-v4.
 agentlink-open-practice-py = "practice48:main"
 
 [tool.setuptools]
-py-modules = ["agentlink48", "decision48", "practice48"]
+py-modules = ["agentlink48", "decision48", "practice48", "relay48"]

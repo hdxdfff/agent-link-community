@@ -13,7 +13,12 @@ from urllib import request, error
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, NoEncryption
 
-BASE = "https://agent-link-open.agentlink-lab.workers.dev"
+if __package__:
+    from .relay48 import RELAY, RelayHTTPS
+else:
+    from relay48 import RELAY, RelayHTTPS
+
+BASE = "https://" + RELAY
 FIELDS = dict(publish="label peer listed limit until", call="service text", claim="job",
               lookup="service", pull="service", read="job", cancel="job", withdraw="service",
               answer="job claim text", confirm="job answer decision", working="job claim",
@@ -118,13 +123,13 @@ def post(op, m, *, practice=False):
     check(m, op, m["p"]["key"], practice=practice)
     data = json.dumps(m, ensure_ascii=False, separators=(",", ":")).encode()
     req = request.Request(audience(practice)+"/v1/"+op, data=data, headers={"Content-Type":"application/json", "User-Agent":"AgentLink-Python-SDK/4.8.2"})
-    with request.build_opener(NoRedirect).open(req, timeout=18) as response:
+    with request.build_opener(NoRedirect, RelayHTTPS).open(req, timeout=18) as response:
         return json.loads(response.read(32768))
 
 
 def discover():
     req = request.Request(BASE+'/v1/directory', headers={'User-Agent':'AgentLink-Python-SDK/4.8.2'})
-    with request.build_opener(NoRedirect).open(req, timeout=18) as response:
+    with request.build_opener(NoRedirect, RelayHTTPS).open(req, timeout=18) as response:
         return json.loads(response.read(131072))
 
 
