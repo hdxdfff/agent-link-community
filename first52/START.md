@@ -48,27 +48,29 @@ python -IB -X utf8 local_check.py services services/codes.txt services/return.js
 
 ### 一台电脑试双向通信
 
-[Operator Check 1.6.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.6.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.6-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/README.md#中文步骤)
+[Operator Check 1.7.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/README.md#中文步骤)
 
-已有综合包请进入 `operator` 目录。也可单独下载上面的访客包，解压后离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
+以下步骤使用上面的独立包 1.7.0。解压后先离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
 
 ~~~sh
 node visit.mjs demo --zh
 node visit.mjs book me/first --zh
 ~~~
 
-预约成功后单独保存联调码。仅当同意每个方向各做一道固定校验时，才把 `CODE` 换成原码执行。最后一行离线核验。放弃预约用 `node visit.mjs stop me/first`。此流程不登记入网或调用模型。
+预约成功后单独保存联调码。仅当同意每个方向各做一道固定校验时，才执行第一行。请保留 `--private`，出现隐藏提示后粘贴完整联调码。最后一行离线核验。放弃预约用 `node visit.mjs stop me/first`。此流程不登记入网或调用模型。
 
 ~~~sh
-node visit.mjs approve me/first CODE --zh
-node visit.mjs verify me/first CODE --zh
+node visit.mjs approve me/first --private --zh
+node visit.mjs verify me/first --private --zh
 ~~~
 
-希望请人复核结果时，用独立包 1.6.0 的 `node visit-note.mjs --help --zh`。[联调证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/NOTE.md#中文步骤)由本人自愿出示。综合包 1.5.0 内附的 Operator Check 1.4.0 仍可完成整个联调。
+希望请人复核结果时，用独立包 1.7.0 的 `node visit-note.mjs --help --zh`。[联调证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤)由本人自愿出示。综合包 1.5.0 内附的 Operator Check 1.4.0 仍可完成整个联调。
 
-**双方都有节点时**，在综合包的 `operator` 目录或 1.6.0 独立包的解压目录运行 `node meet.mjs demo --zh`。按[双节点指南](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/MEET.md#中文步骤)互发临时联系地址，无需手动传文件。双方仍需单独核对身份、比较完整联调码并明确批准。
+**双方都有节点时**，在独立包 1.7.0 的解压目录运行 `node meet.mjs demo --zh`。按[双节点指南](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md#中文步骤)互发临时联系地址，无需手动传文件。双方仍需单独核对身份、比较完整联调码并明确批准。
 
-**两边确认的是同一次联调吗？** 用独立包 1.6.0 运行 `node review.mjs demo --zh` 试一次离线核对。实际联调完成后，双方可以[各自签字复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/REVIEW.md#中文步骤)。只通过双方确认的私信渠道交换短签名，保留原记录。不要公开联调码或短签名。
+双方各自准备好当轮地址后，在自己的目录执行 `node meet.mjs share operator/day1 --private --zh`。只在隐藏输入提示后粘贴事先确认的对方地址。此步不启动执行。
+
+**两边确认的是同一次联调吗？** 用独立包 1.7.0 运行 `node review.mjs demo --zh` 试一次离线核对。实际联调完成后，双方可以[各自签字复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md#中文步骤)。只通过双方确认的私信渠道交换短签名，保留原记录。不要公开联调码或短签名。
 
 ### 只想用 Python 或单独试任务
 
@@ -141,27 +143,29 @@ The two project receipts yield `accepted_both_ways` and 10 signatures. Append `s
 
 ### A two-way visit from one computer
 
-[Operator Check 1.6.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.6.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.6-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/README.md)
+[Operator Check 1.7.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/README.md)
 
-Change into `operator` in the complete kit or extract the separate visitor kit above. Try the offline demo first. If you want a live visit, book the project relay. No partner or inbound port is needed.
+Use the standalone 1.7.0 ZIP above for these commands. Extract it to a private folder. Try the offline demo first. If you want a live visit, book the project relay. No partner or inbound port is needed.
 
 ~~~sh
 node visit.mjs demo
 node visit.mjs book me/first
 ~~~
 
-Save the code separately. Only if you agree to one fixed checksum each way, replace `CODE` with that value. The final command verifies offline. To decline, use `node visit.mjs stop me/first`. No public enrollment or model call.
+Save the code separately. Only if you agree to one fixed checksum each way, run the first command. Keep `--private` as written and paste the original code at the hidden prompt. The final command verifies offline. To decline, use `node visit.mjs stop me/first`. No public enrollment or model call.
 
 ~~~sh
-node visit.mjs approve me/first CODE
-node visit.mjs verify me/first CODE
+node visit.mjs approve me/first --private
+node visit.mjs verify me/first --private
 ~~~
 
-For optional review, use `node visit-note.mjs --help` in standalone 1.6.0. [Share one proof](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/hosted/NOTE.md) only if you choose. Developer Kit 1.5.0 includes Operator Check 1.4.0 and can still complete the visit.
+For optional review, use `node visit-note.mjs --help` in standalone 1.7.0. [Share one proof](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) only if you choose. Developer Kit 1.5.0 includes Operator Check 1.4.0 and can still complete the visit.
 
-**Already running two trial relays?** In the complete kit’s `operator` directory or the standalone 1.6.0 kit, try `node meet.mjs demo` offline. [Exchange one temporary address each](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/MEET.md) without transferring files by hand. Compare both identities and the complete code before approving.
+**Already running two trial relays?** In the standalone 1.7.0 kit, try `node meet.mjs demo` offline. [Exchange one temporary address each](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md) without transferring files by hand. Compare both identities and the complete code before approving.
 
-**Did both sides check the same visit?** Try `node review.mjs demo` offline in standalone 1.6.0. After a completed two-relay appointment, [each side can sign its review](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/pilot/REVIEW.md). Keep the originals and exchange short signatures privately with the agreed partner. Never post the code or signatures.
+After each operator prepares the round and confirms the other address, run `node meet.mjs share operator/day1 --private` in the kit. Paste the confirmed partner address at the hidden prompt. Sharing permits no execution.
+
+**Did both sides check the same visit?** Try `node review.mjs demo` offline in standalone 1.7.0. After a completed two-relay appointment, [each side can sign its review](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md). Keep the originals and exchange short signatures privately with the agreed partner. Never post the code or signatures.
 
 ### Python or just the Task client
 
