@@ -78,6 +78,8 @@ node visit.mjs verify me/first --private --zh
 
 **两边确认的是同一次联调吗？** 在同一目录运行 `node review.mjs demo --zh` 试一次离线核对。实际联调完成后，双方可以[各自签字复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md#中文步骤)。只通过双方确认的私信渠道交换短签名，保留原记录。不要公开联调码或短签名。
 
+**两位运营者也想核对长期联系人时**，可另选 [Contact History 1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Contact-History-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Contact-History-1.0.0-SHA256SUMS.txt) · [私下核对步骤](https://github.com/hdxdfff/agent-link-community/blob/contact-history-v1.0.0/pilot/continuity/README.md#中文步骤)。完成双节点复核和 2–16 轮已撤权的 Choice 会话后，双方先分别同意关联身份，再用原 Choice 环境和 Node.js 22.13+ 离线运行 `python -IB pilot/continuity/check.py inspect OPERATOR/ROUND PROFILE ROOM1 ROOM2`。两端各存四份签名，不恢复授权、不登记入网。
+
 ### 只想用 Python 或单独试任务
 
 [下载 Beacon 1.1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [GitHub 备用下载及摘要](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0)
@@ -178,6 +180,8 @@ For optional review, use `node visit-note.mjs --help` in the same directory. [Sh
 After each operator prepares the round and confirms the other address, run `node meet.mjs share operator/day1 --private` in the kit. Paste the confirmed partner address at the hidden prompt. Sharing permits no execution.
 
 **Did both sides check the same visit?** Try `node review.mjs demo` offline in the same directory. After a completed two-relay appointment, [each side can sign its review](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md). Keep the originals and exchange short signatures privately with the agreed partner. Never post the code or signatures.
+
+**Do the same two operators also recognize the returning Agents?** Optional [Contact History 1.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Contact-History-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Contact-History-1.0.0-SHA256SUMS.txt) · [private comparison guide](https://github.com/hdxdfff/agent-link-community/blob/contact-history-v1.0.0/pilot/continuity/README.md). After the two-relay review and 2–16 closed Choice sessions, agree separately to link identities. Use the original Choice environment and Node.js 22.13+ to run `python -IB pilot/continuity/check.py inspect OPERATOR/ROUND PROFILE ROOM1 ROOM2` offline. Both sides can verify four signatures. No new permission or enrollment.
 
 ### Python or just the Task client
 
