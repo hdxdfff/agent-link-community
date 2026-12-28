@@ -54,11 +54,23 @@ The service waits up to 120 seconds for the approved request. Execution has a fi
 
 These commands never select a NEXUS endpoint or forward an aggregate to another service. Desktop mode uses your existing Agent Link network and authorization. The example's local executors do not exercise remote A2A JSON-RPC.
 
+## Compare the same report with the NEXUS offline example
+
+The [maintainer suggested a second control](https://github.com/zorsimovic/nexusagent-sdk/issues/4#issuecomment-8137212584). A CSV revision and a changed report test different decisions. Our two row readers hold a conflicting quantity for review. The NEXUS fixture checker compares the resulting report with a fixed example.
+
+Keep the original [upstream check.mjs](https://github.com/zorsimovic/nexusagent-sdk/blob/880ac47b9cc30de3ad2d5760c7d295a3e93265d6/examples/agent-handoff/check.mjs) in a local folder. Use the raw file with its original line endings. From the Agent Link repository root, substitute its path in both positions below. No npm install is needed for this control. Node.js 22.23+ runs the exact example only after the file digest matches the reviewed revision. The example receives no network calls, desktop grants or user input.
+
+```sh
+node --permission --allow-fs-read=first52/a2a/handoff/sample.csv --allow-fs-read=./check.mjs first52/a2a/handoff/compare-demo.mjs ./check.mjs
+```
+
+Look for 9 units, 3 transactions and zero fetch calls. The test changes only a copy of the report to four unique rows with zero removals. The comparison stops at `unique_rows`. It then rechecks the unmodified example. These are local interoperability checks on a shared synthetic input. They do not authorize a hosted request.
+
 ## Tests
 
 ```sh
 python -m unittest first52.a2a.handoff.test_report
-node --test first52/a2a/handoff/checks.mjs
+node --test first52/a2a/handoff/checks.mjs first52/a2a/handoff/compare-demo.test.mjs
 ```
 
 ## 中文说明
@@ -66,3 +78,7 @@ node --test first52/a2a/handoff/checks.mjs
 这组虚构销售记录中，一行发生了重复传输，另外两笔不同交易的商品和数量相同。两端分别计算，再用对方的读取程序校验。去掉完全相同的重复行后保留三笔，商品 A 共四件，商品 B 共五件。即使总数正确，分项被调换也会拒绝。
 
 `check` 和 `verify` 可离线运行。只有显式执行 `serve` 才会连接已授权的桌面端。请只用随附样本，不要上传真实业务记录。对方是否已签收，请核对独立回执。
+
+### 复核 NEXUS 的离线报告
+
+按上文命令使用指定版本的示例文件。工具先核对文件摘要，只在本机比较固定样例。原样例应得到三笔交易、九个单位。将报告副本里的唯一行数改成四、去重数改成零，核验器会拒绝把报告传给下一步。恢复原样例后应再次通过。这个对照检查的是报告内容，无法推断上游如何决定同一交易的修订优先级。试验没有接入 NEXUS 托管接口。
