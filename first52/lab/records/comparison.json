@@ -1,0 +1,609 @@
+{
+  "bytePairs": {
+    "IDX": {
+      "distinctSplit": 240,
+      "distinctTogether": 0,
+      "equivalentSplit": 0,
+      "equivalentTogether": 24,
+      "unscored": 0
+    },
+    "M13": {
+      "distinctSplit": 224,
+      "distinctTogether": 16,
+      "equivalentSplit": 0,
+      "equivalentTogether": 24,
+      "unscored": 0
+    },
+    "M14": {
+      "distinctSplit": 224,
+      "distinctTogether": 16,
+      "equivalentSplit": 0,
+      "equivalentTogether": 24,
+      "unscored": 0
+    }
+  },
+  "claim": "behavior-on-public-fixtures",
+  "contract": "AL-R1",
+  "counts": {
+    "failed": 0,
+    "missing": 0,
+    "pass": 204,
+    "refused": 60,
+    "valid": 144
+  },
+  "eventOrder": null,
+  "externalAdmission": null,
+  "hosts": {
+    "ubuntu": {
+      "captured": 102,
+      "counts": {
+        "failed": 0,
+        "missing": 0,
+        "pass": 102,
+        "refused": 30,
+        "valid": 72
+      },
+      "environment": {
+        "arch": "x86_64",
+        "cryptography": "47.0.0",
+        "node": "v22.23.5",
+        "os": "Linux",
+        "python": "3.12.3"
+      },
+      "manifestSha256": "00411dc2fd6624ae1321f4282fc085511851b94c811ab8bef6a0116c698027bb",
+      "reports": {
+        "IDX-node": {
+          "rawPairs": {
+            "combined": [],
+            "distinctSplit": 60,
+            "distinctTogether": 0,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "IDX-python": {
+          "rawPairs": {
+            "combined": [],
+            "distinctSplit": 60,
+            "distinctTogether": 0,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M13-node": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M13-python": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M14-node": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M14-python": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        }
+      },
+      "scheduled": 102
+    },
+    "windows": {
+      "captured": 102,
+      "counts": {
+        "failed": 0,
+        "missing": 0,
+        "pass": 102,
+        "refused": 30,
+        "valid": 72
+      },
+      "environment": {
+        "arch": "AMD64",
+        "cryptography": "51.0.1",
+        "node": "v24.15.0",
+        "os": "Windows",
+        "python": "3.11.9"
+      },
+      "manifestSha256": "c4892d69f944806078117fb122c599efe4ffede0fff841ff956c9d0982d6c16e",
+      "reports": {
+        "IDX-node": {
+          "rawPairs": {
+            "combined": [],
+            "distinctSplit": 60,
+            "distinctTogether": 0,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "IDX-python": {
+          "rawPairs": {
+            "combined": [],
+            "distinctSplit": 60,
+            "distinctTogether": 0,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M13-node": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M13-python": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M14-node": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        },
+        "M14-python": {
+          "rawPairs": {
+            "combined": [
+              [
+                "SA",
+                "SD"
+              ],
+              [
+                "SA",
+                "DS"
+              ],
+              [
+                "SD",
+                "AS"
+              ],
+              [
+                "AS",
+                "DS"
+              ]
+            ],
+            "distinctSplit": 56,
+            "distinctTogether": 4,
+            "equivalentSplit": 0,
+            "equivalentTogether": 6,
+            "unscored": 0
+          },
+          "results": {
+            "A": "pass",
+            "AA": "pass",
+            "AD": "pass",
+            "AS": "pass",
+            "AX": "pass",
+            "D": "pass",
+            "DA": "pass",
+            "DD": "pass",
+            "DS": "pass",
+            "S": "pass",
+            "SA": "pass",
+            "SD": "pass",
+            "SS": "pass",
+            "X": "pass",
+            "XA": "pass",
+            "wrong-A": "pass",
+            "wrong-SA": "pass"
+          }
+        }
+      },
+      "scheduled": 102
+    }
+  },
+  "independentCustody": null,
+  "liveEffects": null,
+  "negativeBaselines": {
+    "alwaysAllowMisses": [
+      "wrong-A",
+      "wrong-SA",
+      "X",
+      "XA",
+      "AX"
+    ],
+    "constantConflictMisses": [
+      "S",
+      "A",
+      "D",
+      "SS",
+      "AA",
+      "DD"
+    ],
+    "firstOnlyMisses": [
+      "SA",
+      "SD",
+      "AS",
+      "AD",
+      "DS",
+      "DA"
+    ]
+  },
+  "operatorCount": 1,
+  "ordersByFirstTerminal": {
+    "AD": {
+      "A": 1,
+      "D": 1
+    },
+    "SA": {
+      "A": 4,
+      "S": 5
+    },
+    "SD": {
+      "D": 4,
+      "S": 5
+    }
+  },
+  "priorOutcomesKnown": true,
+  "rawRevision": "9dab9e71b9f9d0d00eae00cf529b39ec935b4091",
+  "scheduled": 204
+}

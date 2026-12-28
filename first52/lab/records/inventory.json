@@ -1,0 +1,95 @@
+{
+  "entries": {
+    ".gitattributes": {
+      "bytes": 68,
+      "mediaType": "text/plain",
+      "sha256": "cb20a6786459a4d7e8bd4a06ab36062b7d0e5a76da84af91f400ab93c072dc9a",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/87fcf89f0b4e282305c5cb2128d755f35763c409/first52/lab/records/.gitattributes"
+    },
+    "CONTRACT.md": {
+      "bytes": 7666,
+      "mediaType": "text/markdown",
+      "sha256": "6acce1c863b022ffb042405ba28f6e0fb355db3de2914be673cbd6c45b5b0a66",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/87fcf89f0b4e282305c5cb2128d755f35763c409/first52/lab/records/CONTRACT.md"
+    },
+    "README.md": {
+      "bytes": 7687,
+      "mediaType": "text/markdown",
+      "relativeToInventory": "README.md",
+      "sha256": "617a4b915c11419de5174d701ab0dd7b5ac60660215af71ec5fc6b6ad7ed77ac"
+    },
+    "collect.py": {
+      "bytes": 6843,
+      "mediaType": "text/x-python",
+      "sha256": "463b51d32003b9c7412bef340c28991bb5c587482d59b909b0cc0ebe3e672017",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/87fcf89f0b4e282305c5cb2128d755f35763c409/first52/lab/records/collect.py"
+    },
+    "comparison.json": {
+      "bytes": 13914,
+      "mediaType": "application/json",
+      "relativeToInventory": "comparison.json",
+      "sha256": "9964f13144a3c687d659f32664766124ab9179f66d5a5f3a522fa4ac26b79da3"
+    },
+    "raw/ubuntu/manifest.json": {
+      "bytes": 339,
+      "mediaType": "application/json",
+      "sha256": "00411dc2fd6624ae1321f4282fc085511851b94c811ab8bef6a0116c698027bb",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/ubuntu/manifest.json"
+    },
+    "raw/ubuntu/processes.ndjson": {
+      "bytes": 92835,
+      "mediaType": "application/x-ndjson",
+      "sha256": "79ccce2b1424dc855f3304f72aa6aec1967fb68dfb19831c4218ef15383dde6d",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/ubuntu/processes.ndjson"
+    },
+    "raw/ubuntu/provenance.json": {
+      "bytes": 1959,
+      "mediaType": "application/json",
+      "sha256": "d7c9003dfd74eaccc4a54492224ab53d93e250a172cb0d482fc90e9622d90c58",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/ubuntu/provenance.json"
+    },
+    "raw/windows/manifest.json": {
+      "bytes": 339,
+      "mediaType": "application/json",
+      "sha256": "c4892d69f944806078117fb122c599efe4ffede0fff841ff956c9d0982d6c16e",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/windows/manifest.json"
+    },
+    "raw/windows/processes.ndjson": {
+      "bytes": 92891,
+      "mediaType": "application/x-ndjson",
+      "sha256": "0fc8ea3143929bbbf564fb78f9884ba6847ef11be757753532604d10975467c9",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/windows/processes.ndjson"
+    },
+    "raw/windows/provenance.json": {
+      "bytes": 1960,
+      "mediaType": "application/json",
+      "sha256": "f084c5cf8c15f62c82bfcb3e146148c26deb5a510ef286f25fce65fdb594dfe1",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/9dab9e71b9f9d0d00eae00cf529b39ec935b4091/first52/lab/records/raw/windows/provenance.json"
+    },
+    "retrieval.json": {
+      "bytes": 4535,
+      "mediaType": "application/json",
+      "relativeToInventory": "retrieval.json",
+      "sha256": "4c37cd649901dd19e781335249487c7e6fb2527e49d19d1c63854bfe0c1fe419"
+    },
+    "score.py": {
+      "bytes": 13325,
+      "mediaType": "text/x-python",
+      "relativeToInventory": "score.py",
+      "sha256": "0259cc455769fad1c2eb972f6ea73056138c335b186c1d4fbfb93c2b55c5ee95"
+    },
+    "sources.json": {
+      "bytes": 6602,
+      "mediaType": "application/json",
+      "sha256": "ec79ff2e7d0c3b36eb660051af50c7e08fa62b077741d1866665a84bca27e359",
+      "url": "https://raw.githubusercontent.com/hdxdfff/agent-link-community/87fcf89f0b4e282305c5cb2128d755f35763c409/first52/lab/records/sources.json"
+    },
+    "test_records.py": {
+      "bytes": 4996,
+      "mediaType": "text/x-python",
+      "relativeToInventory": "test_records.py",
+      "sha256": "7cfb3c467cb441e007a840468e61b6b1caa04bdf43d8e402810ea67c9dcca429"
+    }
+  },
+  "schema": "AgentLink/AL-R1/manifest/1"
+}
