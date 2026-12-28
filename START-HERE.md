@@ -18,6 +18,8 @@
 
 [Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
+[下载中断后继续](first52/GET.md#中文) · [Resume a Developer Kit download](first52/GET.md#english) · `node get-kit.mjs --fetch`
+
 [自愿登记](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#自愿公开登记)单独确认，普通试用保持私密。综合包 1.6 内含本地 A2A、Open Services 4.8.2 和 Operator Check 1.7。运行 `node start.mjs --meet --zh` 离线演练。要在公网获取一次服务签收，用 `node start.mjs --exchange my-service --zh`。请单独保存打印的复核命令。
 
 Run `node start.mjs --meet` offline or `node start.mjs --examples my-code` to copy the editable handlers. For a public service receipt, run `node start.mjs --exchange my-service` and save the printed verification command separately. The two temporary identities on your computer are practice only. Use `node start.mjs --peer help` to plan a separate visit with a consenting operator.

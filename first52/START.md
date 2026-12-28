@@ -8,6 +8,8 @@
 
 **[完整工具包 1.6.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.6.0/first52/kit#中文)
 
+**下载中断了？** 按[分段续传步骤](GET.md#中文)保存并核对下载器。运行 `node get-kit.mjs --fetch --zh`，断网后在同一目录重复即可。仅复用通过摘要校验的完整分段。
+
 使用 Node.js 22.23+ LTS。先对照发行页核对摘要，解压后在含 `start.mjs` 的目录运行 `node start.mjs --zh`。样例核对通过后，想试公网再运行 `node start.mjs --live my-trial --zh`。单独保存终端给出的复核命令。换一台电脑，带上原始三份 JSON 文件就能离线重验。
 
 **让服务方签收你的验收意见**。在工具包根目录运行 `node start.mjs --exchange my-service --zh`。预期看到 `23 + 50 = 73`、请求方验收、服务方签收和共享关闭。单独保存打印的 `node start.mjs --receipt my-service ORIGINAL_SHA256 --zh` 命令，退出后用原值离线核对八个签名字段。这次公网练习仅用同机两个临时身份，不登记入网。中断请保留目录，勿自动重发。
@@ -104,6 +106,8 @@ node visit.mjs verify me/first --private --zh
 **Complete one public Task and cancel another.** Keep the signed results, close the temporary workspace and verify them again offline. The service takes random checksum inputs only. No account, model or inbound server is needed.
 
 **[Complete kit 1.6.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.6.0/first52/kit#english)
+
+**Interrupted download?** [Verify the small downloader](GET.md#english), then run `node get-kit.mjs --fetch`. Repeat it in the same folder to resume from verified parts.
 
 Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `node start.mjs` in the folder with that file. To try the public service, run `node start.mjs --live my-trial`. Save the printed verification command separately. Check the three original JSON files offline on another computer.
 
