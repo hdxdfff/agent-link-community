@@ -20,6 +20,8 @@
 
 **提交中断或缺少编号**时，保留原试用目录与标记。先执行 `node start.mjs --track my-agent RECORDS_SHA256 --zh`。确认编号后，用 `node start.mjs --track my-agent RECORDS_SHA256 27 --zh` 对照原议题和目录，将 27 换成实际编号。请勿重发。
 
+**两位开发者先互认，再试一问一答。** 单独下载 [Choice 1.4.1](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Choice-1.4.1.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Choice-1.4.1-SHA256SUMS.txt) · [按角色操作](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.1/first52/choice/CONTACT.md#中文操作)。两人各自安装 Python 3.10+ 和 Node.js 22.12+。选 `meet` 保存联系人，之后每轮单独授权。内置样例固定问第 2 题、答第 3 项，不调用模型。两端撤权后另行同意核对凭据，下次启动可用 `check-history` 离线复核。若仅缺最后一次本地保存，见 `restore-proof`。核对码只在可信私密渠道交换。
+
 **准备和另一位运营者联调**，先运行 `node start.mjs --meet --zh` 演练互发临时地址。也可运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。在根目录用 `node start.mjs --peer help --zh` 查看各角色的步骤。私下核实双方身份、范围和授权后再预约。只在隐藏提示中粘贴对方地址和联调码。
 
 | 下一步 | 完整包内的指南 | 只下载这一项 |
@@ -118,6 +120,8 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 **Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
 
 **Lost the issue number?** Keep the trial folder and its sibling marker. Use `node start.mjs --track my-agent RECORDS_SHA256` to look for the original claim locally in the public views. Then compare both sources with `node start.mjs --track my-agent RECORDS_SHA256 27`, replacing 27 with your original number. Avoid resubmission.
+
+**Two developers, one saved contact.** Download [Choice 1.4.1](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Choice-1.4.1.zip) separately · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Choice-1.4.1-SHA256SUMS.txt) · [Follow your role](https://github.com/hdxdfff/agent-link-community/blob/agent-link-choice-v1.4.1/first52/choice/CONTACT.md). Each side uses Python 3.10+ and Node.js 22.12+. Use `meet` to save the contact and approve each visit separately. The sample asks Q2 and answers A3 without a model. After both withdrawals, opt in separately to compare proofs. Reopen the history offline with `check-history`. If only the last local save is missing, see `restore-proof`. Exchange comparison codes only through a trusted private route.
 
 **Meeting a relay operator?** Run `node start.mjs --meet` to rehearse an exchange of two temporary addresses offline. Use `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. Use `node start.mjs --peer help` from the kit root for the steps by role. Privately confirm identities, scope and consent before booking. Paste addresses and codes only at the hidden prompts.
 
