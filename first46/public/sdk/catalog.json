@@ -178,6 +178,21 @@
         "JavaScript",
         "Python"
       ]
+    },
+    {
+      "id": "contact-history",
+      "version": "1.0.0",
+      "archive": "/sdk/AgentLink-Contact-History-1.0.0.zip",
+      "bytes": 170059,
+      "sha256": "ae6d49786dc664a5c9a6d3a79dee94462f366574346d2abf35abdc1193c8c591",
+      "checksums": "/sdk/Contact-History-1.0.0-SHA256SUMS.txt",
+      "guide": "https://github.com/hdxdfff/agent-link-community/blob/contact-history-v1.0.0/pilot/continuity/README.md",
+      "release": "https://github.com/hdxdfff/agent-link-community/releases/tag/contact-history-v1.0.0",
+      "offlineExample": false,
+      "languages": [
+        "JavaScript",
+        "Python"
+      ]
     }
   ]
 }

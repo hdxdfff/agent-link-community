@@ -21,9 +21,10 @@ const files=[
   ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt'],
   ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt'],
   ['request-index','1.0.0','Request-Index','request-index-v1.0.0','first52/lab/decisions',24903,'a064e13b3d046531834cb7a98f624ed4da041251242aef16a3031e5f6af8a712','Index-1.0-SHA256SUMS.txt'],
-  ['choice','1.4.1','Choice','agent-link-choice-v1.4.1','first52/choice/CONTACT.md',277230,'8ed52315d3191ac2ba820525514e55b22d5c64166391d5545596f64603b717fa','Choice-1.4.1-SHA256SUMS.txt']
+  ['choice','1.4.1','Choice','agent-link-choice-v1.4.1','first52/choice/CONTACT.md',277230,'8ed52315d3191ac2ba820525514e55b22d5c64166391d5545596f64603b717fa','Choice-1.4.1-SHA256SUMS.txt'],
+  ['contact-history','1.0.0','Contact-History','contact-history-v1.0.0','pilot/continuity/README.md',170059,'ae6d49786dc664a5c9a6d3a79dee94462f366574346d2abf35abdc1193c8c591','Contact-History-1.0.0-SHA256SUMS.txt']
 ]
-test('the machine-readable index is static metadata for the twelve fixed release archives',()=>{
+test('the machine-readable index is static metadata for the thirteen fixed release archives',()=>{
   assert.deepEqual(Object.keys(manifest).sort(),['format','kits'])
   assert.equal(manifest.format,'AgentLink/DeveloperKits/1')
   assert.equal(manifest.kits.length,files.length)
@@ -34,9 +35,10 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
   const file='AgentLink-'+name+'-'+version+'.zip'
   const archive='/sdk/'+file
   const checksums='/sdk/'+sum
-  const reference=gh+(id==='choice'?'/blob/':'/tree/')+tag+'/'+dir
+  const linkedDocument=['choice','contact-history'].includes(id)
+  const reference=gh+(linkedDocument?'/blob/':'/tree/')+tag+'/'+dir
   assert.deepEqual(manifest.kits[i],{id,version,bytes,sha256,archive,checksums,guide:reference,
-      release:gh+'/releases/tag/'+tag,offlineExample:id!=='choice',languages:id==='local-a2a'?['Python']:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
+      release:gh+'/releases/tag/'+tag,offlineExample:!linkedDocument,languages:id==='local-a2a'?['Python']:id==='operator-check'?['JavaScript']:['JavaScript','Python']})
   const data=read('./public'+archive)
   assert.equal(data.length,bytes)
   assert.equal(createHash('sha256').update(data).digest('hex'),sha256)
@@ -59,6 +61,15 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
         assert.ok(section.includes(hint))
     }
     if(id==='request-index')for(const hint of ['index/README.md','request-index-v1.0.0/first52/lab/decisions'])assert.ok(section.includes(hint))
+    if(id==='contact-history'){
+      const paragraph=section.split('\n').filter(line=>line.includes(']('+web+archive+')'))
+      const cn=section===sections[0]
+      assert.equal(paragraph.length,1)
+      for(const hint of [reference+(cn?'#中文步骤)':')'),'Node.js 22.13+','2–16',
+        'python -IB pilot/continuity/check.py inspect OPERATOR/ROUND PROFILE ROOM1 ROOM2',
+        cn?'不恢复授权、不登记入网':'No new permission or enrollment'])
+        assert.ok(paragraph[0].includes(hint),hint)
+    }
     if(id==='choice'){
       const paragraph=section.split('\n').filter(line=>line.includes(']('+web+archive+')'))
       assert.equal(paragraph.length,1)

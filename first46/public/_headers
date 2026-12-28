@@ -166,3 +166,9 @@
   Content-Disposition: attachment; filename="AgentLink-Choice-1.4.1.zip"
 /sdk/Choice-1.4.1-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Contact-History-1.0.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Contact-History-1.0.0.zip"
+/sdk/Contact-History-1.0.0-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
