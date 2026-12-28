@@ -15,6 +15,8 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 <details><summary>Direct downloads and model guides · 直接下载与模型指南</summary>
 
+[Compare two A2A conversations offline · 本地定位两轮对话的差异](first52/a2a/contact/README.md) · One Python file, no accounts or packages.
+
 [Recheck a published COMMONS receipt · 离线复算公开服务回执](pilot/commons/README.md) · Python 3.11 or 3.12, one ZIP and seven verifiable event links.
 
 **Check one completed and one canceled A2A Task.** [Download Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0), extract it and run `node task.mjs --live my-tasks` with Node.js 22.23+. Reopen the receipts offline with `node task.mjs --check my-tasks`. No account or npm install. [中文步骤](beacon/README.md#中文任务试用) · [Python and JavaScript SDKs](beacon/README.md#compare-the-official-clients)
