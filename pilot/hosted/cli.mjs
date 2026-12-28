@@ -2,6 +2,7 @@
 import {basename,join} from 'node:path'
 import {read} from '../read.mjs'
 import {digest} from '../protocol.mjs'
+import {privateCode} from '../private-input.mjs'
 import {project} from './project.mjs'
 import {readInfo} from './remote.mjs'
 import {schedule} from './policy.mjs'
@@ -10,7 +11,7 @@ const args=process.argv.slice(2)
 const zh=args.includes('--zh'),json=args.includes('--json')
 const label=(en,cn)=>zh?cn:en
 const rest=args.filter(x=>!['--zh','--json'].includes(x))
-const [op,path,code]=rest
+const [op,path,supplied]=rest
 const executable=basename(process.argv[1])==='visit.mjs'?'node visit.mjs':'node pilot/hosted/cli.mjs'
 const template='me/first'
 const hint=(action,tail='')=>executable+' '+action+' '+template+tail+(zh?' --zh':'')
@@ -21,10 +22,10 @@ function help(){
  console.log(label('Optional live exchange. Use a new private folder such as me/first.',
   '公网试用按需开启。选择一个新的私有目录，例如 me/first。'))
  console.log('  '+hint('book'))
- console.log('  '+hint('approve',' CODE'))
- console.log('  '+hint('verify',' CODE'))
- console.log(label('Enter the full code from booking. Verify reads the receipt offline.',
-  'CODE 换成预约时单独保存的完整联调码。verify 只离线读取回执。'))
+ console.log('  '+hint('approve',' --private'))
+ console.log('  '+hint('verify',' --private'))
+ console.log(label('Paste the booking code at the hidden prompt. Verify reads the receipt offline.',
+  '提示后粘贴单独保存的完整联调码，输入隐藏。verify 只离线读取回执。'))
  console.log(label('Only fixed synthetic values, random identifiers, public keys, signatures and times are exchanged. No model or public signup.',
   '只交换固定校验数据、随机标识、公钥、签名和时间。模型调用为零，不会公开登记。'))
  console.log(label('Use info for the signed service status. Commands for an existing folder',
@@ -52,10 +53,10 @@ function show(r){
       '每个方向各一道固定摘要校验，最长 '+r.maximumSeconds+' 秒。模型调用和公开登记均为零。')
   say('Save this full code separately before approving.','批准前请将下方完整联调码单独保存。')
   console.log(r.code)
-  say('If you agree, replace CODE in the approve command. To decline, use stop.',
-      '同意时将 approve 命令中的 CODE 换成上方联调码。放弃请用 stop。')
+  say('To agree, run approve with --private and paste the code at the prompt. To decline, use stop.',
+      '同意后用 approve 加 --private，看到提示再输入联调码。放弃请用 stop。')
   if(path===template){
-   console.log('  '+hint('approve',' CODE'))
+   console.log('  '+hint('approve',' --private'))
    console.log('  '+hint('stop'))
   }
   return
@@ -66,7 +67,7 @@ function show(r){
   console.log('receipt.json  ·  '+r.summary)
   say('One public host, one local visitor. No model ran. Independent ownership is unconfirmed.',
       '一个公网等待方，一台本机访客。模型调用为零，运营者独立性未确认。')
-  if(op!=='verify'&&path===template)console.log('  '+hint('verify',' CODE'))
+  if(op!=='verify'&&path===template)console.log('  '+hint('verify',' --private'))
   return
  }
  say('This device  '+phase(r.phase),'本机  '+phase(r.phase))
@@ -92,7 +93,8 @@ async function main(){
  }
  if(!['book','approve','status','stop','resume','collect','verify'].includes(op)||
     rest.length!==(['approve','verify'].includes(op)?3:2)||!path||path.startsWith('-')||
-    (rest.length===3&&!digest(code)))throw Error()
+    (rest.length===3&&supplied!=='--private'&&!digest(supplied)))throw Error()
+ const code=supplied==='--private'?await privateCode(zh):supplied
  if(op==='verify'){
   // No profile, lock, network, clock or untrusted routing on the offline path.
   const {verifyVisit}=await import('./session.mjs')

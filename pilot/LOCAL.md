@@ -1,6 +1,6 @@
 # Visit from a laptop
 
-[中文步骤](#中文步骤) · [Get Operator Check 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.6.0/AgentLink-Operator-Check-1.6.0.zip) · [Find a willing host](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Get Operator Check 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.7.0/AgentLink-Operator-Check-1.7.0.zip) · [Find a willing host](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **[Book the project relay](hosted/README.md)** · [单人公网测试](hosted/README.md#中文步骤) · `node visit.mjs demo` · `node visit.mjs book me/first`
 
@@ -37,31 +37,31 @@ The simulated host and local visitor should produce the same receipt with 17 sig
    node pilot/cli.mjs review ../visitor/first peer-offer.json
    ~~~
 
-5. After agreement the host substitutes the full code for `CODE`, reserves a window and permits the specific visitor to pick up its invitation. The host can quit the terminal. The host Worker must remain online.
+5. After agreement the host pastes the full code at the hidden prompt, reserves a window and permits the specific visitor to pick up its invitation. The host can quit the terminal. The host Worker must remain online.
 
    ~~~sh
-   node pilot/cli.mjs reserve ../operator/first CODE
-   node pilot/cli.mjs share-slot ../operator/first CODE
+   node pilot/cli.mjs reserve ../operator/first --private
+   node pilot/cli.mjs share-slot ../operator/first --private
    ~~~
 
 6. The visitor fetches the encrypted invitation and checks it offline. Neither command starts the two checks. Up to four signed pickups per round are allowed, including lost replies. An alternative is a private copy of the host's `slot.json`. Skip `share-slot` and `fetch-slot` in that case, and replace both invitation paths below.
 
    ~~~sh
-   node pilot/cli.mjs fetch-slot ../visitor/first CODE
-   node pilot/cli.mjs inspect ../visitor/first ../visitor/first/received-slot.json
+   node pilot/cli.mjs fetch-slot ../visitor/first --private
+   node pilot/cli.mjs inspect ../visitor/first ../visitor/first/received-slot.json --private
    ~~~
 
 7. **Only the visitor approves this step, while both still agree.** Live approval lasts 30–600 seconds and ends by the reservation deadline. The host may have revoked even if the invitation still verifies.
 
    ~~~sh
-   node pilot/cli.mjs visit ../visitor/first CODE ../visitor/first/received-slot.json 180
+   node pilot/cli.mjs visit ../visitor/first --private ../visitor/first/received-slot.json 180
    ~~~
 
 8. The host checks its own relay. Each side checks its own `receipt.json`. Look for `bothClosuresVerified: true` and matching summaries. A lone `record.json` cannot certify completion by both sides.
 
    ~~~sh
-   node pilot/cli.mjs status ../operator/first
-   node pilot/cli.mjs status ../visitor/first
+   node pilot/cli.mjs status ../operator/first --private
+   node pilot/cli.mjs status ../visitor/first --private
    ~~~
 
 ## Check the file offline
@@ -69,7 +69,7 @@ The simulated host and local visitor should produce the same receipt with 17 sig
 In the command below use the separately saved code, never a value learned from the receipt. For a live round replace the path with the receipt from your own profile. For a second machine, copy only the receipt and a verified copy of the kit by agreement.
 
 ~~~sh
-node pilot/cli.mjs receipt rehearsal/receipt.json CODE
+node pilot/cli.mjs receipt rehearsal/receipt.json --private
 ~~~
 
 Optional second implementation with Python 3.10+ and PyNaCl 1.6.2 or later in the 1.x series. Run it inside a virtual environment with that dependency. Enter the previously agreed code at the prompt. The kit contains just the offline verifier modules.
@@ -95,10 +95,10 @@ Expect `AgentLink/LocalVisit/1`, 17 signatures and two closures. The protocol de
 
 ~~~sh
 node pilot/check/visit.mjs --zh --save rehearsal
-node pilot/cli.mjs receipt rehearsal/receipt.json CODE
+node pilot/cli.mjs receipt rehearsal/receipt.json --private
 ~~~
 
-第二行把 `CODE` 换成单独保存的联调码。可用安装 PyNaCl 1.6.2 至 2.0 之前版本的 Python 3.10+ 虚拟环境执行 `python -I -B pilot/check/verify_visit.py rehearsal/receipt.json`，按提示输入原码。离线演练使用模拟等待节点，公网连接为零。
+第二行保留 `--private`，看到提示后粘贴单独保存的联调码。可用安装 PyNaCl 1.6.2 至 2.0 之前版本的 Python 3.10+ 虚拟环境执行 `python -I -B pilot/check/verify_visit.py rehearsal/receipt.json`，按提示输入原码。离线演练使用模拟等待节点，公网连接为零。
 
 ### 接入双方约定的公网节点
 
@@ -118,32 +118,32 @@ node pilot/cli.mjs receipt rehearsal/receipt.json CODE
    node pilot/cli.mjs review ../visitor/first peer-offer.json
    ~~~
 
-4. 以下 `CODE` 均替换为已核对的原码。等待方预留并开放定向领取，然后可以关闭电脑，保留节点在线。等待时间为 1 至 12 个整小时。
+4. 保留 `--private`，看到提示后再粘贴双方确认的联调码。等待方预留并开放定向领取，然后可以关闭电脑，保留节点在线。等待时间为 1 至 12 个整小时。
 
    ~~~sh
-   node pilot/cli.mjs reserve ../operator/first CODE
-   node pilot/cli.mjs share-slot ../operator/first CODE
+   node pilot/cli.mjs reserve ../operator/first --private
+   node pilot/cli.mjs share-slot ../operator/first --private
    ~~~
 
 5. 访客运行以下两行，加密领取预约、离线验签，仍未启动校验。每轮最多签发四次，丢失的响应也计入。可以改用私下传递的 `slot.json`，双方跳过 `share-slot` 与 `fetch-slot`，后续替换预约文件路径。
 
    ~~~sh
-   node pilot/cli.mjs fetch-slot ../visitor/first CODE
-   node pilot/cli.mjs inspect ../visitor/first ../visitor/first/received-slot.json
+   node pilot/cli.mjs fetch-slot ../visitor/first --private
+   node pilot/cli.mjs inspect ../visitor/first ../visitor/first/received-slot.json --private
    ~~~
 
 6. **仅当双方仍同意时，访客单独批准执行。** 允许 30 至 600 秒，且不能超过预约截止时间。旧邀请可能验签通过后仍被线上拒绝。
 
    ~~~sh
-   node pilot/cli.mjs visit ../visitor/first CODE ../visitor/first/received-slot.json 180
+   node pilot/cli.mjs visit ../visitor/first --private ../visitor/first/received-slot.json 180
    ~~~
 
 7. 等待方运行第一行，访客运行第二行。双方确认 `bothClosuresVerified: true`，再用原码核对各自的 `receipt.json`。单份 `record.json` 只证明一方结束。
 
    ~~~sh
-   node pilot/cli.mjs status ../operator/first
-   node pilot/cli.mjs status ../visitor/first
-   node pilot/cli.mjs receipt ../visitor/first/receipt.json CODE
+   node pilot/cli.mjs status ../operator/first --private
+   node pilot/cli.mjs status ../visitor/first --private
+   node pilot/cli.mjs receipt ../visitor/first/receipt.json --private
    ~~~
 
 ### 停止与恢复

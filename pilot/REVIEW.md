@@ -1,6 +1,6 @@
 # Compare a completed appointment privately
 
-[中文步骤](#中文步骤) · [Operator Check 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.6.0) · [Arrange a two-relay visit](MEET.md)
+[中文步骤](#中文步骤) · [Operator Check 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0) · [Arrange a two-relay visit](MEET.md)
 
 **You both have a receipt. Did you check the same one?** Keep the files on your own computers. Each operator can sign a 105-character line that the other can verify locally. One line travels in each direction through a private channel you already trust. This optional step sends no network requests.
 

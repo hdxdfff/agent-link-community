@@ -1,4 +1,4 @@
-"""Build Operator Check 1.6.0 offline. Input is an explicit public source list."""
+"""Build Operator Check 1.7.0 offline. Input is an explicit public source list."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -8,21 +8,21 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "AgentLink-Operator-Check-1.6.0"
-WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.6.0/"
+NAME = "AgentLink-Operator-Check-1.7.0"
+WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/"
 FILES = """
 review.mjs pilot/REVIEW.md pilot/operator-review.mjs pilot/review-session.mjs pilot/review-cli.mjs
 pilot/check/review-demo.mjs pilot/check/review-cross.mjs pilot/check/review.test.mjs pilot/check/verify_review.py
 mesh/vendor/LICENSE mesh/vendor/nacl-fast.cjs mesh/wire.mjs mesh/agent.mjs
 resident/verify.mjs resident/protocol.mjs joint/evidence.mjs
 pilot/README.md pilot/APPOINTMENT.md pilot/after-close.mjs pilot/appointment.json
-pilot/sample.json pilot/cli.mjs pilot/client.mjs pilot/files.mjs pilot/worker.mjs
+pilot/sample.json pilot/cli.mjs pilot/private-input.mjs pilot/trial-action.mjs pilot/client.mjs pilot/files.mjs pilot/worker.mjs
 pilot/read.mjs pilot/protocol.mjs pilot/ready.mjs pilot/reconcile/read.mjs
 pilot/check/README.md pilot/check/local.mjs pilot/check/records.mjs
 pilot/check/process.mjs pilot/check/rehearse.mjs pilot/check/ready.test.mjs
 pilot/check/destinations.mjs pilot/check/pickup.test.mjs pilot/pickup.mjs
-pilot/MEET.md pilot/meet.mjs pilot/meet-cli.mjs pilot/meet-store.mjs pilot/meet-client.mjs
-pilot/check/meet.mjs pilot/check/meet.test.mjs pilot/check/meet-authorization.test.mjs
+pilot/MEET.md pilot/meet.mjs pilot/meet-cli.mjs pilot/meet-store.mjs pilot/meet-client.mjs pilot/meeting-commands.mjs
+pilot/check/meet.mjs pilot/check/meet.test.mjs pilot/check/meet-authorization.test.mjs pilot/check/private-entry.test.mjs
 pilot/LOCAL.md pilot/visitor.mjs pilot/check/visit.mjs pilot/check/visitor.test.mjs
 pilot/check/verify_visit.py python/agentlink_messenger/_wire.py python/agentlink_messenger/operator_trial.py
 pilot/hosted/cli.mjs pilot/hosted/session.mjs pilot/hosted/policy.mjs pilot/hosted/remote.mjs

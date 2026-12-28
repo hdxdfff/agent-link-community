@@ -1,39 +1,10 @@
-import {createInterface} from 'node:readline'
-import {Writable} from 'node:stream'
+import {privateLines} from './private-input.mjs'
 import {must} from '../mesh/wire.mjs'
 import {reviewCommand} from './review-session.mjs'
 
-export async function input(count,zh){
- const tty=process.stdin.isTTY===true
- const prompt=second=>process.stderr.write(zh?
-  (second?'输入对方发来的单行签名，输入隐藏。\n':'输入原先核对的 64 位联调码，输入隐藏。\n'):
-  (second?'Paste the other operator’s line (hidden).\n':'Paste the original comparison code (hidden).\n'))
- if(!tty){
-  let n=0,data=''
-  for await(const chunk of process.stdin){
-   n+=chunk.length
-   must(n<=180,413)
-   data+=chunk.toString('latin1')
-  }
-  const rows=data.replace(/\r?\n$/,'').split(/\r?\n/)
-  must(rows.length===count)
-  return rows
- }
- const out=new Writable({write(_b,_e,cb){cb()}})
- const rl=createInterface({input:process.stdin,terminal:true,output:out,historySize:0,crlfDelay:Infinity})
- const rows=[]
- rl.on('SIGINT',()=>rl.close())
- try{
-  prompt(false)
-  for await(const line of rl){
-   must(line.length<=105)
-   rows.push(line)
-   if(rows.length===count)break
-   prompt(true)
-  }
-  must(rows.length===count)
-  return rows
- }finally{rl.close();out.end();process.stdin.pause()}
+export function input(count,zh){
+ must(count===1||count===2)
+ return privateLines(count===1?['code']:['code','reply'],zh)
 }
 
 const usage=zh=>zh?

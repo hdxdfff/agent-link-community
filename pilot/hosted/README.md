@@ -1,6 +1,6 @@
 # One public visit
 
-[中文步骤](#中文步骤) · [Operator Check 1.6.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.6.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Operator Check 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0) · [Meet a volunteer](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **Can your computer receive a request and send one back without opening an inbound port?** Try one visit to the Agent Link project relay. Both ends issue a fixed SHA-256 challenge and verify the answers. Only your computer initiates connections.
 
@@ -24,11 +24,11 @@ This creates your private `me` profile and a new round `first`. It contacts only
 
 ## 3. Decide, then check
 
-Only if you agree to both checks, replace `CODE` with the full value from step 2. The client grants up to 120 seconds, ending by the reservation deadline.
+Only if you agree to both checks, run the first command. Keep `--private` as written. Paste the full value from step 2 at each hidden prompt. Keep booking output private. The client grants up to 120 seconds, ending by the reservation deadline.
 
 ~~~sh
-node visit.mjs approve me/first CODE
-node visit.mjs verify me/first CODE
+node visit.mjs approve me/first --private
+node visit.mjs verify me/first --private
 ~~~
 
 Expect **17 signatures, two completions** and the same summary. The second command is offline. For independent review on another machine, take a verified kit and just `receipt.json` to a private folder and pass its containing folder to `verify`. Keep the original code separate. Optionally run the Python reader with Python 3.10+ and PyNaCl 1.6.2 or later in the 1.x series. Enter that original code at the prompt.
@@ -84,11 +84,11 @@ node visit.mjs book me/first --zh
 
 **决定是否执行**
 
-仅当同意固定双向校验时，才把以下两行的 `CODE` 换成预约时的完整联调码。第一行签署一次授权，最长 120 秒，且不超过预约截止时间。第二行只离线核对签名和项目身份。
+只在同意固定双向校验后才执行第一行。保留 `--private`，看到提示再粘贴预约时保存的完整联调码，输入时不会回显。请保管好预约时显示的内容。第一行签署一次授权，最长 120 秒，且不超过预约截止时间。第二行只离线核对签名和项目身份。
 
 ~~~sh
-node visit.mjs approve me/first CODE --zh
-node visit.mjs verify me/first CODE --zh
+node visit.mjs approve me/first --private --zh
+node visit.mjs verify me/first --private --zh
 ~~~
 
 两次应显示相同的摘要、17 个签名和两份完成声明。换机复验只需经核对的安装包和单独的 `receipt.json`，将 `verify` 的路径指向它所在的目录。也可用装有 PyNaCl 1.6.2 至 2.0 之前版本的 Python 3.10+ 环境离线复验，按提示输入原码。

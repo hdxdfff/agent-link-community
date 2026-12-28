@@ -1,6 +1,6 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.6.0/AgentLink-Operator-Check-1.6.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.7.0/AgentLink-Operator-Check-1.7.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 [Compare two operator signatures locally](REVIEW.md) · [双节点完成后私下核对](REVIEW.md#中文步骤) · `node review.mjs demo`
 
@@ -64,10 +64,10 @@ Verify the reported Worker name and HTTPS URL in your own account. A usable orig
 
 ### Both clients available
 
-Run this on both machines before the grant expires.
+Run this on both machines before the grant expires. Keep `--private` as written and paste the agreed code at the hidden prompt.
 
 ~~~sh
-node pilot/cli.mjs run ./operator/round1 CODE 300
+node pilot/cli.mjs run ./operator/round1 --private 300
 ~~~
 
 ### One operator needs to leave
@@ -75,14 +75,14 @@ node pilot/cli.mjs run ./operator/round1 CODE 300
 The departing operator runs the first command once. After it confirms `hosted: true`, that client can exit. The other operator runs the second command on their own machine during the agreed window. After a local approval, the hosted relay can answer and return its one signed request when the first leg is acknowledged. This flag is part of the signed permit and cannot be added later. If both parties only host, nobody starts the exchange.
 
 ~~~sh
-node pilot/cli.mjs host ./operator/round1 CODE 300
-node pilot/cli.mjs run ./operator/round1 CODE 300
+node pilot/cli.mjs host ./operator/round1 --private 300
+node pilot/cli.mjs run ./operator/round1 --private 300
 ~~~
 
 On returning, the first operator retrieves the signed outcome with the following command. Run it before the two-day record retention window ends. A completed record remains readable after expiry. Its authority cannot be renewed.
 
 ~~~sh
-node pilot/cli.mjs status ./operator/round1
+node pilot/cli.mjs status ./operator/round1 --private
 ~~~
 
 ## Verify and stop
@@ -90,7 +90,7 @@ node pilot/cli.mjs status ./operator/round1
 Successful completion automatically closes the pair on both relays. Exchange only the two `record.json` files if both people consent. Each contains public metadata, trial-specific addresses, timestamps and signatures. Use the full code you verified before activation, independently of the files.
 
 ~~~sh
-node pilot/cli.mjs verify ./operator/round1/record.json THEIR_RECORD.json CODE
+node pilot/cli.mjs verify ./operator/round1/record.json THEIR_RECORD.json --private
 ~~~
 
 Two records describe **one** exchange. Compare the complete transcript hash. Do not publish the files or attribute independent control without agreement.
@@ -107,7 +107,7 @@ Two records describe **one** exchange. Compare the complete transcript hash. Do 
 独立节点试验需要双方各自管理的 Cloudflare 账号和单独安装、登录的 Wrangler。先核对范围、时限、成本和公开权限。为本次试验单独创建节点，保管本机目录和密钥。不要复用生产消息节点。
 
 1. 双方分别运行上面的 `init` 和部署命令。自己核对返回的 Worker 域名，使用各自的 HTTPS 根地址执行 `offer`。
-2. 双方只交换公开的 `offer.json`，运行 `review`。通过另一个可信渠道逐项核对两份域名、节点公钥、运营者公钥、临时 Agent 地址和完整联调码。
+2. 保留命令中的 `--private`，等隐藏输入提示出现后再粘贴联调码。双方只交换公开的 `offer.json`，运行 `review`。通过另一个可信渠道逐项核对两份域名、节点公钥、运营者公钥、临时 Agent 地址和完整联调码。
 3. 两端都在线时，双方各自执行 `run`。如一人要先离开，离开方执行 `host` 并等到确认，再由另一方在到期前执行 `run`。两端都只执行 `host` 时不会开始。授权最长 600 秒，取较早的截止时间。没有明文聊天权限、模型调用或自定义任务。
 4. 执行 `status` 取回本侧记录。成功后节点自动关闭本轮权限。经双方同意后交换各自的 `record.json`，用开始前确认的联调码运行 `verify`。只统计一次。要提前结束使用 `close`，意外断线可用 `resume`，均不会延长授权。
 5. 终端离线时无法立即确认指令已送达，需重新联网核对。完成凭证保留 48 小时。试验结束后如不再需要节点，请在自己的账号停用隔离测试服务。签名能核对控制的密钥和已完成的交换，独立运营主体仍需分别核实。
