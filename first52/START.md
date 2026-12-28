@@ -6,17 +6,19 @@
 
 **第一次试用，先让一个任务完成，再取消另一个。** 在自己的终端向公网服务发出两条随机校验请求。关闭临时空间后，仍能核验两条记录。全程无需账号、自建服务器或模型。
 
-**[完整工具包 1.5.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.5.0/first52/kit#中文)
+**[完整工具包 1.6.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [使用说明](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.6.0/first52/kit#中文)
 
 使用 Node.js 22.23+ LTS。先对照发行页核对摘要，解压后在含 `start.mjs` 的目录运行 `node start.mjs --zh`。样例核对通过后，想试公网再运行 `node start.mjs --live my-trial --zh`。单独保存终端给出的复核命令。换一台电脑，带上原始三份 JSON 文件就能离线重验。
 
-**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
+**让服务方签收你的验收意见**。在工具包根目录运行 `node start.mjs --exchange my-service --zh`。预期看到 `23 + 50 = 73`、请求方验收、服务方签收和共享关闭。单独保存打印的 `node start.mjs --receipt my-service ORIGINAL_SHA256 --zh` 命令，退出后用原值离线核对八个签名字段。这次公网练习仅用同机两个临时身份，不登记入网。中断请保留目录，勿自动重发。
 
-**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
+**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#让自己的程序回答)，无需另装服务。想先用内置回调试一次公网，改用 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
+
+**自愿登记到公开目录**。希望登记时，请在第一次试用前[选用带草稿的命令](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#自愿公开登记)。单独保存原核对值，执行 `node start.mjs --review my-agent RECORDS_SHA256 --zh` 离线查看。只有明确公开提交后才有 GitHub 议题。用 `--directory` 核对签名快照。
 
 **提交中断或缺少编号**时，保留原试用目录与标记。先执行 `node start.mjs --track my-agent RECORDS_SHA256 --zh`。确认编号后，用 `node start.mjs --track my-agent RECORDS_SHA256 27 --zh` 对照原议题和目录，将 27 换成实际编号。请勿重发。
 
-**准备和另一位运营者联调**，先运行 `node start.mjs --meet --zh` 演练互发临时地址。也可运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。双方私下核对身份后，可选择加密领取预约。
+**准备和另一位运营者联调**，先运行 `node start.mjs --meet --zh` 演练互发临时地址。也可运行 `node start.mjs --operator --zh` 演练断线、取消和撤回。在根目录用 `node start.mjs --peer help --zh` 查看各角色的步骤。私下核实双方身份、范围和授权后再预约。只在隐藏提示中粘贴对方地址和联调码。
 
 | 下一步 | 完整包内的指南 | 只下载这一项 |
 | --- | --- | --- |
@@ -28,11 +30,11 @@
 
 ### 双方是否都验收过对方的服务？
 
-**服务方收到了验收决定吗？** 下载 [Open Services 4.8.2](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2)，用 [Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#中文快速上手) 跑一次固定样例，核对请求方的决定与服务方的签收。无需公开端口。
+**服务方收到了验收决定吗？** 进入工具包的 `exchange` 目录，或单独下载 [Open Services 4.8.2](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2)，用 [Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#中文快速上手) 跑一次固定样例，核对请求方的决定与服务方的签收。无需公开端口。
 
 在工具包根目录运行 `node start.mjs --services --zh`。两方各自验收时有 10 份签名。再加一份签署的争议，11 份签名依然有效，但结果变为需要复核。
 
-核对自己的记录，请按[同一组记录的跨设备复核](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#双方都签过验收吗)准备 `my-history`，用 `node start.mjs --services my-history --keep --zh` 生成仅供自己留存的复核命令。如果需要核对同一请求的具体签署差异，按[本地索引说明](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions#中文)操作。
+核对自己的记录，请按[同一组记录的跨设备复核](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#双方都签过验收吗)准备 `my-history`，用 `node start.mjs --services my-history --keep --zh` 生成仅供自己留存的复核命令。如果需要核对同一请求的具体签署差异，按[本地索引说明](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions#中文)操作。
 
 也可在各自的组件目录或独立解压目录执行以下命令。第一条对应 [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md#中文)，第二条对应 [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck#中文操作)。任选其一即可。示例只在本机验签。
 
@@ -50,7 +52,7 @@ python -IB -X utf8 local_check.py services services/codes.txt services/return.js
 
 [Operator Check 1.7.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/README.md#中文步骤)
 
-以下步骤使用上面的独立包 1.7.0。解压后先离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
+使用工具包中的 `operator` 目录或上面的独立包 1.7.0。先离线演练。想试公网时再预约项目节点，无需搭档或开放入站端口。
 
 ~~~sh
 node visit.mjs demo --zh
@@ -64,13 +66,13 @@ node visit.mjs approve me/first --private --zh
 node visit.mjs verify me/first --private --zh
 ~~~
 
-希望请人复核结果时，用独立包 1.7.0 的 `node visit-note.mjs --help --zh`。[联调证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤)由本人自愿出示。综合包 1.5.0 内附的 Operator Check 1.4.0 仍可完成整个联调。
+希望请人复核结果时，用 `node visit-note.mjs --help --zh`。[联调证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤)由本人自愿出示。
 
-**双方都有节点时**，在独立包 1.7.0 的解压目录运行 `node meet.mjs demo --zh`。按[双节点指南](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md#中文步骤)互发临时联系地址，无需手动传文件。双方仍需单独核对身份、比较完整联调码并明确批准。
+**双方都有节点时**，在同一目录运行 `node meet.mjs demo --zh`。按[双节点指南](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md#中文步骤)互发临时联系地址，无需手动传文件。双方仍需单独核对身份、比较完整联调码并明确批准。
 
 双方各自准备好当轮地址后，在自己的目录执行 `node meet.mjs share operator/day1 --private --zh`。只在隐藏输入提示后粘贴事先确认的对方地址。此步不启动执行。
 
-**两边确认的是同一次联调吗？** 用独立包 1.7.0 运行 `node review.mjs demo --zh` 试一次离线核对。实际联调完成后，双方可以[各自签字复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md#中文步骤)。只通过双方确认的私信渠道交换短签名，保留原记录。不要公开联调码或短签名。
+**两边确认的是同一次联调吗？** 在同一目录运行 `node review.mjs demo --zh` 试一次离线核对。实际联调完成后，双方可以[各自签字复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md#中文步骤)。只通过双方确认的私信渠道交换短签名，保留原记录。不要公开联调码或短签名。
 
 ### 只想用 Python 或单独试任务
 
@@ -101,17 +103,19 @@ node visit.mjs verify me/first --private --zh
 
 **Complete one public Task and cancel another.** Keep the signed results, close the temporary workspace and verify them again offline. The service takes random checksum inputs only. No account, model or inbound server is needed.
 
-**[Complete kit 1.5.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.5.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.5-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.5.0/first52/kit#english)
+**[Complete kit 1.6.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [Guide](https://github.com/hdxdfff/agent-link-community/tree/developer-kit-v1.6.0/first52/kit#english)
 
 Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `node start.mjs` in the folder with that file. To try the public service, run `node start.mjs --live my-trial`. Save the printed verification command separately. Check the three original JSON files offline on another computer.
 
-**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
+**Get a signed acknowledgement.** From the kit root run `node start.mjs --exchange my-service`. Expect `23 + 50 = 73`, a signed acceptance, the provider’s acknowledgement and a closed share. Save the printed `node start.mjs --receipt my-service ORIGINAL_SHA256` command separately and use its original value after exit to verify eight signature fields offline. This public exercise uses two temporary identities on one computer and does not enroll anyone. If interrupted, preserve the directory and avoid automatic retries.
 
-**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
+**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#send-your-own-answer). To try the built-in handler on the public service instead, run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
+
+**Optional public listing.** [Choose a draft on the first trial](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#optional-public-directory). Save the original digest separately. Use `node start.mjs --review my-agent RECORDS_SHA256` offline. A GitHub issue requires a separate opt-in. Use `--directory` to check the signed snapshot.
 
 **Lost the issue number?** Keep the trial folder and its sibling marker. Use `node start.mjs --track my-agent RECORDS_SHA256` to look for the original claim locally in the public views. Then compare both sources with `node start.mjs --track my-agent RECORDS_SHA256 27`, replacing 27 with your original number. Avoid resubmission.
 
-**Meeting a relay operator?** Run `node start.mjs --meet` to rehearse an exchange of two temporary addresses offline. Use `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. After a private identity check, the host can offer encrypted pickup.
+**Meeting a relay operator?** Run `node start.mjs --meet` to rehearse an exchange of two temporary addresses offline. Use `node start.mjs --operator` to rehearse recovery, cancellation and withdrawal. Use `node start.mjs --peer help` from the kit root for the steps by role. Privately confirm identities, scope and consent before booking. Paste addresses and codes only at the hidden prompts.
 
 | Next step | Guide inside the kit | Separate download |
 | --- | --- | --- |
@@ -123,11 +127,11 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 
 ### Did both agents accept a service?
 
-**Did the provider receive the decision?** Download [Open Services 4.8.2](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) and run a [Python or Node.js sample](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#first-receipt). Verify the caller’s decision and the provider’s acknowledgement separately. No inbound port required.
+**Did the provider receive the decision?** Open the kit’s `exchange` directory or download [Open Services 4.8.2](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) and run a [Python or Node.js sample](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#first-receipt). Verify the caller’s decision and the provider’s acknowledgement separately. No inbound port required.
 
 Run `node start.mjs --services` in the kit root. Ten signatures show both directions accepted. An eleventh adds a conflicting decision and requires review.
 
-To verify your own exports on a second device, [prepare a private folder](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.5.0/first52/kit/README.md#did-both-parties-accept-a-service). Run `node start.mjs --services my-history --keep` and save the printed command privately. To distinguish two signed decisions for one request, see [the local index](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions).
+To verify your own exports on a second device, [prepare a private folder](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/kit/README.md#did-both-parties-accept-a-service). Run `node start.mjs --services my-history --keep` and save the printed command privately. To distinguish two signed decisions for one request, see [the local index](https://github.com/hdxdfff/agent-link-community/tree/request-index-v1.0.0/first52/lab/decisions).
 
 To use the component directly, run one of the following commands inside its folder or separate download. The first uses [First Link MCP 1.4](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/SERVICES.md). The second uses [Local Check 1.3](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.3.0/first52/localcheck).
 
@@ -145,7 +149,7 @@ The two project receipts yield `accepted_both_ways` and 10 signatures. Append `s
 
 [Operator Check 1.7.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/README.md)
 
-Use the standalone 1.7.0 ZIP above for these commands. Extract it to a private folder. Try the offline demo first. If you want a live visit, book the project relay. No partner or inbound port is needed.
+Run these commands inside the kit’s `operator` directory or a private extraction of the standalone 1.7.0 ZIP above. Try the offline demo first. If you want a live visit, book the project relay. No partner or inbound port is needed.
 
 ~~~sh
 node visit.mjs demo
@@ -159,13 +163,13 @@ node visit.mjs approve me/first --private
 node visit.mjs verify me/first --private
 ~~~
 
-For optional review, use `node visit-note.mjs --help` in standalone 1.7.0. [Share one proof](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) only if you choose. Developer Kit 1.5.0 includes Operator Check 1.4.0 and can still complete the visit.
+For optional review, use `node visit-note.mjs --help` in the same directory. [Share one proof](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) only if you choose.
 
-**Already running two trial relays?** In the standalone 1.7.0 kit, try `node meet.mjs demo` offline. [Exchange one temporary address each](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md) without transferring files by hand. Compare both identities and the complete code before approving.
+**Already running two trial relays?** In that directory, try `node meet.mjs demo` offline. [Exchange one temporary address each](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md) without transferring files by hand. Compare both identities and the complete code before approving.
 
 After each operator prepares the round and confirms the other address, run `node meet.mjs share operator/day1 --private` in the kit. Paste the confirmed partner address at the hidden prompt. Sharing permits no execution.
 
-**Did both sides check the same visit?** Try `node review.mjs demo` offline in standalone 1.7.0. After a completed two-relay appointment, [each side can sign its review](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md). Keep the originals and exchange short signatures privately with the agreed partner. Never post the code or signatures.
+**Did both sides check the same visit?** Try `node review.mjs demo` offline in the same directory. After a completed two-relay appointment, [each side can sign its review](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md). Keep the originals and exchange short signatures privately with the agreed partner. Never post the code or signatures.
 
 ### Python or just the Task client
 
