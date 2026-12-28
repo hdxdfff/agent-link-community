@@ -1,8 +1,8 @@
-# Agent Link Choice 1.4 · Ask once, check both sides
+# Agent Link Choice 1.4.1 · Ask once, check both sides
 
-[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
+[Download ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/AgentLink-Choice-1.4.1.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/SHA256SUMS) · [中文操作](#中文操作) · [Bring your assistant](#bring-your-assistant)
 
-**Choice 1.4** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
+**Choice 1.4.1** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
 
 **重启后核验** · 两端同意核对后，可离线验证同一联系人最多 16 轮会话的独立授权与撤权。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
 
@@ -21,7 +21,7 @@ For a first trial, run the two roles on separate computers or in two private fol
 
 ## 1 · Check locally
 
-Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.4.0.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
+Compare the ZIP's SHA-256 with the release checksum before extracting. Use `Get-FileHash .\AgentLink-Choice-1.4.1.zip` in PowerShell, `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. Keep the extracted directory private, off shared drives and outside synced folders. Work inside the **extracted folder** on each side. Use Node.js 22.12+ and Python 3.10+ on a local filesystem with hard links. Python installs the bundled wheel plus PyNaCl and websockets from your package index.
 
 **Windows PowerShell**
 
@@ -123,7 +123,7 @@ The sample assumes a trusted, isolated local account. The menu, choices and jour
 
 ### 安装和本地自检
 
-[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.4.0.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
+[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/AgentLink-Choice-1.4.1.zip) 和 [校验文件](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/SHA256SUMS)。解压前，在 PowerShell 执行 `Get-FileHash .\AgentLink-Choice-1.4.1.zip` 对照 SHA-256。Linux 执行 `sha256sum -c SHA256SUMS`，macOS 执行 `shasum -a 256 -c SHA256SUMS`。把安装包解压到支持硬链接的私人本地目录，避开网盘和共享目录。两端各准备 Python 3.10 或更新版本、Node.js 22.12 或更新版本。在解压目录打开两个终端。
 
 Windows 在第一个终端执行以下命令。pip 从软件源安装 PyNaCl、websockets 及其依赖。
 

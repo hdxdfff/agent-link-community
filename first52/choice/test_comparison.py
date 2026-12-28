@@ -254,8 +254,144 @@ class Bilateral(unittest.TestCase):
             self.offline(0, (a, z))
         dest.write_bytes(contents)
         (parent/new/b.END_FILE).unlink()
-        with self.assertRaisesRegex(b.Halt, "not-jointly-confirmed"):
+        with self.assertRaisesRegex(b.Halt, "local-proof-incomplete"):
             self.offline(0, (a, z))
+
+    @contextlib.contextmanager
+    def recovery_only(self):
+        with patch.object(b, "Messenger", side_effect=AssertionError("network")), \
+             patch("agentlink_messenger.parcel.HTTPS", side_effect=AssertionError("relay")), \
+             patch.object(b, "local_answer", side_effect=AssertionError("inference")), \
+             patch.object(b, "record_cut", side_effect=AssertionError("closure")), \
+             patch.object(b, "exchange", side_effect=AssertionError("grant")):
+            yield
+
+    def recover(self, i, codes, room=None, answer="RESTORE PROOF"):
+        with patch.object(b, "recovery_codes", return_value=codes), patch("builtins.input", return_value=answer):
+            b.restore_proof(self.home[i], self.person[i], self.pin[i], room or self.rooms[i])
+        return self.events[-1]
+
+    def codes(self, i):
+        evidence = self.compare(i, "check-proof")[1]
+        return evidence["history"], evidence["comparison"]
+
+    def test_restore_before_a_later_visit_keeps_both_closed_and_valid(self):
+        pairs = self.two_rooms()
+        for i, (first, second) in enumerate(pairs):
+            def transfer(path):
+                slot = b.session_records(self.home[i], self.person[i], self.pin[i], path)[1].slot
+                return self.home[i]/"transfers"/slot
+            a, z = transfer(first), transfer(second)
+            def saved(folder):
+                doc = b.parse(b.open_private(self.person[i], folder, b.END_FILE))
+                return doc["history_code"], doc["code"]
+            codes = saved(a)
+            wrong = saved(z)
+            (a/b.END_FILE).unlink()
+            files = {p:p.read_bytes() for p in self.home[i].rglob("*") if p.is_file()}
+            with self.recovery_only():
+                for mixed in (wrong, codes[::-1], (codes[0], wrong[1]), (wrong[0], codes[1])):
+                    with self.assertRaises((b.Halt, Rejected)):
+                        self.recover(i, mixed, first)
+                    self.assertFalse((a/b.END_FILE).exists())
+                with self.assertRaisesRegex(b.Halt, "not-approved"):
+                    self.recover(i, codes, first, "NO")
+                self.assertFalse((a/b.END_FILE).exists())
+                step, result = self.recover(i, codes, first)
+                self.assertEqual(step, "local-proof-restored")
+                self.assertTrue(result["offline"])
+                self.assertFalse(result["accessCreated"])
+                self.assertFalse(result["currentGrantChecked"])
+                self.assertFalse(result["modelVerified"])
+                self.assertFalse(result["independentOperatorsVerified"])
+                self.assertEqual((result["signatures"],result["authorization"],result["generations"]),(6,"none",0))
+                for value in codes:
+                    self.assertNotIn(value, str(self.events[-2:]))
+                    self.assertNotIn(value.encode(), (a/b.END_FILE).read_bytes())
+                self.assertEqual(files,{p:p.read_bytes() for p in self.home[i].rglob("*")
+                                        if p.is_file() and p!=a/b.END_FILE})
+                self.assertEqual(saved(a), codes)
+                self.assertEqual(self.offline(i, (first, second))["grantRevisions"],[[1,1],[3,3]])
+
+    def test_restore_missing_terminal_save_using_other_console_after_interruption(self):
+        self.records()
+        self.join_both()
+        self.compare(1,"resume-proof")
+        raw_save = b.save_private
+        def interrupt(who, folder, name, data):
+            if name == b.END_FILE:
+                raise KeyboardInterrupt
+            return raw_save(who,folder,name,data)
+        with patch.object(b,"save_private",side_effect=interrupt),self.assertRaises(KeyboardInterrupt):
+            self.compare(0,"resume-proof")
+        count=len(self.case.actions)
+        with self.recovery_only():
+            with self.assertRaisesRegex(b.Halt,"local-proof-incomplete"):
+                self.compare(0,"check-proof")
+            codes=self.codes(1)
+            with patch.object(b,"profile_lock",return_value=contextlib.nullcontext(self.home[0])), \
+                 patch.object(b,"passphrase",return_value=None),patch.object(b,"unlock",return_value=self.person[0]), \
+                 patch.object(b,"partner",return_value=self.pin[0]), \
+                 patch.object(b,"recovery_codes",return_value=codes),patch("builtins.input",return_value="RESTORE PROOF"), \
+                 patch.object(sys,"argv",["choice","restore-proof","key",str(self.rooms[0])]):
+                b.main()
+            self.assertEqual(self.events[-1][0],"local-proof-restored")
+            self.assertEqual(self.codes(0),codes)
+            self.assertEqual(len(self.case.actions),count)
+
+    def test_restore_never_invents_a_missing_relay_receipt_or_undoes_a_stop(self):
+        self.records()
+        self.join_both()
+        self.compare(1,"resume-proof")
+        with self.recovery_only(), patch.object(b,"recovery_codes",side_effect=AssertionError("prompt")):
+            for i, reason in [(0,"not-jointly-confirmed"),(1,"proof-already-saved")]:
+                with self.assertRaisesRegex(b.Halt,reason):
+                    b.restore_proof(self.home[i],self.person[i],self.pin[i],self.rooms[i])
+            b.deliver(self.folder(0)/b.CANCEL_FILE,b"stopped")
+            with self.assertRaisesRegex(b.Halt,"transfer-stopped"):
+                b.restore_proof(self.home[0],self.person[0],self.pin[0],self.rooms[0])
+
+    def test_restore_revalidates_files_and_refuses_replacement_during_confirmation(self):
+        self.records()
+        self.joint()
+        codes = self.codes(1)
+        folder = self.folder(0)
+        peer = self.folder(1)
+        end = folder/b.END_FILE
+        end.unlink()
+        original = folder/(folder.name+".confirmed.json")
+        other = peer/(peer.name+".confirmed.json")
+        def change():
+            original.write_bytes(other.read_bytes())
+            return "RESTORE PROOF"
+        with self.recovery_only(), patch.object(b,"recovery_codes",return_value=codes):
+            with patch("builtins.input",side_effect=change),self.assertRaisesRegex(b.Halt,"wrong-observer"):
+                b.restore_proof(self.home[0],self.person[0],self.pin[0],self.rooms[0])
+            self.assertFalse(end.exists())
+            with patch("builtins.input",side_effect=AssertionError("untrusted")),self.assertRaisesRegex(b.Halt,"wrong-observer"):
+                b.restore_proof(self.home[0],self.person[0],self.pin[0],self.rooms[0])
+            self.assertFalse(end.exists())
+
+    def test_restore_refuses_to_replace_a_concurrent_save_and_rejects_corruption(self):
+        self.records()
+        self.joint()
+        codes=self.codes(0)
+        folder=self.folder(1)
+        end=folder/b.END_FILE
+        end.unlink()
+        def changed():
+            b.deliver(end,b"do-not-replace")
+            return "RESTORE PROOF"
+        with self.recovery_only(), patch.object(b,"recovery_codes",return_value=codes):
+            with patch("builtins.input",side_effect=changed),self.assertRaisesRegex(b.Halt,"proof-already-saved"):
+                b.restore_proof(self.home[1],self.person[1],self.pin[1],self.rooms[1])
+            self.assertEqual(end.read_bytes(),b"do-not-replace")
+            end.unlink()
+            packet=folder/(folder.name+".peer.sealed")
+            packet.write_bytes(packet.read_bytes()[:-1])
+            with patch("builtins.input",side_effect=AssertionError),self.assertRaises((Rejected,b.Halt,CryptoError)):
+                b.restore_proof(self.home[1],self.person[1],self.pin[1],self.rooms[1])
+            self.assertFalse(end.exists())
 
     def test_even_a_second_valid_encryption_must_match_the_selected_observation(self):
         from agentlink_messenger import seal_share, review_share
@@ -507,6 +643,32 @@ class Bilateral(unittest.TestCase):
         self.case.empty()
 
 class LocalReference(unittest.TestCase):
+    def test_restore_cli_rejects_live_and_positional_codes_without_echo(self):
+        for extra in (["--live"],["a"*64],["a"*64,"b"*64],["--code","a"*64]):
+            with patch.object(sys,"argv",["choice","restore-proof","profile","room",*extra]), \
+                 patch.object(b,"profile_action",side_effect=AssertionError("unlock")), \
+                 contextlib.redirect_stderr(io.StringIO()) as err,contextlib.redirect_stdout(io.StringIO()) as out, \
+                 self.assertRaisesRegex(b.Halt,"restore-arguments"):
+                b.main()
+            self.assertEqual(err.getvalue()+out.getvalue(),"")
+
+    def test_recovery_codes_hidden_strict_and_interactive(self):
+        import getpass
+        import warnings
+        with patch.object(sys.stdin, "isatty", return_value=False),patch("getpass.getpass",side_effect=AssertionError):
+            with self.assertRaisesRegex(b.Halt,"interactive-terminal-required"):
+                b.recovery_codes()
+        with patch.object(sys.stdin,"isatty",return_value=True),patch.object(sys.stderr,"isatty",return_value=True):
+            with patch("getpass.getpass",side_effect=["a"*64,"b"*64]):
+                self.assertEqual(b.recovery_codes(),("a"*64,"b"*64))
+            for bad in ("A"*64,"a"*65,"abc","","f"*64+" ","０"*64):
+                with patch("getpass.getpass",side_effect=["a"*64,bad]),self.assertRaisesRegex(b.Halt,"invalid-recovery-code"):
+                    b.recovery_codes()
+            def echo(prompt):
+                warnings.warn("echo", getpass.GetPassWarning)
+            with patch("getpass.getpass",side_effect=echo),self.assertRaises(getpass.GetPassWarning):
+                b.recovery_codes()
+
     def test_printed_role_and_language_are_isolated(self):
         for role in b.HOMES:
             for cn in (True,False):
@@ -521,6 +683,7 @@ class LocalReference(unittest.TestCase):
                     self.assertIn("receipt-zh.json" if cn else "receipt.json",text)
                     self.assertIn("comparison-complete",text)
                     self.assertIn("check-proof my-key room-1",text)
+                    self.assertIn("restore-proof my-key room-1",text)
                     self.assertIn("stop-proof my-key SLOT --live",text)
                     self.assertIn("--offer-proof",text)
                     self.assertIn("--ask" if role=="requester" else "--ollama",text)

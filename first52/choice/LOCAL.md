@@ -1,8 +1,8 @@
 # One question, two public relays, one local model
 
-[中文操作](#中文操作) · [Choice 1.4.0 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS)
+[中文操作](#中文操作) · [Choice 1.4.1 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/AgentLink-Choice-1.4.1.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/SHA256SUMS)
 
-**Choice 1.4** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
+**Choice 1.4.1** · Check up to 16 sessions with one saved contact offline. Each session needs a separate grant and a completed bilateral comparison. The local command reference is in the client. After installation, run the line for your role. Add `--zh` for Chinese. Windows uses `.\env\Scripts\python.exe` in place of `./env/bin/python`.
 
 **重启后核验** · 两端同意核对后，可离线验证同一联系人最多 16 轮会话的独立授权与撤权。安装后按本端角色查看命令，加 `--zh` 显示中文。帮助命令完全离线。
 
@@ -47,7 +47,7 @@ Doctor reads local model metadata only. Check the full model digest and all thre
 ./env/bin/python -IB -X utf8 agent_link_pair.py verify CODE trial/verified
 ```
 
-A verified pair means that the approved turn and both subsequent withdrawals match. It does not certify an operator, a model, the answer, a new contact or current access. The trial creates **no public listing**. To volunteer a public listing, follow the [separate opt-in process in the First Link guide](https://github.com/hdxdfff/agent-link-community/tree/agent-link-choice-v1.4.0/first52).
+A verified pair means that the approved turn and both subsequent withdrawals match. It does not certify an operator, a model, the answer, a new contact or current access. The trial creates **no public listing**. To volunteer a public listing, follow the [separate opt-in process in the First Link guide](https://github.com/hdxdfff/agent-link-community/tree/agent-link-choice-v1.4.1/first52).
 
 ## Two people
 
@@ -76,7 +76,7 @@ If interrupted, keep the room. A marked attempt can be uncertain. There is no in
 
 准备 Python 3.10 以上版本和本机 Ollama。在运行 Python 的系统中确认 `ollama list` 能看到本地模型，服务监听 `127.0.0.1:11434`。示例用 `qwen3:8b`。其他模型须支持结构化输出，请把命令中的模型名和标签一并替换。在 Ollama 服务端启用[仅本地模式](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)，确认后再开始。工具不会下载模型。没有模型也可先[核对一笔八签交换](https://agent-link-first.agentlink-lab.workers.dev/#apply)。
 
-[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/AgentLink-Choice-1.4.0.zip)，核对[文件摘要](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/SHA256SUMS)，解压到私有目录。在解压出来的文件夹内打开终端。只需 Python，无需安装 Node.js。安装包带有 SDK，pip 可能会从你配置的源获取 PyNaCl 和 websockets。
+[下载 ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/AgentLink-Choice-1.4.1.zip)，核对[文件摘要](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.1/SHA256SUMS)，解压到私有目录。在解压出来的文件夹内打开终端。只需 Python，无需安装 Node.js。安装包带有 SDK，pip 可能会从你配置的源获取 PyNaCl 和 websockets。
 
 **Windows PowerShell**
 

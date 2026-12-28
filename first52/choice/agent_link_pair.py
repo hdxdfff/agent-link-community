@@ -1126,12 +1126,11 @@ def checked_revisions(review, proof, signed):
     return revisions
 
 
-def preserve_comparison(identity, pin, records, review, folder, result=None, *, history=False):
+def validate_comparison(identity, pin, records, review, folder, result=None, *, history=False):
     """Check the decrypted proof and the local relay observation against each other."""
     from agentlink_messenger import check_relay, match_share
     from agentlink_messenger.parcel import _hash
-    online = result is not None
-    need(not (online and history))
+    need(result is None or not history)
     available(folder)
     sealed = local(folder/(review.slot+".peer.sealed"), binary=True, cap=121000)
     matched = match_share(identity, *records, sealed, expected_peer_fingerprint=pin.fingerprint)
@@ -1157,11 +1156,78 @@ def preserve_comparison(identity, pin, records, review, folder, result=None, *, 
     revisions = checked_revisions(review, records[1], signed)
     if history:
         return revisions
-    if online and not os.path.lexists(folder/END_FILE):
-        save_private(identity, folder, END_FILE, encode(dict(code=outcome["code"], history_code=matched.code)))
     return dict(history=matched.code, comparison=outcome["code"], signatures=outcome["signatures"],
                 turns=matched.turns, authorization="none", modelVerified=False,
                 independentOperatorsVerified=False, currentGrantChecked=False)
+
+
+def preserve_comparison(identity, pin, records, review, folder, result):
+    """Only a completed transfer or explicitly supplied independent codes can enter here."""
+    need(result is not None, "missing-comparison")
+    checked = validate_comparison(identity, pin, records, review, folder, result)
+    save_private(identity, folder, END_FILE, encode(dict(
+        code=checked["comparison"], history_code=checked["history"])))
+    return checked
+
+
+def local_receipts(folder):
+    return all(os.path.lexists(folder/name) for name in (
+        PLAN_FILE, folder.name+".peer.sealed", folder.name+".confirmed.json"))
+
+
+def require_final(folder):
+    if not os.path.lexists(folder/END_FILE):
+        raise Halt("local-proof-incomplete" if local_receipts(folder) else "not-jointly-confirmed")
+
+
+def recovery_codes():
+    """Never derive the trusted codes from the receipt being repaired."""
+    import getpass
+    import warnings
+    need(sys.stdin.isatty() and sys.stderr.isatty(), "interactive-terminal-required")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        values = []
+        for name in ("history", "comparison"):
+            value = getpass.getpass("Independent " + name + " (64 lowercase hex, hidden): ")
+            need(re.fullmatch("[0-9a-f]{64}", value), "invalid-recovery-code")
+            values.append(value)
+    return tuple(values)
+
+
+def restore_proof(base, identity, pin, room):
+    """Repair one missing encrypted end record offline. Nothing can be overwritten or re-sent."""
+    require_version()
+    records, review = session_records(base, identity, pin, room)
+    try:
+        folder = relay_dir(base, review.slot)
+    except FileNotFoundError:
+        raise Halt("not-jointly-confirmed") from None
+    def ready():
+        available(folder)
+        need(not os.path.lexists(folder/END_FILE), "proof-already-saved")
+        need(local_receipts(folder), "not-jointly-confirmed")
+    ready()
+    print("Use history and comparison saved separately from the completed session, or obtained privately "
+          "from the verified peer's check-proof. Never use values from the file being checked.\n"
+          "只用当时另存的两项核对码，或通过独立可信渠道向原联系人核对其 check-proof 结果。"
+          "不要从待核验文件取值。", flush=True)
+    history, comparison = recovery_codes()
+    selected = dict(code=comparison, history_code=history)
+    validate_comparison(identity, pin, records, review, folder, selected)
+    notify("restore-preview", role=review.role, closedRevision=review.withdrawn_revision+1,
+           offline=True, accessCreated=False, generations=0)
+    prompt("RESTORE PROOF", "Type RESTORE PROOF to save only the missing local record. "
+           "仅补存本机缺失的加密记录，输入 RESTORE PROOF 确认。")
+    # The terminal may have been waiting. Reopen all selected records under the same profile lock.
+    ready()
+    need(session_records(base, identity, pin, room) == (records, review), "selection-changed")
+    preserve_comparison(identity, pin, records, review, folder, selected)
+    saved = validate_comparison(identity, pin, records, review, folder)
+    need(saved["comparison"] == comparison and saved["history"] == history, "selection-changed")
+    notify("local-proof-restored", offline=True, signatures=saved["signatures"],
+           accessCreated=False, generations=0, authorization="none", currentGrantChecked=False,
+           modelVerified=False, independentOperatorsVerified=False)
 
 
 def check_history(base, identity, pin, rooms):
@@ -1183,8 +1249,8 @@ def check_history(base, identity, pin, rooms):
         except FileNotFoundError:
             raise Halt("not-jointly-confirmed") from None
         available(folder)
-        need(os.path.lexists(folder/END_FILE), "not-jointly-confirmed")
-        revisions = preserve_comparison(identity, pin, records, review, folder, history=True)
+        require_final(folder)
+        revisions = validate_comparison(identity, pin, records, review, folder, history=True)
         if sequence:
             previous = sequence[-1]
             need(all(y >= x+2 for x, y in zip(previous, revisions)), "history-order")
@@ -1230,8 +1296,8 @@ def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5,
     if action == "check-proof":
         folder = relay_dir(base, review.slot)
         available(folder)
-        need(os.path.lexists(folder / END_FILE), "not-jointly-confirmed")
-        return notify("comparison-verified", offline=True, **preserve_comparison(
+        require_final(folder)
+        return notify("comparison-verified", offline=True, **validate_comparison(
             identity, pin, records, review, folder))
     notify("review-proof", slot=review.slot, role=review.role, approval=review.approval,
            peer=review.peer_fingerprint, closedRevision=review.withdrawn_revision+1,
@@ -1244,7 +1310,7 @@ def compare_action(base, identity, pin, room, action, *, attempts=9, interval=5,
     folder = relay_dir(base, review.slot, create=action == "share-proof")
     available(folder)
     if os.path.lexists(folder/END_FILE):
-        return notify("comparison-verified", offline=True, **preserve_comparison(
+        return notify("comparison-verified", offline=True, **validate_comparison(
             identity, pin, records, review, folder))
     first = action == "share-proof"
     need(first == (not os.path.lexists(folder/PLAN_FILE)), "resume-existing-plan" if first else "plan-required")
@@ -1345,6 +1411,8 @@ def profile_action(args):
         previous = checkpoint(base, identity, pin)
         if args.action == "check-history":
             return check_history(base, identity, pin, args.rooms)
+        if args.action == "restore-proof":
+            return restore_proof(base, identity, pin, args.room)
         if args.action in ("share-proof", "review-proof", "resume-proof", "check-proof", "stop-proof"):
             if args.action in ("share-proof", "resume-proof", "stop-proof"):
                 need(args.live is True, "live-required")
@@ -1585,8 +1653,8 @@ def show_guide(role, chinese=False):
         print(zh if chinese else english)
     def example(suffix):
         print("  " + prefix + suffix)
-    say("Choice 1.4  /  " + role + "  /  Local examples only",
-        "Choice 1.4  /  " + ("应答端" if local else "发问端") + "  /  仅显示本地示例")
+    say("Choice 1.4.1  /  " + role + "  /  Local examples only",
+        "Choice 1.4.1  /  " + ("应答端" if local else "发问端") + "  /  仅显示本地示例")
     say("Use your own terminal in the extracted folder. Choose a private directory and a non-sensitive example.",
         "在解压后的本机私有目录操作。双方各用一个终端，只使用非敏感样例。")
     if local:
@@ -1627,6 +1695,9 @@ def show_guide(role, chinese=False):
     say("After a second approved session with joint receipts, check both rooms offline in grant order.",
         "再次授权并核对另一轮凭证后，可按授权顺序离线复核两个房间。")
     example("check-history my-key room-1 room-2")
+    say("Only for local-proof-incomplete, use two independent codes in a private terminal. No network.",
+        "仅当提示 local-proof-incomplete 且有两项独立核对码时，在私有终端离线恢复。")
+    example("restore-proof my-key room-1")
     say("For a pending comparison, resume within 30 minutes or stop using the original slot.",
         "尚在等待时可在有效期内继续原计划，最长 30 分钟。也可用原编号停止。")
     example("resume-proof my-key room-1 --live")
@@ -1639,6 +1710,10 @@ def show_guide(role, chinese=False):
 
 
 def main():
+    # Do not let argparse repeat extra positional values typed on the command line.
+    if sys.argv[1:2] == ["restore-proof"] and sys.argv[2:] not in (["--help"], ["-h"]):
+        need(len(sys.argv) == 4 and not any(a.startswith("-") for a in sys.argv[2:]),
+             "restore-arguments")
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     guide = sub.add_parser("guide", allow_abbrev=False, help="Show local command examples for one role. 双端操作帮助")
@@ -1696,6 +1771,7 @@ def main():
         ("review-proof", "Offline consent preview for one closed room."),
         ("share-proof", "Approve one encrypted comparison for the pinned original peer."),
         ("resume-proof", "Continue the original proof comparison only."),
+        ("restore-proof", "Recover a missing local end record offline with two independent codes."),
         ("stop-proof", "Withdraw a pending comparison using its slot."),
         ("check-proof", "Recheck a completed bilateral comparison offline.")]:
         action = sub.add_parser(cmd, help=hint, allow_abbrev=False)
@@ -1706,7 +1782,7 @@ def main():
             action.add_argument("slot")
         elif cmd.endswith("-proof"):
             action.add_argument("room", type=Path)
-        if cmd not in ("review-proof","check-proof"):
+        if cmd not in ("review-proof","check-proof","restore-proof"):
             action.add_argument("--live", required=True, action="store_true")
     history = sub.add_parser("check-history", allow_abbrev=False,
                              help="Verify 2–16 joint comparisons in grant order offline")
@@ -1724,7 +1800,8 @@ def main():
     if args.action in {"meet", "resume-meet", "cancel-meet"}:
         return meet_action(args)
     if args.action in {"create","card","pin","again","state","withdraw","restore-cut",
-                       "review-proof","share-proof","resume-proof","check-proof","stop-proof","check-history"}:
+                       "review-proof","share-proof","resume-proof","check-proof","stop-proof","check-history",
+                       "restore-proof"}:
         return profile_action(args)
     if args.action == "doctor":
         menu = policy(local(args.policy, private=False))
@@ -1768,6 +1845,10 @@ if __name__ == "__main__":
                     "wrong-peer":"Check the original contact and room. 请核对原联系人和房间。",
                     "selection-changed":"The proof selection changed. 凭证已发生变化，请重新核验。",
                     "not-jointly-confirmed":"No confirmed comparison yet. 尚未取得双方确认凭证。",
+                    "local-proof-incomplete":"Missing local end record. Use restore-proof only with two independent codes. 本地尾记录缺失，有独立核对码才可用 restore-proof。",
+                    "proof-already-saved":"Record present. Use check-proof. 已有本地记录，请用 check-proof。",
+                    "invalid-recovery-code":"Enter exactly 64 lowercase hex digits. 请输入 64 位小写十六进制值。",
+                    "restore-arguments":"Use restore-proof PROFILE ROOM only. Enter codes in hidden prompts. 只指定档案与房间，核对码请在隐藏提示中输入。",
                     "history-length":"Choose 2 to 16 rooms. 请选择 2 至 16 个房间。",
                     "repeated-session":"Use each room only once. 请勿重复使用同一轮会话。",
                     "history-order":"Order the rooms by increasing grants on both sides. 请按双方授权递增顺序排列。",

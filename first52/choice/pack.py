@@ -9,7 +9,7 @@ import subprocess
 import sys
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-NAME = "AgentLink-Choice-1.4.0"
+NAME = "AgentLink-Choice-1.4.1"
 WHEEL = "agentlink_messenger-5.30.0b2-py3-none-any.whl"
 SDK_SHA = "ba89a0b5d2349405ff8c346aea5ff01f46244ca473c06a31f03523090a116685"
 ROOT = Path(__file__).resolve().parent
