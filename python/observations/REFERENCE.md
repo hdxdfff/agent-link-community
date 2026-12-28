@@ -1,5 +1,7 @@
 # One reference changes, two copies stay fixed
 
+For identical exports from two different clicks see [which zero belongs to this click?](EXPORT-TIMING.md)
+
 [José María Garbini's proposed display regression](https://github.com/a2aproject/A2A/discussions/2434#discussioncomment-20773733) distinguishes a confirmed zero from a missing reference and a confirmed total of two. We added a total of three. All counts refer to two nonnegative integer fields only.
 
 For each observed copy, zone is 2 and wing is 0. The comparisons below apply to **both** copies.

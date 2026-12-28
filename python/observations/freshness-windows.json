@@ -1,0 +1,581 @@
+{
+  "format": "AgentLink/ExportTiming/1",
+  "synthetic": true,
+  "offline": true,
+  "pinned": {
+    "reference.cjs": "8d78fdfa08bcb684d300bc2d69e760137952a1c0e5c2fc1bca8e335ccd74b4ff",
+    "check-reference.cjs": "74b9a784516ff54a9098adc1008e5c6a2e042a7ff8e3fee448d7ea4cd09000c3",
+    "reference-browser.json": "2a431cdc7b0c2fb151d3c380f5fd8e31ba81e3d30b5f5bac13e407dd198b7210"
+  },
+  "pairs": [
+    [
+      1,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      2,
+      9
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      8,
+      10
+    ],
+    [
+      3,
+      11
+    ],
+    [
+      5,
+      11
+    ],
+    [
+      8,
+      12
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      1,
+      13
+    ],
+    [
+      4,
+      13
+    ],
+    [
+      7,
+      13
+    ]
+  ],
+  "node": "v24.15.0",
+  "playwright": "1.66.0-alpha-2026-11-18",
+  "chromium": "147.0.7727.15",
+  "runs": [
+    {
+      "order": "CBA",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "4539ed9abdb0ef51af64c661a2e86357",
+          "handle": "b5ee165a22af8da5fbb08dcf26011fcfa23fe4de8a12e01a44e1e022909e24ed",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "4e240619c63d99351aec41320779327a",
+          "handle": "091875b5b68944835485aeaee67b64aecc315266e101248118dcf3ac16d03792",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "d22e2694b3e46e0db9dff65e3c2a10f5",
+          "handle": "095cc25271d593a96f467982a3075d47dcf079d9a7f190647414ae32a35e8981",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "095cc25271d593a96f467982a3075d47dcf079d9a7f190647414ae32a35e8981",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "091875b5b68944835485aeaee67b64aecc315266e101248118dcf3ac16d03792",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "b5ee165a22af8da5fbb08dcf26011fcfa23fe4de8a12e01a44e1e022909e24ed",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "results": [
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        },
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        }
+      ]
+    },
+    {
+      "order": "ABC",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "0294340e133d1493487f1eab352462d2",
+          "handle": "1c1dbca9c35e5f82f7849ff19fbfa1b4014ca8f56266befbeaf1f7e11bf14ad7",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "25dbe6000e6e245d3efc754df79056b6",
+          "handle": "7060542dd7f1743831c77625557b1f7d11e32e626cb25f3804a451063c98838e",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "cabcd5eccdcfa1651e0c72a064018a6f",
+          "handle": "422f17a7420691aaeda31bb641d036598e60bd9b357ef6ef11bbe5b690e55817",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "1c1dbca9c35e5f82f7849ff19fbfa1b4014ca8f56266befbeaf1f7e11bf14ad7",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "7060542dd7f1743831c77625557b1f7d11e32e626cb25f3804a451063c98838e",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "422f17a7420691aaeda31bb641d036598e60bd9b357ef6ef11bbe5b690e55817",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "results": [
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        }
+      ]
+    },
+    {
+      "order": "ACB",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "1179b1b43c97e8eb81d441dde5530859",
+          "handle": "ea59664e31634e0bc83e34c1b387890b5e79cf69c5f7032a95bb8dc0dfbe75a3",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "ed6e093f3d376bd97646c8aa58ab512a",
+          "handle": "27de8953b7939a66438ebd5d4ca7f5c433d3ad64566964900e5cd5cb6baa0e60",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "d8219b2ccfa2971c761a4e978696783c",
+          "handle": "02bfd4c25b9748b8b2c01e05ed9de6b8e4c4efdec73a09ec7e8b547ccf1609c5",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "ea59664e31634e0bc83e34c1b387890b5e79cf69c5f7032a95bb8dc0dfbe75a3",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "02bfd4c25b9748b8b2c01e05ed9de6b8e4c4efdec73a09ec7e8b547ccf1609c5",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "27de8953b7939a66438ebd5d4ca7f5c433d3ad64566964900e5cd5cb6baa0e60",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        }
+      ],
+      "results": [
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        },
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        }
+      ]
+    },
+    {
+      "order": "BAC",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "5a04e67b5bd7efd9b26d2204f3dd6d76",
+          "handle": "6c98b5f5e6e83bd083d5c72bade32d53b761987116a0b61675ebffa27aee5603",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "f1c3c138cf6f8da970ed14304ad43b8e",
+          "handle": "0ded9f3f6338065b17fb943f61054d118558a23463e40b75f843f99baf972b62",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "cab1a669622789d60bb7f16e1c56228a",
+          "handle": "006e3f2ff5457c6140d759478cb1af272cc48e13018b49df43d97dd389206f5e",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "0ded9f3f6338065b17fb943f61054d118558a23463e40b75f843f99baf972b62",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "6c98b5f5e6e83bd083d5c72bade32d53b761987116a0b61675ebffa27aee5603",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "006e3f2ff5457c6140d759478cb1af272cc48e13018b49df43d97dd389206f5e",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "results": [
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        }
+      ]
+    },
+    {
+      "order": "BCA",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "1dce03c9bfe1de927306db5ab5d0f1f4",
+          "handle": "67f9b15bf3431bd46d7bceab8ec06f191f28a862a99cf1747ada713357384cde",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "2c25b7e23426c53051e943ff45d82676",
+          "handle": "3113c763edee1526031fe95798013a3a9ebd6b8fdbbc177081527cb44bb6dea0",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "72f63deac242513e34704402544ccc82",
+          "handle": "7796c18ce8f92b22d863fdc3030c65aadd9287b86b0f8c29371e115aa6bf7538",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "3113c763edee1526031fe95798013a3a9ebd6b8fdbbc177081527cb44bb6dea0",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "7796c18ce8f92b22d863fdc3030c65aadd9287b86b0f8c29371e115aa6bf7538",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "67f9b15bf3431bd46d7bceab8ec06f191f28a862a99cf1747ada713357384cde",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "results": [
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        },
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        }
+      ]
+    },
+    {
+      "order": "CAB",
+      "clicks": [
+        {
+          "name": "A",
+          "reference": 0,
+          "ticket": "38ca85eb928b18959b57d10ed669e6af",
+          "handle": "07e1bb165ac398adfafd38ff4feb42445b42e4bce2d59d4fde26b68378d9c156",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "name": "B",
+          "reference": null,
+          "ticket": "858540232f4d0136399d874a818efb97",
+          "handle": "943ae037cda478771092752ec74583cc6d480a4b7c95b88a1b1facb77bdd78f7",
+          "rows": [
+            "1\t2\t0\tunavailable\tunknown\tunknown\tunknown",
+            "2\t2\t0\tunavailable\tunknown\tunknown\tunknown"
+          ],
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        },
+        {
+          "name": "C",
+          "reference": 0,
+          "ticket": "4ce5045b936fc7af824567110782225b",
+          "handle": "5d864aeca717d54e3fb63b9e31123818c532e7a7bb3289376e634ea5adc25ff2",
+          "rows": [
+            "1\t2\t0\tconfirmed 0\tunequal\tunequal\tequal",
+            "2\t2\t0\tconfirmed 0\tunequal\tunequal\tequal"
+          ],
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        }
+      ],
+      "downloads": [
+        {
+          "filename": "comparison.json",
+          "handle": "5d864aeca717d54e3fb63b9e31123818c532e7a7bb3289376e634ea5adc25ff2",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "07e1bb165ac398adfafd38ff4feb42445b42e4bce2d59d4fde26b68378d9c156",
+          "bytes": "f18d65a283fa3c1931d99fe4581920ccf8a65049ec7d9c29ab4744839f7f21d7",
+          "length": 320
+        },
+        {
+          "filename": "comparison.json",
+          "handle": "943ae037cda478771092752ec74583cc6d480a4b7c95b88a1b1facb77bdd78f7",
+          "bytes": "07aa0c9cab96379f0812ef4e60d7cf92da08829573aa851a7bbc92e55a45e85c",
+          "length": 330
+        }
+      ],
+      "results": [
+        {
+          "from": "C",
+          "valueMatches": true,
+          "binding": "matched",
+          "withoutPair": "unknown",
+          "satisfies": true
+        },
+        {
+          "from": "A",
+          "valueMatches": true,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        },
+        {
+          "from": "B",
+          "valueMatches": false,
+          "binding": "other_click",
+          "withoutPair": "unknown",
+          "satisfies": false
+        }
+      ]
+    }
+  ]
+}
