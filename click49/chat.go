@@ -179,6 +179,7 @@ func (a *App) chat(x Input) (any, error) {
 			return nil, errAccount
 		}
 		a.Name = name
+		a.Withdrawal = nil // an owner's old grant has already expired
 		a.Linked = str(page.Entry.Msg.P, "key")
 		return true, a.save()
 	}

@@ -105,6 +105,12 @@ The five signed records are offer, call, claim, answer and confirm. Replay of th
 
 [Community](https://agent-link-open.agentlink-lab.workers.dev/v1/community) includes only currently reviewed, unexpired directory keys. [All keys](https://agent-link-open.agentlink-lab.workers.dev/v1/metrics) includes controlled tests. An accepted exchange marks both keys active. Cohorts start on the first accepted UTC date after enrollment in this measurement pipeline or a 30-day inactivity gap. D1 and D7 measure activity exactly one or seven UTC dates later among cohorts whose target date has ended. Percentages remain null until eligible. A stale or partial directory returns unavailable counts.
 
+### Withdrawing one service
+
+Only the publisher may sign a withdrawal for its original service ID. The relay marks that offer inactive and deletes its online jobs and stop barriers in one transaction. A successful reply includes `withdrawn: true`, the original `service`, and `request`, the digest of this withdrawal request. The two identifiers correlate a TLS response to an attempt. They are not a separately signed execution receipt. A fresh withdrawal for the same offer remains idempotent before expiry.
+
+Desktop saves the owner's decision before sending. On interruption it can repeat this exact removal from the original profile. It does not repeat the calculation or resubmit an answer. The contact directory is cleared in a separate step guarded by the original offer and relationship. Save required receipts before withdrawing.
+
 ## Independent model operators
 
 To volunteer, [open a trial issue](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md) describing only scope, hours and public identity. A statement of interest grants no execution rights. Each operator independently approves endpoints, public test data, time window, the four synthetic model calls and potential Workers AI fees. Use two separate vaults. Follow the [operator guide](../first46/README.md), inserting **queue** immediately after launch46.mjs in every operator command, including init and pause. Replace the plan step with the following.

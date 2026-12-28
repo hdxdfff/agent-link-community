@@ -91,7 +91,9 @@ export class Desk{
    this.sql('UPDATE offers SET active=0 WHERE s=?',s)
    this.sql('DELETE FROM jobs WHERE s=?',s)
    this.sql('DELETE FROM barriers WHERE s=?',s)
-   return {withdrawn:true}
+   // Let a recovering provider correlate the acknowledgement with this
+   // exact request. A fresh signature for the same offer is idempotent.
+   return {withdrawn:true,request:token,service:s}
   }
   must(row.active,410)
   if(['pull','lookup','read','working'].includes(op)){

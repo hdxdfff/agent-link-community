@@ -17,6 +17,7 @@ import (
 )
 
 type Grant struct {
+	PollAfter                     int64 `json:",omitempty"`
 	Epoch, Engine                 string
 	ID, Card, Kind, Model, Status string
 	Until, Left                   int64
@@ -24,6 +25,7 @@ type Grant struct {
 	Stopped                       bool
 }
 type Request struct {
+	CheckAfter            int64           `json:",omitempty"`
 	Decision              *decisionIntent `json:",omitempty"`
 	Stop                  *cancellation   `json:",omitempty"`
 	Epoch                 string          `json:",omitempty"`
@@ -34,6 +36,7 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	Withdrawal    *Signed               `json:",omitempty"`
 	LocalReceipts *bookEnvelope         `json:",omitempty"`
 	Drafts        map[string]Signed     `json:",omitempty"`
 	Flights       map[string]flight     `json:",omitempty"`
@@ -116,6 +119,9 @@ func load(dir string) (*App, error) {
 		a.clearSession()
 		a.Host.Stopped = true
 		a.Host.Status = "客户端已重启，程序接入已停用，请撤回后重新授权"
+	}
+	if e = a.restoreWithdrawal(); e != nil {
+		return nil, e
 	}
 	if e = a.restoreStop(); e != nil {
 		return nil, e
@@ -289,6 +295,7 @@ func (a *App) action(x Input) (any, error) {
 		if a.session != nil {
 			a.clearSession()
 		}
+		a.Withdrawal = nil // the previous grant has expired
 		*h = Grant{Epoch: x.Epoch, Engine: x.Engine, ID: v.Service, Card: x.Card, Kind: x.Kind, Model: x.Model, Until: until, Left: int64(x.Limit), Status: "等待请求", Seen: map[string]bool{}}
 		if x.Epoch != "" {
 			if e := a.save(); e != nil {
@@ -308,31 +315,10 @@ func (a *App) action(x Input) (any, error) {
 			}
 		}
 	case "withdraw":
-		if h.ID == "" || h.ID != x.ID {
-			return nil, errProof
-		}
-		h.Stopped = true
-		h.Status = "本机已停止，等待撤下"
-		if a.session != nil {
-			a.clearSession()
-		}
-		if a.stop != nil {
-			a.stop()
-		}
-		if e := a.save(); e != nil {
+		if e := a.beginWithdrawal(x.ID); e != nil {
 			return nil, e
 		}
-		v, e := k.send("withdraw", Obj{"service": h.ID})
-		if e != nil {
-			return nil, e
-		}
-		if !v.Withdrawn {
-			return nil, errProof
-		}
-		if h.Epoch != "" {
-			a.relation(h.Card, h.Epoch, "hide", nil)
-		}
-		*h = Grant{}
+		return true, nil
 	case "call":
 		sid, card, ok := strings.Cut(x.Card, "|")
 		pk, to, e := peer(card)
@@ -368,6 +354,12 @@ func (a *App) action(x Input) (any, error) {
 		}
 		v, e = post("call", m)
 		if e != nil {
+			if a.deferCallCheck(e, true) {
+				if r.Status == errCallPaused.Error() {
+					return nil, errCallPaused
+				}
+				return nil, errors.New(r.Status)
+			}
 			return nil, e
 		}
 		if v.Job != r.Job {
@@ -555,7 +547,7 @@ func (a *App) serve() error {
 		return nil
 	}
 	if e != nil {
-		if e == errJobStopped || e == errWorkUnclear || e == errFriend || e == errAccount {
+		if e == errJobStopped || e == errWorkUnclear || e == errWorkLimited || e == errFriend || e == errAccount {
 			return a.endJob(w, stopped, e)
 		}
 		return e
@@ -615,6 +607,9 @@ func (a *App) tick() {
 	if a.Out.Stop != nil {
 		a.refreshStop()
 	}
+	if a.Withdrawal != nil {
+		_ = a.retryWithdrawal(false)
+	}
 	h, r := &a.Host, &a.Out
 	old := h.Status
 	if a.session != nil && (h.Stopped || h.Until <= timestamp()) {
@@ -623,11 +618,19 @@ func (a *App) tick() {
 	if a.session != nil {
 		a.checkDelegated()
 	}
-	if h.Engine != "sdk" && !h.Stopped && h.Until > timestamp() && h.Left > 0 {
+	if h.Engine != "sdk" && !h.Stopped && h.Until > timestamp() && h.Left > 0 && timestamp() >= h.PollAfter {
+		if h.PollAfter != 0 {
+			h.PollAfter = 0
+			h.Status = "等待请求"
+		}
 		if e := a.serve(); e != nil {
 			if h.Stopped {
 				h.Status = "关系或设备已变更，停止服务"
-			} else if e == errModel || e == errJobStopped || e == errWorkUnclear {
+			} else if pause, ok := e.(pollPause); ok {
+				h.PollAfter = min(h.Until, pause.until.Unix()+1)
+				h.Status = "服务检查暂时限流，稍后继续收件"
+				_ = a.save()
+			} else if e == errModel || e == errJobStopped || e == errWorkUnclear || e == errWorkLimited {
 				h.Status = e.Error()
 			} else {
 				h.Status = "本轮未完成，请检查授权和网络"
@@ -645,6 +648,10 @@ func (a *App) tick() {
 		return
 	}
 	if r.Until > timestamp() && !r.Done && a.result == "" {
+		if timestamp() < r.CheckAfter {
+			return
+		}
+		r.CheckAfter = 0
 		prev := r.Status
 		if r.Pending != nil && num(r.Pending.P["at"]) > timestamp()-105 {
 			if r.Epoch != "" {
@@ -662,10 +669,15 @@ func (a *App) tick() {
 				if v, e := post("call", m); e == nil && v.Job == r.Job {
 					r.Pending = nil
 					r.Status = "已入队"
+				} else if a.deferCallCheck(e, true) {
+					return
 				}
 			}
 		}
 		if e := a.read(""); e != nil {
+			if a.deferCallCheck(e, false) {
+				return
+			}
 			if (e == errFriend || e == errDeviceMissing) && a.retirePreview(e) {
 				_ = a.save()
 				return

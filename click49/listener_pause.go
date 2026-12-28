@@ -20,8 +20,35 @@ func (r rateRefusal) Unwrap() error { return r.cause }
 type pollPause struct{ rateRefusal }
 
 var errRelayRate = errors.New("中继请求过于频繁，请稍后再试")
+var errCallPaused = errors.New("中继限流，未确认入队。稍后只查询原请求，仍可取消")
 
-// The two deployed read endpoints use 60-second windows. A longer delay
+// A refused call is not permission to submit it again. Even if an earlier
+// answer was lost, a later read can identify that exact job. Don't let a
+// delayed status poll postpone the owner's explicit cancellation.
+func (a *App) deferCallCheck(e error, refusedCall bool) bool {
+	if !errors.Is(e, errRelayRate) {
+		return false
+	}
+	r := &a.Out
+	r.CheckAfter = r.Until
+	if delay, ok := e.(rateRefusal); ok {
+		r.CheckAfter = min(r.Until, delay.until.Unix()+1)
+	}
+	r.Status = "中继限流，稍后继续核对，仍可取消"
+	if refusedCall {
+		r.Pending = nil
+		r.Status = errCallPaused.Error()
+	}
+	if r.CheckAfter >= r.Until {
+		r.Status = "请取消原请求，授权到期前无法自动核对"
+	}
+	if a.save() != nil {
+		r.Status = "请检查本机存储。暂停记录未保存，请在退出前取消原请求"
+	}
+	return true
+}
+
+// Both deployed services use 60-second windows. A longer delay
 // supplied by either service is respected. Ambiguous headers stop the reader.
 func refusedRead(cause error, h http.Header, now time.Time) error {
 	values := h.Values("Retry-After")

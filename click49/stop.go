@@ -89,6 +89,7 @@ func (a *App) beginStop() error {
 			return errProof
 		}
 		r.Pending = nil
+		r.CheckAfter = 0
 		r.Stop = &cancellation{Stage: "pending", Intent: a.keys.sign("stop", Obj{"service": r.ID, "job": r.Job})}
 		r.Status = pendingStop
 		a.nextStopCheck = 0

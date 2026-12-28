@@ -15,7 +15,8 @@ class InvitationLimit extends Error{
   this.retryAfter=resetAt-observedAt
  }
 }
-const ops={...fields51,enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target'}
+const ops={...fields51,enroll:'name card root prior',find:'name',list:'name',invite:'name target',drop:'name target',pair:'name target',share:'name target offer',hide:'name target',unshare:'name target offer epoch'}
+const retired=(owner,offer)=>'retired/'+owner+'/'+offer
 function proof(msg,op,t){
  must(Object.hasOwn(ops,op))
  const p=check(msg,msg.p.key,op+'50','aud at nonce '+ops[op])
@@ -85,6 +86,19 @@ export class Names{
   if(op==='find'){must(user,404);return {entry:JSON.parse(user.data)}}
   must(user?.k===k,403)
   const edge=(a,b)=>this.one('SELECT * FROM edges WHERE a=? AND b=?',a,b)
+  if(op==='unshare'){
+   // A delayed completion from an old session must never clear its
+   // successor. No target lookup or notification on an absent edge.
+   must(typeof p.offer==='string'&&/^[a-f0-9]{64}$/.test(p.offer))
+   must(typeof p.epoch==='string'&&/^[a-f0-9]{64}[.][a-f0-9]{64}$/.test(p.epoch))
+   const out=edge(k,b),inc=edge(b,k)
+   const changed=!!(out?.offer&&inc&&[out.id,inc.id].sort().join('.')===p.epoch&&ref(JSON.parse(out.offer))===p.offer)
+   if(changed)this.sql('UPDATE edges SET offer=NULL WHERE a=? AND b=?',k,b)
+   // A share already in flight can arrive late. Bind this short barrier
+   // to the signer, not a globally supplied identifier. Reuse nonce GC.
+   this.sql('INSERT OR REPLACE INTO seen VALUES(?,?)',retired(k,p.offer),t+125)
+   return {request:id,retired:p.offer,changed}
+  }
   function details(remote,out,inc){
    return {entry:JSON.parse(remote.data),sent:!!out,incoming:!!inc,epoch:out&&inc?[inc.id,out.id].sort().join('.'):'',service:inc?.offer&&out?JSON.parse(inc.offer):null}
   }
@@ -112,6 +126,7 @@ export class Names{
    if(op==='share'){
     const s=validate(service,'publish',k)
     must(s.peer===b&&s.until>t&&p.offer===ref(service)&&s.label.startsWith('sealed50-'),403)
+    must(!this.one('SELECT id FROM seen WHERE id=?',retired(k,p.offer)),409)
    }
    this.sql('UPDATE edges SET offer=? WHERE a=? AND b=?',op==='share'?JSON.stringify(service):null,k,b)
   }

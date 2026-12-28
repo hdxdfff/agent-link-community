@@ -8,6 +8,7 @@ import (
 
 var errJobStopped = errors.New("请求方已取消，已停止本机提交")
 var errWorkUnclear = errors.New("无法核对任务状态，已停止本机处理")
+var errWorkLimited = errors.New("中继限流，无法核对任务状态。已停止本次处理，不会重复执行")
 
 func (a *App) watchJob(job, claim string) claimWatch {
 	h := &a.Host
@@ -43,6 +44,9 @@ func (w claimWatch) contact(ctx context.Context) error {
 
 func (w claimWatch) permission(ctx context.Context, contact bool) (*Signed, error) {
 	stop, e := w.check(ctx)
+	if e == errRelayRate {
+		return nil, errWorkLimited
+	}
 	if e != nil {
 		return nil, errWorkUnclear
 	}
@@ -131,6 +135,8 @@ func (a *App) endJob(w claimWatch, m *Signed, cause error) error {
 		}
 	} else if cause == errJobStopped && m != nil {
 		h.Status = errJobStopped.Error()
+	} else if cause == errWorkLimited {
+		h.Status = errWorkLimited.Error()
 	} else {
 		h.Status = errWorkUnclear.Error()
 	}

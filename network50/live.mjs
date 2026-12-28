@@ -97,6 +97,9 @@ export function notify(db,op,p,result){
    break
   case 'attach':case 'unpair':wake(db,p.key,'devices');break
   case 'enroll':wake(db,p.prior,'devices');break
+  case 'unshare':
+   if(result.changed){wake(db,p.key,'contacts');wake(db,p.target,'contacts')}
+   break
   case 'invite':case 'drop':case 'share':case 'hide':
    wake(db,p.key,'contacts');wake(db,p.target,'contacts');break
  }

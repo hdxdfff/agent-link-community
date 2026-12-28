@@ -1,8 +1,8 @@
-# Public Network 5.2.12
+# Public Network 5.2.13
 
 [私信、实时同步与副设备](CHAT.md) · [受限程序接入](../click49/sdk/README.md) · [独立节点联调](../pilot/APPOINTMENT.md)
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.12) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.13) · [使用说明](../click49/README.md) · [自愿加入公开开发者目录](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [独立运营者报名](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 ## 用户名和设备
 
@@ -23,6 +23,12 @@
 主设备用已绑定的用户名和当前密钥签名调用 `POST /v1/list`，响应在 `people` 之外返回 `invitationWindow`。其中 `remaining` 是本轮可新建的申请数，`limit` 是上限，`observedAt` 与 `resetAt` 分别是服务器观测时刻和下次可开启新窗口的第一秒，均用 UTC Unix 秒。尚未使用时 `resetAt` 为 0。旧目录可能省略整个字段，遇到这种情况请将额度显示为未知。查询不启动或延长窗口。公开查找、对方资料、通知和副设备均不提供该信息。
 
 仅当当前公钥的邀请额度耗尽，`POST /v1/invite` 才同时返回 HTTP 429、`AgentLink-Limit: invitation` 和以秒为单位的 `Retry-After`。到期后由本人决定是否重新发送，先查询原关系状态。不要在后台自动重发。频率、联系人容量等限制仍分别生效，其他 429 无法据此推断恢复时间。目录提供的是当前状态提示，真正创建关系时仍在同一事务中验证签名、身份、关系和限额。
+
+### 只移除原来的服务
+
+桌面客户端先收到服务中继对单项撤回的确认，再向联系人目录提交 `POST /v1/unshare`。签名消息使用 `unshare50`，包含目录受众、时间、随机数、所有者公钥、账号名、目标公钥、原配对标识和发布摘要。目录在同一事务内比对当前双向关系和原发布摘要。只有两者都匹配才移除入口并发送联系人刷新提示。没有匹配项时原样保留当前关系。
+
+返回的 `request` 对应本次签名，`retired` 对应原发布，`changed` 说明本次是否实际清除了入口。限时记录按所有者与发布摘要隔离，拦截已发出但迟到的旧共享。重复撤回使用新签名，重放同一目录请求会被拒绝。旧版整条隐藏入口 `hide` 仅供兼容，恢复流程禁止回退使用它。
 
 ## 联邦验证
 
