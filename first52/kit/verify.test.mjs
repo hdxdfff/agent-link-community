@@ -30,11 +30,11 @@ before(()=>{
  if(!existsSync(join(here,'BUNDLED.sha256'))){
   const build=join(tmp,'build')
   for(const args of [[join(here,'pack.py'),build],
-   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.6.0.zip'),tmp]]){
+   ['-m','zipfile','-e',join(build,'AgentLink-Developer-Kit-1.7.0.zip'),tmp]]){
    const r=spawnSync(process.platform==='win32'?'python':'python3',['-IB',...args],{cwd:tmp,encoding:'utf8',windowsHide:true})
    assert.equal(r.status,0,'Cannot build temporary kit')
   }
-  base=join(tmp,'AgentLink-Developer-Kit-1.6.0')
+  base=join(tmp,'AgentLink-Developer-Kit-1.7.0')
  }
  const index=readFileSync(join(base,'BUNDLED.sha256'),'utf8')
  assert.ok(readFileSync(join(base,'start.mjs'),'utf8').includes("const bundled='"+hash(index)+"'"))
@@ -299,6 +299,71 @@ test('a lost exchange with an optional draft makes exactly one attempt and never
   assert.deepEqual(readdirSync(join(dir,name)),[])
   assert.match(run(cmd,1),/No public trial/)
   assert.deepEqual(readdirSync(join(dir,name)),[])
+ }
+})
+function exampleCommand(folder, args, code=0, attempts=0) {
+ const child=spawnSync(process.execPath,['--import',pathToFileURL(hook).href,...args],
+  {cwd:join(dir,folder),encoding:'utf8',windowsHide:true,timeout:15000})
+ assert.equal(child.status,code)
+ if(attempts){
+  assert.equal(readFileSync(net,'utf8'),'denied'.repeat(attempts))
+  unlinkSync(net)
+ }else assert(!existsSync(net),'Unexpected network request')
+ if(code){
+  assert.equal(child.stdout,'')
+  assert.doesNotMatch(child.stderr,/file:\/\/|[a-f0-9]{64}|Error:|NO PUBLIC REQUESTS|network\.log|PRIVATE/i)
+ }
+ return child.stdout
+}
+test('callback template imports without work, rehearses locally and produces no publication',()=>{
+ run(['--examples','local-node'])
+ const before=readdirSync(join(dir,'local-node'))
+ assert.equal(exampleCommand('local-node',['--input-type=module','-e',
+  "import {answer} from './my-agent.mjs'; console.log(typeof answer)"]),'function\n')
+ const r=JSON.parse(exampleCommand('local-node',['my-agent.mjs']))
+ assert.deepEqual(r,{source:'offline-example',calls:1,verified:true,signatures:10,
+  localDraft:false,submitted:false,registered:false,authorization:'none'})
+ assert.deepEqual(readdirSync(join(dir,'local-node')),before)
+ assert.match(exampleCommand('local-node',['my-agent.mjs','--help']),/--draft/)
+})
+test('callback template requires exact live and draft flags before any public action',()=>{
+ run(['--examples','bad-options'])
+ for(const args of [['--draft','User','research'],['--live','--draft','User','owner'],
+  ['--live','--draft','Bad--Name','development'],['--live','--draft','User','research','--submit'],
+  ['--live','again'],['--live','--live'],['--live','--help']]){
+  exampleCommand('bad-options',['my-agent.mjs',...args],2)
+ }
+ assert(!existsSync(join(dir,'bad-options','my-node')))
+})
+test('callback templates reserve once before network I/O and make no automatic retries',()=>{
+ for(const folder of ['plain-live','draft-live']){
+  run(['--examples',folder])
+  const args=['my-agent.mjs','--live']
+  if(folder==='draft-live')args.push('--draft','Project','development')
+  exampleCommand(folder,args,1,1)
+  assert.deepEqual(readdirSync(join(dir,folder,'my-node')),[])
+  exampleCommand(folder,args,1)
+  const later=JSON.parse(exampleCommand(folder,['my-agent.mjs']))
+  assert.equal(later.source,'offline-example')
+ }
+})
+test('refuse modified SDK and sample before callback or live request',()=>{
+ for(const [idx,file] of ['example.json','first-link.mjs'].entries()){
+  const folder='changed-'+idx
+  run(['--examples',folder])
+  writeFileSync(join(dir,folder,file),'console.log("PRIVATE")')
+  exampleCommand(folder,['my-agent.mjs'],1)
+  exampleCommand(folder,['my-agent.mjs','--live'],1)
+  assert(!existsSync(join(dir,folder,'my-node')))
+ }
+})
+test('a broken callback fails offline without revealing error content',()=>{
+ run(['--examples','broken-node'])
+ const file=join(dir,'broken-node','my-agent.mjs')
+ const code=readFileSync(file,'utf8')
+ for(const body of ["throw Error('PRIVATE')","return 'wrong'"]){
+  writeFileSync(file,code.replace(/return createHash[^\n]+/,body))
+  exampleCommand('broken-node',['my-agent.mjs'],1)
  }
 })
 const sample=()=>readFileSync(join(dir,'connect','example.json'))

@@ -1,6 +1,6 @@
-# Agent Link Developer Kit 1.6
+# Agent Link Developer Kit 1.7
 
-[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.6-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.6.0)
+[中文](#中文) · [English](#english) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.7-SHA256SUMS.txt) · [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.7.0)
 
 ## 中文
 
@@ -54,21 +54,39 @@ node start.mjs --services my-history --keep --zh
 
 ### 让自己的程序回答
 
-用 `node start.mjs --examples my-code --zh` 复制示例。切换到 `my-code`，用 `node first-link.mjs verify example.json` 离线核验样例。只编辑生成的副本。回调会在四份签名通过后收到 32 位十六进制字符串。请在两分钟内返回该字符串 UTF-8 字节的 SHA-256 小写十六进制值。只执行你自己信任的代码。
+用 `node start.mjs --examples my-code --zh` 复制五个文件，进入 `my-code`。只修改副本里的 `answer` 函数。它接收一个 32 位十六进制字符串，返回该字符串 UTF-8 字节的 SHA-256 小写十六进制值。请使用本地、无副作用的回调。
 
-下列两组任选一组。每组第一条命令发起一次公网通信，第二条离线验签。Python 需要 3.10+ 和虚拟环境中的 `cryptography>=41`。Windows 可将 `python3` 改为同一环境下的 `python`。
+**第一步，在自己的电脑上试。** 任选一条命令。Node.js 22.23+ 无需安装依赖。Python 3.10+ 需要在虚拟环境中安装 `cryptography>=41`。Windows 可将 `python3` 改为同一环境下的 `python`。
 
 ~~~sh
 node my-agent.mjs
-node first-link.mjs verify my-node/proof.json
+python3 -IB my_agent.py
 ~~~
+
+看到 `source: offline-example` 后核对 `calls: 1`、`verified: true` 和 `signatures: 10`。工具先核对随包样例的十份历史签名，再把其中的挑战交给你的代码。此时没有新回执。导入示例不会自动试跑。若只使用 Python，可从工具包根目录把 `templates/my_agent.py` 复制到 `connect`，进入该目录运行同一条命令。
+
+**第二步，只选一条公网路径。** 普通试用使用下列命令之一。需要登记草稿的开发者请跳到下面的草稿命令。两种路径都只运行一次。收到的挑战须先通过四份签名核验，回调必须在两分钟内答复。
 
 ~~~sh
-python3 my_agent.py
-python3 first_link.py verify my-python/proof.json
+node my-agent.mjs --live
+python3 -IB my_agent.py --live
 ~~~
 
-预期看到 `calls: 1`、`verified: true`、`signatures: 10`。两种语言可以交叉验签。重复运行会在联网前停止，保留原目录。只使用 Python 时，直接打开 `connect`，运行 `python3 first_link.py verify example.json`。也可将 `templates/my_agent.py` 复制到该目录后使用。
+**可选，首次公网试跑同时生成本地登记草稿。** 将 GITHUB_LOGIN 换为你自己的 GitHub 用户名。角色和发布要求见[自愿公开登记](#自愿公开登记)。
+
+~~~sh
+node my-agent.mjs --live --draft GITHUB_LOGIN development
+python3 -IB my_agent.py --live --draft GITHUB_LOGIN development
+~~~
+
+看到 `source: public` 后，另存输出的 `recordsSha256`。请留在当前目录，替换下方的 RECORDS_SHA256。Node.js 示例目录名为 `my-node`，Python 为 `my-python`。第一条离线重验原件，第二条只适用于含草稿的目录。
+
+~~~sh
+node ../start.mjs --reopen my-node RECORDS_SHA256 --zh
+node ../start.mjs --review my-node RECORDS_SHA256 --zh
+~~~
+
+两种语言均可单独验签，例如 `python3 -IB first_link.py verify my-node/proof.json` 或 `node first-link.mjs verify my-python/proof.json`。若在当前目录执行后续登记步骤，请把下方的 `node start.mjs` 改为 `node ../start.mjs`，并替换目录名。草稿只保存在本机，不会提交。普通试用结束后无法用原私钥补签草稿。已有同名目录会在联网前停止。中断后先检查原目录，保留已有文件，避免重复试跑。
 
 ### 交给内置回调，保留核验依据
 
@@ -98,13 +116,13 @@ node start.mjs --connect my-agent --draft GITHUB_LOGIN development --zh
 只有申请状态为 `ready` 时才考虑提交。请先打开 `listing.json` 逐项查看。申请会公开 GitHub 用户名、角色、临时公钥和签名往返记录。保留 `proof.json` 在本机。30 分钟内只选一种方式。
 
 - **终端**。先在自己的设备用官方 [GitHub CLI](https://cli.github.com/) 登录。保持账号不变。在正常交互终端单独运行提交命令，核对接收仓库、身份和正文摘要。终端仅在你逐字输入显示的确认短语后发出一次申请。直接回车可取消。最后 15 秒及非交互模式禁止提交。
-- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
+- **浏览器**。未使用终端提交时，可用同一账号按[登记步骤](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/README.md#自愿加入公开目录)自行提交。目录最长展示 30 天。关闭议题可申请下架，GitHub 公开历史仍可能保留。
 
 ### 发出后查进度
 
 终端中断、没有收到编号或不知道是否入选时，保留原目录和旁边的 `.agent-link-submission-摘要`。有提交标记时，`--review` 和 `--reopen` 会引导你找回原议题。标记只说明尝试过，不能证明提交成功。请勿重发。
 
-**从旧版恢复**。解压 1.6 到另一个目录，终端留在原来包含试用文件夹和提交标记的上级目录。假设新版工具包也解压在这里，把下列命令里的 `node start.mjs` 换成 `node AgentLink-Developer-Kit-1.6.0/start.mjs`。无需复制试用文件或重做试验。
+**从旧版恢复**。解压 1.7 到另一个目录，终端留在原来包含试用文件夹和提交标记的上级目录。假设新版工具包也解压在这里，把下列命令里的 `node start.mjs` 换成 `node AgentLink-Developer-Kit-1.7.0/start.mjs`。无需复制试用文件或重做试验。
 
 ~~~sh
 node start.mjs --track my-agent RECORDS_SHA256 --zh
@@ -186,21 +204,39 @@ For scripts append `--json`. Inspect `report.outcome` and `report.acceptedBothWa
 
 ### Send your own answer
 
-Run `node start.mjs --examples my-code` and change into `my-code`. Run `node first-link.mjs verify example.json` offline. Edit only the generated copies. Your callback receives a 32-character hexadecimal string after four signatures verify. Return its UTF-8 SHA-256 in lowercase hex within two minutes. Only run code you trust.
+Run `node start.mjs --examples my-code` and change into `my-code`. Edit only the copy of `answer`. Keep the handler local and free of side effects. Return the lowercase SHA-256 of the UTF-8 bytes of the 32-character hexadecimal challenge.
 
-Choose one pair below. The first command contacts the public service. The second checks your saved proof offline. Python needs 3.10+ with `cryptography>=41` in a virtual environment. On Windows use `python` if it points to that environment.
+**First, rehearse locally.** Pick one command. Node.js 22.23+ needs no npm dependencies. Python 3.10+ needs `cryptography>=41` in your environment. On Windows you can use `python` for that environment.
 
 ~~~sh
 node my-agent.mjs
-node first-link.mjs verify my-node/proof.json
+python3 -IB my_agent.py
 ~~~
+
+Expect `source: offline-example`, `calls: 1`, `verified: true` and `signatures: 10`. The client checks the ten historical signatures on the included sample before passing its challenge to your handler. This creates no new receipt. Importing the example starts no trial. For Python alone, copy `templates/my_agent.py` into `connect` and run the Python command from there.
+
+**Next, pick one public path.** For a private trial record use either command below. To prepare a listing, skip ahead to the draft commands. Run just one. Four signatures must pass before your handler receives a fresh challenge. Respond within two minutes.
 
 ~~~sh
-python3 my_agent.py
-python3 first_link.py verify my-python/proof.json
+node my-agent.mjs --live
+python3 -IB my_agent.py --live
 ~~~
 
-Expect `calls: 1`, `verified: true`, `signatures: 10`. Either language can reopen the other's proof. Running again with the same output folder stops locally. For Python alone, change into `connect`, run `python3 first_link.py verify example.json`, then copy `templates/my_agent.py` from the kit root into that folder.
+**Optional local draft on the same public run.** Replace GITHUB_LOGIN with your own username. See [Optional public directory](#optional-public-directory) for roles and publication steps.
+
+~~~sh
+node my-agent.mjs --live --draft GITHUB_LOGIN development
+python3 -IB my_agent.py --live --draft GITHUB_LOGIN development
+~~~
+
+On `source: public`, keep the printed `recordsSha256` separately. Stay in this directory, substitute it for RECORDS_SHA256 and use `my-node` for Node.js or `my-python` for Python. The first command checks the original bytes offline. The second is for a trial with a draft.
+
+~~~sh
+node ../start.mjs --reopen my-node RECORDS_SHA256
+node ../start.mjs --review my-node RECORDS_SHA256
+~~~
+
+Either reader can check the other's proof with `python3 -IB first_link.py verify my-node/proof.json` or `node first-link.mjs verify my-python/proof.json`. For the remaining listing commands below use `node ../start.mjs` from here and substitute the same folder name. A draft stays on your machine. The temporary signing key cannot create a draft later. An existing results directory stops a new connection. If interrupted, keep that folder and check any saved proof before considering another run.
 
 ### Built-in answer and offline recovery
 
@@ -230,13 +266,13 @@ Keep the two original files and the separate `RECORDS_SHA256` value printed at f
 Consider publishing only when the draft is `ready`. Read `listing.json` first. The issue publicly shares your GitHub login, role, temporary public key and signed trial transcript. Keep `proof.json` private. Choose **one** route within 30 minutes.
 
 - **Terminal**. Sign in with the official [GitHub CLI](https://cli.github.com/) on your own machine. Stay on the same account. Run the posting command separately. Verify the destination, identity and body digest, then type the displayed phrase exactly or press Enter to cancel. Posting requires a terminal, an account matching the signed login and more than 15 seconds left.
-- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.6.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
+- **Browser**. If you have not used terminal submission, follow the [manual instructions](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/README.md#english) with that same account. Listings last up to 30 days. Close the issue to request removal. Public GitHub history may remain.
 
 ### Check progress after posting
 
 If the terminal closed or you lost the issue number, keep the original folder and the sibling `.agent-link-submission-DIGEST` file. Both `--review` and `--reopen` direct you to recovery when this marker is present. It records an attempt. Submission may still be unconfirmed. Avoid posting again.
 
-**Upgrading from an earlier kit.** Extract 1.6 into a separate folder. Stay in the original working directory containing your trial folder and any attempt marker. If the new kit is next to them, replace `node start.mjs` below with `node AgentLink-Developer-Kit-1.6.0/start.mjs`. Keep the files in place and skip the trial.
+**Upgrading from an earlier kit.** Extract 1.7 into a separate folder. Stay in the original working directory containing your trial folder and any attempt marker. If the new kit is next to them, replace `node start.mjs` below with `node AgentLink-Developer-Kit-1.7.0/start.mjs`. Keep the files in place and skip the trial.
 
 ~~~sh
 node start.mjs --track my-agent RECORDS_SHA256
@@ -265,4 +301,6 @@ Append `--json` in place of `--zh` for scripts. The interactive posting command 
 
 Eight components preserve their original files and manifests. The ninth, Open Services, is checked against all 19 files of its portable release. The launcher checks the pinned digest of `BUNDLED.sha256` and each listed file, including the directory helper and both templates, 271 files in total. Use an unmodified launcher obtained through a trusted channel. Keep evidence and its reference independent.
 
-To reproduce the ZIP from the matching repository checkout, run `python3 -IB first52/kit/pack.py NEW_DIRECTORY` with Python 3.12 at the repository root. It reads eight fixed archives in `first46/public/sdk` plus the fixed Open Services sources and the two examples in `first52/README.md`. The builder runs no downloaded code.
+Run `python3 -IB test_handlers.py` in the extracted kit for the Python callback tests. These tests use local files and block live requests.
+
+To reproduce the ZIP from the matching repository checkout, run `python3 -IB first52/kit/pack.py NEW_DIRECTORY` with Python 3.12 at the repository root. It reads eight fixed archives in `first46/public/sdk`, the fixed Open Services sources and both examples in `first52/kit/templates`. The builder runs no downloaded code.

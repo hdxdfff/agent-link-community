@@ -39,9 +39,18 @@ test('English steps cover offline, live and reopen, with one guarded handler per
   assert.ok(code.includes(program+' verify '+dir+'/proof.json'))
  }
  assert.ok(english.includes('](#接入自己的程序)'))
- assert.match(code,/mkdirSync\('my-node'[\s\S]+await runTrial\(/)
- assert.match(code,/folder\.mkdir\([\s\S]+result = run_trial\(answer\)/)
- assert.doesNotMatch(code,/--draft|postIssue|process\.env|os\.environ/)
+ const read=name=>readFileSync(new URL('./first52/kit/templates/'+name,import.meta.url),'utf8')
+ assert.ok(code.includes('node start.mjs --examples my-code\ncd my-code'))
+ for(const [name,cmd] of [['my-agent.mjs','node'],['my_agent.py','python3 -IB']]){
+  assert.ok(code.includes('](kit/templates/'+name+')'))
+  const prefix='\n'+cmd+' '+name
+  const order=['',' --live',' --live --draft GITHUB_LOGIN development'].map(t=>code.indexOf(prefix+t+'\n'))
+  assert.ok(order[0]>0&&order[0]<order[1]&&order[1]<order[2])
+  assert.doesNotMatch(read(name),/postIssue|process\.env|os\.environ/)
+ }
+ assert.match(read('my-agent.mjs'),/mkdirSync\('my-node'[\s\S]+await sdk\.runTrial\(\{answer:once, draft\}\)/)
+ assert.match(read('my_agent.py'),/folder\.mkdir\([\s\S]+result = sdk\.run_trial\(once, draft=draft\)/)
+ assert.doesNotMatch(code,/postIssue|--publish-listing|process\.env|os\.environ/)
 })
 test('key check bound to account, issue, time and signature',()=>{
  assert.equal(checkClaim(m,user.login,4,0),key.pub)

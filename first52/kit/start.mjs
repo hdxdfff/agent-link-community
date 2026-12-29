@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
-const bundled='501d85c0e35bc56eafad9f55d6472657266f39f32099c4c5c15c7b0cb864ac5c'
+const bundled='cb1c4cf8a263e955d70f72f17ddedfb6b7c3931beb88abbeb82db96d7e0cdda0'
 const root=dirname(fileURLToPath(import.meta.url))
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const ensure=(v,kind='evidence')=>{if(!v)throw Error(kind)}
@@ -457,10 +457,11 @@ async function main(input){
   if(json)return console.log(JSON.stringify(saved))
   console.log(text(zh,'Examples copied offline. Edit a handler in '+name+'.',
    '已离线复制示例。可以在 '+name+' 中修改回调。'))
-  console.log(text(zh,'Check the sample offline first.','先离线核验样例。'))
-  console.log('cd '+name+'\nnode first-link.mjs verify example.json')
-  console.log(text(zh,'For a public test, choose node my-agent.mjs or python3 my_agent.py (cryptography 41+).',
-   '若要试用公网，任选 node my-agent.mjs 或 python3 my_agent.py（需 cryptography 41+）。'))
+  console.log(text(zh,'Choose one offline callback. Python needs cryptography 41+.',
+   '进入示例目录后，任选一条命令离线测试回调。Python 需要 cryptography 41+。'))
+  console.log('cd '+name+'\nnode my-agent.mjs\npython3 -IB my_agent.py')
+  console.log(text(zh,'Add --live for one public trial. For a local draft on that same trial, see ../README.md before starting.',
+   '加 --live 发起一次公网试跑。如需同时生成本地登记草稿，请在试跑前阅读 ../README.md。'))
   return
  }
  if(action==='--connect'||action==='--reopen'){

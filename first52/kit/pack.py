@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT.parents[1] / 'first46' / 'public' / 'sdk'
-NAME = 'AgentLink-Developer-Kit-1.6.0'
+NAME = 'AgentLink-Developer-Kit-1.7.0'
 VERSION = NAME.removeprefix('AgentLink-Developer-Kit-')
 SERIES = VERSION.rsplit('.', 1)[0]
 PINS = {
@@ -83,15 +83,14 @@ def gather():
         for name, value in part.items():
             files[folder + '/' + name] = value
     files.update(open_services())
-    # Include the two exact examples readers see in the developer guide.
-    # Both are pinned by the same manifest. The launcher only copies them.
-    guide = ROOT.parent / 'README.md'
-    require(guide.is_file() and guide.resolve() == guide, 'guide')
-    section = guide.read_text(encoding='utf-8').split('## 接入自己的程序\n')[1].split('## 自愿加入公开目录\n')[0]
-    for lang, name in [('js', 'my-agent.mjs'), ('python', 'my_agent.py')]:
-        source, = re.findall(r'\x60{3}' + lang + r'\n(.*?)\x60{3}', section, re.S)
-        require(0 < len(source) < 4096, name)
-        files['templates/' + name] = source.encode('utf-8')
+    # The templates in the guide and the ZIP have a single source. Never run editable copies here.
+    for name, client in [('my-agent.mjs', 'first-link.mjs'), ('my_agent.py', 'first_link.py')]:
+        path = ROOT / 'templates' / name
+        require(path.is_file() and path.resolve() == path and 0 < path.stat().st_size < 8192, name)
+        code = path.read_bytes().replace(b'\r\n', b'\n')
+        for item in (client, 'example.json'):
+            require(code.count(digest(files['connect/' + item]).encode()) == 1, 'template pins')
+        files['templates/' + name] = code
     helper = ROOT / 'listing-flow.mjs'
     require(helper.is_file() and helper.resolve() == helper, 'directory helper')
     files['listing-flow.mjs'] = helper.read_bytes().replace(b'\r\n', b'\n')
@@ -114,7 +113,8 @@ def assemble():
     files = gather()
     contents = manifest(files)
     files['BUNDLED.sha256'] = contents
-    for file in ['README.md', 'start.mjs', 'verify.test.mjs', 'listing-flow.test.mjs', 'tracking.test.mjs']:
+    for file in ['README.md', 'start.mjs', 'verify.test.mjs', 'listing-flow.test.mjs', 'tracking.test.mjs',
+                 'test_handlers.py']:
         path = ROOT / file
         require(path.is_file() and path.resolve() == path, file)
         files[file] = path.read_bytes().replace(b'\r\n', b'\n')
@@ -129,7 +129,7 @@ def assemble():
     output = BytesIO()
     with ZipFile(output, 'w') as z:
         for name, buf in sorted(files.items()):
-            entry = ZipInfo(NAME + '/' + name, (2026, 12, 28, 0, 0, 0))
+            entry = ZipInfo(NAME + '/' + name, (2026, 12, 29, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, buf, compress_type=ZIP_DEFLATED, compresslevel=9)

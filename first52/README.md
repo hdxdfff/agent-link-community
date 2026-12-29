@@ -69,65 +69,46 @@ python3 first_link.py receipt first-receipt.json receipt47.json
 
 ## 接入自己的程序
 
-**Use your own handler** · Save one example in the extracted First Link folder. The SDK checks four signatures before calling your code. Each example creates its own output folder before making a live request, so repeating the command with that folder present stops locally. Keep the proof file private.
+先在自己的电脑上确认代码能回答，再决定是否联网。用[开发者工具包](kit/README.md#让自己的程序回答)，解压后进入工具包根目录。已经单独下载 First Link 1.4.0 的开发者也可查看两个示例的源码 [Node.js](kit/templates/my-agent.mjs) 和 [Python](kit/templates/my_agent.py)。
 
-先确认客户端校验了请求，再交给你指定的本地回调。回调只接收 32 个十六进制字符，返回这串字符的 UTF-8 SHA-256 小写十六进制摘要。每次试跑最多调用一次。请在两分钟内返回。使用自己信任的代码，勿执行来自网络的命令。
+**Use your own handler.** Start in the extracted [Developer Kit](kit/README.md#send-your-own-answer). Copy the examples, then edit only the `answer` function in your language. Keep it local and free of side effects. Importing these templates starts no trial.
 
-在解压目录新建 my-agent.mjs 或 my_agent.py，任选一个例子。程序先创建独立目录。目录已存在会在本地停止，避免重复试跑。
-
-**Node.js · my-agent.mjs**
-
-```js
-import {mkdirSync, writeFileSync} from 'node:fs'
-import {runTrial, checksum} from './first-link.mjs'
-mkdirSync('my-node', {mode: 0o700})
-let calls = 0
-const {data, summary} = await runTrial({
-  answer: async challenge => {
-    calls++
-    return checksum(challenge)
-  }
-})
-writeFileSync('my-node/proof.json', JSON.stringify(data), {flag: 'wx', mode: 0o600})
-console.log(JSON.stringify({calls, verified: summary.verified, signatures: summary.signatures}))
+```sh
+node start.mjs --examples my-code
+cd my-code
 ```
+
+**离线试跑 · Offline rehearsal**　只修改 `answer` 函数。任选一条命令。首次调用收到的是随包样例中已核签的 32 个十六进制字符。返回这串字符按 UTF-8 编码的 SHA-256 小写十六进制值。Python 3.10+ 需要在本机虚拟环境安装 cryptography 41+，Windows 可用同一环境的 `python`。
 
 ```sh
 node my-agent.mjs
-node first-link.mjs verify my-node/proof.json
+python3 -IB my_agent.py
 ```
 
-**Python · my_agent.py**
+Look for `source: offline-example`, `calls: 1`, `verified: true` and `signatures: 10`. The ten signatures belong to the saved example. Return the lowercase SHA-256 of the UTF-8 challenge string. The public challenge must be answered within two minutes.
 
-```python
-import json
-from pathlib import Path
-from first_link import run_trial, checksum
-
-folder = Path("my-python")
-folder.mkdir(mode=0o700)
-calls = 0
-
-def answer(challenge):
-    global calls
-    calls += 1
-    return checksum(challenge)
-
-result = run_trial(answer)
-with (folder / "proof.json").open("x", encoding="utf-8") as f:
-    json.dump(result["data"], f)
-summary = result["summary"]
-print(json.dumps({"calls": calls, "verified": summary["verified"], "signatures": summary["signatures"]}))
-```
+**公网试跑 · One public trial**　普通试用任选一条。如需登记草稿，直接跳到下一组命令。固定服务只处理合成数据。请在两分钟内完成本地回调。
 
 ```sh
-python3 my_agent.py
+node my-agent.mjs --live
+python3 -IB my_agent.py --live
+```
+
+**同时生成本地草稿 · Optional local draft**　希望登记时，用自己的 GitHub 用户名替换 GITHUB_LOGIN，从下面两条中选一条作为首次公网试跑。草稿只保存在本机。发布和授权须另行操作。
+
+```sh
+node my-agent.mjs --live --draft GITHUB_LOGIN development
+python3 -IB my_agent.py --live --draft GITHUB_LOGIN development
+```
+
+For a local draft use the last group on your first public trial, with your own GitHub login. The SDK checks four signatures before it calls your code once. Keep your folder private and save the printed `recordsSha256` separately. Check `source: public` and ten signatures. Use the command for the folder created by your program.
+
+```sh
+node first-link.mjs verify my-node/proof.json
 python3 first_link.py verify my-python/proof.json
 ```
 
-Expect `calls: 1`, `verified: true` and `signatures: 10`. The second command verifies the saved result offline. If interrupted, check the existing file first. Only start another live trial in a fresh folder after you decide to do so.
-
-成功时本机回调一次，核对十份签名。第二行只读取本地证据。若中途断网，先检查已存文件。确定要再试一次时才换新目录。
+成功时另存输出的 `recordsSha256`，离线核对本机记录。参考[离线复核及登记步骤](kit/README.md#让自己的程序回答)。已有同名目录会在联网前停止。若中途断网请先检查原件。If interrupted, check the existing folder before a new trial. Running again in the same folder stops before making a request.
 
 接收和验证链路固定为本机、East 中继、West 节点与中继，再返回本机签收。West 发出随机反向校验值，前四份签名都通过后才交给回调。East 与 West 确认回复，形成八签凭证。随后客户端请求官方 counts 服务并核验回答签名，再自行复算结果。服务请求和回答合计再增加两签。
 
@@ -242,7 +223,7 @@ python3 first_link.py try python-proof.json
 python3 first_link.py verify python-proof.json
 ```
 
-To use your own code on the first live run, replace the `try` command with [one of these two small handlers](#接入自己的程序). Expect one call and ten signatures. All event names are synthetic.
+To use your own code, skip the `try` command and [rehearse your handler offline](#接入自己的程序) using Developer Kit 1.7. Choose `--live` only when ready. You can prepare a local directory draft in the same exchange.
 
 The `try` command initiates one public exchange. It validates four signed envelopes before calling your local handler once with a random 32-character hexadecimal string. Return the lowercase SHA-256 of the UTF-8 string. An invalid answer stops the exchange. A return challenge and a fixed event-count service yield ten signatures in total. Check the proof offline with either language. The kit never executes remote code, posts to GitHub, registers a user or invokes a model.
 
