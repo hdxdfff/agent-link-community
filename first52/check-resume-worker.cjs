@@ -27,7 +27,7 @@ async function interruption(url){
  // only, send the exact SDK request to the loopback Worker, never the Internet.
  const helper=path.join(__dirname,'get-kit.mjs')
  const body=`import {receive} from './get-kit.mjs'
-const origin='https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.6.0.zip'
+const origin='https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.7.0.zip'
 const get=(u,init)=>{
  if(u!==origin)throw Error()
  const target=new URL(new URL(u).pathname, process.argv[2])
@@ -38,7 +38,7 @@ const progress=n=>{if(process.argv[3]==='stop'&&n===3)process.exit(20)}
 const result=await receive({download:true,get,progress})
 console.log(JSON.stringify(result))`
  const work=fs.mkdtempSync(path.join(tmpdir(),'kit-resume-'))
- const name='AgentLink-Developer-Kit-1.6.0.zip'
+ const name='AgentLink-Developer-Kit-1.7.0.zip'
  const file=path.join(work,name)
  const child=mode=>new Promise((resolve,reject)=>{
   const p=spawn(process.execPath,['client.mjs',url.href,mode],{cwd:work,stdio:['ignore','pipe','inherit'],timeout:30000})

@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {receive} from './get-kit.mjs'
 
-const name='AgentLink-Developer-Kit-1.6.0.zip'
+const name='AgentLink-Developer-Kit-1.7.0.zip'
 const data=readFileSync(new URL('../first46/public/sdk/'+name,import.meta.url))
 const pin=createHash('sha256').update(data).digest('hex')
 const folder=t=>{

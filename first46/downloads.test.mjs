@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto'
 import worker from './worker.mjs'
 
 const prefix='https://first.invalid/sdk/'
-const file='AgentLink-Developer-Kit-1.6.0.zip'
+const file='AgentLink-Developer-Kit-1.7.0.zip'
 const payload=Buffer.from('0123456789')
 const current='"sample-1"'
 async function request(range,overrides={}){
@@ -83,7 +83,7 @@ test('ignore malformed and multi-range requests, never concatenate partial resul
  }
 })
 test('leave non-archive resources, HEAD ranges, cache hits and errors alone',async()=>{
- for(const name of ['catalog.json','Other.zip','AgentLink-Beta.zip','Developer-1.6-SHA256SUMS.txt','nested/'+file]){
+ for(const name of ['catalog.json','Other.zip','AgentLink-Beta.zip','Developer-1.7-SHA256SUMS.txt','nested/'+file]){
   const {status,h,bytes}=await request('bytes=0-1',{name})
   assert.equal(status,200)
   assert.equal(h.get('accept-ranges'),null)

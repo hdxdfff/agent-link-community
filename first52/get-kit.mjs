@@ -1,4 +1,4 @@
-// Agent Link Developer Kit 1.6.0. Node.js 22.23+ LTS. No dependencies.
+// Agent Link Developer Kit 1.7.0. Node.js 22.23+ LTS. No dependencies.
 // Default invocation is offline. No install, extraction, identity or task creation.
 import {constants,closeSync,fstatSync,fsyncSync,linkSync,lstatSync,mkdirSync,openSync,
  readSync,realpathSync,unlinkSync,writeFileSync} from 'node:fs'
@@ -6,19 +6,19 @@ import {createHash,randomUUID} from 'node:crypto'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const archive='AgentLink-Developer-Kit-1.6.0.zip'
+const archive='AgentLink-Developer-Kit-1.7.0.zip'
 const source='https://agent-link-first.agentlink-lab.workers.dev/sdk/'+archive
-const size=747273,chunk=98304
-const expected='e15f2599bf2ac69f498ace19e81bcedc682975593cc575e95fcb42c472ba7bdb'
+const size=755294,chunk=98304
+const expected='c6abb9d0d920d843be7b8333f5caf463e0c5c9b8725e5aea7d55e2945573d665'
 const pins=[
- '4c388ef922bd69fbb7956952ddaac58e93b9b514f37bfb2392066f25a80f2da9',
- '6aa55e584af29b458913c93bca0efa4c2ff9a13ddf428306f0862cb48532a9fd',
- 'f2bff675b1b01a189b6af3272100150ab11cbbe87fd4d2584155f718c6d8057f',
- '27e4d63f3e0205ccafb11dccff4118bb4128a1a766151d2885d35ff4f23f3e9f',
- '200eac50be6f3ebd46abf7eb3a683858abd4effdb5ce4496e8456656af2d61a4',
- '6e7dda79bd6d8517e66fee6cd6e714534c3f80530731fdb1043a23f255a25812',
- '4c17580b2580384e88f23536cd5cf381e76cdb8016ddd6d4086c0b8a371b43a4',
- 'db7edbd6d072c70b423352a8458b2136a0df0307bfde7f3563821e488b99d551'
+ '32d6c16c83434ae588aae222ec7f9a16c29c1dd09d44a98c4836098a48402e2b',
+ 'd984d5c12737d225462c2ddcac91a3262d9275eba9db61b81a9a67a8a5e0db50',
+ '3a81542e110f4fb370c3a894b27227f868241cbdb5a34722c7c246505d0744d6',
+ 'c532842e2bb4c40e1ac177834e2147abf841690b60357fb9cc83d01cfed49c13',
+ '5cfe16330e769685535f6eae988ae388d73875b6cc07789a5800c9c80de2d3e0',
+ '3c4bb764f9abec479cde9200f5551bb0c44799023cb57152d0e37f05ca7d75bc',
+ '28b183df387e6ba9f75c55cb351887eb8d68e4c4998157d7fcd94ce2f8884d6d',
+ '00a729d811a7050b72f886661783e9e319eabb27afddb6b10f2d3ada02cda3c8'
 ]
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 function ensure(condition,key='local'){if(!condition)throw Error(key)}
