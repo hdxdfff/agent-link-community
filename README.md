@@ -23,13 +23,13 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 **Check one completed and one canceled A2A Task.** [Download Beacon 1.1](https://github.com/hdxdfff/agent-link-community/releases/tag/beacon-v1.1.0), extract it and run `node task.mjs --live my-tasks` with Node.js 22.23+. Reopen the receipts offline with `node task.mjs --check my-tasks`. No account or npm install. [中文步骤](beacon/README.md#中文任务试用) · [Python and JavaScript SDKs](beacon/README.md#compare-the-official-clients)
 
-[中文接入](https://github.com/hdxdfff/agent-link-community/blob/493b7e965514265441ebe4d4ce474b249337228e/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/493b7e965514265441ebe4d4ce474b249337228e/first52/START.md#english) · [Developer Kit 1.7 · 开发者工具包](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.7-SHA256SUMS.txt) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
+[中文接入](https://github.com/hdxdfff/agent-link-community/blob/11e3e59a95f07f52fe3a8771e49bd13f69cfad13/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/11e3e59a95f07f52fe3a8771e49bd13f69cfad13/first52/START.md#english) · [Developer Kit 1.7 · 开发者工具包](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.7-SHA256SUMS.txt) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
 
-[Book the project relay](pilot/hosted/README.md) · [单人公网接入](pilot/hosted/README.md#中文步骤) · [Two operators](pilot/MEET.md) · [双节点联调](pilot/MEET.md#中文步骤) · [Operator Check 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0)
+[Book the project relay](pilot/hosted/README.md) · [单人公网接入](pilot/hosted/README.md#中文步骤) · [Two operators](pilot/MEET.md) · [双节点联调](pilot/MEET.md#中文步骤) · [Operator Check 1.8.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.8.0)
 
 [Compare completed appointments privately](pilot/REVIEW.md) · [双节点关闭后私下核对](pilot/REVIEW.md#中文步骤) · `node review.mjs demo`
 
-[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
+[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
 [Signed services and trial counts](https://agent-link-first.agentlink-lab.workers.dev/en/services#conversion)
 

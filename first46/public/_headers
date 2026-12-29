@@ -178,3 +178,9 @@
   Content-Disposition: attachment; filename="AgentLink-Developer-Kit-1.7.0.zip"
 /sdk/Developer-1.7-SHA256SUMS.txt
   Content-Type: text/plain; charset=utf-8
+
+/sdk/AgentLink-Operator-Check-1.8.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="AgentLink-Operator-Check-1.8.0.zip"
+/sdk/Visit-1.8-SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8

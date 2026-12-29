@@ -12,13 +12,15 @@
 
 已有 SDK 时可直接[接入自己的程序](first52/README.md#接入自己的程序) · [Full SDK guide and receipt checks](first52/README.md#english)
 
-**[Operator Check 1.7.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0)
+**[Operator Check 1.8.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.8.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.8-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.8.0)
 
-单独下载 1.7.0。演练运行 `node meet.mjs demo --zh`。真实联调用隐藏输入传入地址和联调码。[Private input guide](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md) · [中文步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md#中文步骤)
+[换版前核对节点](pilot/RELAY.md#中文步骤) · [Check your relay installation](pilot/RELAY.md) · `node relay.mjs check ../operator`
 
-[双方私下复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md#中文步骤) · [Confirm a completed two-relay visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/REVIEW.md) · `node review.mjs demo`
+单独下载 1.8.0。演练运行 `node meet.mjs demo --zh`。真实联调用隐藏输入传入地址和联调码。[Private input guide](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/MEET.md) · [中文步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/MEET.md#中文步骤)
 
-[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
+[双方私下复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/REVIEW.md#中文步骤) · [Confirm a completed two-relay visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/REVIEW.md) · `node review.mjs demo`
+
+[Optional proof of a completed visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/NOTE.md) · [联调完成后自愿出示一行证明](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/NOTE.md#中文步骤) · `node visit-note.mjs --help`
 
 [下载中断后继续](first52/GET.md#中文) · [Resume a Developer Kit download](first52/GET.md#english) · `node get-kit.mjs --fetch`
 

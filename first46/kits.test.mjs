@@ -16,7 +16,7 @@ const files=[
   ['local-check','1.3.0','Local-Check','first-link-local-v1.3.0','first52/localcheck',81662,'5806147315c5d3fb82ff49f94d973d179942acd7ca29b6e73941afd3a6dd58ea','Local-1.3-SHA256SUMS.txt'],
   ['operator-check','1.1.0','Operator-Check','operator-check-v1.1.0','pilot/check',85460,'5a750a576d886effe7d990daebe9ad6d6830174a1119f47957bcfe688c66a172','Operator-SHA256SUMS.txt'],
   ['developer-kit','1.7.0','Developer-Kit','developer-kit-v1.7.0','first52/kit',755294,'c6abb9d0d920d843be7b8333f5caf463e0c5c9b8725e5aea7d55e2945573d665','Developer-1.7-SHA256SUMS.txt'],
-  ['local-visit','1.7.0','Operator-Check','operator-check-v1.7.0','pilot/hosted',213091,'6b5b65243ee2fd84d770136641dd0eedc10647d5da5c180339f514c0e9f8eb9d','Visit-1.7-SHA256SUMS.txt'],
+  ['local-visit','1.8.0','Operator-Check','operator-check-v1.8.0','pilot/hosted',226194,'4ebae91e4d76858c18d2e448c450218c335a1706f7ba8a4680d273ea593850cb','Visit-1.8-SHA256SUMS.txt'],
   ['first-link','1.4.0','First-Link','first-link-v1.4.0','first52',32257,'d7a2a006a1135596e1cd58f3d65eee251d30e88c077227c7407823f16d4d711c','Connect-SHA256SUMS.txt'],
   ['a2a-examples','1.0.0','A2A-Examples','a2a-examples-v1.0.0','first52/examples',42670,'1add5bf781558259872800169da677acb036ed46255b9d85848b0fe165270a23','Examples-1.0-SHA256SUMS.txt'],
   ['local-a2a','1.0.0','Local-A2A','local-http-v1.0.0','first52/a2a/local_http',38113,'49ab2602dccefa92ef9fcabb1b80b2e2a1a785b96a883e2a22781b8d4ecb1534','Local-A2A-1.0-SHA256SUMS.txt'],
@@ -87,7 +87,7 @@ for(const [i,[id,version,name,tag,dir,bytes,sha256,sum]] of files.entries()){
       assert.ok(section.includes('/tree/a2a-examples-v1.0.0/first52/examples'))
     }
     if(id==='developer-kit')for(const hint of ['node start.mjs --exchange my-service','node start.mjs --receipt my-service ORIGINAL_SHA256','node start.mjs --peer help','node start.mjs --services','node start.mjs --services my-history --keep','node start.mjs --examples my-code','node my-agent.mjs --live --draft GITHUB_LOGIN development','python3 -IB my_agent.py --live --draft GITHUB_LOGIN development','offline-example','recordsSha256','node start.mjs --connect my-agent','node start.mjs --meet','--reopen','--review','--directory','--track my-agent','developer-kit-v1.7.0/first52/kit/README.md#'])assert.ok(section.includes(hint),hint)
-    if(id==='local-visit')for(const hint of ['node meet.mjs share operator/day1 --private','node review.mjs demo','operator-check-v1.7.0/pilot/REVIEW.md','open-services-v4.8.2/open48/RECEIPTS.md','node visit-note.mjs --help','operator-check-v1.7.0/pilot/hosted/NOTE.md','node meet.mjs demo','operator-check-v1.7.0/pilot/MEET.md','node visit.mjs demo','node visit.mjs book me/first','node visit.mjs approve me/first --private','node visit.mjs verify me/first --private','operator-check-v1.7.0/pilot/hosted/README.md'])assert.ok(section.includes(hint))
+    if(id==='local-visit')for(const hint of ['node relay.mjs check ../operator','operator-check-v1.8.0/pilot/RELAY.md','node meet.mjs share operator/day1 --private','node review.mjs demo','operator-check-v1.8.0/pilot/REVIEW.md','open-services-v4.8.2/open48/RECEIPTS.md','node visit-note.mjs --help','operator-check-v1.8.0/pilot/hosted/NOTE.md','node meet.mjs demo','operator-check-v1.8.0/pilot/MEET.md','node visit.mjs demo','node visit.mjs book me/first','node visit.mjs approve me/first --private','node visit.mjs verify me/first --private','operator-check-v1.8.0/pilot/hosted/README.md'])assert.ok(section.includes(hint))
     assert.ok(section.includes('TASK_STATE_CANCELED')&&section.includes('TASK_STATE_COMPLETED'))
   }
  })
@@ -124,6 +124,7 @@ test('the 1.1 developer bundle and its draft flow remain downloadable under the 
 })
 
 for(const [name,checksums,pin] of [
+  ['AgentLink-Operator-Check-1.7.0.zip','Visit-1.7-SHA256SUMS.txt','6b5b65243ee2fd84d770136641dd0eedc10647d5da5c180339f514c0e9f8eb9d'],
   ['AgentLink-Developer-Kit-1.6.0.zip','Developer-1.6-SHA256SUMS.txt','e15f2599bf2ac69f498ace19e81bcedc682975593cc575e95fcb42c472ba7bdb'],
   ['AgentLink-Developer-Kit-1.5.0.zip','Developer-1.5-SHA256SUMS.txt','83c98cbab3b148a4f7073f56acc32580388cc6d21fdd24328ab17e784804c4f6'],
   ['AgentLink-Operator-Check-1.6.0.zip','Visit-1.6-SHA256SUMS.txt','09e456c9bc8e010e98096f39cb97ba2a7637cf51d4c5978a8a8df5321bffb225'],
