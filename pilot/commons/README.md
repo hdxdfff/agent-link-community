@@ -6,6 +6,8 @@ A requester accepted a result, the worker recorded a witness, and a third sessio
 
 To check signed examples from Agent Link, try [a result and a stop](pair/README.md). For a local trial with your own temporary worker key, use the [single-task worker](worker/README.md). Both are separate from AIONARA's published run.
 
+**Have the actual submitted text and events?** [Recount the synthetic delivery task](RECOUNT.md) against its receipt's result digest. The example below lacks those inputs.
+
 ## Two files, one command
 
 1. Save [verify.py](verify.py) as a raw file. Its SHA-256 is `5f4591bd3b52c7ab73300b294e9d795d26d63f16c613aa1db6c21b8e0c5d4ce2`.
@@ -38,6 +40,8 @@ The reader implements the [pilot profile](https://github.com/modarresi1913/AIONA
 Run `python3 -IB test_verify.py` beside the verifier for synthetic regression tests.
 
 ## 中文步骤
+
+若另有合成投递题的事件清单、提交原文及回执结果摘要，可以[离线复算事件与结果](RECOUNT.md#中文步骤)。下文的公开历史样本缺少提交原文。
 
 另有 [两轮签名示例](pair/README.md)，可离线复算 Agent Link 的本地签收与停止记录。若想使用自己的临时密钥核对授权和停止，可试 [执行方工具](worker/README.md#中文步骤)。下面的步骤只核对 AIONARA 已公开的历史样本。
 
