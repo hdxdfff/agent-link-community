@@ -1,6 +1,6 @@
 # Two-operator federation trial
 
-[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.7.0/AgentLink-Operator-Check-1.7.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download the kit](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.8.0/AgentLink-Operator-Check-1.8.0.zip) · [Find a consenting operator](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 [Compare two operator signatures locally](REVIEW.md) · [双节点完成后私下核对](REVIEW.md#中文步骤) · `node review.mjs demo`
 
@@ -39,9 +39,14 @@ Agree on the operator identities, permitted origins, two fixed checksums, a shor
 Choose a new private directory on a local filesystem supporting hard links. Keep the directory and the extracted runtime on your machine. Use a distinct lowercase name on each side. Here one side chose `cedar`. The other might choose `pine`.
 
 ~~~sh
-node pilot/cli.mjs init ./operator cedar
-wrangler deploy --config ./operator/wrangler.json
+node pilot/cli.mjs init ../operator cedar
+node relay.mjs check ../operator
+wrangler deploy --dry-run --config ../operator/wrangler.json
 ~~~
+
+Keep the same operator folder for all subsequent commands. Replace ./operator in the examples with ../operator if you followed the setup above. For an existing operator skip init. Follow [the move and identity checks](RELAY.md) if you moved a folder. Exit 2 means the configuration still points to another installation.
+
+Only after a successful check and a separate decision to create a public service, use `wrangler deploy --config ../operator/wrangler.json` or the exact relinked configuration you checked. Then use `node relay.mjs online ../operator OWN_ORIGIN --own` to request your relay's signed card once.
 
 Verify the reported Worker name and HTTPS URL in your own account. A usable origin is the exact `https://SCRIPT.SUBDOMAIN.workers.dev` string without a trailing slash. A relay's signing key is created inside its Durable Object. Losing the operator key or changing the pinned relay will require a new setup.
 
@@ -106,7 +111,7 @@ Two records describe **one** exchange. Compare the complete transcript hash. Do 
 
 独立节点试验需要双方各自管理的 Cloudflare 账号和单独安装、登录的 Wrangler。先核对范围、时限、成本和公开权限。为本次试验单独创建节点，保管本机目录和密钥。不要复用生产消息节点。
 
-1. 双方分别运行上面的 `init` 和部署命令。自己核对返回的 Worker 域名，使用各自的 HTTPS 根地址执行 `offer`。
+1. 先按[核对与换版步骤](RELAY.md#中文步骤)检查原目录。老用户跳过初始化。首次部署时双方分别按需运行上面的 `init` 和试构建命令。决定部署时再使用同一配置发布。后续沿用实际目录。自己核对返回的 Worker 域名，使用各自的 HTTPS 根地址执行 `offer`。
 2. 保留命令中的 `--private`，等隐藏输入提示出现后再粘贴联调码。双方只交换公开的 `offer.json`，运行 `review`。通过另一个可信渠道逐项核对两份域名、节点公钥、运营者公钥、临时 Agent 地址和完整联调码。
 3. 两端都在线时，双方各自执行 `run`。如一人要先离开，离开方执行 `host` 并等到确认，再由另一方在到期前执行 `run`。两端都只执行 `host` 时不会开始。授权最长 600 秒，取较早的截止时间。没有明文聊天权限、模型调用或自定义任务。
 4. 执行 `status` 取回本侧记录。成功后节点自动关闭本轮权限。经双方同意后交换各自的 `record.json`，用开始前确认的联调码运行 `verify`。只统计一次。要提前结束使用 `close`，意外断线可用 `resume`，均不会延长授权。

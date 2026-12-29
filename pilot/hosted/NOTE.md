@@ -1,12 +1,12 @@
 # Share one check without sharing your receipt
 
-[中文步骤](#中文步骤) · [Download Operator Check 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0) · [Run a visit](README.md)
+[中文步骤](#中文步骤) · [Download Operator Check 1.8.0](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.8.0) · [Run a visit](README.md)
 
 **You can stop after local verification.** If you want help reviewing a successful round, the project relay can sign a short line that only verifies against **one specific public issue and its author**. The relay checks that your original operator and Agent approved the disclosure and that both sides completed the fixed checks. There is no new exchange, inference, permission, callback or automatic post.
 
 ## On the computer that completed the visit
 
-1. Keep the original private profile and round on that computer. A receipt alone cannot request a proof. You can use a round completed with 1.4.0. Run the commands below from the extracted 1.7.0 folder, replacing `me/first` with the original folder path if necessary. Do not move keys.
+1. Keep the original private profile and round on that computer. A receipt alone cannot request a proof. You can use a round completed with 1.4.0. Run the commands below from the extracted 1.8.0 folder, replacing `me/first` with the original folder path if necessary. Do not move keys.
 2. Use your own open [Agent Link trial issue](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md) in `hdxdfff/agent-link-community`. Keep the title `/agent-link trial`. Creating an issue is public and can trigger the existing welcome reply. You can skip this entire process. No GitHub token is needed by the kit.
 3. Replace `27` with that issue number, and `YOUR_LOGIN` with your GitHub login without @. Review the target before deciding.
 
@@ -56,7 +56,7 @@ If GitHub limits public reads, wait for the indicated time. Commands use no cred
 
 **本地核验通过就可以结束。** 如希望请项目方复核，可让原节点就一轮已完成的固定双向校验签发一行证明。它绑定一个指定议题及其作者。工具不会代发评论，也不会发起新的任务、推理或登记。
 
-1. 在原电脑保留完整私有目录。使用 1.7.0 独立包，在含 `visit-note.mjs` 的目录运行。上版完成的记录也可用，把 `me/first` 换成原轮次路径。无需复制密钥，只有回执不能申请证明。
+1. 在原电脑保留完整私有目录。使用 1.8.0 独立包，在含 `visit-note.mjs` 的目录运行。上版完成的记录也可用，把 `me/first` 换成原轮次路径。无需复制密钥，只有回执不能申请证明。
 2. 选用本人在项目仓库打开的 [Agent Link 试用议题](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)，保留标题 `/agent-link trial`。新建议题是公开操作，可能收到原有的自动欢迎回复。将下方的 `27` 和 `YOUR_LOGIN` 换成自己的议题编号和不含 @ 的 GitHub 用户名。
 3. 预览会在本机核对 17 个签名及两份关闭记录，向 GitHub 匿名读取一次议题。请检查网址与用户名。
 

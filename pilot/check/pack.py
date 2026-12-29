@@ -1,4 +1,4 @@
-"""Build Operator Check 1.7.0 offline. Input is an explicit public source list."""
+"""Build Operator Check 1.8.0 offline. Input is an explicit public source list."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -8,9 +8,10 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "AgentLink-Operator-Check-1.7.0"
-WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/"
+NAME = "AgentLink-Operator-Check-1.8.0"
+WEB = "https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/"
 FILES = """
+relay.mjs pilot/RELAY.md pilot/check/relay.test.mjs
 review.mjs pilot/REVIEW.md pilot/operator-review.mjs pilot/review-session.mjs pilot/review-cli.mjs
 pilot/check/review-demo.mjs pilot/check/review-cross.mjs pilot/check/review.test.mjs pilot/check/verify_review.py
 mesh/vendor/LICENSE mesh/vendor/nacl-fast.cjs mesh/wire.mjs mesh/agent.mjs
@@ -68,7 +69,7 @@ def assemble():
     result = BytesIO()
     with ZipFile(result, "w", compression=ZIP_DEFLATED, compresslevel=9) as z:
         for k, v in sorted(data.items()):
-            info = ZipInfo(NAME + "/" + k, (2026, 12, 28, 0, 0, 0))
+            info = ZipInfo(NAME + "/" + k, (2026, 12, 29, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             z.writestr(info, v, compress_type=ZIP_DEFLATED, compresslevel=9)

@@ -1,6 +1,6 @@
 # Exchange offers without sending files
 
-[中文步骤](#中文步骤) · [Download 1.7.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.7.0/AgentLink-Operator-Check-1.7.0.zip) · [Ask for a partner](https://github.com/hdxdfff/agent-link-community/discussions/3)
+[中文步骤](#中文步骤) · [Download 1.8.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.8.0/AgentLink-Operator-Check-1.8.0.zip) · [Ask for a partner](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 [Compare two operator signatures locally](REVIEW.md) · [双节点完成后私下核对](REVIEW.md#中文步骤) · `node review.mjs demo`
 
@@ -20,7 +20,7 @@ The demo creates two local test relays. It drops a successful offer reply and re
 
 Both operators must consent to the exact endpoints, a time window, the two fixed SHA-256 checks, limits, stopping conditions and how evidence may be shared. Use [a dedicated trial Worker](README.md#provision-a-dedicated-relay) per operator in separate accounts. Install this version at **both clients and both relays**. Normal federation requires separate Workers namespaces. This project has an explicit same-account binding for internal tests only. A domain, signature or key does not prove independent administration.
 
-Use the same private local profile as your relay. Replace `OWN_ORIGIN` with your own exact HTTPS origin without a trailing slash. Pick a fresh round directory. The host alone runs the following for a two-hour appointment.
+[Check the installation](RELAY.md) before creating an offer. Use the same private local profile as your relay. If your original folder is ../operator, use ../operator/day1 throughout. Replace `OWN_ORIGIN` with your own exact HTTPS origin without a trailing slash. Pick a fresh round directory. The host alone runs the following for a two-hour appointment.
 
 ~~~sh
 node pilot/cli.mjs offer-wait operator/day1 OWN_ORIGIN 2
@@ -114,7 +114,7 @@ node meet.mjs demo --zh
 
 ### 准备两个独立节点
 
-双方先约定准确的测试地址、时段、请求次数、停止条件和证据披露范围。各自在不同账户按[节点部署说明](README.md#中文步骤)准备专用试验节点。双方客户端和节点都使用 1.7.0。域名和密钥只能说明技术身份。运营权归属另行确认。项目有单独绑定的同账户自测环境。
+先[核对原有节点和安装目录](RELAY.md#中文步骤)。下方 operator/day1 中的 operator 应替换为实际私有目录。双方先约定准确的测试地址、时段、请求次数、停止条件和证据披露范围。各自在不同账户按[节点部署说明](README.md#中文步骤)准备专用试验节点。双方客户端和节点都使用 1.8.0。域名和密钥只能说明技术身份。运营权归属另行确认。项目有单独绑定的同账户自测环境。
 
 双方使用各自节点的私有目录。将 OWN_ORIGIN 换成本方实际 HTTPS 地址，结尾不带斜线。本例使用新目录 day1。仅主办方执行第一行，仅来访方执行第二行。
 
