@@ -188,9 +188,76 @@ test('CLI rejects bad inputs without quoting paths or contents', () => {
     const usage = run(r)
     assert.equal(usage.status, 2)
     assert.equal(usage.stdout, '')
-    assert.match(usage.stderr, /^Usage  node read\.mjs --demo \| RECORD\.json ANCHORS\.json\n$/)
+    assert.match(usage.stderr, /^Usage  node read\.mjs --demo-v2 \| --demo \| RECORD\.json ANCHORS\.json\n$/)
   })
 })
+
+test('new demo verifies the revised task scope and two outcomes independently', () => {
+  const result = run('--demo-v2')
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, '')
+  const decoded = JSON.parse(result.stdout)
+  for (const branch of ['receipt','stop']) {
+    const name = 'v2-' + branch
+    const data = readPair(file(name,'record'), file(name,'anchors'))
+    const ok = branch === 'receipt'
+    assert.deepEqual(decoded[branch], data)
+    assert.equal(data.taskIdSeparatorHex, '5c30')
+    assert.equal(data.detailRevision, 'a7e440aa708be3a1dd4a702609a31f807675e42a')
+    assert.equal(data.livenessTracking, false)
+    assert.equal(data.implicitAcceptance, false)
+    assert.equal(data.signedReceipt, ok)
+    assert.equal(data.signedStop, !ok)
+    assert.equal(data.signatures, ok ? 8 : 6)
+    assert.equal(data.operatorIndependenceVerified, false)
+    assert.equal(data.liveExchange, false)
+    assert.deepEqual(data.counts, ok ? {delivered:2, duplicates:3, read:2} : {delivered:3, duplicates:2, read:1})
+  }
+})
+
+for (const branch of ['v2-receipt','v2-stop']) {
+  test(branch + ' rejects cross-profile reuse even if the two profile labels agree', () => {
+    const legacy = branch.slice(3)
+    assert.throws(() => readPair(file(branch,'record'), file(legacy,'anchors')))
+    rejectMutation(branch, (r, a) => { r.profile = a.profile = 'AgentLink/CommonsDemo/1' })
+    rejectMutation(legacy, (r, a) => { r.profile = a.profile = 'AgentLink/CommonsDemo/2' })
+    rejectMutation(branch, (r, a) => {
+      delete r.scope.task_detail
+      a.scope = digest(JSON.stringify(r.scope))
+    })
+    rejectMutation(branch, (r, a) => {
+      r.scope.task = record(legacy).scope.task
+      a.scope = digest(JSON.stringify(r.scope))
+    })
+  })
+  test(branch + ' rejects policy drift, substitutions and missing fields after digest recomputation', () => {
+    const wrong = {
+      revision:['main', 'e00adf50032c150156885778393265b79ecc6e4d', '75426be5045e259fb84814acff64e13b03ab2b90'],
+      worker_blob:['5a6541e9f0e86881917d8cc17a3d1e0e722b4be0'],
+      task_id_separator_hex:['00', '5c30 ', 0], implicit_acceptance:[true,0],
+      liveness_tracking:[true,0,'unreported'], requester_disposition:['accepted','default_no_response'],
+      overdue_unresolved:[true,0], deadline_overdue_seconds:[1,false,'0']
+    }
+    for (const [key, options] of Object.entries(wrong)) {
+      for (const value of [...options, undefined]) {
+        rejectMutation(branch, (r, a) => {
+          if (value === undefined) delete r.scope.task_detail[key]
+          else r.scope.task_detail[key] = value
+          a.scope = digest(JSON.stringify(r.scope))
+        })
+      }
+    }
+  })
+  test(branch + ' verifies every command and signature in the revised scope', () => {
+    for (const name of Object.keys(record(branch).statements)) {
+      rejectMutation(branch, r => {
+        const entry = r.statements[name]
+        if (typeof entry === 'string') r.statements[name] = change(entry)
+        else entry.signature = change(entry.signature)
+      })
+    }
+  })
+}
 
 test('pinned demo verifies both exports from an unrelated working directory', () => {
   const cli = run('--demo')

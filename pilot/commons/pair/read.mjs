@@ -1,10 +1,11 @@
-// Read the two Agent Link synthetic cases. This program has no transport and no signing operation.
+// Read Agent Link synthetic cases. This program has no transport and no signing operation.
 import {createHash, createPublicKey, verify} from 'node:crypto'
 import {closeSync, constants, fstatSync, lstatSync, openSync, readSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {Buffer} from 'node:buffer'
 
-const format = 'AgentLink/CommonsDemo/1'
+const archive = 'AgentLink/CommonsDemo/1'
+const current = 'AgentLink/CommonsDemo/2'
 const service = 'agent-link.commons.deliveries.v1'
 const endpoint = 'https://aionara.modarresi1913.workers.dev/a2a/v1'
 const extension = 'https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md'
@@ -76,7 +77,9 @@ function synthetic(record) {
     requireThat(typeof label === 'string' && label.startsWith('visitor:') && uuid.test(label.slice(8)))
   }
   requireThat(requester !== worker)
-  const bytes = Buffer.from(sha(requester + '\0' + createId), 'hex').subarray(0,16)
+  // V1 archived a local NUL-delimited fixture. The Worker uses the literal bytes 5c 30.
+  const separator = record.profile === current ? '\\0' : '\0'
+  const bytes = Buffer.from(sha(requester + separator + createId), 'hex').subarray(0,16)
   bytes[6] = (bytes[6] & 15) | 80
   bytes[8] = (bytes[8] & 63) | 128
   const task = bytes.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/, '$1-$2-$3-$4-$5')
@@ -119,7 +122,7 @@ function checkRecord(r, trust) {
   const complete = Object.hasOwn(r, 'receipt')
   const fields = ['profile','scope','createId','acceptId','requester','worker','result','statements']
   shape(r, complete ? [...fields, 'receipt'] : fields)
-  requireThat(r.profile === format && trust.profile === format && trust.scope === digest(r.scope))
+  requireThat([archive, current].includes(r.profile) && trust.profile === r.profile && trust.scope === digest(r.scope))
   const x = synthetic(r)
   const s = r.scope
   requireThat(Number.isSafeInteger(s.start) && Number.isSafeInteger(s.until) && s.start > 0 && s.until - s.start === 300)
@@ -131,6 +134,20 @@ function checkRecord(r, trust) {
     worker_key:sha(raw(trust.keys.worker, 32)), requester_label:digest(r.requester), worker_label:digest(r.worker),
     task:digest([endpoint, x.task]), spec:x.spec, create:digest(x.create), accept_id:digest(r.acceptId),
     start:s.start, until:s.until, reads:8, creates:1, accepts:1, stop_revision:0
+  }
+  if (r.profile === current) {
+    const revision = s.task_detail?.revision
+    const base = {revision, task_id_separator_hex:'5c30', implicit_acceptance:false}
+    if (revision === '75426be5045e259fb84814acff64e13b03ab2b90') {
+      expected.task_detail = {...base, worker_blob:'5a6541e9f0e86881917d8cc17a3d1e0e722b4be0',
+        liveness_tracking:'unreported'}
+    } else {
+      requireThat(['a7e440aa708be3a1dd4a702609a31f807675e42a', 'e00adf50032c150156885778393265b79ecc6e4d']
+        .includes(revision))
+      expected.task_detail = {...base, worker_blob:'d0bbf12c3301b9498d6347ddf944f93d7bfa7ebb',
+        liveness_tracking:false, requester_disposition:'must_be_null', overdue_unresolved:false,
+        deadline_overdue_seconds:0}
+    }
   }
   requireThat(json(expected) === json(s))
   const parts = r.statements
@@ -180,7 +197,9 @@ function checkRecord(r, trust) {
   return {
     profile:'synthetic-only', scopeMatched:true, keys:3, signatures:count, counts:x.counts,
     resultVerified:true, signedReceipt:complete, signedStop:!complete,
-    operatorIndependenceVerified:false, liveExchange:false, authority:'none'
+    operatorIndependenceVerified:false, liveExchange:false, authority:'none',
+    ...(r.profile === current ? {taskIdSeparatorHex:'5c30', detailRevision:s.task_detail.revision,
+      livenessTracking:s.task_detail.liveness_tracking, implicitAcceptance:false} : {})
   }
 }
 
@@ -192,11 +211,19 @@ const cases = [
     '7f18a920498e064024af6c5af6a62767f63714157be8292f8c0a60f3a1eb1b55']
 ]
 
-function demo() {
+const casesV2 = [
+  ['receipt', 'a491be9cf23fc818e1931d314ece64ba0d6bd9e9c18596809c8ace12751ac657',
+    '560469da27e18451a692f2959f1746ed38bec5bd8c8682bb0682c38cd684ce02'],
+  ['stop', '300339b6170896976a79836678876ef0186549317e50744eaefbebeae34fd64a',
+    '3502e814928f57826d4879143eda855da726b2167ac2ee4387220cc97dd72549']
+]
+
+function demo(v2) {
   const results = {}
-  for (const [name, entry, trusted] of cases) {
-    const r = readLocal(new URL(name + '-record.json', import.meta.url))
-    const a = readLocal(new URL(name + '-anchors.json', import.meta.url))
+  for (const [name, entry, trusted] of v2 ? casesV2 : cases) {
+    const prefix = (v2 ? 'v2-' : '') + name
+    const r = readLocal(new URL(prefix + '-record.json', import.meta.url))
+    const a = readLocal(new URL(prefix + '-anchors.json', import.meta.url))
     requireThat(sha(json(r) + '\n') === entry && sha(json(a) + '\n') === trusted)
     results[name] = checkRecord(r, a)
   }
@@ -206,10 +233,10 @@ function demo() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2)
-    if (args.length === 1 && args[0] === '--demo') {
-      process.stdout.write(JSON.stringify(demo(), null, 2) + '\n')
+    if (args.length === 1 && ['--demo','--demo-v2'].includes(args[0])) {
+      process.stdout.write(JSON.stringify(demo(args[0] === '--demo-v2'), null, 2) + '\n')
     } else if (args.length !== 2) {
-      process.stderr.write('Usage  node read.mjs --demo | RECORD.json ANCHORS.json\n')
+      process.stderr.write('Usage  node read.mjs --demo-v2 | --demo | RECORD.json ANCHORS.json\n')
       process.exitCode = 2
     } else {
       process.stdout.write(JSON.stringify(readPair(...args), null, 2) + '\n')
