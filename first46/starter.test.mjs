@@ -14,8 +14,8 @@ test('both SDK guides offer the pinned resume helper and an offline verification
   const start=from('START.md').toString()
   const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
   const script=sha(from('get-kit.mjs'))
-  const zip=sha(read('sdk/AgentLink-Developer-Kit-1.6.0.zip'))
-  const link='https://raw.githubusercontent.com/hdxdfff/agent-link-community/2d2747ccc4bb4434eb9ae14c55e2a1e2ae20f59d/first52/get-kit.mjs'
+  const zip=sha(read('sdk/AgentLink-Developer-Kit-1.7.0.zip'))
+  const link='https://raw.githubusercontent.com/hdxdfff/agent-link-community/b3c2476d6a28e9941eeaedbb9aa6b7bade73b9a1/first52/get-kit.mjs'
   const parts=doc.split(/^## (?:中文|English)$/m).slice(1)
   assert.equal(parts.length,2)
   for(const [i,s] of parts.entries()){
@@ -35,7 +35,7 @@ test('A2A starter download is the pinned, cross-checked public kit', () => {
   assert.ok(config.includes('/sdk/A2A-1.1-SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/9c7478451d89aa7f698d5be747b37a18d0b37a4e/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/493b7e965514265441ebe4d4ce474b249337228e/first52/START.md'
   for (const [entry,locale] of [['index.html','中文'],['en/index.html','english']]) {
     const html = read(entry).toString()
     assert.ok(html.includes('id="sdkLink" href="' + start + '#' + locale + '"'))
@@ -44,7 +44,7 @@ test('the two localized SDK links resolve to immutable sections and advertise th
   for (const path of ['./README.md','../README.md','../first52/README.md']) {
     const md=readFileSync(new URL(path, import.meta.url), 'utf8')
     for(const locale of ['中文','english'])assert.ok(md.includes(start+'#'+locale+')'))
-    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.6.0.zip','Developer-1.6-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
+    for(const name of ['catalog.json','AgentLink-Developer-Kit-1.7.0.zip','Developer-1.7-SHA256SUMS.txt','AgentLink-Beacon-1.1.0.zip','Beacon-SHA256SUMS.txt']) {
       assert.ok(md.includes('https://agent-link-first.agentlink-lab.workers.dev/sdk/'+name+')'))
     }
   }
