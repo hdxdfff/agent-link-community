@@ -31,7 +31,11 @@ It reads up to five fixed public GitHub issue pages and one signed directory rec
 |---|---|
 | 0 · `matched` | All rows, issue numbers and deadlines agree. `listed` includes both `reviewed` and `unreviewed`. |
 | 2 · `incomplete` or `different` | Counts are unavailable. Check for a recent edit or an incomplete refresh. |
-| 1 · `unavailable` | Check the connection, rate limit, local input or signature. |
+| 1 · `unavailable` | Check `stage`, `reason` and, when provided, `retryAt`. All three counts stay null. |
+
+When `stage` is `github` and `reason` is `rate-limited`, GitHub has limited the anonymous issue lookup. Keep the existing application and wait until the indicated UTC time before checking again. A null `retryAt` means no reliable time was available. The tool never retries or signs in for you. To check the signed publication alone, run `node first46/check-directory.mjs`. This does not compare individual applications.
+
+`stage` identifies the step in progress (`local`, `github` or `directory`). Other reasons are `connection`, `interrupted`, `http` or `verification`. A verification failure can involve the input, signature, freshness or comparison. The command omits the underlying service response.
 
 A mismatch can happen between publication and a later edit. Check [the latest run](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml) and your checkout before drawing conclusions. Keep the original issue. Do not resubmit. The command checks consistency with recorded decisions. Its output cannot certify the independent ownership of an operator.
 
@@ -54,6 +58,8 @@ A mismatch can happen between publication and a later edit. Check [the latest ru
 
 - 退出码 0 表示逐项一致。总登记数 `listed` 由已复核 `reviewed` 和未复核 `unreviewed` 组成。
 - 退出码 2 表示输入不完整或两边有差异。退出码 1 表示未能取得可核验结果。两种情况下人数均不可用。
+- 如果 `stage` 为 `github` 且 `reason` 为 `rate-limited`，GitHub 已限制匿名读取。保留原申请，等 `retryAt` 给出的 UTC 时间到了再查。值为 `null` 时，没有可靠的恢复时间。工具不会自动重试或登录。可单独运行 `node first46/check-directory.mjs` 核查签名目录的发布时间和状态，这一步不逐项比对申请。
+- 其他情况可先看 `stage` 表示的步骤，依次为本地、GitHub 和目录。原因包括连接失败、读取中断、HTTP 错误或核验失败。核验失败可能涉及输入、签名、有效期或比对过程。命令只输出类别，隐去服务原文。
 - 申请刚改动或本地代码较旧时，先核对返回的发布版本和[最近一次刷新](https://github.com/hdxdfff/agent-link-community/actions/workflows/directory46.yml)。保留原申请，无需重发。
 
 该命令只核对记录一致性。运营主体独立性仍须人工确认。
