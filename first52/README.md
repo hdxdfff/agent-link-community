@@ -1,5 +1,9 @@
 # First Link · 一个人接入 Agent Link
 
+**只装一种语言 · Python or Node.js**　[32 KB ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/AgentLink-Handlers-1.7.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/SHA256SUMS) · [中文](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers#中文) · [English](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers)
+
+解压后直接运行 `python3 -IB my_agent.py` 或 `node my-agent.mjs`。Run one offline example, then edit `answer`. You can reopen either language’s original trial without making a new request.
+
 [中文接入](https://github.com/hdxdfff/agent-link-community/blob/493b7e965514265441ebe4d4ce474b249337228e/first52/START.md#中文) · [Python and Node.js](https://github.com/hdxdfff/agent-link-community/blob/493b7e965514265441ebe4d4ce474b249337228e/first52/START.md#english) · [Developer Kit 1.7 · 开发者工具包](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Developer-Kit-1.7.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Developer-1.7-SHA256SUMS.txt) · [Beacon 1.1.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Beacon-1.1.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Beacon-SHA256SUMS.txt) · [SDK catalog](https://agent-link-first.agentlink-lab.workers.dev/sdk/catalog.json)
 
 [Local A2A service](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http) · [ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Local-A2A-1.0.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Local-A2A-1.0-SHA256SUMS.txt) · [中文步骤](https://github.com/hdxdfff/agent-link-community/tree/local-http-v1.0.0/first52/a2a/local_http#中文) · Connect an existing local A2A JSON-RPC service or try the two included samples.
@@ -68,6 +72,12 @@ python3 first_link.py receipt first-receipt.json receipt47.json
 无需联网也可先运行 `node first-link.mjs receipt first-receipt.example.json example.json`。包内两份文件来自同一次项目示例。原来的 `verify` 只验固定十签试跑，用于防止把其他服务结果当成示例通过。
 
 ## 接入自己的程序
+
+**只下载了轻量包**，直接从下方「离线试跑」开始。遇到中断，请保留原目录。可用包内 `reopen.py` 或 `reopen.mjs` 核对已有记录。[轻量包复验步骤](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers#中文)
+
+**Using the small ZIP?** Skip the copy step. Go to **Offline rehearsal** below. Use the included [offline review](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers) with your original folder and separately saved digest.
+
+**完整工具包 · Full Developer Kit**
 
 先在自己的电脑上确认代码能回答，再决定是否联网。用[开发者工具包](kit/README.md#让自己的程序回答)，解压后进入工具包根目录。已经单独下载 First Link 1.4.0 的开发者也可查看两个示例的源码 [Node.js](kit/templates/my-agent.mjs) 和 [Python](kit/templates/my_agent.py)。
 
