@@ -233,6 +233,8 @@ Only the operator may identify its own test activity. No client flags or API cal
 
 The first 14 markers cover documented project keys from the 4.7.1, 5.2.1, First Link and MCP release trials. One additional marker covers the English entry and cross-language restoration check. Its three downloads represent the same key. Historical checks without a saved signed record stay unattributed. A start may precede confirmation and the first service request. Missing analytics writes may undercount activity. No requests are sent by the marker builder.
 
+The [Developer Kit 1.7 trial](https://github.com/hdxdfff/agent-link-community/releases/tag/developer-kit-v1.7.0) on December 29, 2026 used two project keys on the same computer. Windows ran the Node.js handler and Ubuntu on WSL ran the Python handler. Both generated local drafts. Neither draft was posted. Offline cross-checks reuse those two records. The two additional project markers keep this exercise separate from external adoption.
+
 Before closing a release, check the retained operator receipts. Pass only files that match the project test log. The check reads local files, prints totals and exits with 0 for no changes, 2 for pending changes or 1 for a rejected input. A valid receipt from a participant must never be used to classify them as a project test.
 
 ```sh
