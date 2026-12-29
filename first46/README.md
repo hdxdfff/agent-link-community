@@ -178,6 +178,28 @@ For operators, check the [existing workflow](https://github.com/hdxdfff/agent-li
 
 人工刷新、申请变更和定时刷新分别记录。旧快照不补造来源。每份观测最多使用 90 秒，目录快照仍按两小时到期。服务端只签发时间与汇总字段，接口不返回申请人、令牌或会话内容。由服务签名的观测只反映读取时的目录，无法证明目标联系人在线、授权有效或独立节点已完成联调。
 
+### Recheck saved observations together · 批量核对历史签名
+
+Run from the repository root with two or more files saved at different times by the `--save` command above. Keep each original file. The same command works with one file for inspection.
+
+~~~sh
+node first46/check-directory.mjs --history earlier.json later.json
+~~~
+
+This offline mode accepts 1–512 files. It verifies every signature with the pinned issuer key, orders the observations by signed time and counts a duplicate file once. An invalid signature, contradictory observation for the same second, backward snapshot or inconsistent publication metadata stops the report. Exit code 0 means the records passed these checks. Exit code 1 means verification failed. Read the following fields before drawing conclusions.
+
+| Field | Meaning |
+| --- | --- |
+| `statesAtObservation` | Status when the issuer signed each distinct observation. A signed missing or expired entry is retained. |
+| `sources` | Distinct snapshots by trigger. Reading a manual refresh twice still represents one manual refresh. |
+| `linkedTransitions` | The newer snapshot names its immediate predecessor and both are in the archive. |
+| `missingPredecessors` | The newer record names a predecessor absent from this archive. Its timing stays outside the sum. |
+| `linkedRefreshGapSeconds` | Sum of positive delays from expiry of each linked previous window to acceptance of its successor. Zero with no linked observations provides no timing evidence. |
+
+This is a historical comparison. It cannot establish continuous availability between observations. For live counts use a fresh read. The historical output always gives null current counts and no permission.
+
+使用上文的 `--save` 分时保存原件，再按示例离线核对。文件顺序可以颠倒。重复文件只计一次，同一快照的多次观测也只计一次发布。若有签名错误、同秒记录冲突或快照倒退，整批停止。缺少前序快照的区间单列。只有相邻两份都能验证时，才把超过刷新时限的秒数计入合计。这个数字不能用来推算客户侧停机时长。历史结果不显示当前人数，不提供联系许可。
+
 ## 试用记录怎样计数
 
 [首批十名开发者怎样计数 · How the ten developers are counted](REVIEW.md) · `node first46/check-reviews.mjs --live`

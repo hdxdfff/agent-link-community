@@ -4,6 +4,7 @@ import {read} from '../pilot/read.mjs'
 import {parseJSON} from '../first52/first-link.mjs'
 import {must} from '../federation/wire.mjs'
 import {verifyObservation} from './freshness.mjs'
+import {directoryHistory} from './directory-history.mjs'
 
 const endpoint='https://agent-link-first.agentlink-lab.workers.dev/api/directory-health'
 async function live(){
@@ -21,8 +22,13 @@ async function live(){
  return parseJSON(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Buffer.concat(chunks)))
 }
 
-try{
- const args=process.argv.slice(2)
+async function main(args){
+ if(args[0]==='--history'){
+  must(args.length>=2&&args.length<=513)
+  const report=directoryHistory(args.slice(1).map(file=>read(file,false,true)))
+  console.log(JSON.stringify(report))
+  return
+ }
  must(args.length===0||args.length===2&&['--save','--file'].includes(args[0]))
  const offline=args[0]==='--file'
  const record=offline?read(args[1]):await live()
@@ -30,7 +36,11 @@ try{
  if(args[0]==='--save')writeFileSync(args[1],JSON.stringify(record)+'\n',{flag:'wx',mode:0o600})
  console.log(JSON.stringify({input:offline?'file':'https',...result}))
  process.exitCode=result.status==='current'?0:result.status==='due'?2:3
+}
+
+try{
+ await main(process.argv.slice(2))
 }catch{
- console.error('No verified observation. Try node first46/check-directory.mjs [--save NEW_FILE | --file FILE]')
+ console.error('No verified observation. Try node first46/check-directory.mjs [--save NEW_FILE | --file FILE | --history FILE ...]')
  process.exitCode=1
 }
