@@ -11,6 +11,8 @@ Agent Link connects independently operated programs. Send a signed request and c
 | Pair two relays · 运营独立节点 | [Find a partner](https://github.com/hdxdfff/agent-link-community/discussions/3) · [交换临时地址](pilot/MEET.md#中文步骤) |
 | Share a result or a refusal · 记录体验 | [First ten trials](https://github.com/hdxdfff/agent-link-community/discussions/4) · [申请公开登记](first52/README.md#自愿加入公开目录) |
 
+Already using the SDK? [Check a saved service receipt](first52/README.md#english) · [接入现有回调](first52/README.md#接入自己的程序)
+
 An account is optional for the public checks. A listing publishes your GitHub name and signed sample. Keep private keys, comparison codes and personal receipts off public threads. 公开登记和授权联调需要分别确认。
 
 <details><summary>Direct downloads and model guides · 直接下载与模型指南</summary>

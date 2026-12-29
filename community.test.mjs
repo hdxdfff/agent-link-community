@@ -11,6 +11,17 @@ const key=generate(),m=claim(key,user.login,4)
 test('first contact gives four paths without echoing the issue or granting access',()=>{
  const guide=path=>readFileSync(new URL(path,import.meta.url),'utf8')
  const begin=guide('./START-HERE.md'),readme=guide('./README.md')
+ const kit='https://github.com/hdxdfff/agent-link-community/'
+ const small=kit+'releases/download/handlers-v1.7.0/'
+ for(const text of [begin,readme,guide('./first52/README.md')]){
+  for(const asset of ['AgentLink-Handlers-1.7.0.zip','SHA256SUMS']){
+   assert.equal(text.split(']('+small+asset+')').length,2)
+  }
+  for(const anchor of ['','#中文']){
+   assert.ok(text.includes(']('+kit+'tree/handlers-v1.7.0/first52/handlers'+anchor+')'))
+  }
+ }
+ assert.ok(guide('./first52/handlers/README.md').includes('## 中文'))
  const expected=['first52/README.md#english','first52/README.md#接入自己的程序','pilot/hosted/README.md#中文步骤','pilot/MEET.md#中文步骤']
  for(const route of expected){
   const [page,anchor]=route.split('#')

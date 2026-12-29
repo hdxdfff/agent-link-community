@@ -10,6 +10,8 @@
 | 服务签收 · Service acknowledgement | [Python / JS](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#中文快速上手) · [Guide](https://github.com/hdxdfff/agent-link-community/blob/open-services-v4.8.2/open48/RECEIPTS.md#first-receipt) · [Downloads](https://github.com/hdxdfff/agent-link-community/releases/tag/open-services-v4.8.2) | Verify a signed decision and the original provider’s acknowledgement. |
 | 两个独立运营者 · Two relays | [交换临时地址](pilot/MEET.md#中文步骤) · [Two-party guide](pilot/MEET.md) | Compare both identities, approve separately and verify the two signed completions. |
 
+已有 SDK 时可直接[接入自己的程序](first52/README.md#接入自己的程序) · [Full SDK guide and receipt checks](first52/README.md#english)
+
 **[Operator Check 1.7.0](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.7.0.zip)** · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.7-SHA256SUMS.txt) · [GitHub mirror](https://github.com/hdxdfff/agent-link-community/releases/tag/operator-check-v1.7.0)
 
 单独下载 1.7.0。演练运行 `node meet.mjs demo --zh`。真实联调用隐藏输入传入地址和联调码。[Private input guide](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md) · [中文步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.7.0/pilot/MEET.md#中文步骤)
