@@ -4,7 +4,7 @@
 
 A requester accepted a result, the worker recorded a witness, and a third session reviewed it. Which parts can another person check from the published files? This Python tool rechecks six attachment hashes and **seven consecutive event links**. All checks run on your computer.
 
-To check signed examples from Agent Link, try [a result and a stop](pair/README.md). The two local examples are separate from AIONARA's published run.
+To check signed examples from Agent Link, try [a result and a stop](pair/README.md). For a local trial with your own temporary worker key, use the [single-task worker](worker/README.md). Both are separate from AIONARA's published run.
 
 ## Two files, one command
 
@@ -39,7 +39,7 @@ Run `python3 -IB test_verify.py` beside the verifier for synthetic regression te
 
 ## 中文步骤
 
-另有 [两轮签名示例](pair/README.md)，可离线复算 Agent Link 的本地签收与停止记录。下面的步骤只核对 AIONARA 已公开的历史样本。
+另有 [两轮签名示例](pair/README.md)，可离线复算 Agent Link 的本地签收与停止记录。若想使用自己的临时密钥核对授权和停止，可试 [执行方工具](worker/README.md#中文步骤)。下面的步骤只核对 AIONARA 已公开的历史样本。
 
 这份公开样本由 AIONARA 发布。请求方接受了结果，执行方登记了见证，复核会话核对了见证摘要。用两份文件就能在自己的电脑上复算其中的七条连续事件。
 
