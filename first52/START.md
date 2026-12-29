@@ -65,7 +65,7 @@ python -IB -X utf8 local_check.py services services/codes.txt services/return.js
 
 ### 一台电脑试双向通信
 
-[Operator Check 1.8.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.8.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.8-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/README.md#中文步骤)
+[Operator Check 1.8.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.8.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.8-SHA256SUMS.txt) · [预约、停止与恢复](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/README.md#中文步骤) · [下载中断后继续](GET.md#运营者包)
 
 **准备部署或换目录？** 独立包 1.8.0 增加了[部署前核对](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/RELAY.md#中文步骤)。运行 `node relay.mjs check ../operator --zh`，把 ../operator 换成本机私有目录。若仍引用旧程序，先另存配置再试构建。完整工具包 1.7.0 中的 operator 仍为上一版。
 
@@ -181,7 +181,7 @@ The two project receipts yield `accepted_both_ways` and 10 signatures. Append `s
 
 ### A two-way visit from one computer
 
-[Operator Check 1.8.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.8.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.8-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/README.md)
+[Operator Check 1.8.0 ZIP](https://agent-link-first.agentlink-lab.workers.dev/sdk/AgentLink-Operator-Check-1.8.0.zip) · [SHA-256](https://agent-link-first.agentlink-lab.workers.dev/sdk/Visit-1.8-SHA256SUMS.txt) · [Booking, stopping and recovery](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/hosted/README.md) · [Resume this ZIP](GET.md#operator-check)
 
 **Deploying or moving a relay?** The standalone 1.8.0 ZIP includes a [configuration and identity check](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/RELAY.md). Run `node relay.mjs check ../operator` with your private profile. Stop if it points at an old installation. The full 1.7.0 kit still contains the earlier operator tools.
 

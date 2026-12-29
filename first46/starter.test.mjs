@@ -15,13 +15,23 @@ test('both SDK guides offer the pinned resume helper and an offline verification
   const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
   const script=sha(from('get-kit.mjs'))
   const zip=sha(read('sdk/AgentLink-Developer-Kit-1.7.0.zip'))
-  const link='https://raw.githubusercontent.com/hdxdfff/agent-link-community/b3c2476d6a28e9941eeaedbb9aa6b7bade73b9a1/first52/get-kit.mjs'
+  const link='https://raw.githubusercontent.com/hdxdfff/agent-link-community/f0f200f606bd5fd1740d7861085906baa62a1925/first52/get-kit.mjs'
   const parts=doc.split(/^## (?:中文|English)$/m).slice(1)
   assert.equal(parts.length,2)
   for(const [i,s] of parts.entries()){
     for(const value of [script,zip,link,'node get-kit.mjs --fetch','node get-kit.mjs --check'])
       assert.ok(s.includes(value),value)
     assert.ok(start.includes('](GET.md#'+(i===0?'中文':'english')+')'))
+    const heading=i===0?'运营者包':'Operator Check'
+    const operator=s.split('### '+heading+'\n')
+    assert.equal(operator.length,2)
+    for(const value of [link,script,sha(read('sdk/AgentLink-Operator-Check-1.8.0.zip')),
+      'node get-kit.mjs --operator --fetch','node get-kit.mjs --operator --check',
+      'node get-kit.mjs --operator --import-partial','AgentLink-Operator-Check-1.8.0.zip.partial','node meet.mjs demo'])
+      assert.ok(operator[1].includes(value),value)
+    const target=heading.toLowerCase().replace(' ','-')
+    assert.ok(start.includes('](GET.md#'+target+')'))
+    assert.ok(readFileSync(new URL('../START-HERE.md', import.meta.url),'utf8').includes('](first52/GET.md#'+target+')'))
   }
 })
 
