@@ -76,4 +76,6 @@ With the SDK installed, run `python -m unittest test_friend_status` from this di
 
 ### A2A · Offline interoperability
 
+[两张名片都有同名技能，如何区分？](../first52/a2a/directory/README.md#中文) · [Check your A2A card against an OASF directory entry](../first52/a2a/directory/README.md#bring-your-own-record). Local checks return no permission to contact either service.
+
 [两个申请人拿到相同的任务编号，如何分别查询？](../first52/a2a/consent/README.md#中文) · [Reproduce the eentent client test](../first52/a2a/consent/README.md). A local lab for developers. No public contact is created.
