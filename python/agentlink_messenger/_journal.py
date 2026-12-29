@@ -220,6 +220,14 @@ class Journal:
             require(r["state"] != "delivered" or status.state != "queued")
             if r["state"] in TERMINAL:
                 require(r["state"] == status.state and r["code"] == status.code)
+            # Keep signed transport times through subsequent reads and restarts.
+            # A later status query cannot move the original delivery forward.
+            if r["kind"] == "text":
+                for field in ("delivered_at", "read_at"):
+                    value = getattr(status, field, None)
+                    if value is not None:
+                        require(stamp_time(value))
+                        r.setdefault(field, value)
             r.update(state=status.state, checked=status.checked_at, code=status.code,
                      attempts=status.attempts, expires=status.expires, waiting=False)
             self._store(r)

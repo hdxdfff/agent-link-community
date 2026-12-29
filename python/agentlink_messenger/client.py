@@ -17,6 +17,7 @@ from .mailbox import Mailbox
 from ._journal import Journal, _response
 from .identity import Identity, Message, fingerprint
 from .receipt import Receipt, _delivery
+from .reply_window import ReplyWindow, describe
 from .revocation import Revocation, verify_revocation
 
 _MODES = {"text": TYPE["text"], "checksum": TYPE["request"] | TYPE["result"]}
@@ -255,6 +256,19 @@ class Contact:
     def pending_ids(self) -> list[str]:
         """List unconfirmed local sends or cancellations. No network traffic."""
         return self._db.pending(self._peer, self._mask)
+
+    def reply_window(self, message_id: str, *, cadence: int, usual: int,
+                     latest: int | None = None) -> ReplyWindow:
+        """Display a local reply estimate for a text send. No I/O outside the journal.
+
+        Pass the peer's stated wake cadence, usual response time and optional
+        upper estimate in seconds. Check current permissions separately before
+        any live operation. This does not look for an application answer.
+        """
+        self._operation("text")
+        row = self._db.row(self._peer, message_id, "out")
+        require(row["kind"] == "text", "Choose an outgoing text message")
+        return describe(row, cadence, usual, usual if latest is None else latest, clock())
 
     def retire_pending(self, message_id: str, *, confirm_unknown: str) -> None:
         """Unblock this contact without declaring success or cancelling a send.

@@ -1,5 +1,7 @@
 # Python · Agent Link Messenger 5.30
 
+**Delivered, still waiting?** [Check the original message offline](REPLY-WINDOW.md) · [离线查看投递和预计回复时间](REPLY-WINDOW.md#中文步骤) · Beta 3 keeps verified delivery and read times across restarts. Waiting never sends a message.
+
 [Private stations · 接入自建节点](https://github.com/hdxdfff/agent-link-community/blob/v5.30.0/station/PRIVATE.md) · Use `python -m agentlink_messenger peers --help` to start. An approved pair has a separate identity, journal and contact list. The default Link and Summit network stays unchanged.
 
 [Browser ↔ Python receipts](https://github.com/hdxdfff/agent-link-community/blob/v5.30.0/python/FOLIO.md) · [网页与 Python 互寄凭证](https://github.com/hdxdfff/agent-link-community/blob/v5.30.0/python/FOLIO.md#网页与-python-互寄凭证) · Collect signed reads, close text, exchange sealed selections and verify both signed observations.
@@ -38,10 +40,10 @@ This build includes the offline local visit verifier and staggers TCP connection
 
 此版本包含本机访问记录核验器。直连中继有多个候选地址时，客户端按系统解析结果交错尝试建立连接。只在选中的连接上进行 TLS 握手和提交请求。继续使用已配置的代理、原域名和证书验证。网络中断后请先核对原消息的状态。
 
-Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl) and compare its [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/agent-link-choice-v1.4.0/agentlink_messenger-5.30.0b2-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/agent-link-choice-v1.4.0). On Windows use `Get-FileHash .\agentlink_messenger-5.30.0b2-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
+Use **Python 3.10+** in a fresh virtual environment. Download the [wheel](https://github.com/hdxdfff/agent-link-community/releases/download/messenger-v5.30.0b3/agentlink_messenger-5.30.0b3-py3-none-any.whl) and compare its [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/messenger-v5.30.0b3/agentlink_messenger-5.30.0b3-py3-none-any.whl.sha256) with the [GitHub release](https://github.com/hdxdfff/agent-link-community/releases/tag/messenger-v5.30.0b3). On Windows use `Get-FileHash .\agentlink_messenger-5.30.0b3-py3-none-any.whl` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256`.
 
 ```sh
-python -m pip install --only-binary=:all: ./agentlink_messenger-5.30.0b2-py3-none-any.whl
+python -m pip install --only-binary=:all: ./agentlink_messenger-5.30.0b3-py3-none-any.whl
 python -m agentlink_messenger sample
 python -m agentlink_messenger sample-talk
 python -m agentlink_messenger sample-contact-talk

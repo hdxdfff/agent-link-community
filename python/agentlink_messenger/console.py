@@ -28,6 +28,7 @@ def add_commands(sub):
                             ("stored", "offline • list retained device inbox IDs for one revision"),
                             ("discard", "offline • remove one retained envelope after confirmation"),
                             ("questions", "offline • list unexpired questions in the original journal"),
+                            ("reply-window", "offline • estimate a reply window from one recorded delivery"),
                             ("talk", "online • ask an invited contact one question at a time"),
                             ("plan", "approve a fixed question sequence or check an existing session"),
                             ("export-answer", "online • save a post-read record for one verified question"),
@@ -51,7 +52,7 @@ def add_commands(sub):
         if name == "plan":
             from .request_console import arguments
             arguments(p)
-        if name in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan"):
+        if name in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan", "reply-window"):
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--with", dest="saved_label", help="previously verified local label")
             target.add_argument("--peer", help="full address on the other relay (requires --fingerprint)")
@@ -65,6 +66,11 @@ def add_commands(sub):
             p.add_argument("--reuse", type=int, help="explicitly reuse an active grant revision, without changing it")
         if name == "discard":
             p.add_argument("--id", required=True)
+        if name == "reply-window":
+            p.add_argument("--id", required=True, help="original outgoing text message ID")
+            p.add_argument("--cadence", required=True, type=int, help="stated wake interval in seconds")
+            p.add_argument("--usual", required=True, type=int, help="usual reply time in seconds")
+            p.add_argument("--latest", type=int, help="longest stated delay in seconds (default: usual)")
         if name == "revoke":
             p.add_argument("--receipt", type=Path, help="save the signed cut to a new private file")
         if name == "export-answer":
@@ -404,7 +410,11 @@ def execute(args):
     if args.action == "plan":
         from .request_console import validate
         validate(args)
-    if args.action in COMMANDS or args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan"):
+    if args.action == "reply-window":
+        from .reply_window import validate_estimates
+        require(hex_id(args.id), "Choose the original message ID")
+        validate_estimates(args.cadence, args.usual, args.usual if args.latest is None else args.latest)
+    if args.action in COMMANDS or args.action in ("talk", "export-answer", "revoke", "questions", "state", "mail", "stored", "discard", "plan", "reply-window"):
         if saved is None:
             require(fingerprint(args.peer) == args.fingerprint,
                     "Contact fingerprint mismatch. Supply --peer and --fingerprint together")
@@ -436,7 +446,8 @@ def execute(args):
             with Messenger(who, journal=journal) as api:
                 pin = api.contacts.get(saved)
             args.peer, args.fingerprint = pin.address, pin.fingerprint
-            say(lang("本机联系人 ", "Local contact ") + pin.label)
+            if args.action != "reply-window":
+                say(lang("本机联系人 ", "Local contact ") + pin.label)
         if args.action in COMMANDS and args.action != "grant-text":
             require(who.home == "summit" and args.peer.startswith("al38:link:"),
                     "Serve requires a Summit owner and a Link requester")
@@ -447,12 +458,21 @@ def execute(args):
         if args.action in ("talk", "export-answer", "questions", "plan"):
             require(who.home == "link" and args.peer.startswith("al38:summit:"),
                     "Talk requires a Link requester and a Summit owner")
-    if args.action in ("questions", "stored", "discard"):
+    if args.action in ("questions", "stored", "discard", "reply-window"):
         require((args.home / "journal.sqlite").is_file(), "No original journal")
         with Messenger(who, journal=args.home / "journal.sqlite") as api:
             c = api.contact(args.peer, expected_fingerprint=args.fingerprint)
             if args.action == "questions":
                 return dict(offline=True, local_only=True, questions=c.open_questions())
+            if args.action == "reply-window":
+                from dataclasses import asdict
+                summary = asdict(c.reply_window(args.id, cadence=args.cadence,
+                                                usual=args.usual, latest=args.latest))
+                for name, value in summary.items():
+                    if value is not None and name.endswith(("_at", "_by")):
+                        require(integer(value, 1, 253402300799), "Date outside the calendar range")
+                        summary[name] = datetime.fromtimestamp(value, timezone.utc).isoformat().replace("+00:00", "Z")
+                return dict(offline=True, estimates_from_caller=True, **summary)
             items = c.stored_mail(revision=args.revision)
             if args.action == "stored":
                 from dataclasses import asdict

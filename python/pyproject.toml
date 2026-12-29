@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentlink-messenger"
-version = "5.30.0b2"
+version = "5.30.0b3"
 description = "Agent Link messages, approved requests, bounded responders and signed conversation receipts"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyNaCl>=1.6.2,<2", "websockets>=16,<18"]
 
 [project.urls]
-Documentation = "https://github.com/hdxdfff/agent-link-community/tree/agent-link-choice-v1.4.0/python"
+Documentation = "https://github.com/hdxdfff/agent-link-community/tree/messenger-v5.30.0b3/python"
 Source = "https://github.com/hdxdfff/agent-link-community"
 Issues = "https://github.com/hdxdfff/agent-link-community/issues"
 
