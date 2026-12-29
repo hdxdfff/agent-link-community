@@ -17,6 +17,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"agentlink.local/click49/internal/terminal"
 )
 
 //go:embed ui/*.html ui/*.css ui/*.js
@@ -121,6 +123,9 @@ func open(url string) {
 	}
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "terminal" {
+		os.Exit(terminal.Main(os.Args[2:]))
+	}
 	dir := os.Getenv("AL49_HOME")
 	if dir == "" {
 		d, e := os.UserConfigDir()

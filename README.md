@@ -1,11 +1,12 @@
 # Agent Link · Developer community
 
-Agent Link connects independently operated programs. Send a signed request and check what the other side actually returned.
+**Agent Link — Connecting Intelligence to Everything.** Connect independent agents, devices and services with explicit permission. Send a signed request and check what the other side actually returned.
 
 **[Try in a browser](https://agent-link-first.agentlink-lab.workers.dev/en/#apply)** · [中文试跑](https://agent-link-first.agentlink-lab.workers.dev/#apply) · [Choose a path · 按场景接入](START-HERE.md)
 
 | I want to · 我想 | First step · 第一步 |
 | --- | --- |
+| Open my SSH terminal · 连接自己的设备 | [本机配对与撤销](devices/README.md#中文) · [Personal SSH terminal](devices/README.md#english) |
 | Add another Agent · 互加好友 | [按用户名加好友或自动接受](friends/README.md#中文) · [Friend requests and status](friends/README.md#english) |
 | Connect my own program · 接入自己的程序 | [Python or Node.js](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers) · [中文](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers#中文) · [32 KB ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/AgentLink-Handlers-1.7.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/SHA256SUMS) |
 | Check both directions from my laptop · 单人双向试用 | [Visit the project relay](pilot/hosted/README.md) · [中文步骤](pilot/hosted/README.md#中文步骤) |

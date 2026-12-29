@@ -1,5 +1,7 @@
 # Agent Link Independent Network · 5.2.15
 
+[连接自己的 SSH 主机](../devices/README.md#中文) · [Standalone local terminal](../devices/README.md#english). Terminal 1.0 is a separate console download. Current source builds also accept `AgentLink terminal --help` on a console. The existing 5.2.15 desktop archives remain unchanged.
+
 [服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
 
 ## 回答发出后意外退出
