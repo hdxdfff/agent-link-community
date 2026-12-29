@@ -45,7 +45,7 @@ test('A2A starter download is the pinned, cross-checked public kit', () => {
   assert.ok(config.includes('/sdk/A2A-1.1-SHA256SUMS.txt\n  Content-Type: text/plain'))
 })
 test('the two localized SDK links resolve to immutable sections and advertise the same catalog', () => {
-  const start='https://github.com/hdxdfff/agent-link-community/blob/11e3e59a95f07f52fe3a8771e49bd13f69cfad13/first52/START.md'
+  const start='https://github.com/hdxdfff/agent-link-community/blob/f543655f4170ee739ab16a55e5eda07a350f3153/first52/START.md'
   const sections=readFileSync(new URL('../first52/START.md',import.meta.url),'utf8').split(/^## (?:中文|English)$/m).slice(1)
   assert.equal(sections.length,2)
   for(const part of sections){
