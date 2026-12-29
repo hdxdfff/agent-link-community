@@ -21,7 +21,20 @@ REQUIRED = {"schema", "operator", "provenance", "agent_card", "transport", "chal
             "attempted_at", "exchanges", "digest_sha256"}
 PROVENANCE = {"operator-initiated", "direct-agent", "human-relayed", "unverified"}
 HELP = ("Usage  python check.py RECORD [SECOND] [--pin SHA256]\n"
+        "       python check.py --issue-11 RECORD [BODY_DIRECTORY]\n"
+        "       python check.py --http RECORD BODY_DIRECTORY --pin SHA256\n"
         "       python check.py --demo\n")
+
+# Public record and the four message body observations on Agent Link's side.
+# These values are not server testimony. HTTP headers are never inputs.
+ISSUE_PIN = "e1ccbbf235e66c98648da42e843d46511d25f53554fe3d3fd6d092b229c5776a"
+ISSUE_BODIES = (
+    (251, "a907e525034f0d8579c900ad49955e958912597fac22f022d34304ca7425a414"),
+    (482, "b910b5ecd5f5a80c1213483abdee6c4c643bbeb5ff2fdc97ca9ed0666355add7"),
+    (216, "f30f4daadb358271aa549127e1f6df062aa514a102f9ebc1eb0674a597bfe5cd"),
+    (1299, "ced1d228d88dd9cde95d066356783ec4b7efa6378eefc49e34a1e38bad04e3d1"),
+)
+BODY_NAMES = tuple((i, k, f"{i + 1}.{k}") for i in range(2) for k in ("request", "response"))
 
 
 def check(condition):
@@ -54,6 +67,7 @@ def no_number(_):
 def local(path):
     path = Path(path)
     before = path.lstat()
+    check(not (getattr(before, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
     check(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size <= MAX_BYTES)
     flags = os.O_RDONLY
     for name in ("O_NOFOLLOW", "O_NONBLOCK", "O_BINARY"):
@@ -63,7 +77,9 @@ def local(path):
         check(os.path.samestat(meta, before) and stat.S_ISREG(meta.st_mode)
               and meta.st_nlink == 1 and meta.st_size == before.st_size)
         data = f.read(MAX_BYTES + 1)
-        check(len(data) == meta.st_size)
+        after = os.fstat(f.fileno())
+        check(len(data) == meta.st_size == after.st_size and meta.st_mtime_ns == after.st_mtime_ns
+              and after.st_nlink == 1 and os.path.samestat(after, path.lstat()))
     return data
 
 
@@ -169,6 +185,75 @@ def review(first, second=None, *, pin=None):
     return checks
 
 
+def _body_files(folder):
+    base = Path(folder)
+    meta = base.lstat()
+    check(stat.S_ISDIR(meta.st_mode) and
+          not (getattr(meta, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
+    names = {name + ".json" for _, _, name in BODY_NAMES}
+    with os.scandir(base) as items:
+        for item in items:
+            check(item.name in names)
+            names.remove(item.name)
+    check(not names)
+    wires = [local(base / (name + ".json")) for _, _, name in BODY_NAMES]
+    after = base.lstat()
+    check(os.path.samestat(after, meta) and meta.st_mtime_ns == after.st_mtime_ns)
+    return wires
+
+
+def _rebuilt(record):
+    # The specific requester sorted JSON keys. The observed gateway used this insertion order.
+    fields = ("messageId", "contextId", "role", "parts")
+    wires = []
+    for pair in record["exchanges"]:
+        wires.append(encoded(pair["request"]))
+        response = {"message": {k: pair["response"]["message"][k] for k in fields}}
+        wires.append(json.dumps(response, ensure_ascii=False, separators=(",", ":")).encode())
+    return wires
+
+
+def body_check(record, folder=None, *, pin=None, issue=False):
+    """Compare local bodies or reconstruct the single published case. Never follow a URL."""
+    check(type(issue) is bool and (pin is None if issue else folder is not None))
+    expected = ISSUE_PIN if issue else pin
+    check(type(expected) is str and re.fullmatch("[0-9a-f]{64}", expected))
+    checked = inspect(record)
+    matched = compare_digest(checked["recordSha256"], expected)
+    out = dict(recordMatchesPin=matched, matches=False, operatorIndependenceVerified=False,
+               modelIdentityVerified=False, gatewayConfirmed=False, transportWitnessed=False,
+               signedReceipt=False, authority="none")
+    if not matched:
+        return out
+    wires = _body_files(folder) if folder is not None else _rebuilt(record)
+    pairs = [{}, {}]
+    changed, different_encoding = [], []
+    exact = 0
+    for index, (i, k, name) in enumerate(BODY_NAMES):
+        wire = wires[index]
+        # A body must be UTF-8 JSON, never Markdown, an HTTP dump, or a record containing credentials.
+        value = json.loads(wire.decode("utf-8"), object_pairs_hook=unique, parse_constant=no_number,
+                           parse_float=no_number, parse_int=no_number)
+        pairs[i][k] = value
+        same = value == record["exchanges"][i][k]
+        if not same:
+            changed.append(name)
+        if issue:
+            size, sha = ISSUE_BODIES[index]
+            if len(wire) == size and compare_digest(sha256(wire).hexdigest(), sha):
+                exact += 1
+            elif same:
+                different_encoding.append(name)
+    candidate = dict(record, exchanges=pairs)
+    candidate["digest_sha256"] = seal(candidate)
+    inspect(candidate)
+    out.update(source="local-files" if folder is not None else "reconstruction",
+               sameMessages=not changed, changedMessages=changed,
+               clientDigestMatches=exact if issue else None, encodingOnly=different_encoding if issue else None,
+               matches=not changed and (not issue or exact == 4))
+    return out
+
+
 def fictional():
     nonce = "0123456789abcdef" * 2
     cid = "00000000-0000-4000-8000-000000000001"
@@ -204,6 +289,15 @@ def main(args):
     if args == ["--demo"]:
         report = demo()
         status = 0
+    elif args and args[0] in ("--issue-11", "--http"):
+        case = args[0] == "--issue-11"
+        if ((case and len(args) not in (2, 3)) or (not case and (len(args) != 5 or args[3] != "--pin"))
+                or any(not a or a.startswith("-") for a in args[1:3])):
+            sys.stderr.write(HELP)
+            return 2
+        report = body_check(decode(local(args[1])), args[2] if len(args) > 2 else None,
+                            pin=None if case else args[4], issue=case)
+        status = 0 if report["matches"] else 3
     else:
         pin = None
         if len(args) >= 3 and args[-2] == "--pin":

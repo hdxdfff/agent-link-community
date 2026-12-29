@@ -15,7 +15,7 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 <details><summary>Direct downloads and model guides · 直接下载与模型指南</summary>
 
-[Compare two A2A conversations offline · 本地定位两轮对话的差异](first52/a2a/contact/README.md) · One Python file, no accounts or packages.
+[Check all four messages from our AI Beacon exchange · 离线核对两轮公网对话](first52/a2a/contact/README.md#replay-agent-links-two-turns) · One Python file, no accounts or packages. [中文步骤](first52/a2a/contact/README.md#中文步骤)
 
 [Recheck a published COMMONS receipt · 离线复算公开服务回执](pilot/commons/README.md) · Python 3.11 or 3.12, one ZIP and seven verifiable event links.
 

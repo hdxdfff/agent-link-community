@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 import tempfile
@@ -212,6 +213,181 @@ class ContactTests(unittest.TestCase):
             self.assertEqual(diff.returncode, 3)
             self.assertNotIn(b"test-message", diff.stdout)
             self.assertEqual(json.loads(diff.stdout)["changedMessages"], ["2.response"])
+
+
+class BodyChecks(unittest.TestCase):
+    """Fictional data, including byte references computed locally for this test."""
+    def setUp(self):
+        self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("No network")))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.folder = self.root / "private data"
+        self.folder.mkdir()
+        self.record = reader.fictional()
+        self.record["exchanges"][1]["response"]["message"]["parts"] = [{"text": "一个。"}]
+        self.pin = rehash(self.record)["digest_sha256"]
+        self.file = self.root / "saved.json"
+        self.file.write_bytes(reader.encoded(self.record))
+        self.reference = []
+        self.files = []
+        for index, turn in enumerate(self.record["exchanges"], 1):
+            for side in ("request", "response"):
+                if side == "request":
+                    wire = reader.encoded(turn[side])
+                else:
+                    msg = turn[side]["message"]
+                    body = {"message": {k: msg[k] for k in ("messageId", "contextId", "role", "parts")}}
+                    wire = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()
+                name = f"{index}.{side}.json"
+                path = self.folder / name
+                path.write_bytes(wire)
+                self.files.append(path)
+                self.reference.append((len(wire), sha256(wire).hexdigest()))
+
+    def issue(self, folder=None):
+        with patch.object(reader, "ISSUE_PIN", self.pin), patch.object(reader, "ISSUE_BODIES", self.reference):
+            return reader.body_check(self.record, folder, issue=True)
+
+    def test_local_and_rebuilt_are_distinct_even_when_every_digest_matches(self):
+        for folder, source in ((None, "reconstruction"), (self.folder, "local-files")):
+            result = self.issue(folder)
+            self.assertEqual(result["source"], source)
+            self.assertEqual(result["clientDigestMatches"], 4)
+            self.assertEqual(result["sameMessages"], True)
+            self.assertEqual(result["changedMessages"], [])
+            self.assertEqual(result["encodingOnly"], [])
+            self.assertTrue(result["matches"])
+            self.assertEqual(result["authority"], "none")
+            for name in ("gatewayConfirmed", "operatorIndependenceVerified", "modelIdentityVerified",
+                         "transportWitnessed", "signedReceipt"):
+                self.assertIs(result[name], False)
+
+    def test_general_comparison_does_not_claim_original_bytes(self):
+        result = reader.body_check(self.record, self.folder, pin=self.pin)
+        self.assertIsNone(result["clientDigestMatches"])
+        self.assertIsNone(result["encodingOnly"])
+        self.assertTrue(result["sameMessages"])
+        self.assertTrue(result["matches"])
+        with self.assertRaises(ValueError):
+            reader.body_check(self.record, self.folder)
+
+    def test_equal_json_with_different_bytes_is_not_an_exact_capture(self):
+        for path in self.files:
+            original = path.read_bytes()
+            path.write_bytes(json.dumps(json.loads(original), indent=1).encode() + b"\n")
+            r = self.issue(self.folder)
+            self.assertEqual(r["encodingOnly"], [path.stem])
+            self.assertEqual(r["clientDigestMatches"], 3)
+            self.assertTrue(r["sameMessages"])
+            self.assertFalse(r["matches"])
+            path.write_bytes(original)
+
+    def test_content_change_and_encoding_change_are_reported_separately(self):
+        self.files[1].write_bytes(self.files[1].read_bytes() + b"\n")
+        original = json.loads(self.files[-1].read_bytes())
+        original["message"]["parts"][0]["text"] = "test-message"
+        self.files[-1].write_bytes(reader.encoded(original))
+        r = self.issue(self.folder)
+        self.assertEqual(r["clientDigestMatches"], 2)
+        self.assertEqual(r["changedMessages"], ["2.response"])
+        self.assertEqual(r["encodingOnly"], ["1.response"])
+        self.assertFalse(r["sameMessages"])
+        self.assertNotIn("test-message", repr(r))
+
+    def test_wrong_pin_fails_before_reading_any_body(self):
+        with patch.object(reader, "local", side_effect=AssertionError("Body read")):
+            for kwargs in ({"pin": "f"*64}, {"issue": True}):
+                r = reader.body_check(self.record, self.folder, **kwargs)
+                self.assertIs(r["matches"], False)
+                self.assertIs(r["recordMatchesPin"], False)
+                self.assertNotIn("sameMessages", r)
+            for pin in ("", 0, None, self.pin + " "):
+                with self.assertRaises(ValueError):
+                    reader.body_check(self.record, self.folder, pin=pin)
+
+    def test_private_input_is_exactly_four_regular_files(self):
+        target = self.files[0]
+        alias = self.root / "link"
+        os.link(target, alias)
+        with self.assertRaises(ValueError):
+            self.issue(self.folder)
+        alias.unlink()
+        stray = self.folder / "other"
+        stray.write_bytes(b"unrelated")
+        with self.assertRaises(ValueError):
+            self.issue(self.folder)
+        stray.unlink()
+        target.unlink()
+        with self.assertRaises(ValueError):
+            self.issue(self.folder)
+        target.mkdir()
+        with self.assertRaises(ValueError):
+            self.issue(self.folder)
+
+    def test_no_link_inputs(self):
+        alias = self.root / "alias"
+        try:
+            alias.symlink_to(self.folder, target_is_directory=True)
+        except OSError as error:
+            if getattr(error, "winerror", None) != 1314:
+                raise
+            self.skipTest("creating a test symlink needs a Windows privilege")
+        with self.assertRaises(ValueError):
+            self.issue(alias)
+        target = self.files[1]
+        saved = self.root / "old"
+        target.rename(saved)
+        target.symlink_to(saved)
+        with self.assertRaises(ValueError):
+            self.issue(self.folder)
+
+    def test_reparse_attribute_is_refused_before_file_or_directory_access(self):
+        for value, fn in ((self.folder, reader._body_files), (self.files[0], reader.local)):
+            mocked = SimpleNamespace(st_mode=value.lstat().st_mode,
+                                     st_file_attributes=reader.stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            with patch.object(Path, "lstat", return_value=mocked), \
+                 patch("os.open", side_effect=AssertionError("file read")), \
+                 patch("os.scandir", side_effect=AssertionError("directory read")), self.assertRaises(ValueError):
+                fn(value)
+
+    def test_report_scopes_do_not_mix_the_case_pin_and_arbitrary_reference(self):
+        with self.assertRaises(ValueError):
+            reader.body_check(self.record, self.folder, pin=self.pin, issue=True)
+        with self.assertRaises(ValueError):
+            reader.body_check(self.record, pin=self.pin)
+        with self.assertRaises(ValueError):
+            reader.body_check(self.record, self.folder, issue=1)
+
+    def test_reject_invalid_body_even_if_original_record_is_valid(self):
+        p = self.files[1]
+        original = p.read_bytes()
+        msg = json.loads(original)["message"]
+        for b in (b"", b"\xff", b" "*65537, b'{"message":null,' + original[1:],
+                  b"### Evidence JSON\n\n" + bytes([96])*3 + b"json\n" + original + b"\n" + bytes([96])*3,
+                  b"POST / HTTP/1.1\r\n\r\n" + original, b"\xef\xbb\xbf" + original,
+                  reader.encoded({"message": msg | {"role": "ROLE_USER"}}),
+                  reader.encoded({"message": msg | {"contextId": "00000000-0000-4000-8000-000000000009"}}),
+                  reader.encoded({"message": msg | {"messageId": "q2"}})):
+            p.write_bytes(b)
+            with self.assertRaises((ValueError, OSError)):
+                self.issue(self.folder)
+
+    def test_cli_no_text_or_location_in_any_output(self):
+        def run(*args):
+            return subprocess.run([sys.executable, "-IB", SCRIPT, *args], capture_output=True, timeout=10)
+        args = ["--http", self.file, self.folder, "--pin", self.pin]
+        self.assertEqual(run(*args).returncode, 0)
+        self.assertEqual(run("--http", self.file, self.folder).returncode, 2)
+        self.assertEqual(run("--issue-11", self.file, self.folder).returncode, 3)
+        self.assertEqual(run("--issue-11", self.file, "--pin", self.pin).returncode, 2)
+        p = self.files[3]
+        altered = json.loads(p.read_bytes())
+        altered["message"]["parts"][0]["text"] = "private-test-body"
+        for value, status in ((reader.encoded(altered), 3), (b"private-test-body", 1)):
+            p.write_bytes(value)
+            result = run(*args)
+            self.assertEqual(result.returncode, status)
+            for hidden in (b"private-test-body", b"private data", b"saved.json", b"Parcel C"):
+                self.assertNotIn(hidden, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
