@@ -45,7 +45,7 @@ def account(value, node):
 
 
 def validate(plan):
-    need(set(plan) == set("id source destination bytes sha256 start end".split()))
+    need(set(plan) == {"id", "source", "destination", "bytes", "sha256", "start", "end"})
     sign, box = account(plan["destination"], "link")
     need(len({sign, box, *account(plan["source"], "summit")}) == 4)
     need(re.fullmatch("[0-9a-f]{32}", plan["id"]) and re.fullmatch("[0-9a-f]{64}", plan["sha256"]))
@@ -57,7 +57,7 @@ def validate(plan):
 
 def decide(plan, evidence=None, timestamp=None):
     public = validate(plan)
-    waiting = dict(outcome="unknown", action="check-status", autoResend=False, verified=False)
+    waiting = {"outcome": "unknown", "action": "check-status", "autoResend": False, "verified": False}
     if evidence is None:
         return waiting
     need(set(evidence) == {"p", "sig"})
@@ -81,24 +81,38 @@ def decide(plan, evidence=None, timestamp=None):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("plan")
-    cli.add_argument("observation", nargs="?")
-    cli.add_argument("--report")
-    args = cli.parse_args()
+    cli.add_argument("plan", help="Previously agreed plan JSON")
+    cli.add_argument("observation", nargs="?", help="Signed observation JSON, omit if still waiting")
+    cli.add_argument("--report", help="Original UTF-8 bytes to compare with the plan")
+    cli.add_argument("--explain", action="store_true",
+                     help="Include a stable reason in the JSON without disclosing paths or input data")
+    args = cli.parse_intermixed_args()
+    # Keep the original JSON shape for strict callers.
+    # Reject the first bad input. No evidence is a different state from a
+    # supplied file which cannot be read, matched to the plan or verified.
+    reason = "invalid-plan"
+    status = 0
     try:
         plan = read(args.plan)
         validate(plan)
-        if args.report:
+        if args.report is not None:
+            reason = "invalid-report"
             f = Path(args.report)
             need(not f.is_symlink() and f.is_file() and f.stat().st_size == plan["bytes"])
             payload = f.read_bytes()
             payload.decode("utf8")
             need(hashlib.sha256(payload).hexdigest() == plan["sha256"])
-        print(json.dumps(decide(plan, read(args.observation) if args.observation else None)))
+        reason = "rejected"
+        evidence = read(args.observation) if args.observation is not None else None
+        result = decide(plan, evidence)
+        reason = "verified" if result["verified"] else "missing"
     except (InvalidSignature, ValueError, AttributeError, TypeError, OverflowError, KeyError, OSError, RecursionError):
-        print(json.dumps(dict(verified=False, outcome="unknown", action="check-status", autoResend=False)))
-        return 2
-    return 0
+        status = 2
+        result = {"verified": False, "outcome": "unknown", "action": "check-status", "autoResend": False}
+    if args.explain:
+        result["reason"] = reason
+    print(json.dumps(result))
+    return status
 
 
 if __name__ == "__main__":

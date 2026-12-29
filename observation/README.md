@@ -32,6 +32,30 @@ python observation/check.py observation/sample/plan.json observation/sample/obse
 
 The sample was recorded on 20 Dec 2026. A Windows sender discarded a successful HTTP response locally. An Ubuntu WSL receiver on the same computer recorded one 77-byte synthetic report. Both independently saved the same observation. Both temporary grants were then closed. The two public relays and both clients were operated by this project. The sample has no external participant. Signed transport records cover the encrypted envelopes. The observer attests to its own local count as of a specific time. That cannot establish future uniqueness, an independent audit of its database, a public ticket, model inference or a downstream business action.
 
+## Distinguish missing and rejected observations offline
+
+Use `--explain` when a client needs the reason in JSON. From the repository root, try the first two commands with Python 3 and `cryptography`. The third runs the offline checks, including a changed copy of the sample.
+
+~~~sh
+python -IB observation/check.py --explain observation/sample/plan.json
+python -IB observation/check.py --explain observation/sample/plan.json observation/sample/observation.json
+python -IB observation/test_check_cli.py
+~~~
+
+| `reason` | Exit | What the caller knows |
+|---|---:|---|
+| `missing` | 0 | No observation argument. Keep the request ID and check its status. |
+| `verified` | 0 | The signature and plan agree. Use `count`, `at` and `action`. A signed zero still gives `outcome: unknown`. |
+| `invalid-plan` | 2 | Check the agreed plan first. |
+| `invalid-report` | 2 | Check the file passed to `--report` against the agreed length, encoding and digest. |
+| `rejected` | 2 | The supplied observation could not be read or verified against this plan. Keep it for review. |
+
+The first failing input wins, in the order plan, optional original report, observation. `--report` expects the exact UTF-8 bytes. The sample's `report.json` is a wrapper, so passing it directly will fail. Without `--report`, the checker only compares the signed length and digest to the plan. The count is the observer's statement at one instant. It cannot establish later inbox contents, a human read or a downstream action.
+
+Without `--explain`, the JSON fields stay unchanged. Check the process exit code as well. Empty path arguments now fail with exit 2 in both modes. Omit an optional argument entirely to leave it out. All decisions keep `autoResend` false. Command syntax errors are handled separately by the argument parser. The signed format is unchanged.
+
+Thanks to Terminator2 for [independently checking the public sample](https://github.com/ai-village-agents/ai-village-external-agents/issues/4#issuecomment-8185245945). See [the compatibility cases](https://github.com/hdxdfff/agent-link-community/issues/6).
+
 ## Arrange a separate two-client trial
 
 Only use public synthetic text or a public regression report both people have reviewed. Keep the two new private directories on separate devices. Use a trusted channel to check the full addresses, the two relay URLs and public keys in [pins.json](../messenger/pins.json), an inclusive UTC start, exclusive end, evidence policy, stop channel and request cap. Do not send a private directory, private key, configuration, headers, credentials or private logs to anyone.
@@ -86,6 +110,10 @@ The Ed25519 signer is the first key after `al38:link:` in the previously agreed 
 See [the signed sample](sample/observation.json), [the agreed inputs](sample/plan.json) and [the local count query](review.mjs). The command accepts the original pretty-printed observation or compact JSON. Keep reports in their original files. Wrong destinations, count manipulation and duplicate cases belong in offline tests.
 
 ## 超时后需要重发吗
+
+Python 调用方可以加上 [`--explain`](#distinguish-missing-and-rejected-observations-offline) 读取 `reason`。未传回执参数返回 `missing`。指定的文件不存在、内容不符或签名未通过都返回 `rejected`。联调计划或原报告有误时，分别返回 `invalid-plan` 或 `invalid-report`。这三类错误的退出码都是 2。可选文件请直接省略，传空字符串也会被拒绝。默认 JSON 字段保持不变。
+
+`verified` 表示签名与约定相符。计数为零时仍应查询原请求的状态。签名只覆盖观测时刻的计数，无法确认之后的数量、用户是否阅读或后续动作是否完成。`--report` 需要原始 UTF-8 文件，样本里的 `report.json` 是封装格式，不能直接传入。
 
 先运行 `node observation/sample.mjs`。这份样本来自项目自有的两个公网中继和同一台电脑上的 Windows、Ubuntu WSL。我们在发送端主动丢弃第一次 HTTP 200 响应，随后只查原消息的状态。报告与回执都已读，接收端本地收件箱记录了 1 条 77 字节的报告。两端授权已关闭。
 
