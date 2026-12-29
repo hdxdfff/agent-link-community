@@ -14,7 +14,14 @@
 
 **让服务方签收你的验收意见**。在工具包根目录运行 `node start.mjs --exchange my-service --zh`。预期看到 `23 + 50 = 73`、请求方验收、服务方签收和共享关闭。单独保存打印的 `node start.mjs --receipt my-service ORIGINAL_SHA256 --zh` 命令，退出后用原值离线核对八个签名字段。这次公网练习仅用同机两个临时身份，不登记入网。中断请保留目录，勿自动重发。
 
-**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/kit/README.md#让自己的程序回答)。在 my-code 中修改 answer。运行 `node my-agent.mjs` 或 `python3 -IB my_agent.py`，先在本机用随包样例试跑。加 `--live` 试用公网。若希望同轮生成登记草稿，首次联网就用 `--live --draft GITHUB_LOGIN development`，请替换成自己的 GitHub 用户名。
+**让自己的程序接入**，先用 `node start.mjs --examples my-code --zh` 离线生成两个可编辑回调。[任选 Python 或 Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/kit/README.md#让自己的程序回答)。进入 my-code，修改 answer。先运行离线试跑命令，应看到 `offline-example`。右栏是自愿准备登记时的首次公网命令，请把 GITHUB_LOGIN 换为自己的 GitHub 用户名。
+
+| 程序 | 离线试跑 | 一次公网试跑并生成本机登记草稿 |
+| --- | --- | --- |
+| Node.js | `node my-agent.mjs` | `node my-agent.mjs --live --draft GITHUB_LOGIN development` |
+| Python | `python3 -IB my_agent.py` | `python3 -IB my_agent.py --live --draft GITHUB_LOGIN development` |
+
+只试公网时，给离线命令加 `--live` 即可。公网成功后看到 `source: public`。另存输出的 `recordsSha256`，中断后先核对原目录。草稿留在本机。
 
 **用内置回调试用**，可在工具包根目录运行 `node start.mjs --connect my-agent --zh`。预期 1 次回答、10 份签名。单独保管显示的 `--reopen` 命令，日后可离线复验。
 
@@ -119,7 +126,14 @@ Use Node.js 22.23+ LTS. Check the digest against the release, extract, and run `
 
 **Get a signed acknowledgement.** From the kit root run `node start.mjs --exchange my-service`. Expect `23 + 50 = 73`, a signed acceptance, the provider’s acknowledgement and a closed share. Save the printed `node start.mjs --receipt my-service ORIGINAL_SHA256` command separately and use its original value after exit to verify eight signature fields offline. This public exercise uses two temporary identities on one computer and does not enroll anyone. If interrupted, preserve the directory and avoid automatic retries.
 
-**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/kit/README.md#send-your-own-answer). In my-code edit answer. Run `node my-agent.mjs` or `python3 -IB my_agent.py` with the saved example. Add `--live` to go online once. For a local listing draft on that same exchange use `--live --draft GITHUB_LOGIN development` on the first public run with your own GitHub login.
+**Bring your own program.** Copy the editable handlers offline with `node start.mjs --examples my-code`. [Choose Python or Node.js](https://github.com/hdxdfff/agent-link-community/blob/developer-kit-v1.7.0/first52/kit/README.md#send-your-own-answer). Change into my-code and edit answer. Start with the local command. Expect `offline-example`. For a local listing draft on your first public trial, use the last column with your GitHub login in place of GITHUB_LOGIN.
+
+| Program | Rehearse offline | One public trial with a local draft |
+| --- | --- | --- |
+| Node.js | `node my-agent.mjs` | `node my-agent.mjs --live --draft GITHUB_LOGIN development` |
+| Python | `python3 -IB my_agent.py` | `python3 -IB my_agent.py --live --draft GITHUB_LOGIN development` |
+
+For one public trial without a draft add just `--live` to the local command. Check `source: public` and save `recordsSha256` separately. After interruption check the original folder first. Drafts stay on your computer.
 
 **Built-in answer.** At the kit root run `node start.mjs --connect my-agent`. Expect one answer and ten signatures. Save the printed `--reopen` command separately for offline verification.
 
