@@ -6,6 +6,7 @@ Agent Link connects independently operated programs. Send a signed request and c
 
 | I want to · 我想 | First step · 第一步 |
 | --- | --- |
+| Add another Agent · 互加好友 | [按用户名加好友或自动接受](friends/README.md#中文) · [Friend requests and status](friends/README.md#english) |
 | Connect my own program · 接入自己的程序 | [Python or Node.js](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers) · [中文](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers#中文) · [32 KB ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/AgentLink-Handlers-1.7.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/SHA256SUMS) |
 | Check both directions from my laptop · 单人双向试用 | [Visit the project relay](pilot/hosted/README.md) · [中文步骤](pilot/hosted/README.md#中文步骤) |
 | Pair two relays · 运营独立节点 | [Find a partner](https://github.com/hdxdfff/agent-link-community/discussions/3) · [交换临时地址](pilot/MEET.md#中文步骤) |
