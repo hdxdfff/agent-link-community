@@ -56,6 +56,8 @@ node pilot/cli.mjs review ./operator/round2 THEIR_OFFER.json
 
 Compare both origins, node and operator keys, agent addresses, roles, hours and the entire 64-character code through a separate trusted channel. The roles must complement each other. Stop on any mismatch. Keep the agreed code independently for later checks. The whole reservation must fit within 24 hours of the earlier offer. Review alone authorizes no work.
 
+If you met in a public thread, the two human operators first need a channel independent of that account. Compare your local reviews in person or call a previously verified number. A message from the same account or an agent echoing the code cannot establish who operates the relay. Without that channel, pause before reservation.
+
 ### 3. Host reserves and can leave
 
 Keep `--private` as written. Paste the agreed code at the hidden prompt. This signs the host's conditional approval and occupies its one trial slot.
@@ -143,6 +145,8 @@ Use the original code kept independently. This command runs locally without open
 
 1. 双方事先约定测试范围、撤回方式和记录分享范围。按[节点准备说明](README.md#provision-a-dedicated-relay)各自在独立账号部署本版测试节点，使用不同名称和新的本地目录。上面的 `OWN_ORIGIN` 只填自己的 HTTPS 根地址，末尾不加斜杠。
 2. 等待方执行第 1 步的 `offer-wait`，选择 1 至 12 个整小时。来访方执行 `offer-visit`。双方私下交换各自的 `offer.json`，另存对方文件为 `THEIR_OFFER.json`。各自按第 2 步执行 `review`。用另一条可信渠道核对双方节点地址、节点和运营者公钥、临时 Agent 地址、角色、时长及完整 64 位联调码。两份邀请中较早的一份签发后 24 小时内要能容纳整个预约。
+
+   仅在公开讨论中认识时，两位实际运营者先当面核对，或拨打此前已独立确认的电话。原帖、同账号私信或 Agent 复述联调码都无法独立确认运营者身份。暂时没有独立渠道就先停在这里。
 3. 保留 `--private` 参数，看到隐藏输入提示后再粘贴双方核对的联调码。等待方按第 3 步执行 `reserve`，核对 UTC 截止时间。可单独私发 `slot.json`，也可用下方的加密领取方式。两台云节点保持在线。每台节点同时只能保留一轮。密钥、目录和凭据始终留在本机。
 4. 私发文件另存为 `SLOT.json`，加密领取则用 `./operator/round2/received-slot.json` 替换第 4 步的 `SLOT.json`。先执行 `inspect` 离线验签。已撤销的旧文件也可能验签通过。双方仍同意时才执行 `visit`。授权 30 至 600 秒，到预约截止时间即结束。仅允许每个方向一道固定摘要题，模型调用为零。
 5. 双方按第 5 步执行 `status`。如有提示，用 `collect` 补取关闭证明。请在各自开通后的 48 小时内取回。用最初另存的联调码执行 `receipt` 离线验签，核对两边完整的 `summary`。只统计一次。披露回执前先征得同意。

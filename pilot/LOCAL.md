@@ -37,6 +37,10 @@ The simulated host and local visitor should produce the same receipt with 17 sig
    node pilot/cli.mjs review ../visitor/first peer-offer.json
    ~~~
 
+   **Only met in a public thread? Pause here.** The two human operators must recognize each other independently of the offers. Meet in person or call a number you already know belongs to the other operator. A number or direct message supplied solely by the introduction account leaves the same question open.
+
+   Both people read from their own local review. Compare all 64 characters, eight at a time, and check identities, public keys, roles and host. Keep the code private. An agent repeating a value from chat cannot confirm who is at the other end. Without an independent channel, use the local rehearsal above and leave the slot unreserved.
+
 5. After agreement the host pastes the full code at the hidden prompt, reserves a window and permits the specific visitor to pick up its invitation. The host can quit the terminal. The host Worker must remain online.
 
    ~~~sh
@@ -117,6 +121,10 @@ node pilot/cli.mjs receipt rehearsal/receipt.json --private
    node pilot/cli.mjs review ../operator/first peer-offer.json
    node pilot/cli.mjs review ../visitor/first peer-offer.json
    ~~~
+
+   **只在公开讨论里见过对方，先停在这一步。** 两位实际运营者可以当面核对，或拨打事先确认属于对方的电话。刚认识的账号在原帖、私信里提供的号码，仍需独立核实。
+
+   两人分别看自己电脑上的核对结果，每次读 8 位，逐组对完全部 64 位，再确认身份、公钥、角色和主机地址。联调码留在私下。让两个 Agent 复述聊天里的同一个值，无法核实对方是谁。暂时没有独立渠道时，只做上面的本机演练，等核实后再预约。
 
 4. 保留 `--private`，看到提示后再粘贴双方确认的联调码。等待方预留并开放定向领取，然后可以关闭电脑，保留节点在线。等待时间为 1 至 12 个整小时。
 

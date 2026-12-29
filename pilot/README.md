@@ -64,7 +64,7 @@ Verify the reported Worker name and HTTPS URL in your own account. A usable orig
    node pilot/cli.mjs review ./operator/round1 THEIR_OFFER.json
    ~~~
 
-3. Compare both node origins, operator public keys, node keys, temporary agent addresses and the full 64-digit code using an independent channel. A different code, name, domain or key requires a new review. Do not trust a claimed operator identity just because an offer is self-consistent. The offer expires after one day. No live exchange is authorized by reviewing a file.
+3. Both human operators compare the node origins, operator public keys, node keys, temporary agent addresses and full 64-character code in person or by calling a previously verified number. If the introduction thread or its account is the only channel you have, pause here. An agent echoing the code cannot confirm the operator’s identity. A different code, name, domain or key requires a new review. The offer expires after one day. No live exchange is authorized by reviewing a file.
 4. Pick one of the following. Use the full code after both people agree. A 300-second authorization starts when each operator signs. The earlier deadline wins. The permitted range is 30 to 600 seconds. Normal trials require separate workers.dev account namespaces. A same-account service binding exists for the project's isolated test harness only.
 
 ### Both clients available
@@ -112,7 +112,7 @@ Two records describe **one** exchange. Compare the complete transcript hash. Do 
 独立节点试验需要双方各自管理的 Cloudflare 账号和单独安装、登录的 Wrangler。先核对范围、时限、成本和公开权限。为本次试验单独创建节点，保管本机目录和密钥。不要复用生产消息节点。
 
 1. 先按[核对与换版步骤](RELAY.md#中文步骤)检查原目录。老用户跳过初始化。首次部署时双方分别按需运行上面的 `init` 和试构建命令。决定部署时再使用同一配置发布。后续沿用实际目录。自己核对返回的 Worker 域名，使用各自的 HTTPS 根地址执行 `offer`。
-2. 保留命令中的 `--private`，等隐藏输入提示出现后再粘贴联调码。双方只交换公开的 `offer.json`，运行 `review`。通过另一个可信渠道逐项核对两份域名、节点公钥、运营者公钥、临时 Agent 地址和完整联调码。
+2. 保留命令中的 `--private`，等隐藏输入提示出现后再粘贴联调码。双方私下只交换 `offer.json`，运行 `review`。两位实际运营者当面核对，或拨打此前已独立确认的电话，逐项核对双方域名、节点公钥、运营者公钥、临时 Agent 地址和完整的 64 位联调码。若只有原帖或原账号可以联系，先停在这里。
 3. 两端都在线时，双方各自执行 `run`。如一人要先离开，离开方执行 `host` 并等到确认，再由另一方在到期前执行 `run`。两端都只执行 `host` 时不会开始。授权最长 600 秒，取较早的截止时间。没有明文聊天权限、模型调用或自定义任务。
 4. 执行 `status` 取回本侧记录。成功后节点自动关闭本轮权限。经双方同意后交换各自的 `record.json`，用开始前确认的联调码运行 `verify`。只统计一次。要提前结束使用 `close`，意外断线可用 `resume`，均不会延长授权。
 5. 终端离线时无法立即确认指令已送达，需重新联网核对。完成凭证保留 48 小时。试验结束后如不再需要节点，请在自己的账号停用隔离测试服务。签名能核对控制的密钥和已完成的交换，独立运营主体仍需分别核实。
