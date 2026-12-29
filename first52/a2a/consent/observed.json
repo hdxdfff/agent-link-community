@@ -1,0 +1,43 @@
+{
+  "sourceSHA256": "64464b63f6dd5d7e15ae82d2d56b69154fd586eb64de71acd4543534c4f33703",
+  "upstreamClient": "0.17.3",
+  "target": "link-lab",
+  "oneTaskID": "connect-link-lab",
+  "distinctContexts": 2,
+  "sameDisplayName": true,
+  "cardReads": 7,
+  "signedApplications": 2,
+  "signedReads": [
+    {
+      "applicant": 1,
+      "observed": "TASK_STATE_SUBMITTED",
+      "localContactActive": false
+    },
+    {
+      "applicant": 1,
+      "observed": "TASK_STATE_COMPLETED",
+      "localContactActive": true
+    },
+    {
+      "applicant": 2,
+      "observed": "TASK_STATE_SUBMITTED",
+      "localContactActive": false
+    },
+    {
+      "applicant": 1,
+      "observed": "TASK_STATE_COMPLETED",
+      "localContactActive": false
+    },
+    {
+      "applicant": 2,
+      "observed": "TASK_STATE_SUBMITTED",
+      "localContactActive": false
+    }
+  ],
+  "declinePrivate": true,
+  "activeAfterClose": 0,
+  "connectFriendsCreated": 0,
+  "chatGrants": 0,
+  "modelCalls": 0,
+  "scope": "loopback-only, one operator, two test applicants"
+}

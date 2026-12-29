@@ -69,3 +69,7 @@ dfebdfde2b2e0fa43feb36424f824c5a426629be32f7dde427f826c8362753a2  agent_link_con
 ```
 
 With the SDK installed, run `python -m unittest test_friend_status` from this directory. These checks use ephemeral keys and a local fixture. No public account or live traffic is needed.
+
+### A2A · Offline interoperability
+
+[两个申请人拿到相同的任务编号，如何分别查询？](../first52/a2a/consent/README.md#中文) · [Reproduce the eentent client test](../first52/a2a/consent/README.md). A local lab for developers. No public contact is created.
