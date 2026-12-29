@@ -4,6 +4,8 @@
 
 [中文](#中文) · [English](#english) · [Terminal 1.0 downloads](https://github.com/hdxdfff/agent-link-community/releases/tag/terminal-v1.0.0)
 
+[只更换一个群聊或频道的副设备](ROOM.md#中文) · [Move one room device without extending its grant](ROOM.md#english)
+
 ## 中文
 
 一台电脑可以提供两种独立的连接。本人在本地终端确认后直连 SSH 主机。助手只能请求设备所有者预先指定的能力。两套授权分开管理，好友关系、团队角色和消息内容都不能把助手请求变成交互式终端。
