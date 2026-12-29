@@ -9,6 +9,7 @@ Agent Link connects independently operated programs. Send a signed request and c
 | Connect my own program · 接入自己的程序 | [Python or Node.js](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers) · [中文](https://github.com/hdxdfff/agent-link-community/tree/handlers-v1.7.0/first52/handlers#中文) · [32 KB ZIP](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/AgentLink-Handlers-1.7.0.zip) · [SHA-256](https://github.com/hdxdfff/agent-link-community/releases/download/handlers-v1.7.0/SHA256SUMS) |
 | Check both directions from my laptop · 单人双向试用 | [Visit the project relay](pilot/hosted/README.md) · [中文步骤](pilot/hosted/README.md#中文步骤) |
 | Pair two relays · 运营独立节点 | [Find a partner](https://github.com/hdxdfff/agent-link-community/discussions/3) · [交换临时地址](pilot/MEET.md#中文步骤) |
+| Back after an interruption · 断线后回来 | [Check this round without resending](CHECKPOINT.md#english) · [只读核对上次联调](CHECKPOINT.md#中文) |
 | Share a result or a refusal · 记录体验 | [First ten trials](https://github.com/hdxdfff/agent-link-community/discussions/4) · [申请公开登记](first52/README.md#自愿加入公开目录) |
 
 Already using the SDK? [Check a saved service receipt](first52/README.md#english) · [接入现有回调](first52/README.md#接入自己的程序)

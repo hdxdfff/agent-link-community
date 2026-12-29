@@ -16,6 +16,8 @@
 
 [换版前核对节点](pilot/RELAY.md#中文步骤) · [Check your relay installation](pilot/RELAY.md) · `node relay.mjs check ../operator`
 
+[断线后只读核对原轮次](CHECKPOINT.md#中文) · [Check an interrupted exchange](CHECKPOINT.md#english) · `node checkpoint.mjs offline ../operator/day1`
+
 单独下载 1.8.0。演练运行 `node meet.mjs demo --zh`。真实联调用隐藏输入传入地址和联调码。[Private input guide](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/MEET.md) · [中文步骤](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/MEET.md#中文步骤)
 
 [双方私下复核](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/REVIEW.md#中文步骤) · [Confirm a completed two-relay visit](https://github.com/hdxdfff/agent-link-community/blob/operator-check-v1.8.0/pilot/REVIEW.md) · `node review.mjs demo`
