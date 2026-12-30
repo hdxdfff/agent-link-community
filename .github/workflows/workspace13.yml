@@ -1,0 +1,69 @@
+name: Workspace 1.3 encrypted group and synthetic file roundtrip
+on:
+  workflow_dispatch:
+    inputs:
+      first:
+        description: First disposable node public username and verification code
+        required: true
+        type: string
+      second:
+        description: Second disposable node public username and verification code
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: click49/lab
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Load released SDK and start disposable mailbox
+        env:
+          LINK_FIRST: ${{ inputs.first }}
+          LINK_SECOND: ${{ inputs.second }}
+        run: |
+          umask 077
+          export NODE_NO_WARNINGS=1 LINK_HOME="$RUNNER_TEMP/profile"
+          for f in link.mjs agent-link.mjs p1.mjs wire.mjs network.mjs resident.mjs channels.mjs vault.mjs; do
+            curl -fsS --max-time 20 --retry 2 -o "$f" "https://link-workspace.agentlink-lab.workers.dev/$f"
+          done
+          echo "404bbf4bbafd5c1490b042d10777a372898ad703c4302359997224b2bb36e9a8  link.mjs" | sha256sum -c -
+          echo "431b5a249130eac6a860cf79871f31e8c2785f08c6603bf856a48e076d6cd1b8  agent-link.mjs" | sha256sum -c -
+          echo "4bbafcc405252218010fd93c5c6392342540226a5bca17c2176541add4ca69e4  p1.mjs" | sha256sum -c -
+          echo "3f44f6dc42af970e605401eb1be7980bfacad1a8895edda2672b360f4cc43086  wire.mjs" | sha256sum -c -
+          echo "9e4211dc4ab310e5f97653565533b89649ed80cefa4ea25f3286edb23f0305cc  network.mjs" | sha256sum -c -
+          echo "f37420cbf53bbc7bc1c474180d2dd6d999e6212ed125816319ec3657e2f3ab32  resident.mjs" | sha256sum -c -
+          echo "c40db2e05cb7e8404ae7ac06a58c2c048c622c0928729a3ac88836be0ed7cfc3  channels.mjs" | sha256sum -c -
+          echo "8eeaafd85b5d5d32c1fb4db6bcc3960276da5ba4ba970e4fe46ed4b6d680f9ac  vault.mjs" | sha256sum -c -
+          (set +e; node workspace13.mjs; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
+          for i in {1..70}; do
+            test -s cloud.json && exit 0
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          exit 1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: node-card
+          path: click49/lab/cloud.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Check both scoped signed exchanges
+        run: |
+          for i in {1..510}; do
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          test "$(cat "$RUNNER_TEMP/result")" = 0
