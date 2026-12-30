@@ -1,7 +1,7 @@
 package main
 
 // Using a separate profile prevents Host from inheriting desktop grants or
-// browser state. The resident process has no remote command interface.
+// browser state. Remote access is controlled separately by the local owner.
 import (
 	"bytes"
 	"encoding/json"
@@ -367,6 +367,16 @@ func (a *App) hostCommand(args []string, in io.Reader, out io.Writer) error {
 	return errHostSyntax
 }
 
+// Preserve an anonymous enrollment refusal across both launcher processes.
+// A stable exit code avoids passing arbitrary diagnostics between processes.
+const enrollmentBusy = 75
+
+func hostExitCode(args []string, err error) int {
+	if len(args) == 1 && (args[0] == "serve" || args[0] == "start" || args[0] == "open") && errors.Is(err, errNameRate) {
+		return enrollmentBusy
+	}
+	return 1
+}
 func hostMain(args []string) int {
 	if len(args) == 0 || args[0] == "--help" {
 		fmt.Print(hostUsage + hostResidentUsage)
@@ -382,7 +392,7 @@ func hostMain(args []string) int {
 	} else {
 		_ = json.NewEncoder(os.Stderr).Encode(Obj{"error": hostReason(err)})
 	}
-	return 1
+	return hostExitCode(args, err)
 }
 func hostReason(err error) string {
 	reason := "unavailable"

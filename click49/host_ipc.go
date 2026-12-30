@@ -256,9 +256,13 @@ func startHost(dir string, out io.Writer) error {
 	until := time.Now().Add(50 * time.Second)
 	for time.Now().Before(until) {
 		select {
-		case <-ended:
+		case childErr := <-ended:
 			if b, e := callHost(dir, hostCall{Op: "status"}); e == nil {
 				return json.NewEncoder(out).Encode(b)
+			}
+			var exit *exec.ExitError
+			if errors.As(childErr, &exit) && exit.ExitCode() == enrollmentBusy {
+				return errNameRate
 			}
 			return errHostLocal
 		case <-time.After(160 * time.Millisecond):

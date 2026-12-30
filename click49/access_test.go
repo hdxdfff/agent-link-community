@@ -310,3 +310,14 @@ func TestAccessOwnerBoundary(t *testing.T) {
 		t.Fatal("pending removal", e)
 	}
 }
+
+func TestHostEnrollmentRefusal(t *testing.T) {
+	for _, op := range []string{"start", "open", "serve"} {
+		if hostExitCode([]string{op}, fmt.Errorf("register: %w", errNameRate)) != 75 || hostExitCode([]string{op}, errHostStore) != 1 {
+			t.Fatal(op)
+		}
+	}
+	if hostExitCode([]string{"sync"}, errNameRate) != 1 {
+		t.Fatal("changed existing command")
+	}
+}

@@ -1,12 +1,14 @@
-# Agent Link Host 0.2.0 · 从通讯录连接自己的电脑
+# Agent Link Host 0.2.1 · 从通讯录连接自己的电脑
 
-[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/Agent-Link-Host-0.2.0-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/Agent-Link-Host-0.2.0-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/SHA256SUMS)
+[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.1/Agent-Link-Host-0.2.1-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.1/Agent-Link-Host-0.2.1-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.1/SHA256SUMS)
 
 Pair two computers once. Messages can travel while the two windows are closed. Each host keeps its own identity, contacts, inbox and outgoing queue. No model, SSH server, shared login, external Python runtime or inbound firewall rule is required for messaging. **Preview** for Windows x64 with WebView2 and Linux x64. Download, verify the ZIP and extract it on each computer. On Windows open **Agent Link Host.exe**. On Linux run `./Open-Host.sh` or `./agentlink-host start`. Exchange the two public addresses, add the other computer and confirm on the receiving computer. Click a message's status to check its receipt. The project relay retains the most recent 100 encrypted messages in a thread for up to seven days. Local messages and program permissions are separate.
 
 **Remote Access preview.** Windows and Ubuntu x64 can both send and receive files. For an interactive terminal, the destination must run Linux with an existing OpenSSH server on IPv4 loopback port 22. In the destination's contact window, choose **访问授权**. For a terminal, review the account and host fingerprint, then add the displayed public line to that user's authorized_keys once. Grant only the selected contact. Sessions use the existing paired identities, with no OAuth prompt. Closing the terminal disconnects the interactive session. Removing access cannot undo commands already executed.
 
-升级 0.1.x 时，先在旧版左下角的本机设置中点 **退出后台**，再启动解压到新目录的新版。沿用原来的系统用户和配置目录。两端都要更新，原有联系人不会自动获得访问权。
+首次登记每个公网出口在 24 小时窗口内最多创建 8 个新身份。若遇到 `rate_limited`，请保存原配置，等登记额度恢复再重试。普通登录不重复注册。
+
+升级 0.1.x 或 0.2.0 时，先在旧版左下角的本机设置中点 **退出后台**，再启动解压到新目录的新版。沿用原来的系统用户和配置目录。两端都要更新，原有联系人不会自动获得访问权。
 
 ## 两台电脑第一次通信
 
