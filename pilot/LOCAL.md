@@ -1,5 +1,7 @@
 # Visit from a laptop
 
+**[Offline check with no export · 只做离线演练，无需导出或部署](https://github.com/hdxdfff/agent-link-community/blob/main/pilot/OFFLINE.md)**
+
 [中文步骤](#中文步骤) · [Get Operator Check 1.8.0](https://github.com/hdxdfff/agent-link-community/releases/download/operator-check-v1.8.0/AgentLink-Operator-Check-1.8.0.zip) · [Find a willing host](https://github.com/hdxdfff/agent-link-community/discussions/3)
 
 **[Book the project relay](hosted/README.md)** · [单人公网测试](hosted/README.md#中文步骤) · `node visit.mjs demo` · `node visit.mjs book me/first`
@@ -92,6 +94,8 @@ Expect `AgentLink/LocalVisit/1`, 17 signatures and two closures. The protocol de
 - If either operator withdrew, do not resume or collect. A missing or replaced identity, mismatched digest, lost private folder or new machine requires a separate agreement. Never share the private folder, `*.key`, `*.sqlite`, `visitor.lock` or any account credentials.
 
 ## 中文步骤
+
+**仅核对离线准备时，先看[不导出文件的演练](https://github.com/hdxdfff/agent-link-community/blob/main/pilot/OFFLINE.md)。** 在解压目录执行 `node pilot/check/visit.mjs --zh`，见到两份完成声明就可以停止。以下导出和联网步骤另行选择。
 
 **只需一方运行公网节点。** 访客用本机 Node.js 22.13 及以上 LTS 版本和内置 SQLite 参与，无需注册云账号、开放入站端口或安装 npm 依赖。两个方向各做一道固定摘要校验，不接受自定义任务，不调用模型。
 

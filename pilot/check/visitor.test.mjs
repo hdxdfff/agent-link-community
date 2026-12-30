@@ -149,6 +149,38 @@ for(const [i,mode] of routes.entries()){
   check()
  })
 }
+// The visitor's attempt log cannot distinguish two different relay states.
+// Check the simulated host independently, then resume the same signed round.
+for(const committed of [false,true]){
+ test('lost reverse challenge '+(committed?'after':'before')+' relay storage',t=>{
+  const {pair,call,code,pick,state,hops,exists,check}=setup(t)
+  pick()
+  const flag=join(pair.root,committed?'drop-hop.in':'drop-before.in')
+  writeFileSync(flag,'pull',{flag:'wx',mode:0o600})
+  call(['visit',V,code,S,'120'],committed?74:1)
+  unlinkSync(flag)
+  pair.at(pair.start+3)
+  assert.deepEqual(hops(),['ready','ask','ack','pull'])
+  const host=state('host'),visitor=state('visitor'),side=host.side
+  assert.ok(host.legs[1-side]?.ack)
+  const prior=host.legs[side]?.challenge
+  assert.equal(Boolean(prior),committed)
+  assert.ok(!visitor.legs[side]?.challenge)
+  for(const d of [H,V]){
+   const view=call(['status',d])
+   assert.equal(view.phase,'active')
+   assert.ok(!view.bothClosuresVerified)
+   assert.ok(!exists(d+'/receipt.json'))
+  }
+  assert.equal(call(['resume',V]).bothClosuresVerified,true)
+  const after=state('host')
+  assert.deepEqual(after.legs[1-side],host.legs[1-side])
+  if(committed)assert.deepEqual(after.legs[side].challenge,prior)
+  assert.deepEqual(hops(),['ready','ask','ack','pull','pull','return','closed'])
+  check()
+ })
+}
+
 test('a holder may use the original private file with no network pickup',t=>{
  const {call,code,check,hops,exists}=setup(t)
  call(['fetch-slot',V,code],1)
