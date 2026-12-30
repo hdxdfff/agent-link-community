@@ -1,0 +1,62 @@
+name: Link Nodes signed mailbox
+on:
+  workflow_dispatch:
+    inputs:
+      first:
+        description: First disposable node and three public signing identifiers
+        required: true
+        type: string
+      second:
+        description: Second disposable node and three public signing identifiers
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: click49/lab
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Load released SDK and start disposable mailbox
+        env:
+          LINK_FIRST: ${{ inputs.first }}
+          LINK_SECOND: ${{ inputs.second }}
+        run: |
+          umask 077
+          for f in link.mjs agent-link.mjs; do
+            curl -fsS --max-time 20 --retry 2 -o "$f" "https://agent-link.agentlink-lab.workers.dev/$f"
+          done
+          echo '68535ba2a4487e7873d98a762ed5b92962fa8025ba8721f471fb773d8c96551d  link.mjs' | sha256sum -c -
+          echo '431b5a249130eac6a860cf79871f31e8c2785f08c6603bf856a48e076d6cd1b8  agent-link.mjs' | sha256sum -c -
+          (set +e; node nodes-mailbox.mjs; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
+          for i in {1..70}; do
+            test -s cloud.json && exit 0
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          exit 1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: node-card
+          path: click49/lab/cloud.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Check both scoped signed exchanges
+        run: |
+          for i in {1..510}; do
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          test "$(cat "$RUNNER_TEMP/result")" = 0
