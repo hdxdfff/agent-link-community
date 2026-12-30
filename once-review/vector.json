@@ -1,0 +1,60 @@
+{
+  "grant": {
+    "p": {
+      "op": "grant",
+      "from": "holTXEfdZikIZsE2llAzHXvPTRO79sON8gfi9lYekIk",
+      "to": "vhUgsuwWxAhTqPYxRgON0TI3JEsLtDYybcm6Y3o4cHE",
+      "sid": "102132435465768798a9bacbdcedfe0f",
+      "time": 1700000000,
+      "until": 1700000600
+    },
+    "sig": "9Vq0yCOcejNgsSP-KEdVq8bsvRMgWjDXwc3D6hc-i3mYKLuaocJtTfL17LtmKE1ILwrVDNncnqLSOP_33xf6Cg"
+  },
+  "cert": {
+    "p": {
+      "op": "cert",
+      "from": "vhUgsuwWxAhTqPYxRgON0TI3JEsLtDYybcm6Y3o4cHE",
+      "to": "L730ZSjgT6WXFCqO-Fr6Zp4rlTvZcSpopIE7u9xfPIA",
+      "sid": "102132435465768798a9bacbdcedfe0f",
+      "time": 1700000002,
+      "until": 1700000600,
+      "prev": "9e5020407a173f49200643c806a7abc000329233b749a31e9e881dae4a5585e8"
+    },
+    "sig": "95yAy_Od8b_UexeNxkTFQOHRE2BgA4GmRbLVrqA7rVtlt25FFloCwPrmI_YhvW2xvv7W8vAErOehP18jWdaHBA"
+  },
+  "ask": {
+    "p": {
+      "op": "ask",
+      "from": "L730ZSjgT6WXFCqO-Fr6Zp4rlTvZcSpopIE7u9xfPIA",
+      "to": "holTXEfdZikIZsE2llAzHXvPTRO79sON8gfi9lYekIk",
+      "sid": "102132435465768798a9bacbdcedfe0f",
+      "time": 1700000002,
+      "text": "0001a2b3c4d5e6f708091a2b3c4d5e6f",
+      "prev": "8dabaa8acabef1eaa29f9a56a66f82379202e744b2be86151c980e97c0e232eb"
+    },
+    "sig": "vqgUqwMqKjZD7UrjrQO_3npmKjRI7OhmafQ4P0fiYN1LsjqiOXUScFBXwIiPCj81Ybpw1G-eiRyyezaZSIwFCw"
+  },
+  "answer": {
+    "p": {
+      "op": "answer",
+      "from": "holTXEfdZikIZsE2llAzHXvPTRO79sON8gfi9lYekIk",
+      "to": "L730ZSjgT6WXFCqO-Fr6Zp4rlTvZcSpopIE7u9xfPIA",
+      "sid": "102132435465768798a9bacbdcedfe0f",
+      "time": 1700000003,
+      "value": "3a56027db570c46a7bb2a4aef589b9cc685f367470e8b96bfb0979e241c0cd7a",
+      "prev": "64fb6b09037d8e4567a29ab2ac76a7b61919d5c977c6ef92160301f403d9da9b"
+    },
+    "sig": "4sqB3NGwvCQRwerm9uYm81mi4hqs1Nm0Umlutms9tOaY7kJO8K6SBkhLo_i_DAU_eqaIsX0Qm5RebJofDhCWBQ"
+  },
+  "ack": {
+    "p": {
+      "op": "ack",
+      "from": "L730ZSjgT6WXFCqO-Fr6Zp4rlTvZcSpopIE7u9xfPIA",
+      "to": "holTXEfdZikIZsE2llAzHXvPTRO79sON8gfi9lYekIk",
+      "sid": "102132435465768798a9bacbdcedfe0f",
+      "time": 1700000004,
+      "prev": "ccc742e5215246c153c271a2003d9ebebf2bb6002d3234e827eba604ac23771d"
+    },
+    "sig": "9iMV4Xz8pAN2_V0e4GC2IJV1miWLmqy1JM3kkORmY7vcPVOqrC9qjrDCca2HXubLKabR3uVbIMQCQbNOcCE1Aw"
+  }
+}

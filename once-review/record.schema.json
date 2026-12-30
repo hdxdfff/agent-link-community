@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentLink/one/1 five-envelope transcript",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grant",
+    "cert",
+    "ask",
+    "answer",
+    "ack"
+  ],
+  "properties": {
+    "grant": {
+      "$ref": "#/$defs/grant"
+    },
+    "cert": {
+      "$ref": "#/$defs/cert"
+    },
+    "ask": {
+      "$ref": "#/$defs/ask"
+    },
+    "answer": {
+      "$ref": "#/$defs/answer"
+    },
+    "ack": {
+      "$ref": "#/$defs/ack"
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 86,
+      "maxLength": 86,
+      "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$"
+    },
+    "hex32": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "hex64": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p",
+        "sig"
+      ],
+      "properties": {
+        "p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "from",
+            "to",
+            "sid",
+            "time",
+            "until"
+          ],
+          "properties": {
+            "op": {
+              "const": "grant"
+            },
+            "from": {
+              "$ref": "#/$defs/key"
+            },
+            "to": {
+              "$ref": "#/$defs/key"
+            },
+            "sid": {
+              "$ref": "#/$defs/hex32"
+            },
+            "time": {
+              "$ref": "#/$defs/seconds"
+            },
+            "until": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "cert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p",
+        "sig"
+      ],
+      "properties": {
+        "p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "from",
+            "to",
+            "sid",
+            "time",
+            "prev",
+            "until"
+          ],
+          "properties": {
+            "op": {
+              "const": "cert"
+            },
+            "from": {
+              "$ref": "#/$defs/key"
+            },
+            "to": {
+              "$ref": "#/$defs/key"
+            },
+            "sid": {
+              "$ref": "#/$defs/hex32"
+            },
+            "time": {
+              "$ref": "#/$defs/seconds"
+            },
+            "prev": {
+              "$ref": "#/$defs/hex64"
+            },
+            "until": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "ask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p",
+        "sig"
+      ],
+      "properties": {
+        "p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "from",
+            "to",
+            "sid",
+            "time",
+            "prev",
+            "text"
+          ],
+          "properties": {
+            "op": {
+              "const": "ask"
+            },
+            "from": {
+              "$ref": "#/$defs/key"
+            },
+            "to": {
+              "$ref": "#/$defs/key"
+            },
+            "sid": {
+              "$ref": "#/$defs/hex32"
+            },
+            "time": {
+              "$ref": "#/$defs/seconds"
+            },
+            "prev": {
+              "$ref": "#/$defs/hex64"
+            },
+            "text": {
+              "$ref": "#/$defs/hex32"
+            }
+          }
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p",
+        "sig"
+      ],
+      "properties": {
+        "p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "from",
+            "to",
+            "sid",
+            "time",
+            "prev",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "answer"
+            },
+            "from": {
+              "$ref": "#/$defs/key"
+            },
+            "to": {
+              "$ref": "#/$defs/key"
+            },
+            "sid": {
+              "$ref": "#/$defs/hex32"
+            },
+            "time": {
+              "$ref": "#/$defs/seconds"
+            },
+            "prev": {
+              "$ref": "#/$defs/hex64"
+            },
+            "value": {
+              "$ref": "#/$defs/hex64"
+            }
+          }
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p",
+        "sig"
+      ],
+      "properties": {
+        "p": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "from",
+            "to",
+            "sid",
+            "time",
+            "prev"
+          ],
+          "properties": {
+            "op": {
+              "const": "ack"
+            },
+            "from": {
+              "$ref": "#/$defs/key"
+            },
+            "to": {
+              "$ref": "#/$defs/key"
+            },
+            "sid": {
+              "$ref": "#/$defs/hex32"
+            },
+            "time": {
+              "$ref": "#/$defs/seconds"
+            },
+            "prev": {
+              "$ref": "#/$defs/hex64"
+            }
+          }
+        },
+        "sig": {
+          "$ref": "#/$defs/signature"
+        }
+      }
+    },
+    "inviteResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cert",
+        "ask"
+      ],
+      "properties": {
+        "cert": {
+          "$ref": "#/$defs/cert"
+        },
+        "ask": {
+          "$ref": "#/$defs/ask"
+        }
+      }
+    },
+    "answerResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ack"
+      ],
+      "properties": {
+        "ack": {
+          "$ref": "#/$defs/ack"
+        }
+      }
+    }
+  }
+}
