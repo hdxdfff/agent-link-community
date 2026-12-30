@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"golang.org/x/crypto/ssh"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -109,7 +112,7 @@ func TestAccessFileNames(t *testing.T) {
 	if !f.valid() {
 		t.Fatal("valid file")
 	}
-	for _, name := range []string{"", ".", "..", "../foo", "..\\foo", "c:evil", "NUL", "file. ", "x:ads", "CON.txt", ".hidden", "foo\nbar", "ab\u202egn", "/foo"} {
+	for _, name := range []string{"", ".", "..", "../foo", "..\\foo", "c:evil", "NUL", "file. ", "x:ads", "CON.txt", "desktop.INI", "AutoRun.INF", ".hidden", "foo\nbar", "ab\u202egn", "/foo"} {
 		f.Name = name
 		if f.valid() {
 			t.Fatalf("unsafe %q", name)
@@ -209,5 +212,101 @@ func TestAccessRelayLive(t *testing.T) {
 	}
 	if b, _ := json.Marshal(files); strings.Contains(string(b), "工单") {
 		t.Fatal("result exposed payload")
+	}
+}
+
+type testDrop struct {
+	ssh.NewChannel
+	stream   *testContents
+	metadata []byte
+}
+
+func (d testDrop) ExtraData() []byte { return d.metadata }
+func (d testDrop) Accept() (ssh.Channel, <-chan *ssh.Request, error) {
+	done := make(chan *ssh.Request)
+	close(done)
+	return d.stream, done, nil
+}
+func (d testDrop) Reject(ssh.RejectionReason, string) error { return nil }
+
+type testContents struct {
+	ssh.Channel
+	src io.Reader
+	dst bytes.Buffer
+}
+
+func (x *testContents) Read(b []byte) (int, error)  { return x.src.Read(b) }
+func (x *testContents) Write(b []byte) (int, error) { return x.dst.Write(b) }
+func (x *testContents) Close() error                { return nil }
+func TestAccessCommitAndRevocation(t *testing.T) {
+	s, _, c, _ := accessFixture(t)
+	s.access.local = &accessLocal{folder: t.TempDir()}
+	if _, e := apiTest(t.Context(), s, c, hostCall{Op: "access-grant", Scope: "files", Minutes: 90}); e != nil {
+		t.Fatal(e)
+	}
+	g, _ := accessRow(s.db, c.Name)
+	data := "完整落盘"
+	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
+	payload, _ := json.Marshal(accessFile{Name: "report.txt", Size: int64(len(data)), Hash: sum})
+	for i, test := range []struct {
+		body       string
+		revoke, ok bool
+	}{
+		{data + "?", false, false}, {data[1:], false, false}, {strings.Repeat("x", len(data)), false, false}, {data, false, true}, {data, false, true}, {data, true, false},
+	} {
+		ch := testDrop{metadata: payload, stream: &testContents{src: strings.NewReader(test.body)}}
+		checks := 0
+		valid := func() bool {
+			checks++
+			if test.revoke && checks == 2 {
+				if _, e := s.db.Exec("DELETE FROM remote_grants"); e != nil {
+					t.Fatal(e)
+				}
+			}
+			return s.allowed(g)
+		}
+		e := s.acceptFile(t.Context(), ch, g, valid)
+		if test.ok != (e == nil) || test.ok != (ch.stream.dst.String() == sum) || !test.ok && ch.stream.dst.Len() != 0 {
+			t.Fatalf("commit case %d %v", i, e)
+		}
+	}
+	items, e := os.ReadDir(s.fileHome())
+	if e != nil || len(items) != 2 || len(s.recentFiles(c)) != 2 {
+		t.Fatal("orphaned partial file, missing record or overwrite")
+	}
+	for _, item := range items {
+		saved, e := os.ReadFile(filepath.Join(s.fileHome(), item.Name(), "report.txt"))
+		if e != nil || string(saved) != data {
+			t.Fatal("unexpected saved content")
+		}
+	}
+}
+func TestAccessOwnerBoundary(t *testing.T) {
+	a, b, c, d := accessFixture(t)
+	for _, op := range []string{"access-open", "access-io", "access-close", "access-grant", "access-revoke", "access-info"} {
+		for _, q := range []hostCall{{Op: op, Binding: c.binding(), Peer: c.Address, Program: "mcp"}, {Op: op, Peer: c.Address}} {
+			if panelAllowed(q) {
+				t.Fatal("invalid panel request", op)
+			}
+			if _, e := a.dispatch(t.Context(), q); e == nil {
+				t.Fatal("unbound access", op)
+			}
+		}
+	}
+	if _, e := apiTest(t.Context(), a, c, hostCall{Op: "access-grant", Scope: "files", Minutes: 365 * 1440}); e != nil {
+		t.Fatal(e)
+	}
+	g, _ := accessRow(a.db, c.Name)
+	other, _ := accessRow(b.db, d.Name)
+	if other.active() {
+		t.Fatal("one-sided grant became mutual")
+	}
+	a.lastOK = timestamp() - 301
+	if a.allowed(g) {
+		t.Fatal("stale roster")
+	}
+	a.lastOK = timestamp()
+	if _, e := a.db.Exec("UPDATE peers SET removal_pending=1 WHERE name=?", c.Name); e != nil || a.allowed(g) {
+		t.Fatal("pending removal", e)
 	}
 }

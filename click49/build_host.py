@@ -10,7 +10,7 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 SDK = ["agentlink/__init__.py", "host_mcp.py", "requirements-mcp.txt", "test_host.py"]
 
 
@@ -20,7 +20,8 @@ def go(*args, target="linux"):
 
 
 def notice():
-    items = []
+    items = ["---- " + name + "\n" + (HERE / "host-ui/vendor" / path).read_text("utf-8")
+             for name, path in [("@xterm/xterm 6.0.0", "LICENSE"), ("@xterm/addon-fit 0.11.0", "fit-LICENSE")]]
     for mod in json.loads(go("mod", "edit", "-json"))["Require"]:
         path = mod["Path"]
         base = Path(go("list", "-m", "-f", "{{.Dir}}", path).strip())

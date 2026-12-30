@@ -29,7 +29,7 @@ var windowsDevice = regexp.MustCompile("(?i)^(con|prn|aux|nul|com[0-9¹²³]|lpt
 
 func (f accessFile) valid() bool {
 	n := f.Name
-	return len(n) > 0 && len(n) <= 144 && utf8.ValidString(n) && strings.TrimSpace(n) == n && !strings.HasPrefix(n, ".") && !strings.HasSuffix(n, ".") &&
+	return len(n) > 0 && len(n) <= 144 && utf8.ValidString(n) && strings.TrimSpace(n) == n && !strings.EqualFold(n, "desktop.ini") && !strings.EqualFold(n, "autorun.inf") && !strings.HasPrefix(n, ".") && !strings.HasSuffix(n, ".") &&
 		!strings.ContainsAny(n, "/\\:*?\"<>|") && !windowsDevice.MatchString(n) && strings.IndexFunc(n, func(r rune) bool { return !unicode.IsPrint(r) }) < 0 &&
 		f.Size >= 0 && f.Size <= maxTransfer && digestLink(f.Hash)
 }

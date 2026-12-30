@@ -1,8 +1,12 @@
-# Agent Link Host 0.1.1 · 两台电脑的收件箱
+# Agent Link Host 0.2.0 · 从通讯录连接自己的电脑
 
-[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/Agent-Link-Host-0.1.1-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/Agent-Link-Host-0.1.1-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/SHA256SUMS)
+[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/Agent-Link-Host-0.2.0-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/Agent-Link-Host-0.2.0-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.2.0/SHA256SUMS)
 
 Pair two computers once. Messages can travel while the two windows are closed. Each host keeps its own identity, contacts, inbox and outgoing queue. No model, SSH server, shared login, external Python runtime or inbound firewall rule is required for messaging. **Preview** for Windows x64 with WebView2 and Linux x64. Download, verify the ZIP and extract it on each computer. On Windows open **Agent Link Host.exe**. On Linux run `./Open-Host.sh` or `./agentlink-host start`. Exchange the two public addresses, add the other computer and confirm on the receiving computer. Click a message's status to check its receipt. The project relay retains the most recent 100 encrypted messages in a thread for up to seven days. Local messages and program permissions are separate.
+
+**Remote Access preview.** Windows and Ubuntu x64 can both send and receive files. For an interactive terminal, the destination must run Linux with an existing OpenSSH server on IPv4 loopback port 22. In the destination's contact window, choose **访问授权**. For a terminal, review the account and host fingerprint, then add the displayed public line to that user's authorized_keys once. Grant only the selected contact. Sessions use the existing paired identities, with no OAuth prompt. Closing the terminal disconnects the interactive session. Removing access cannot undo commands already executed.
+
+升级 0.1.x 时，先在旧版左下角的本机设置中点 **退出后台**，再启动解压到新目录的新版。沿用原来的系统用户和配置目录。两端都要更新，原有联系人不会自动获得访问权。
 
 ## 两台电脑第一次通信
 
@@ -14,6 +18,26 @@ Pair two computers once. Messages can travel while the two windows are closed. E
 **关窗口**会保留收件后台。要停止收发，在本机设置里选择 **退出后台**。新窗口会重新启动它。首次打开不改开机设置，操作系统重启后可手动打开，或按下文选择登录时启动。界面只标明本机是否连上中继，插画表示已建立的关系，不能用来判断另一台电脑此刻是否开机。
 
 本版使用独立的 Host 配置，支持普通地址互发文字，旧版 5.2.16 桌面账号仍由旧版管理。不要把桌面端的数据目录交给 Host。首次把原来的单次 Host 配置升级到常驻模式时，已有联系人需要在收件箱中核对一次。升级后请使用本版的 `start`、`list`、`inbox` 等命令，旧命令不会绕开新的数据库。如需试用另一套身份，指定一个新的、绝对路径的私有目录。
+
+## 从通讯录远程访问
+
+假设你的 Windows 笔记本要访问自己的 Ubuntu 工作站。两台电脑都保持 Host 后台运行并联网，无须为家中路由器配置端口映射，也无须在互联网上开放 SSH。终端和文件走出站加密中继，消息继续使用原有收件箱。仅使用自己控制的电脑。
+
+1. **在 Ubuntu 上授予访问权**。选中笔记本，点 **访问授权**。选「接收文件」只允许向本机投递文件。「远程终端」允许对方使用当前系统用户的完整交互式终端。「接收文件和远程终端」同时开启两项。默认不授权。试用可选 15 分钟，长期使用可选 1、90 或 365 天。更换设备、重新配对需要重新确认。
+2. **首次开启终端**。Ubuntu 端须已有 OpenSSH 服务，可以从 127.0.0.1 的 22 端口访问。核对非 root 用户名与本机 Ed25519 主机指纹，可用 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 比对。确认后将页面的整行专用公钥追加到该用户 `~/.ssh/authorized_keys`。保留开头的来源和功能限制，保留已有内容。请勿发送密钥。确认授权并等待中继连接。状态「等待连接」只表示已连中继，只有实际打开终端才会检查系统登录是否成功。
+3. **回到 Windows**。选中 Ubuntu，点 **远程终端**。通过双方设备身份验证及本机 SSH 登录后即可输入，点 **专注** 放大，**还原** 返回普通视图。输入会直接发送给对端。退出终端、切换联系人或断开连接后，需要重新打开。每次会话至多 15 分钟，有效授权可重复使用，无需重新登录 OAuth。网络中断后不重放键盘输入。断开后等几秒再连接。
+4. **传送文件**。点 **文件 → 选择文件 → 发送文件**。同一方向一次处理一个连接，请先断开终端。进度条表示本机提交的字节数。仅在对端校验 SHA-256、保存文件并返回对应摘要后才显示「对端已保存」。未确认时先检查对端的接收记录。要反向传送，请在 Windows 为 Ubuntu 单独开启接收文件权限，然后从 Ubuntu 发送。
+5. **找到文件**。在接收机点对应联系人的 **文件** 可查看最近 10 个接收记录、摘要与目录。文件写入系统用户主目录下的 `Downloads/Agent Link/<接收编号>/`。同名文件分开保存。单文件上限 16 MiB，每台接收机滚动 24 小时最多接收 100 个、合计 128 MiB。此版本支持单文件在线投递，不提供远端目录浏览、离线大文件中转和断点续传。收到的文件不会自动打开。
+6. **撤回**。在被访问的电脑选中相应联系人，点 **访问授权 → 立即撤销并断开**。不用时也可删除授权文件中对应的 AgentLink 公钥行。已执行的操作和派生的后台任务不会回滚。请使用权限受限的普通系统账号，终端权限意味着该账号能访问的文件和程序也对访问者开放。
+
+若遇到「未接通」，先检查目标电脑是否休眠、后台版本、双方的联系人同步和授权方向。提示 SSH 未就绪时，在 Ubuntu 检查服务监听、主机公钥、专用公钥行和系统用户。主机指纹改变后请在本机重新核对。Windows 端当前不接受入站终端。
+
+### 连接与授权边界
+
+- 现有 Host 身份和当次配对关系共同确定有方向的通道。双方通过 WSS 向独立的接入中继发起连接，分别签署随机挑战。端点使用 SSH 传输层独立验证双方固定的设备公钥和配对通道。中继可见网络地址、设备公钥、时间和流量大小，不持有终端、文件明文或设备私钥。接入健康检查见 [health](https://agent-link-access.agentlink-lab.workers.dev/health)。
+- 被访问端只接受授权范围内的终端或文件投递通道。终端由接收机为这次配对生成独立的登录密钥，只连接本机已经启用的 OpenSSH。没有通用端口转发入口。系统用户本身属于受信任边界。消息、程序、MCP 申请都无法通过 Host 消息协议取得终端权限。
+- 最多同时向 8 台联系人授权。授权保存在本机 SQLite，记录范围、到期时间、联系人身份绑定及 SSH 指纹。重启须先成功同步联系人。失去同步超过 5 分钟停止新访问并关闭会话。接入诊断记录授权、撤销、连接、文件落盘和结束，不录制终端输入输出。接收文件保存在用户文件夹，文件本身不由 Host 二次加密。
+- 发布包是预览版，未使用商业代码签名。请核对发布摘要。跨系统测试在独立临时身份下完成，OpenSSH 测试端只执行一次性随机问答。可用 `AL_ACCESS_LIVE=1 go test -count=1 -run '^TestAccessRelayLive$' .` 重测真实文件中继。Linux 非 root 账户安装了 OpenSSH 后，可用 `AL_PTY_LIVE=1 go test -count=1 -run '^TestAccessPTYLive$' .` 启动只监听本机的临时测试服务。
 
 ## 命令行
 

@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Link Host</title>
 <link rel="stylesheet" href="/inbox.css">
+<link rel="stylesheet" href="/vendor/xterm.css">
+<link rel="stylesheet" href="/access.css">
+<script defer src="/vendor/xterm.js"></script>
+<script defer src="/vendor/addon-fit.js"></script>
+<script defer src="/access.js"></script>
 <script defer src="/scene.js"></script>
 <script defer src="/inbox.js"></script>
 </head>
@@ -33,6 +38,17 @@
   </div>
   <button type="button" class="dots" id="more" aria-label="主机详情" title="主机详情"><i data-icon="more"></i></button>
  </header>
+ <div class="modes" id="modes" hidden aria-label="访问这台主机">
+  <button id="talk" aria-pressed="true"><i data-icon="chat"></i>消息</button>
+  <button id="term" aria-pressed="false"><i data-icon="console"></i>远程终端</button>
+  <button id="files"><i data-icon="folder"></i>文件</button>
+  <button id="permit"><i data-icon="secure"></i>访问授权</button>
+ </div>
+ <section id="terminal" hidden aria-label="远程终端">
+  <div class="remoteBar"><b id="terminalPeer"></b><span id="remoteClock" title="倒计时结束会自动断开，有效授权期内可重新连接"></span><button id="expand" aria-pressed="false" aria-label="切换终端专注模式">专注</button><button id="hangup">断开</button></div>
+  <div id="screen"></div>
+  <div id="remoteState" role="status"></div>
+ </section>
  <div class="note" id="note" hidden></div>
  <section id="timeline" class="timeline" aria-label="会话消息" tabindex="0"></section>
  <button id="latest" type="button" hidden>查看最新消息 ↓</button>

@@ -16,7 +16,7 @@ import (
 // The HTTP server belongs to the window, never to the resident. It serves
 // only embedded assets over a random IPv4 loopback port for this window.
 
-//go:embed host-ui/index.html host-ui/inbox.css host-ui/inbox.js host-ui/scene.js
+//go:embed host-ui/index.html host-ui/inbox.css host-ui/inbox.js host-ui/scene.js host-ui/access.js host-ui/access.css host-ui/vendor/*.js host-ui/vendor/*.css
 var hostUI embed.FS
 
 type panelClient func(hostCall) (json.RawMessage, error)
@@ -39,7 +39,7 @@ func panelAllowed(c hostCall) bool {
 func panelHandler(addr, key string, call panelClient) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'none'")
+		w.Header().Set("Content-Security-Policy", policy+"; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; worker-src 'none'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -53,7 +53,10 @@ func panelHandler(addr, key string, call panelClient) http.Handler {
 			if path == "/" {
 				path = "/index.html"
 			}
-			content := map[string]string{"/index.html": "text/html; charset=utf-8", "/inbox.js": "text/javascript; charset=utf-8", "/scene.js": "text/javascript; charset=utf-8", "/inbox.css": "text/css; charset=utf-8"}[path]
+			content := map[string]string{
+				"/access.js": "text/javascript; charset=utf-8", "/access.css": "text/css; charset=utf-8",
+				"/vendor/xterm.js": "text/javascript; charset=utf-8", "/vendor/addon-fit.js": "text/javascript; charset=utf-8", "/vendor/xterm.css": "text/css; charset=utf-8",
+				"/index.html": "text/html; charset=utf-8", "/inbox.js": "text/javascript; charset=utf-8", "/scene.js": "text/javascript; charset=utf-8", "/inbox.css": "text/css; charset=utf-8"}[path]
 			if content == "" {
 				w.WriteHeader(404)
 				return

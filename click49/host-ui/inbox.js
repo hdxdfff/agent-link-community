@@ -7,6 +7,7 @@ const svgNS = "http://www.w3.org/2000/svg";
 const paths = {
  search:"M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zm-2 5.5 5.5 5.5",
  add:"M12 4v16M4 12h16", close:"M6 6l12 12M6 18 18 6", send:"M12 20V4M5 11l7-7 7 7",
+ chat:"M4 4h16v13H9l-5 4z M8 9h8 M8 13h5",console:"M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4", folder:"M2 6a1 1 0 0 1 1-1h6l2 2h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z M2 10h20",
  back:"M15 5l-7 7 7 7", more:"M3 12h.5m8 0h1m8 0h.5",
  secure:"M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5L12 2ZM8.5 12l2.4 2.4 4.8-5",
  copy:"M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9q2 0 2 2",
@@ -180,6 +181,7 @@ function choose(r) {
 }
 function drawHeading(){
  const r=current;
+ remote.select(connected(r)?r:null);
  $("name").textContent=r?title(r):"主机收件箱";
  $("name").title=$("name").textContent;
  $("handle").textContent=r?"@"+r.name:self.address;
@@ -270,7 +272,7 @@ async function loadEarlier() {
 }
 function markSeen() {
  const last=historyRows.at(-1);
- if(!last||!current?.unread||!usingChat()||!atBottom()||document.visibilityState==="hidden"||dialog.open||seenCursor===last.cursor)return;
+ if(remote.busy()||!last||!current?.unread||!usingChat()||!atBottom()||document.visibilityState==="hidden"||dialog.open||seenCursor===last.cursor)return;
  seenCursor=last.cursor;
  api("seen",{...target(current),after:last.cursor}).then(()=>{if(current?.address===last.peer){current.unread=0;drawPeers()}}).catch(()=>{seenCursor=-1});
 }
@@ -325,7 +327,7 @@ async function refresh(){
 list.onscroll=()=>{if(atBottom()){$("latest").hidden=true;markSeen()}};
 $("latest").onclick=jump;
 $("filter").oninput=drawPeers;
-$("back").onclick=()=>document.body.classList.remove("chat");
+$("back").onclick=()=>{remote.leave();document.body.classList.remove("chat")};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 window.addEventListener("resize",markSeen);
 $("compose").onsubmit=async event=>{
@@ -510,6 +512,7 @@ function newGrant(r) {
  },"primary");
  modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
 }
+const remote=installAccess({$,api,make,button,modal,dialog,say,target,title,explain,group,stack,par,select,markSeen});
 $("add").onclick=()=>addHost();
 $("close").onclick=()=>dialog.close();
 $("self").onclick=myHost;
