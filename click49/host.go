@@ -1,8 +1,7 @@
 package main
 
-// No-window transport for the owner's second computer. Using a separate
-// profile prevents the CLI from inheriting desktop grants or browser state.
-// There is no HTTP listener, remote command handler, model or token broker.
+// Using a separate profile prevents Host from inheriting desktop grants or
+// browser state. The resident process has no remote command interface.
 import (
 	"bytes"
 	"encoding/json"
@@ -370,15 +369,38 @@ func (a *App) hostCommand(args []string, in io.Reader, out io.Writer) error {
 
 func hostMain(args []string) int {
 	if len(args) == 0 || args[0] == "--help" {
-		fmt.Print(hostUsage)
+		fmt.Print(hostUsage + hostResidentUsage)
 		return 0
 	}
-	err := withHostProfile(args, os.Stdin, os.Stdout)
+	err := runHostCLI(args, os.Stdin, os.Stdout)
 	if err == nil {
 		return 0
 	}
+	var localErr hostRPCError
+	if errors.As(err, &localErr) {
+		_ = json.NewEncoder(os.Stderr).Encode(Obj{"error": string(localErr)})
+	} else {
+		_ = json.NewEncoder(os.Stderr).Encode(Obj{"error": hostReason(err)})
+	}
+	return 1
+}
+func hostReason(err error) string {
 	reason := "unavailable"
 	switch {
+	case errors.Is(err, errHostInput):
+		reason = "invalid_message_or_parameters"
+	case errors.Is(err, errHostLocal):
+		reason = "start_host_first_or_check_profile"
+	case errors.Is(err, errHostDenied):
+		reason = "access_denied"
+	case errors.Is(err, errHostPin):
+		reason = "pairing_or_device_set_changed"
+	case errors.Is(err, errHostConflict):
+		reason = "request_id_conflict"
+	case errors.Is(err, errHostQuota):
+		reason = "local_storage_full"
+	case errors.Is(err, errHostPending):
+		reason = "already_dispatched"
 	case errors.Is(err, errHostSyntax):
 		reason = "invalid_command"
 	case errors.Is(err, errHostStore):
@@ -404,8 +426,7 @@ func hostMain(args []string) int {
 	case errors.Is(err, errProof), errors.Is(err, errAccount):
 		reason = "identity_not_verified"
 	}
-	_ = json.NewEncoder(os.Stderr).Encode(Obj{"error": reason})
-	return 1
+	return reason
 }
 
 // Called with the desktop mutex held. The owner may submit a single
@@ -437,13 +458,26 @@ func (a *App) checkHost(x Input) (any, error) {
 }
 
 func withHostProfile(args []string, in io.Reader, out io.Writer) error {
+	return ownHostProfile(func(a *App) error { return a.hostCommand(args, in, out) })
+}
+func hostHome() (string, error) {
 	dir := os.Getenv("AGENT_LINK_HOST_HOME")
 	if dir == "" {
 		root, e := os.UserConfigDir()
 		if e != nil {
-			return errHostStore
+			return "", errHostStore
 		}
 		dir = filepath.Join(root, "AgentLinkHost")
+	}
+	if !filepath.IsAbs(dir) {
+		return "", errHostStore
+	}
+	return filepath.Clean(dir), nil
+}
+func ownHostProfile(fn func(*App) error) error {
+	dir, e := hostHome()
+	if e != nil {
+		return e
 	}
 	if !filepath.IsAbs(dir) || os.MkdirAll(dir, 0700) != nil {
 		return errHostStore
@@ -479,9 +513,33 @@ func withHostProfile(args []string, in io.Reader, out io.Writer) error {
 	} else if e != nil || !st.Mode().IsRegular() {
 		return errHostStore
 	}
+	// Do not let load() silently create an unrelated identity when a device
+	// loses a file. Only a new profile can generate its first device key.
+	for _, file := range []string{"identity.bin", "state.json", "host-v1.sqlite"} {
+		st, err := os.Lstat(filepath.Join(dir, file))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil || !st.Mode().IsRegular() || runtime.GOOS != "windows" && st.Mode().Perm()&0077 != 0 {
+			return errHostStore
+		}
+		if file != "identity.bin" {
+			if _, err := os.Lstat(filepath.Join(dir, "identity.bin")); err != nil {
+				return errHostStore
+			}
+		}
+		if file == "host-v1.sqlite" {
+			if _, err := os.Lstat(filepath.Join(dir, "state.json")); err != nil {
+				return errHostStore
+			}
+		}
+	}
 	a, e := load(dir)
 	if e != nil || a.Host.ID != "" || a.Out.ID != "" || len(a.links.items) > 0 || a.links.failed {
 		return errHostStore
 	}
-	return a.hostCommand(args, in, out)
+	if _, e := os.Lstat(filepath.Join(dir, "host-v1.sqlite")); e == nil && a.Name == "" {
+		return errHostStore
+	}
+	return fn(a)
 }

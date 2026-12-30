@@ -123,6 +123,15 @@ func open(url string) {
 	}
 }
 func main() {
+	if strings.EqualFold(strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"), "agentlink-host") {
+		args := os.Args[1:]
+		if len(args) > 0 && args[0] == "host" {
+			args = args[1:]
+		} else if len(args) == 0 && runtime.GOOS == "windows" {
+			args = []string{"open"}
+		}
+		os.Exit(hostMain(args))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "host" {
 		os.Exit(hostMain(os.Args[2:]))
 	}

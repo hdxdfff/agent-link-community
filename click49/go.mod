@@ -3,9 +3,15 @@ module agentlink.local/click49
 go 1.26.12
 
 require (
+	github.com/Microsoft/go-winio v0.6.4
 	github.com/coder/websocket v1.8.17
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
-	golang.org/x/sys v0.0.0-20210218145245-beda7e5e158e
+	github.com/ncruces/go-sqlite3 v0.39.1
+	golang.org/x/sys v0.51.0
 )
 
-require github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+require (
+	github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+	github.com/ncruces/go-sqlite3-wasm/v6 v6.9.35500 // indirect
+	github.com/ncruces/julianday v1.0.0 // indirect
+)

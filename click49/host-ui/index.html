@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Link Host</title>
+<link rel="stylesheet" href="/inbox.css">
+<script defer src="/scene.js"></script>
+<script defer src="/inbox.js"></script>
+</head>
+<body>
+<aside>
+ <header class="brand">
+  <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 26C-2 11 18 1 20 18L21 23C23 39 42 29 35 14" stroke="#5640db" stroke-width="4.6" stroke-linecap="round"/><path d="M6 20 5 26 12 27M28 13 35 14 34 21" stroke="#5640db" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="28" cy="6" r="3" fill="#fa8367"/><circle cx="12" cy="34" r="3" fill="#1a988a"/></svg>
+  Agent Link
+ </header>
+ <label class="search"><i data-icon="search"></i><input id="filter" type="search" placeholder="搜索主机或地址" aria-label="搜索主机或地址" maxlength="96" autocomplete="off" spellcheck="false"></label>
+ <div class="section"><h2>主机通讯录</h2><button type="button" id="add" class="square" aria-label="添加主机" title="添加主机"><i data-icon="add"></i></button></div>
+ <nav id="peers" aria-label="主机通讯录"></nav>
+ <button type="button" class="mine" id="self" title="本机地址和后台设置">
+  <span class="owner"><b id="os">本机</b><span class="connection" id="network">正在连接本机…</span></span>
+  <i data-icon="settings"></i>
+ </button>
+</aside>
+<main>
+ <header class="sky" id="banner">
+  <div id="scene" aria-hidden="true"></div>
+  <button type="button" class="back" id="back" aria-label="返回通讯录"><i data-icon="back"></i></button>
+  <div class="title">
+   <div class="badge"><i data-icon="secure"></i><span id="badge">主机通信</span></div>
+   <h1 id="name">主机收件箱</h1>
+   <button type="button" class="address" id="address" title="复制主机地址"><span id="handle"></span><i data-icon="copy"></i></button>
+  </div>
+  <button type="button" class="dots" id="more" aria-label="主机详情" title="主机详情"><i data-icon="more"></i></button>
+ </header>
+ <div class="note" id="note" hidden></div>
+ <section id="timeline" class="timeline" aria-label="会话消息" tabindex="0"></section>
+ <button id="latest" type="button" hidden>查看最新消息 ↓</button>
+ <footer id="footer" hidden>
+  <form id="compose">
+   <textarea id="text" rows="1" placeholder="输入消息" aria-label="消息正文" spellcheck="false" maxlength="2000"></textarea>
+   <span class="meter" id="meter" hidden></span>
+   <button type="submit" id="send" class="primary">发送<i data-icon="send"></i></button>
+  </form>
+  <div role="alert" class="error" id="senderror" hidden></div>
+ </footer>
+</main>
+<dialog aria-labelledby="modalheading">
+ <div class="top"><h2 id="modalheading"></h2><button type="button" id="close" class="square" aria-label="关闭"><i data-icon="close"></i></button></div>
+ <div id="sheet"></div>
+ <div id="error" class="error" role="alert" hidden></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<noscript>请启用 JavaScript 以打开本机收件箱。</noscript>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[Unit]
+Description=Agent Link Host personal inbox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/agentlink-host serve
+Restart=on-failure
+RestartSec=30s
+TimeoutStopSec=120s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

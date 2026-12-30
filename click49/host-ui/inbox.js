@@ -1,0 +1,521 @@
+"use strict";
+(() => {
+const $ = id => document.getElementById(id);
+const key = location.hash.slice(1);
+history.replaceState({}, "", "/");
+const svgNS = "http://www.w3.org/2000/svg";
+const paths = {
+ search:"M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0zm-2 5.5 5.5 5.5",
+ add:"M12 4v16M4 12h16", close:"M6 6l12 12M6 18 18 6", send:"M12 20V4M5 11l7-7 7 7",
+ back:"M15 5l-7 7 7 7", more:"M3 12h.5m8 0h1m8 0h.5",
+ secure:"M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5L12 2ZM8.5 12l2.4 2.4 4.8-5",
+ copy:"M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9q2 0 2 2",
+ settings:"M10 3h4l1 2 2 1 2-.3 2 3.5-1.5 1.6v2.4l1.5 1.6-2 3.5-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.5 1.5-1.6v-2.4L3 9.2l2-3.5L7 6l2-1Zm5.3 9a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0Z",
+ tick:"M5 12l4 4 10-10", ticks:"M2 12l4 4 10-10m-5 9 2 2L23 7",
+ pc:"M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm5 17h6m-3-4v4",
+ cloud:"M7.5 18H6a4 4 0 0 1 0-8 6.6 6.6 0 0 1 13-1A4.6 4.6 0 0 1 18 18H7.5Z",
+ server:"M5 3H19Q21 3 21 5v4Q21 11 19 11H5Q3 11 3 9V5Q3 3 5 3Zm0 10H19Q21 13 21 15v4Q21 21 19 21H5Q3 21 3 19V15Q3 13 5 13ZM7 7h.7M7 17h.7",
+ laptop:"M4 16V6q0-2 2-2h12q2 0 2 2v10ZM4 16l-2 3q0 1 2 1h16q2 0 2-1l-2-3",
+ clock:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2"
+};
+function make(tag, cls="", content) {
+ const n = document.createElement(tag);
+ if (cls) n.className = cls;
+ if (content !== undefined) n.textContent=content;
+ return n;
+}
+function icon(name) {
+ const wrap=make("i"), svg=document.createElementNS(svgNS,"svg"), path=document.createElementNS(svgNS,"path");
+ wrap.setAttribute("aria-hidden","true");
+ for (const [k,v] of Object.entries({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":name==="more"?3:1.85,"stroke-linecap":"round","stroke-linejoin":"round"})) svg.setAttribute(k,v);
+ path.setAttribute("d",paths[name]);svg.append(path);wrap.append(svg);
+ return wrap;
+}
+document.querySelectorAll("[data-icon]").forEach(node=>node.replaceWith(icon(node.dataset.icon)));
+// Only a bundled, static illustration is parsed as SVG. All peer input is inserted as text.
+const illustration = new DOMParser().parseFromString(horizon(), "image/svg+xml").documentElement;
+$("scene").append(document.importNode(illustration,true));
+function fitSky(){
+ const sky=$("scene").firstElementChild,outer=$("banner");
+ const ratio=outer.clientWidth/Math.max(1,outer.clientHeight);
+ sky.setAttribute("preserveAspectRatio",ratio>4?"xMaxYMid meet":ratio>3.3?"xMidYMid slice":"xMaxYMid slice");
+ outer.classList.toggle("wide",ratio>4);
+ outer.classList.toggle("panorama",ratio>4.15);
+}
+new ResizeObserver(fitSky).observe($("banner"));
+fitSky();
+const states={incoming:"请求与你配对",outgoing:"等待对方确认",connected:"已配对",verify:"等待本机核对",rejected:"已拒绝",blocked:"已屏蔽",changed:"身份或配对已变更",removed:"对方已解除",closed:"已解除"};
+const stages={
+ local_pending:["本地待发","clock","wait","已保存在本机。后台连接中继后将尝试发送。"],
+ sending:["正在提交","clock","wait","已创建加密信封，等待中继确认。"],
+ relay_saved:["中继已保存，等待设备签收","tick","wait","对方上线后可收取加密消息。暂未收到对端设备的签名回执。"],
+ device_received:["设备已签收","ticks","good","对端主机已确认收到这封消息。尚无程序处理或操作完成的回执。"],
+ program_processed:["程序已处理","ticks","good","对端已返回与这封消息关联的处理回执或决策。请在会话中查看具体内容。"],
+ operation_completed:["已收到完成回执","ticks","good","对端已返回完成回执或结果。请核对回信中的实际结果。"],
+ cancelled:["已取消","close","problem","这封本地待发消息已取消。"],
+ receipt_timeout:["签收超时","clock","problem","中继暂存期已过，未取得签收回执。请先核对对方的收件箱。"],
+ unconfirmed:["待核实，请勿重发","clock","problem","未取得明确的中继确认。为防止重复，已停止重试，后续仍可接收回执。"],
+ expired:["已过期","clock","problem","有效期已结束。这封消息不会继续发送。"]
+};
+const kinds={data:"结构化数据",event:"事件通知","file.offer":"文件邀请","cap.request":"能力申请","cap.decision":"申请回复","cap.result":"操作结果",receipt:"处理回执",presence:"状态通知"};
+const errors={
+ verify_peer_address:"请粘贴另一台主机的完整 @ 地址。", unknown_address:"没有找到这个主机地址，请与对方核对。",
+ access_denied:"操作未获授权。请检查配对与本机授权。", rate_limited:"请求较多，后台会稍后重试。",
+ pairing_or_device_set_changed:"配对已变化，请重新核对主机。",identity_not_verified:"主机身份核对未通过，请先核对双方地址。",
+ invalid_message_or_parameters:"格式或长度不符合要求，请检查输入。",contact_not_confirmed:"尚未建立有效配对，请刷新后查看。",
+ invalid_text:"请发送 1 至 1400 个 UTF-8 字节的普通文字。",request_id_conflict:"该发送编号已被使用，请先核对原消息。",
+ local_storage_full:"本机信箱或发送队列已满。",already_dispatched:"已提交给中继，无法取消。请查看最新回执。",
+ check_profile_or_busy:"未能打开本机的加密存储。", network_unavailable:"中继暂时无法连接，后台会自动重试。",
+ start_host_first_or_check_profile:"后台已退出或重启。请关闭窗口，重新打开收件箱。",
+ send_unconfirmed_check_receive_first:"暂时无法核实结果。请先刷新收件箱。"
+};
+const dialog=document.querySelector("dialog"), sheet=$("sheet"), list=$("timeline"), text=$("text");
+const narrow=matchMedia("(max-width:720px)");
+const drafts=new Map();
+let current, self, contacts=[], historyRows=[], older=[], moreHistory=false, menuVersion="", threadVersion="";
+let revision=0, loading=false, running=true, activeSend=false, toastTimer, seenCursor=-1, extraPage=false;
+function say(s) {
+ clearTimeout(toastTimer);$("toast").textContent=s;$("toast").hidden=false;
+ toastTimer=setTimeout(()=>$("toast").hidden=true,2800);
+}
+function alertAt(n,s=""){n.hidden=!s;n.textContent=s}
+function explain(e){return errors[e.message]||"请求没有完成。请确认本机后台仍在运行，再试一次。"}
+async function api(op,args={}) {
+ if(!/^[0-9a-f]{64}$/.test(key)) throw Error("start_host_first_or_check_profile");
+ const r=await fetch("/local",{method:"POST",headers:{"Content-Type":"application/json","X-Host-Window":key},body:JSON.stringify({op,...args}),credentials:"omit",cache:"no-store"});
+ if (r.status===403) throw Error("start_host_first_or_check_profile");
+ const x=await r.json();
+ if (!r.ok||x.error)throw Error(x.error||"local");
+ return x;
+}
+function button(label,fn,cls="secondary"){
+ const n=make("button",cls,label);n.type="button";
+ n.onclick=async()=>{
+   n.disabled=true;
+   try{alertAt($("error"));await fn()}
+   catch(e){if(dialog.open)alertAt($("error"),explain(e));else say(explain(e))}
+   finally{n.disabled=false}
+ };
+ return n;
+}
+const title=r=>r.alias||(r.name.startsWith("al_")?"主机 "+r.name.slice(-5).toUpperCase():"@"+r.name);
+const target=r=>({peer:r.address,binding:r.binding});
+const atBottom=()=>list.scrollHeight-list.clientHeight-list.scrollTop<56;
+const jump=()=>{list.scrollTop=list.scrollHeight;$("latest").hidden=true;markSeen()};
+const usingChat=()=>!narrow.matches||document.body.classList.contains("chat");
+const connected=r=>r?.state==="connected";
+const clock=at=>new Date(at*1000).toLocaleTimeString("zh-CN",{hour12:false,hour:"2-digit",minute:"2-digit"});
+function date(at,short=false){
+ const d=new Date(at*1000),today=new Date(), yesterday=new Date();yesterday.setDate(today.getDate()-1);
+ const same=d.toDateString()===today.toDateString(),prev=d.toDateString()===yesterday.toDateString();
+ if(short&&(same||prev))return same?clock(at):"昨天";
+ const y=today.getFullYear()!==d.getFullYear()?d.getFullYear()+" 年 ":"";
+ return (same?"今天，":prev?"昨天，":"")+y+(d.getMonth()+1)+" 月 "+d.getDate()+" 日";
+}
+function describe(p){
+ switch(p.kind){
+ case "text":return p.text;
+ case "event":return p.event+"\n"+JSON.stringify(p.data,null,2);
+ case "cap.request":return p.capability+" · "+p.resource+"\n"+(p.until<Date.now()/1000?"申请已过期":"仅供审核，不自动执行");
+ case "file.offer":return p.resource+" · "+p.size+" 字节\n仅有文件信息";
+ case "cap.decision":return p.stage==="accepted"?"同意申请":"拒绝申请";
+ case "receipt":return stages[p.stage]?.[0]||"收到回执";
+ case "presence":return p.until<Date.now()/1000?"状态已过期":p.stage==="away"?"已离开":"可联系";
+ default:return JSON.stringify(p.data,null,2);
+ }
+}
+function preview(row){
+ const m=row.latest;if(!m)return states[row.state];
+ const summary=m.message.kind==="text"?m.message.text:"["+kinds[m.message.kind]+"]";
+ return (m.direction==="out"?"我　":"")+summary.replace(/\s+/g," ");
+}
+function edit(){return drafts.get(current?.binding)||{value:""}}
+function adjust(){
+ const bytes=new TextEncoder().encode(text.value.trimEnd()).length;
+ $("meter").hidden=bytes<1050;
+ $("meter").textContent=bytes+" / 1400";
+ $("meter").classList.toggle("over",bytes>1400);
+ $("send").disabled=activeSend||bytes>1400||!running;
+}
+text.oninput=()=>{
+ alertAt($("senderror"));
+ if(current)drafts.set(current.binding,{value:text.value});
+ adjust();
+};
+
+function drawPeers() {
+ const needle=$("filter").value.toLowerCase().trim();
+ const shown=contacts.filter(r=>[title(r),r.address].some(v=>v.toLowerCase().includes(needle)));
+ const version=JSON.stringify([shown,current?.binding,needle]);
+ if(version===menuVersion)return;
+ menuVersion=version;
+ $("peers").replaceChildren();
+ if(!shown.length){
+  const info=make("div","no-results",needle?"通讯录里没有这台主机。":"配对后，主机会保留在这里。");
+  const a=button("添加主机",()=>addHost(needle.startsWith("@")?needle:""),"link");
+  info.append(make("br"),a);$("peers").append(info);return;
+ }
+ for(const row of shown){
+  const active=row.binding===current?.binding;
+  const b=button("",()=>choose(row),"peer"+(active?" active":"")+(row.unread?" hasnew":""));
+  if(active)b.setAttribute("aria-current","true");
+  const alias=title(row);
+  b.title=alias+" · @"+row.name;
+  const type=/云|cloud|dot/i.test(alias)?1:/服务器|server|nas/i.test(alias)?3:/客厅|家用|笔记本|laptop/i.test(alias)?2:0;
+  const avatar=make("span","avatar c"+type);
+  avatar.append(icon(["pc","cloud","laptop","server"][type]));
+  b.append(avatar,make("b","",alias),make("time","",row.latest?date(row.latest.created,true):""),make("span","preview",preview(row)));
+  if(row.unread)b.append(make("span","unread",row.unread>99?"99+":String(row.unread)));
+  $("peers").append(b);
+ }
+}
+function choose(r) {
+ if(!r)return;
+ document.body.classList.add("chat");
+ current=r;older=[];seenCursor=-1;threadVersion="";historyRows=[];extraPage=false;
+ list.replaceChildren();
+ $("footer").hidden=true;$("latest").hidden=true;
+ text.value=edit().value;adjust();alertAt($("senderror"));
+ drawPeers();drawHeading();return refresh();
+}
+function drawHeading(){
+ const r=current;
+ $("name").textContent=r?title(r):"主机收件箱";
+ $("name").title=$("name").textContent;
+ $("handle").textContent=r?"@"+r.name:self.address;
+ $("badge").textContent=r?(connected(r)?"已配对　·　端到端加密":states[r.state]):"Agent Link Host";
+ $("more").title=r?"主机详情":"本机设置";
+ $("footer").hidden=!connected(r);
+ text.placeholder=connected(r)?"发送给 "+title(r):"输入消息";
+}
+function stack(cls,...nodes){const d=make("div",cls);d.append(...nodes);return d}
+const group=(...nodes)=>stack("actions",...nodes);
+const par=s=>make("p","",s);
+function emptyView(h,p,...actions) {
+ const box=stack("center",make("h2","",h),par(p));
+ if(actions.length)box.append(group(...actions));
+ list.replaceChildren(box);
+}
+function idle(r) {
+ if(!r){
+  emptyView("连接另一台电脑","在另一台电脑也打开 Agent Link Host。交换主机地址，确认一次，以后就能直接互发消息。",
+    button("复制我的地址",()=>copy(self.address)),button("添加主机",()=>addHost(),"primary"));return;
+ }
+ if(connected(r)){
+  emptyView("发出第一封消息","对方关机时，中继会暂存加密消息。等它再次连接，签收状态会自动更新。",
+   button("写消息",()=>text.focus(),"link"));return;
+ }
+ if(r.removal_pending){
+  const op={rejected:"reject",blocked:"block",closed:"disconnect"}[r.state];
+  const actions=op?[button("重试同步",()=>confirmPeer(r,op),"primary")]:[];
+  if(r.state==="blocked")actions.push(button("解除屏蔽",()=>confirmPeer(r,"unblock")));
+  emptyView(states[r.state],"本机已停止收发。中继还没确认，请联网后重试同步。",...actions);return;
+ }
+ const check=button("核对并配对",()=>confirmPeer(r,"accept"),"primary");
+ switch(r.state){
+ case "incoming":case "verify":
+  emptyView(states[r.state],"请先在另一台主机上核对完整地址和身份指纹。配对后双方能交换消息，程序要单独授权。",
+    button(r.state==="incoming"?"拒绝":"解除",()=>confirmPeer(r,r.state==="incoming"?"reject":"disconnect")),check);break;
+ case "outgoing":
+  emptyView("等待对方确认","请在对方电脑上打开收件箱，找到来自 "+self.address+" 的请求。配对后这里会自动更新。",button("撤销申请",()=>confirmPeer(r,"disconnect")));break;
+ case "blocked":
+  emptyView("已屏蔽","本机已停止与这台主机通信。解除屏蔽后，仍需重新配对。",button("解除屏蔽",()=>confirmPeer(r,"unblock")));break;
+ default:
+  emptyView(states[r.state],"已停止收发，原有程序授权已失效。请重新核对主机地址，再决定是否联系。",
+   button("重新添加",()=>addHost(r.address),"primary"));
+ }
+}
+function messageRow(m) {
+ const out=m.direction==="out",p=m.message;
+ const el=make("article","msg "+m.direction);
+ const body=make("div","bubble");body.dir="auto";
+ if(p.kind!=="text")body.append(make("span","kind",kinds[p.kind]));
+ body.append(document.createTextNode(describe(p)));
+ el.append(body);
+ const [label,ico,cls]=out?stages[m.status]:["签名已验证","secure","good"];
+ const meta=button("",()=>receipt(m),"meta "+cls);
+ const q=make("span","",label);q.append(icon(ico));
+ meta.append(make("time","",clock(m.created)),q);
+ meta.title="查看消息详情";el.append(meta);
+ return el;
+}
+function drawThread(rows,more,first,prepend=false){
+ const r=current;
+ const version=JSON.stringify([r?.binding,rows,more]);
+ if(version===threadVersion&&!first)return;
+ const tail=atBottom(),previous=list.scrollHeight,oldTop=list.scrollTop;
+ const fresh=historyRows.at(-1)?.id!==rows.at(-1)?.id;
+ threadVersion=version;
+ historyRows=rows;
+ if(!rows.length){idle(r);return}
+ const contents=document.createDocumentFragment();
+ if(more)contents.append(button("查看更早的消息",loadEarlier,"link earlier"));
+ let day="";
+ for(const row of rows){
+  const d=date(row.created);
+  if(day!==d){contents.append(make("div","date",d));day=d}
+  contents.append(messageRow(row));
+ }
+ list.replaceChildren(contents);
+ if(prepend)list.scrollTop=oldTop+list.scrollHeight-previous;
+ else if(first||tail)jump();
+ else{list.scrollTop=oldTop;if(fresh)$("latest").hidden=false}
+}
+async function loadEarlier() {
+ const r=current,ref=++revision;
+ const b=await api("panel",{...target(r),after:historyRows[0].cursor});
+ if(ref!==revision||r.binding!==current?.binding||!b.messages.length)return;
+ older=b.messages.concat(historyRows.slice(0,-50));moreHistory=b.more;extraPage=true;
+ drawThread(b.messages.concat(historyRows),b.more,false,true);
+}
+function markSeen() {
+ const last=historyRows.at(-1);
+ if(!last||!current?.unread||!usingChat()||!atBottom()||document.visibilityState==="hidden"||dialog.open||seenCursor===last.cursor)return;
+ seenCursor=last.cursor;
+ api("seen",{...target(current),after:last.cursor}).then(()=>{if(current?.address===last.peer){current.unread=0;drawPeers()}}).catch(()=>{seenCursor=-1});
+}
+function byActivity(a,b){
+ const rank=r=>({incoming:0,verify:0,connected:1,outgoing:2,blocked:4}[r.state]??3);
+ return rank(a)-rank(b)||(b.latest?.cursor||0)-(a.latest?.cursor||0)||a.name.localeCompare(b.name);
+}
+function statusBar(){
+ $("os").textContent=({windows:"我的 Windows 电脑",linux:"我的 Linux 主机",darwin:"我的 Mac"})[self.platform]||"本机";
+ const err=self.sync_error;
+ const ok=self.relay_online&&!err;
+ $("network").textContent=ok?"已连接消息中继":err?"同步待恢复":self.last_sync?"定期同步中":"正在连接中继…";
+ $("network").className="connection "+(ok?"online":err?"warn":"");
+ alertAt($("note"),err?(errors[err]||"同步暂时未完成。后台会重试，消息状态按实际回执更新。"):self.held?self.held+" 封消息在本机排队，等待对端签收较早的消息。":"");
+}
+async function refresh(){
+ if(!running)return;
+ const ref=++revision,selected=current;
+ loading=true;
+ try{
+  const v=await api("panel",selected?target(selected):{});
+  if(ref!==revision)return;
+  self=v.self;contacts=v.contacts.sort(byActivity);
+  statusBar();
+  const next=(selected&&contacts.find(r=>r.name===selected.name))||contacts[0];
+  const changed=current?.binding!==next?.binding;
+  current=next;
+  if(changed){
+   older=[];historyRows=[];seenCursor=-1;extraPage=false;threadVersion="";list.replaceChildren();$("latest").hidden=true;
+   text.value=edit().value;alertAt($("senderror"));adjust();
+   if(dialog.open&&selected)dialog.close();
+  }
+  drawPeers();drawHeading();
+  if(changed&&connected(next))return await refresh();
+  const first=!threadVersion;
+  let rows=v.messages;
+  if(extraPage&&rows.length){
+   const lo=rows[0].cursor;
+   const prefix=historyRows.filter(r=>r.cursor<lo);
+   if(!historyRows.some(r=>r.cursor===lo)){older=[];extraPage=false}
+   else older=prefix;
+  }
+  drawThread(older.concat(rows),extraPage?moreHistory:v.more,first);
+  markSeen();
+ }catch(e){
+  if(ref!==revision)return;
+  $("network").textContent="本机连接中断";$("network").className="connection warn";
+  alertAt($("note"),explain(e));
+  if(!self)emptyView("无法连接本机后台",explain(e));
+ }finally{if(ref===revision)loading=false}
+}
+list.onscroll=()=>{if(atBottom()){$("latest").hidden=true;markSeen()}};
+$("latest").onclick=jump;
+$("filter").oninput=drawPeers;
+$("back").onclick=()=>document.body.classList.remove("chat");
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+window.addEventListener("resize",markSeen);
+$("compose").onsubmit=async event=>{
+ event.preventDefault();
+ if(!connected(current)||activeSend)return;
+ const peer=current;
+ const before=edit();
+ const content=text.value.trimEnd();
+ if(!content.trim()){alertAt($("senderror"),"请先输入消息。");text.focus();return}
+ if(new TextEncoder().encode(content).length>1400){alertAt($("senderror"),errors.invalid_text);return}
+ if(!before.ref)before.ref=crypto.randomUUID().replaceAll("-","");
+ drafts.set(peer.binding,before);activeSend=true;adjust();
+ try{
+  const response=await api("post",{...target(peer),request_id:before.ref,message:{kind:"text",text:content}});
+  if(!response.id)throw Error("local");
+  if(drafts.get(peer.binding)===before){
+   drafts.delete(peer.binding);
+   if(current?.binding===peer.binding){text.value="";alertAt($("senderror"));text.focus()}
+  }
+  await refresh();
+  if(current?.binding===peer.binding)jump();
+ }catch(e){
+  if(current?.binding===peer.binding)alertAt($("senderror"),explain(e));
+  else say("未能确认发往 "+title(peer)+" 的消息。请核对会话。");
+ }finally{activeSend=false;adjust()}
+};
+text.onkeydown=e=>{
+ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+  e.preventDefault();$("compose").requestSubmit();
+ }
+};
+
+function modal(h,...items){
+ $("modalheading").textContent=h;alertAt($("error"));sheet.replaceChildren(...items);
+ if(!dialog.open)dialog.showModal();sheet.scrollTop=0;
+}
+function field(label,placeholder="",value="",len=128){
+ const n=make("label","",label),input=make("input");
+ input.placeholder=placeholder;input.value=value;input.autocomplete="off";input.spellcheck=false;input.maxLength=len;n.append(input);
+ return [n,input];
+}
+async function copy(s,control){
+ if(!s)return;
+ try{await navigator.clipboard.writeText(s);if(control)control.textContent="已复制";else say("已复制主机地址")}
+ catch{modal("复制主机地址",par("点选完整地址并复制。"),make("code","",s));selectText(sheet.querySelector("code"))}
+}
+function selectText(node){const r=document.createRange();r.selectNodeContents(node);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r)}
+function addressBlock(address){
+ const btn=button("复制地址",()=>copy(address,btn),"link");
+ return stack("entry",make("code","",address),btn);
+}
+function fingerprintLabel(id) {
+ return make("code","",id.replace(/(.{8})/g,"$1 ").trim());
+}
+function addHost(value=""){
+ if(!self){say("请先连接本机后台。");return}
+ const [box,input]=field("另一台主机的地址","粘贴对方提供的 @al_ 地址",value);
+ const confirm=button("发送配对申请",async()=>{
+  const address=input.value.trim();
+  if(!address||address===self.address)throw Error("verify_peer_address");
+  const r=await api("pair",{peer:address});
+  dialog.close();$("filter").value="";
+  await refresh();
+  const peer=contacts.find(p=>p.address===address);
+  if(peer)await choose(peer);
+  say(r.state==="connected"?"配对已确认":"申请已发送，请在另一台主机上确认。");
+ },"primary");
+ modal("添加主机",par("将本机地址发给另一台电脑，或在下面输入对方地址。每台电脑只需配对一次。"),addressBlock(self.address),box,group(confirm));
+ input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)confirm.click()};input.focus();
+}
+async function action(op,r,extra={}) {
+ const v=await api(op,{...target(r),...extra});
+ dialog.close();
+ await refresh();
+ if(v.relay_removed===false)say("本机已停止通信。中继端尚未确认解除，请稍后再试。");
+ return v;
+}
+function confirmPeer(r,op) {
+ const [label,hint]={
+  accept:["确认配对","请从另一台主机的本机设置中核对地址和指纹。确认后双方可互发消息。"],
+  block:["屏蔽主机","将停止与这台主机通信，撤销本配对的程序授权，取消尚未提交的消息。已提交的消息无法撤回。"],
+  reject:["拒绝申请","对方需要重新向你申请配对。"],
+  disconnect:[r.state==="outgoing"?"撤销申请":"解除配对","本机将停用此关系，撤销程序授权，取消尚未提交的消息。已提交的消息无法撤回。重新配对会开启新会话。"],
+  unblock:["解除屏蔽","原配对和程序授权不会恢复。"]
+ }[op];
+ modal(label,par(hint),make("h3","",title(r)),addressBlock(r.address),make("h3","","对端身份指纹"),fingerprintLabel(r.fingerprint),
+ group(button("取消",()=>dialog.close()),button(label,()=>action(op,r),op==="accept"||op==="unblock"?"primary":"danger")));
+}
+async function details(r) {
+ if(!r)return myHost();
+ const rows=[par(states[r.state]),addressBlock(r.address)];
+ if(connected(r)){
+  const [label,input]=field("本机备注","例如 Ubuntu 工作站",r.alias||"",64);
+  const save=button("保存备注",async()=>{
+   if(Array.from(input.value.trim()).length>32){alertAt($("error"),"备注最多可写 32 个字符。");input.focus();return}
+   await action("rename",r,{label:input.value});say("备注已保存在这台电脑上")
+  },"primary");
+  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click()};
+  rows.push(label,group(save),stack("entry",make("h3","","本机程序"),button("管理授权",()=>permissions(r),"link")));
+ }
+ rows.push(make("h3","","主机身份指纹"),fingerprintLabel(r.fingerprint));
+ if(r.state==="blocked")rows.push(group(button("解除屏蔽",()=>confirmPeer(r,"unblock"))));
+ else {
+  const items=[button("屏蔽",()=>confirmPeer(r,"block"),"danger")];
+  if(["connected","outgoing","verify","changed"].includes(r.state))items.push(button(r.state==="outgoing"?"撤销申请":"解除配对",()=>confirmPeer(r,"disconnect"),"danger"));
+  if(r.state==="incoming")items.push(button("核对并配对",()=>confirmPeer(r,"accept"),"primary"));
+  rows.push(group(...items));
+ }
+ modal("主机详情",...rows);
+}
+function myHost(){
+ if(!self)return;
+ const last=self.last_sync?new Date(self.last_sync*1000).toLocaleString("zh-CN"):"正在等待首次同步";
+ modal("我的主机",par("在另一台电脑的“添加主机”中输入这个公开地址。"),addressBlock(self.address),
+ make("h3","","本机身份指纹"),fingerprintLabel(self.fingerprint),
+ par("已配对 "+self.paired+" 台　·　待发 "+self.pending+" 封　·　本地共 "+self.stored+" 封"),par("上次成功同步　"+last),
+ group(button("添加主机",()=>addHost()),button("立即同步",async()=>{await api("sync");await refresh();myHost()},"primary")),
+ par("关闭窗口后，后台继续收信。退出后台后，重新打开收件箱即可恢复。"),
+ group(button("退出后台…",stopDialog,"danger")));
+}
+function stopDialog(){
+ modal("退出后台",par("本机将停止收发，待发消息会保留到下次启动。"),group(button("取消",myHost),button("确认退出",async()=>{
+  await api("stop");running=false;revision++;dialog.close();
+  $("network").textContent="正在退出后台";$("network").className="connection";
+  $("footer").hidden=true;$("add").disabled=true;$("self").disabled=true;$("more").disabled=true;
+  $("peers").replaceChildren();alertAt($("note"));document.body.classList.add("chat");
+  emptyView("已请求退出后台","请关闭这个窗口。下次打开收件箱时，使用原有配对继续通信。");
+ },"danger")));
+}
+function receipt(m) {
+ const mine=m.direction==="out",p=m.message;
+ const [stage,,,info]=mine?stages[m.status]:["本机已签收","","","本机已验证对方的签名并保存消息。程序授权与这个签收相互独立。"];
+ const parts=[make("h3","",stage),par(info),par((mine?"本机提交　":"对端发送　")+new Date(m.created*1000).toLocaleString("zh-CN")),par("本地更新　"+new Date(m.updated*1000).toLocaleString("zh-CN"))];
+ if(p.until)parts.push(par("有效期至　"+new Date(p.until*1000).toLocaleString("zh-CN")));
+ if(p.kind!=="text")parts.push(make("code","",JSON.stringify(p,null,2)));
+ parts.push(make("h3","","本机消息编号"),make("code","",m.id));
+ if(m.wire_id&&m.id!==m.wire_id)parts.push(make("h3","","通信编号"),make("code","",m.wire_id));
+ if(mine&&m.status==="local_pending")parts.push(group(button("取消发送",async()=>{await api("cancel",{id:m.id});dialog.close();await refresh()},"danger")));
+ modal("消息详情",...parts);
+}
+const labels={read:"读取收件箱",write:"发送消息",status:"查询投递",request:"提出能力申请"};
+async function permissions(r){
+ const items=[par("授权仅适用于本机的受信程序与 "+title(r)+" 之间的通信。每条授权有独立次数和期限。")];
+ const grants=(await api("grants")).grants.filter(g=>g.peer==="@"+r.name);
+ for(const g of grants){
+  const [app,perm]=g.permission.split(".");
+  const summary=make("div");
+  summary.append(make("h3","",app+" · "+labels[perm]),par("剩余 "+g.remaining+" 次　到期 "+new Date(g.until*1000).toLocaleString("zh-CN")));
+  if(g.resource)summary.append(par(g.capability+" · "+g.resource));
+  items.push(stack("entry",summary,button("撤销",async()=>{await api("revoke",{id:g.grant});await permissions(r)},"danger")));
+ }
+ if(!grants.length)items.push(par("当前没有程序授权。"));
+ items.push(group(button("返回",()=>details(r)),button("新增授权",()=>newGrant(r),"primary")));
+ modal("程序授权",...items);
+}
+function select(label,opts) {
+ const box=make("label","",label),control=make("select");
+ for(const [id,name] of Object.entries(opts))control.add(new Option(name,id));
+ box.append(control);return [box,control];
+}
+function newGrant(r) {
+ const [a,app]=select("本机接入方式",{python:"Python SDK",mcp:"MCP 工具"});
+ const [b,scope]=select("允许的操作",labels);
+ const [c,count]=field("次数","1–10000","1");
+ const [d,minutes]=field("有效分钟","1–129600","15");
+ const [e,cap]=field("能力名称","例如 git.summary"),[f,resource]=field("资源标识","例如 project-a");
+ const extra=stack("split",e,f);
+ count.inputMode=minutes.inputMode="numeric";extra.hidden=true;
+ scope.onchange=()=>{extra.hidden=scope.value!=="request"};
+ const submit=button("核对授权",()=>{
+  if(!/^[1-9]\d*$/.test(count.value)||!/^[1-9]\d*$/.test(minutes.value)||+count.value>10000||+minutes.value>129600)throw Error("invalid_message_or_parameters");
+  const grant={scope:app.value+"."+scope.value,count:+count.value,minutes:+minutes.value};
+  if(scope.value==="request"){
+   grant.capability=cap.value.trim();grant.resource=resource.value.trim();
+   if(!grant.capability||!grant.resource)throw Error("invalid_message_or_parameters");
+  }
+  const what={read:"每次可读取这个联系人的一批历史来信，最多 50 封。",write:"允许发送文字、事件和结构化数据。",status:"可查询本机发给该联系人的投递状态。",request:"仅可发出申请　"+cap.value.trim()+" · "+resource.value.trim()}[scope.value];
+  modal("确认授权",make("h3","",title(r)),make("code","",r.address),
+    par(app.selectedOptions[0].text+" · "+labels[scope.value]+" · "+grant.count+" 次 · "+grant.minutes+" 分钟"),par(what),
+    par("此授权不会给对方开放命令或文件。程序名称用于区分接入方式，请只在可信系统账号下使用。"),
+    group(button("取消",()=>permissions(r)),button("确认授权",async()=>{await api("allow",{...target(r),...grant});await permissions(r)},"primary")));
+ },"primary");
+ modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
+}
+$("add").onclick=()=>addHost();
+$("close").onclick=()=>dialog.close();
+$("self").onclick=myHost;
+$("more").onclick=()=>details(current);
+$("address").onclick=()=>copy(current?.address||self?.address);
+dialog.onclose=markSeen;
+setInterval(()=>{if(running&&!loading&&!document.hidden)refresh()},2000);
+refresh();
+})();
