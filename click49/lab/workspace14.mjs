@@ -21,6 +21,7 @@ const until=async fn=>{
  throw Error("expired");
 };
 
+let message;
 try{
  await until(()=>{
    const list=run(["sync"]);
@@ -33,6 +34,7 @@ try{
    run(["sync"]);
    return run(["inbox"]).find(m=>!m.out&&m.sender===a.user&&m.file==="synthetic.bin"&&m.size===1073741824);
  });
+ message=file.request;
  let seen=0;
  await until(()=>{
    const {received}=run(["parts",file.request]);
@@ -46,5 +48,12 @@ try{
  await until(()=>{run(["sync"]);return run(["inbox"]).some(m=>!m.out&&m.text==="OK "+out.sha)});
  console.log("Verified signed return");
 }finally{
- for(const e of run(["sync"]))if(e.state==="active"&&e.peer===a.user)run(["revoke",e.link]);
+ const edge=run(["sync"]).find(e=>e.state==="active"&&e.peer===a.user);
+ if(edge)run(["revoke",edge.link]);
+ assert(!run(["sync"]).some(e=>e.peer===a.user));
+ if(message){
+   try{run(["parts",message]);throw Error("unexpected permission")}
+   catch(e){assert(String(e.stderr).includes("file_expired"))}
+   console.log("Revoked access verified");
+ }
 }
