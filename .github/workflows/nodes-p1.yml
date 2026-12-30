@@ -1,0 +1,60 @@
+name: Link Nodes P1
+on:
+  workflow_dispatch:
+    inputs:
+      first:
+        description: First disposable public address
+        required: true
+        type: string
+      second:
+        description: Second disposable public address
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  messages:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: click49
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: click49/go.mod
+          cache: false
+      - name: Build and start isolated text responder
+        env:
+          LINK_NODE_FIXTURE: three
+          LINK_FIRST: ${{ inputs.first }}
+          LINK_SECOND: ${{ inputs.second }}
+        run: |
+          umask 077
+          go test -c -mod=readonly -o "$RUNNER_TEMP/check" .
+          (set +e; "$RUNNER_TEMP/check" -test.v -test.run '^TestThreeNodeCloud$' -test.timeout 9m; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
+          for i in {1..75}; do
+            test -s "$RUNNER_TEMP/node-public.txt" && exit 0
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          exit 1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: node-address
+          path: ${{ runner.temp }}/node-public.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Verify dual channel and least privilege
+        run: |
+          for i in {1..520}; do
+            test -s "$RUNNER_TEMP/result" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/log"
+          test "$(cat "$RUNNER_TEMP/result")" = 0
