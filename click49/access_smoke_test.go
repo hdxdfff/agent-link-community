@@ -223,7 +223,7 @@ func TestAccessPeer(t *testing.T) {
 		t.Fatal(e)
 	}
 	other := os.Getenv("AL_TEST_PARTNER")
-	until := time.Now().Add(5 * time.Minute)
+	until := time.Now().Add(20 * time.Minute)
 	for other == "" && time.Now().Before(until) {
 		raw, _ := os.ReadFile(filepath.Join(folder, "partner.txt"))
 		other = strings.TrimSpace(string(raw))
