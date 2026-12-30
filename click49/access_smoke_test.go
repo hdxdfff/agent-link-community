@@ -1,0 +1,336 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"fmt"
+	"golang.org/x/crypto/ssh"
+	"net"
+	"os"
+	"os/exec"
+	"os/user"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+// A disposable, loopback-only OpenSSH process. The remote side can only
+// complete the random PTY challenge, never run a supplied command.
+func restrictedPTY(t *testing.T, s *hostService, c hostContact) {
+	t.Helper()
+	home, e := os.UserHomeDir()
+	if e != nil {
+		t.Fatal(e)
+	}
+	dir, e := os.MkdirTemp(home, ".agent-link-pty-")
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	account, e := user.Current()
+	if e != nil || account.Uid == "0" || !accountPattern.MatchString(account.Username) || !regexp.MustCompile("^/[a-zA-Z0-9/_.-]+$").MatchString(dir) {
+		t.Fatal("need unprivileged Linux user and a simple temporary path")
+	}
+	put := func(name, content string) {
+		if e := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	key := filepath.Join(dir, "host")
+	if e := exec.Command("/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).Run(); e != nil {
+		t.Fatal(e)
+	}
+	data, _ := os.ReadFile(key + ".pub")
+	pk, _, _, _, e := ssh.ParseAuthorizedKey(data)
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, line, e := s.localSigner(c.binding())
+	if e != nil {
+		t.Fatal(e)
+	}
+	put("authorized", line+"\n")
+	put("check.py", `import os, secrets, sys
+if not (os.isatty(0) and os.isatty(1)) or os.getenv('SSH_ORIGINAL_COMMAND'):
+    sys.exit(1)
+nonce = secrets.token_hex(10)
+print('HELLO ' + nonce, flush=True)
+if sys.stdin.readline(80).strip() == 'VERIFY ' + nonce:
+    print('MATCHED ' + nonce[::-1], os.get_terminal_size().columns, flush=True)
+    sys.stdin.readline(32)
+`)
+	ln, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		t.Fatal(e)
+	}
+	addr := ln.Addr().String()
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	put("sshd_config", fmt.Sprintf(`ListenAddress 127.0.0.1
+Port %d
+AddressFamily inet
+PidFile %[2]s/pid
+HostKey %[2]s/host
+AuthorizedKeysFile %[2]s/authorized
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowUsers %[3]s
+PermitRootLogin no
+PermitTTY yes
+PermitUserEnvironment no
+PermitUserRC no
+DisableForwarding yes
+UsePAM no
+UseDNS no
+PrintMotd no
+MaxSessions 1
+LoginGraceTime 10
+ForceCommand /usr/bin/python3 -IB %[2]s/check.py
+`, port, dir, account.Username))
+	cmd := exec.Command("/usr/sbin/sshd", "-D", "-e", "-f", filepath.Join(dir, "sshd_config"))
+	cmd.Env = []string{"PATH=/usr/bin:/bin", "LANG=C"}
+	if os.Getenv("AL_SSH_DEBUG") == "1" {
+		cmd.Stderr = os.Stderr
+	}
+	if e := cmd.Start(); e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+	for i := 0; i < 60; i++ {
+		if _, e := os.Stat(filepath.Join(dir, "pid")); e == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	s.access.local = &accessLocal{folder: t.TempDir(), account: account.Username, pin: ssh.FingerprintSHA256(pk), host: pk, addr: addr}
+}
+func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostContact) {
+	t.Helper()
+	var v Obj
+	var e error
+	for i := 0; i < 8; i++ {
+		v, e = apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "terminal"})
+		if e == nil {
+			break
+		}
+		if e != errRemoteOffline {
+			t.Fatal(e)
+		}
+		time.Sleep(2 * time.Second)
+	}
+	if e != nil {
+		t.Fatal(e)
+	}
+	id := str(v, "id")
+	defer apiTest(ctx, b, d, hostCall{Op: "access-close", ID: id})
+	var text, send, want string
+	re := regexp.MustCompile("HELLO ([0-9a-f]{20})")
+	deadline := time.Now().Add(time.Minute)
+	for i := int64(0); time.Now().Before(deadline); i++ {
+		q := hostCall{Op: "access-io", ID: id, After: i, Ref: enc.EncodeToString([]byte(send))}
+		if i == 0 {
+			q.Count = 101
+			q.Minutes = 29
+		}
+		send = ""
+		v, e = apiTest(ctx, b, d, q)
+		if e != nil || v["closed"] == true {
+			t.Fatal("PTY closed", e)
+		}
+		raw, _ := enc.DecodeString(str(v, "data"))
+		text += string(raw)
+		if len(text) > 4096 {
+			t.Fatal("unexpected response")
+		}
+		if want == "" {
+			if m := re.FindStringSubmatch(text); m != nil {
+				send = "VERIFY " + m[1] + "\r"
+				want = "MATCHED "
+				for j := len(m[1]) - 1; j >= 0; j-- {
+					want += m[1][j : j+1]
+				}
+				want += " 101"
+				time.Sleep(250 * time.Millisecond)
+			}
+		} else if strings.Contains(text, want) {
+			t.Log("OpenSSH PTY challenge and window resize verified")
+			return
+		}
+	}
+	t.Fatal("PTY challenge timeout")
+}
+func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact) accessGrant {
+	loc := a.access.local
+	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: "both", Minutes: 6, Resource: loc.pin, Label: loc.account}); e != nil {
+		t.Fatal(e)
+	}
+	g, e := accessRow(a.db, c.Name)
+	if e != nil {
+		t.Fatal(e)
+	}
+	waitAvailable(t, a, c.Name)
+	return g
+}
+func TestAccessPTYLive(t *testing.T) {
+	if os.Getenv("AL_PTY_LIVE") != "1" || runtime.GOOS != "linux" {
+		t.SkipNow()
+	}
+	a, b, c, d := accessFixture(t)
+	restrictedPTY(t, a, c)
+	ctx := runAccess(t, a)
+	client := runAccess(t, b)
+	grantTest(t, ctx, a, c)
+	challengePTY(t, client, b, d)
+}
+
+// Only the disposable public address is exchanged through the workflow.
+// The invitation, message, receipt and contact pin go through Host itself.
+func TestAccessPeer(t *testing.T) {
+	role := os.Getenv("AL_TEST_SIDE")
+	if role != "windows" && role != "ubuntu" {
+		t.SkipNow()
+	}
+	server := role == "ubuntu"
+	if server != (runtime.GOOS == "linux") {
+		t.Fatal("wrong OS")
+	}
+	folder := os.Getenv("AL_TEST_HOME")
+	if !filepath.IsAbs(folder) {
+		t.Fatal("private fixture directory required")
+	}
+	profile := filepath.Join(folder, "disposable")
+	if e := os.Mkdir(profile, 0700); e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { os.RemoveAll(profile) })
+	app, e := load(profile)
+	if e != nil {
+		t.Fatal(e)
+	}
+	s, e := openHostService(app)
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { s.db.Close() })
+	mine := "@" + app.Name + "#" + app.keys.pub
+	if e := os.WriteFile(filepath.Join(folder, "public.txt"), []byte(mine), 0600); e != nil {
+		t.Fatal(e)
+	}
+	other := os.Getenv("AL_TEST_PARTNER")
+	until := time.Now().Add(5 * time.Minute)
+	for other == "" && time.Now().Before(until) {
+		raw, _ := os.ReadFile(filepath.Join(folder, "partner.txt"))
+		other = strings.TrimSpace(string(raw))
+		time.Sleep(time.Second)
+	}
+	dest, e := parseHostTarget(other)
+	if e != nil || dest.pub == "" || dest.name != (&Keys{pub: dest.pub}).quickName() {
+		t.Fatal("invalid public address")
+	}
+	ctx := t.Context()
+	if !server {
+		if _, e = s.manage("pair", dest, ""); e != nil {
+			t.Fatal("invite", e)
+		}
+	}
+	var c hostContact
+	wait := func(phase string, condition func() bool) {
+		deadline := time.Now().Add(130 * time.Second)
+		for time.Now().Before(deadline) {
+			e = s.runSync(ctx)
+			if e == nil && condition() {
+				return
+			}
+			time.Sleep(3 * time.Second)
+		}
+		t.Fatal(phase, e)
+	}
+	wait("contact", func() bool {
+		r, _ := contact(s.db, dest.name)
+		if r.Name == "" || !dest.matches(r.Name, r.Card) {
+			return false
+		}
+		if server && r.State == "incoming" {
+			if _, e := s.manage("accept", dest, r.binding()); e != nil {
+				t.Fatal("accept", e)
+			}
+			return false
+		}
+		c = r
+		return r.State == "connected"
+	})
+	t.Log("verified paired identities", runtime.GOOS)
+	send := func(line string) {
+		if _, e := apiTest(ctx, s, c, textCall(line)); e != nil {
+			t.Fatal(e)
+		}
+		if e := s.runSync(ctx); e != nil {
+			t.Fatal(e)
+		}
+	}
+	receive := func(prefix string) string {
+		var value string
+		wait("encrypted message", func() bool {
+			return s.transaction(func(tx *sql.Tx) error {
+				rows, e := s.history(tx, c.Name, "in", "", 0)
+				for _, m := range rows {
+					if m.Packet != nil && strings.HasPrefix(m.Packet.Text, prefix) {
+						value = m.Packet.Text
+					}
+				}
+				return e
+			}) == nil && value != ""
+		})
+		return strings.TrimPrefix(value, prefix)
+	}
+	body := func(challenge string) []byte { return []byte(strings.Repeat("Agent Link 0.2 / "+challenge+"\n", 2048)) }
+	if server {
+		token := receive("Windows ")
+		restrictedPTY(t, s, c)
+		worker := runAccess(t, s)
+		g := grantTest(t, worker, s, c)
+		send("Ubuntu " + token)
+		wait("saved", func() bool { return len(s.recentFiles(c)) > 0 })
+		file := s.recentFiles(c)[0]
+		b, e := os.ReadFile(filepath.Join(s.fileHome(), str(file, "folder"), "test.txt"))
+		if e != nil || string(b) != string(body(token)) {
+			t.Fatal("wrong file")
+		}
+		t.Logf("Ubuntu saved %d bytes SHA256 %x", len(b), sha256.Sum256(b))
+		if receive("Complete ") != token {
+			t.Fatal("missing client confirmation")
+		}
+		if _, e = apiTest(ctx, s, c, hostCall{Op: "access-revoke", ID: g.id}); e != nil || s.allowed(g) {
+			t.Fatal("failed to revoke")
+		}
+		send("Revoked " + token)
+		t.Log("grant revoked")
+	} else {
+		token := random(12)
+		send("Windows " + token)
+		if receive("Ubuntu ") != token {
+			t.Fatal("wrong challenge")
+		}
+		t.Log("bidirectional encrypted messages verified")
+		client := runAccess(t, s)
+		challengePTY(t, client, s, c)
+		time.Sleep(6 * time.Second)
+		data := body(token)
+		digest := pushTestFile(t, client, s, c, "test.txt", data)
+		t.Logf("Windows received saved receipt %d bytes SHA256 %s", len(data), digest)
+		send("Complete " + token)
+		if receive("Revoked ") != token {
+			t.Fatal("missing revocation")
+		}
+		if _, e = apiTest(ctx, s, c, hostCall{Op: "access-open", Scope: "terminal"}); e == nil {
+			t.Fatal("unauthorized reconnect")
+		}
+		t.Log("reconnect after revocation rejected")
+	}
+}

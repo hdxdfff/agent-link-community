@@ -23,6 +23,7 @@ import (
 // The primary key, peer card and the exact two invitation IDs identify one
 // relationship. Nothing queued for an old relationship crosses into a new one.
 type hostService struct {
+	access   accessState
 	app      *App
 	db       *sql.DB
 	box      cipher.AEAD
@@ -155,6 +156,9 @@ func newHostService(a *App) (*hostService, error) {
 		if e := tx.QueryRow("SELECT owner,address FROM profile").Scan(&owner, &name); e != nil || owner != a.keys.pub || name != a.Name {
 			return errHostStore
 		}
+		if _, e = tx.Exec(accessSchema); e != nil {
+			return e
+		}
 		if version < 2 {
 			if _, e := tx.Exec(hostSchema2); e != nil {
 				return e
@@ -225,6 +229,9 @@ func activeContact(q hostQuery, t hostTarget) (hostContact, error) {
 }
 
 func retirePeer(tx *sql.Tx, name, state string) error {
+	if _, e := tx.Exec("DELETE FROM remote_grants WHERE peer=?", name); e != nil {
+		return e
+	}
 	if _, e := tx.Exec("UPDATE leases SET revoked=1 WHERE peer=?", name); e != nil {
 		return e
 	}

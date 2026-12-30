@@ -208,6 +208,7 @@ func runHostProcess(a *App) error {
 	var wg sync.WaitGroup
 	wg.Go(func() { a.live(ctx) })
 	wg.Go(func() { s.pump(ctx) })
+	wg.Go(func() { s.manageAccess(ctx) })
 	wg.Go(func() { <-ctx.Done(); socket.Close() })
 	cap := make(chan struct{}, 12)
 	for {

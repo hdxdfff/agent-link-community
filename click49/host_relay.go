@@ -546,6 +546,10 @@ func (s *hostService) pump(ctx context.Context) {
 			delay = 35 * time.Second
 			if online {
 				delay = 4 * time.Minute
+				var remoteCount int
+				if s.db.QueryRow("SELECT count(*) FROM remote_grants WHERE until>?", timestamp()).Scan(&remoteCount) == nil && remoteCount > 0 {
+					delay = 40 * time.Second
+				}
 			}
 			s.stats.Lock()
 			if s.sweep > 6 {

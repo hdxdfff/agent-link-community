@@ -1,0 +1,189 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"golang.org/x/crypto/ssh"
+	"io"
+	"net"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type accessClient struct {
+	ctx                     context.Context
+	cancel                  context.CancelFunc
+	touched                 atomic.Int64
+	peer, binding, id, kind string
+	file                    accessFile
+	stream                  ssh.Channel
+	conn                    net.Conn
+	output                  chan []byte
+	ioMu                    sync.Mutex
+	offset                  int64
+}
+
+func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostContact) (Obj, error) {
+	if c.Op == "access-open" {
+		return s.openAccessClient(ctx, c, r)
+	}
+	s.access.mu.Lock()
+	x := s.access.clients[c.ID]
+	s.access.mu.Unlock()
+	if x == nil || x.binding != c.Binding || x.peer != r.Name || x.ctx.Err() != nil {
+		return nil, errRemoteOffline
+	}
+	if c.Op == "access-close" {
+		x.cancel()
+		return Obj{"closed": true}, nil
+	}
+	if !s.recentAccess() || !x.ioMu.TryLock() {
+		return nil, errRemoteDenied
+	}
+	defer x.ioMu.Unlock()
+	if x.stream == nil || x.ctx.Err() != nil || x.offset != c.After {
+		return nil, errHostConflict
+	}
+	x.touched.Store(timestamp())
+	defer func() { x.touched.Store(timestamp()) }()
+	data, e := enc.DecodeString(c.Ref)
+	if e != nil || len(data) > 4608 {
+		return nil, errHostInput
+	}
+	if x.kind == "files" {
+		return x.fileIO(c, data)
+	}
+	if c.Count != 0 || c.Minutes != 0 {
+		if e := resizeStream(x.stream, c.Count, c.Minutes); e != nil {
+			x.cancel()
+			return nil, errRemoteOffline
+		}
+	}
+	if len(data) != 0 {
+		if _, e = x.stream.Write(data); e != nil {
+			x.cancel()
+			return nil, errRemoteOffline
+		}
+	}
+	x.offset++
+	var b []byte
+	select {
+	case d, ok := <-x.output:
+		if !ok {
+			x.cancel()
+			return Obj{"closed": true}, nil
+		}
+		b = d
+	case <-time.After(35 * time.Millisecond):
+	case <-x.ctx.Done():
+		return nil, errRemoteOffline
+	}
+	return Obj{"data": enc.EncodeToString(b), "offset": x.offset}, nil
+}
+func (x *accessClient) fileIO(c hostCall, data []byte) (Obj, error) {
+	x.conn.SetDeadline(time.Now().Add(75 * time.Second))
+	if c.Scope == "finish" {
+		defer x.cancel()
+		if x.offset != x.file.Size || len(data) != 0 || x.stream.CloseWrite() != nil {
+			return nil, errTransfer
+		}
+		ack := make([]byte, 64)
+		if _, e := io.ReadFull(x.stream, ack); e != nil || string(ack) != x.file.Hash {
+			return nil, errTransfer
+		}
+		return Obj{"saved": true, "sha256": string(ack), "bytes": x.offset}, nil
+	}
+	if len(data) == 0 || x.offset+int64(len(data)) > x.file.Size {
+		return nil, errHostInput
+	}
+	if n, e := x.stream.Write(data); e != nil || n != len(data) {
+		x.cancel()
+		return nil, errTransfer
+	}
+	x.offset += int64(len(data))
+	return Obj{"offset": x.offset}, nil
+}
+
+func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hostContact) (Obj, error) {
+	if !s.recentAccess() {
+		return nil, errRemoteDenied
+	}
+	kind := termChannel
+	var extra []byte
+	f := accessFile{Name: c.Label, Size: c.After, Hash: c.Resource}
+	if c.Scope == "files" {
+		if !f.valid() {
+			return nil, errHostInput
+		}
+		extra, _ = json.Marshal(f)
+		kind = fileChannel
+	} else if c.Scope != "terminal" {
+		return nil, errHostInput
+	}
+	p, e := makeAccessPair(s, r, false)
+	if e != nil {
+		return nil, e
+	}
+	s.access.mu.Lock()
+	if s.access.clients == nil {
+		s.access.clients = map[string]*accessClient{}
+	}
+	for _, x := range s.access.clients {
+		if x.peer == r.Name && x.ctx.Err() == nil {
+			s.access.mu.Unlock()
+			return nil, errHostConflict
+		}
+	}
+	if len(s.access.clients) >= 8 {
+		s.access.mu.Unlock()
+		return nil, errHostQuota
+	}
+	ctx, cancel := context.WithTimeout(parent, maxAccessTime)
+	x := &accessClient{peer: r.Name, binding: r.binding(), id: random(24), kind: c.Scope, file: f, ctx: ctx, cancel: cancel, output: make(chan []byte, 8)}
+	x.touched.Store(timestamp())
+	s.access.clients[x.id] = x
+	s.access.mu.Unlock()
+	started := false
+	defer func() {
+		if !started {
+			cancel()
+		}
+	}()
+	if s.accessEvent("request."+c.Scope, r.Name, x.id) != nil {
+		return nil, errHostStore
+	}
+	stream, sock, e := p.open(ctx, accessEndpoint, kind, extra)
+	if e != nil {
+		return nil, e
+	}
+	context.AfterFunc(ctx, func() { sock.Close() })
+	if _, e = s.accessCheck(hostTarget{name: r.Name}, c.Binding); e != nil || ctx.Err() != nil || !s.recentAccess() {
+		return nil, errRemoteDenied
+	}
+	x.ioMu.Lock()
+	x.stream = stream
+	x.conn = sock
+	x.ioMu.Unlock()
+	if kind == termChannel {
+		go func() {
+			defer close(x.output)
+			for {
+				b := make([]byte, 16384)
+				n, e := stream.Read(b)
+				if n > 0 {
+					select {
+					case x.output <- b[:n]:
+					case <-ctx.Done():
+						return
+					}
+				}
+				if e != nil {
+					return
+				}
+			}
+		}()
+	}
+	started = true
+	return Obj{"id": x.id, "scope": x.kind, "limit": int(maxAccessTime.Seconds())}, nil
+}

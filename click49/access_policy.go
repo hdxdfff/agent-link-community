@@ -1,0 +1,282 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const accessSchema = `
+CREATE TABLE IF NOT EXISTS remote_grants(
+ peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,
+ binding TEXT NOT NULL,id TEXT UNIQUE NOT NULL,scope TEXT NOT NULL,until INTEGER NOT NULL,
+ pin TEXT NOT NULL,account TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS received_files(
+ id TEXT PRIMARY KEY, peer TEXT NOT NULL, binding TEXT NOT NULL,
+ at INTEGER NOT NULL, bytes INTEGER NOT NULL, meta BLOB NOT NULL);
+`
+
+type accessGrant struct {
+	peer    string
+	binding string
+	id      string
+	scope   string
+	until   int64
+	pin     string
+	account string
+}
+
+func (g accessGrant) terminal() bool { return g.scope == "terminal" || g.scope == "both" }
+func (g accessGrant) files() bool    { return g.scope == "files" || g.scope == "both" }
+func (g accessGrant) active() bool   { return (g.terminal() || g.files()) && g.until > timestamp() }
+
+type accessServer struct {
+	grant         accessGrant
+	cancel        context.CancelFunc
+	ready, active atomic.Bool
+}
+type accessState struct {
+	mu      sync.Mutex
+	servers map[string]*accessServer
+	clients map[string]*accessClient
+	// Test fixtures can supply an isolated, fixed-account SSH and download location.
+	local *accessLocal
+}
+
+func accessRow(q hostQuery, name string) (g accessGrant, e error) {
+	e = q.QueryRow("SELECT peer,binding,id,scope,until,pin,account FROM remote_grants WHERE peer=?", name).Scan(&g.peer, &g.binding, &g.id, &g.scope, &g.until, &g.pin, &g.account)
+	if errors.Is(e, sql.ErrNoRows) {
+		e = nil
+	}
+	return
+}
+func (s *hostService) recentAccess() bool {
+	s.stats.Lock()
+	defer s.stats.Unlock()
+	now := timestamp()
+	return s.lastOK > 0 && s.lastOK <= now+5 && now-s.lastOK <= 300
+}
+func (s *hostService) accessCheck(t hostTarget, b string) (hostContact, error) {
+	c, e := activeContact(s.db, t)
+	if e != nil || !digestLink(b) || c.binding() != b || c.RemovalPending {
+		return hostContact{}, errHostPin
+	}
+	return c, nil
+}
+func (s *hostService) allowed(g accessGrant) bool {
+	if !g.active() || !s.recentAccess() {
+		return false
+	}
+	if _, e := s.accessCheck(hostTarget{name: g.peer}, g.binding); e != nil {
+		return false
+	}
+	cur, e := accessRow(s.db, g.peer)
+	return e == nil && cur == g
+}
+func (s *hostService) accessEvent(op, name, id string) error {
+	return s.transaction(func(tx *sql.Tx) error { return hostAudit(tx, "access."+op, name, id) })
+}
+func (s *hostService) authorizeAccess(c hostCall, t hostTarget, peer hostContact) (Obj, error) {
+	grant := accessGrant{peer: peer.Name, binding: c.Binding, id: random(16), scope: c.Scope, until: timestamp() + int64(c.Minutes)*60}
+	remove := c.Op == "access-revoke"
+	if !remove {
+		if !s.recentAccess() || (!grant.files() && !grant.terminal()) || c.Minutes < 1 || c.Minutes > 365*1440 {
+			return nil, errHostDenied
+		}
+		if grant.terminal() {
+			local, e := s.accessLocal()
+			if e != nil || c.Resource == "" || c.Resource != local.pin || c.Label != local.account {
+				return nil, errRemoteLogin
+			}
+			grant.pin, grant.account = local.pin, local.account
+		}
+	}
+	s.gate.Lock()
+	defer s.gate.Unlock()
+	e := s.transaction(func(tx *sql.Tx) error {
+		r, e := activeContact(tx, t)
+		if e != nil || r.binding() != c.Binding || r.RemovalPending {
+			return errHostPin
+		}
+		old, e := accessRow(tx, t.name)
+		if e != nil || old.id != c.ID {
+			return errHostConflict
+		}
+		if _, e = tx.Exec("DELETE FROM remote_grants WHERE peer=?", t.name); e != nil {
+			return e
+		}
+		if remove {
+			return hostAudit(tx, "access.revoke", t.name, c.ID)
+		}
+		var count int
+		if tx.QueryRow("SELECT count(*) FROM remote_grants WHERE until>?", timestamp()).Scan(&count) != nil || count >= 8 {
+			return errHostQuota
+		}
+		if _, e = tx.Exec("INSERT INTO remote_grants VALUES(?,?,?,?,?,?,?)", grant.peer, grant.binding, grant.id, grant.scope, grant.until, grant.pin, grant.account); e != nil {
+			return e
+		}
+		return hostAudit(tx, "access.allow."+grant.scope, t.name, grant.id)
+	})
+	if e != nil {
+		return nil, e
+	}
+	s.access.mu.Lock()
+	if a := s.access.servers[t.name]; a != nil {
+		a.cancel()
+	}
+	s.access.mu.Unlock()
+	s.trigger()
+	return Obj{"saved": true}, nil
+}
+func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) (Obj, error) {
+	if c.Program != "" || t.name == "" {
+		return nil, errHostDenied
+	}
+	r, e := s.accessCheck(t, c.Binding)
+	if e != nil {
+		return nil, e
+	}
+	switch c.Op {
+	case "access-grant", "access-revoke":
+		return s.authorizeAccess(c, t, r)
+	case "access-info":
+		g, e := accessRow(s.db, t.name)
+		if e != nil {
+			return nil, e
+		}
+		v := Obj{"id": g.id, "scope": g.scope, "until": g.until, "enabled": g.active() && g.binding == r.binding(), "fresh": s.recentAccess(), "inbox": s.fileHome()}
+		s.access.mu.Lock()
+		if a := s.access.servers[t.name]; a != nil && a.grant == g {
+			v["ready"] = a.ready.Load()
+			v["active"] = a.active.Load()
+		}
+		s.access.mu.Unlock()
+		if local, e := s.accessLocal(); e == nil {
+			_, line, e := s.localSigner(r.binding())
+			if e == nil {
+				v["account"] = local.account
+				v["pin"] = local.pin
+				v["public_line"] = line
+			}
+		}
+		v["files"] = s.recentFiles(r)
+		return v, nil
+	case "access-open", "access-io", "access-close":
+		return s.accessClientCall(ctx, c, r)
+	}
+	return nil, errHostDenied
+}
+func (s *hostService) waitAccess(ctx context.Context, g accessGrant, a *accessServer) {
+	delay := time.Second
+	for ctx.Err() == nil && s.allowed(g) {
+		c, e := s.accessCheck(hostTarget{name: g.peer}, g.binding)
+		if e != nil {
+			return
+		}
+		p, e := makeAccessPair(s, c, true)
+		if e != nil {
+			return
+		}
+		ready := func(v bool) {
+			a.ready.Store(v)
+			if v {
+				delay = time.Second
+			}
+		}
+		sock, e := p.connect(ctx, accessEndpoint, ready)
+		if e == nil {
+			if ctx.Err() != nil || !s.allowed(g) {
+				sock.Close()
+				return
+			}
+			sess, cancel := context.WithTimeout(ctx, maxAccessTime)
+			a.active.Store(true)
+			e = s.serveAccess(sess, p, g, sock, func() bool { return sess.Err() == nil && s.allowed(g) })
+			a.active.Store(false)
+			cancel()
+			outcome := "end"
+			if e != nil {
+				outcome = "interrupted"
+			}
+			_ = s.accessEvent(outcome, g.peer, g.id)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
+		if e != nil {
+			delay = min(30*time.Second, delay*2)
+		}
+	}
+}
+func (s *hostService) manageAccess(ctx context.Context) {
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	tick := time.NewTicker(350 * time.Millisecond)
+	defer tick.Stop()
+	var next time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		s.access.mu.Lock()
+		for _, a := range s.access.servers {
+			if !s.allowed(a.grant) {
+				a.cancel()
+			}
+		}
+		for id, x := range s.access.clients {
+			_, e := s.accessCheck(hostTarget{name: x.peer}, x.binding)
+			if e != nil || !s.recentAccess() || timestamp()-x.touched.Load() > 90 || x.ctx.Err() != nil {
+				x.cancel()
+				delete(s.access.clients, id)
+			}
+		}
+		s.access.mu.Unlock()
+		if time.Now().Before(next) || !s.recentAccess() {
+			continue
+		}
+		next = time.Now().Add(time.Second)
+		rows, e := s.db.Query("SELECT peer FROM remote_grants WHERE until>? LIMIT 8", timestamp())
+		if e != nil {
+			continue
+		}
+		var peers []string
+		for rows.Next() {
+			var n string
+			if rows.Scan(&n) == nil {
+				peers = append(peers, n)
+			}
+		}
+		rows.Close()
+		for _, name := range peers {
+			g, e := accessRow(s.db, name)
+			if e != nil || !s.allowed(g) {
+				continue
+			}
+			s.access.mu.Lock()
+			if s.access.servers == nil {
+				s.access.servers = map[string]*accessServer{}
+			}
+			if s.access.servers[name] == nil {
+				child, cancel := context.WithCancel(ctx)
+				a := &accessServer{grant: g, cancel: cancel}
+				s.access.servers[name] = a
+				wg.Go(func() {
+					defer cancel()
+					s.waitAccess(child, g, a)
+					s.access.mu.Lock()
+					delete(s.access.servers, name)
+					s.access.mu.Unlock()
+				})
+			}
+			s.access.mu.Unlock()
+		}
+	}
+}
