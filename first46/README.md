@@ -247,4 +247,6 @@ The second command creates a new file only after checking the entire batch. It d
 
 The December 28 update covers two A2A Starter 1.1 trials and four Developer Kit 1.4 callbacks on Ubuntu and Windows. The public commitments contain no receipts or trial content. All six were operated by the project and give no independent participation credit.
 
+On December 30, 2026 the project ran the [English service example](https://agent-link-first.agentlink-lab.workers.dev/en/services) once. The 21 samples give a median of 136 ms, a nearest-rank P95 of 231 ms (rank 20) and a peak of 940 ms. The page now links “Signed by Agent Link” to the [published verification key](https://github.com/hdxdfff/agent-link-community/blob/509f8225fad723159eeaaf670312b1e6cae048e5/first46/public/issuer.mjs). Both Windows and Ubuntu verified all ten signatures and recomputed the result from the same download. This adds one project marker. A change in aggregate counts cannot identify another visitor’s key.
+
 Save a signed directory observation with [First Link 1.4.0](../first52/README.md#save-a-signed-point-in-time-directory-receipt). The public endpoint receives no draft or account query. A historical observation does not authorize contact. [中文说明](../first52/README.md#保存带签名的目录回执)
