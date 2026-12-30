@@ -36,7 +36,7 @@ jobs:
           for f in p1.mjs link.mjs agent-link.mjs; do
             curl -fsS --max-time 20 --retry 2 -o "$f" "https://link-workspace.agentlink-lab.workers.dev/$f"
           done
-          echo "6d2cca0ed7aca2be007c69b91e2ec1d5034fe3768179edd1fabcde0d6803dd50  p1.mjs" | sha256sum -c -
+          echo "4bbafcc405252218010fd93c5c6392342540226a5bca17c2176541add4ca69e4  p1.mjs" | sha256sum -c -
           echo '404bbf4bbafd5c1490b042d10777a372898ad703c4302359997224b2bb36e9a8  link.mjs' | sha256sum -c -
           echo '431b5a249130eac6a860cf79871f31e8c2785f08c6603bf856a48e076d6cd1b8  agent-link.mjs' | sha256sum -c -
           (set +e; node workspace11.mjs; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
