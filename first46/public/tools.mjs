@@ -1,6 +1,6 @@
 // Pure operations are shared by the Worker, clients and offline verifier.
 export const services=[
- {id:'latency',name:'延迟分布',sample:'142 97 183 136 89 105 98 940 201 136',description:'输入毫秒数，以空格或逗号分隔。'},
+ {id:'latency',name:'延迟分布',sample:'142 97 183 136 89 105 98 940 201 136 121 118 154 173 113 206 231 124 155 129 166',description:'输入毫秒数，以空格或逗号分隔。'},
  {id:'unique',name:'清理重复行',sample:'east\nwest\neast\nrelay',description:'逐行去空白，保留首次出现的顺序，跳过空行。'},
  {id:'counts',name:'事件频次',sample:'delivered\nretry\ndelivered\nread',description:'每行一个事件，按出现次数从高到低汇总。'}
 ]

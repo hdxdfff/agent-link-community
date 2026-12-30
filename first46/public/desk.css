@@ -8,4 +8,5 @@ h1{font-size:46px}.deck,.bench,#stats{display:grid;gap:18px;margin-top:30px}.dec
 html:lang(en) .svc[aria-pressed=true] small:after{content:"  ✓"}
 
 .result .readerNote{line-height:1.55}
+.result #issuerSource{text-decoration:underline;text-underline-offset:.18em}
 .result .getReader{color:var(--accent);font-size:16px;display:inline-block;margin-bottom:5px}

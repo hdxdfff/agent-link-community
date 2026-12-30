@@ -65,7 +65,16 @@ go.onclick=async()=>{
    const v=JSON.parse(out)
    answer.textContent=v.samples+phrase(' 个样本\n中位数 ',' samples\nMedian ')+v.medianMs+' ms　P95 '+v.p95Ms+phrase(' ms\n峰值 ',' ms\nPeak ')+v.maxMs+' ms'
   }else answer.textContent=active===2?JSON.parse(out).map(([s,n])=>n+' × '+s).join('\n'):out
-  answer.textContent+=phrase('\n签发方 ','\nIssuer ')+issuer.slice(0,12)+phrase('…\n请求摘要 ','…\nRequest digest ')+receipt.response.answer.p.request.slice(0,16)+'…'
+  const source=document.createElement('a')
+  source.id='issuerSource'
+  source.href='https://github.com/hdxdfff/agent-link-community/blob/509f8225fad723159eeaaf670312b1e6cae048e5/first46/public/issuer.mjs'
+  source.rel='noopener noreferrer'
+  source.target='_blank'
+  source.textContent=phrase('由 Agent Link 签发 ↗','Signed by Agent Link ↗')
+  source.title=phrase('在 GitHub 核对完整的 Ed25519 公钥','Compare the full Ed25519 public key on GitHub')
+  source.setAttribute('aria-label',source.textContent+' · '+source.title)
+  answer.append(phrase('\n请求摘要 ','\nRequest digest ')+receipt.response.answer.p.request.slice(0,16)+'…\n',
+   source,'\n'+issuer)
   download.href=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}))
   download.download='receipt47.json';download.hidden=false
   if(matchMedia('(max-width:740px)').matches)status.scrollIntoView({block:'center'})

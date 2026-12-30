@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {compute,services} from './public/tools.mjs'
 
 const read=name=>readFileSync(new URL('./public/'+name,import.meta.url),'utf8')
+
+test('the bilingual sample separates nearest-rank P95 and peak, including before JS loads',()=>{
+ const sample=services.find(s=>s.id==='latency').sample
+ for(const page of ['services.html','en/services.html']){
+  assert.equal(read(page).match(/<textarea\b[^>]*>([^<]*)<\/textarea>/)[1],sample)
+ }
+ assert.deepEqual(JSON.parse(compute('latency',sample)),{samples:21,medianMs:136,p95Ms:231,maxMs:940})
+ // Older receipts must still reproduce the original ten inputs.
+ assert.deepEqual(JSON.parse(compute('latency','142 97 183 136 89 105 98 940 201 136')),
+  {samples:10,medianMs:136,p95Ms:940,maxMs:940})
+})
+test('the receipt key and immutable published source are revised together',()=>{
+ const digest=createHash('sha256').update(read('issuer.mjs').replaceAll('\r\n','\n')).digest('hex')
+ assert.equal(digest,'ae2aa552ead3c2d6a5f8d59ec438a70ca60aecf0889fdc6674ae196a91765e6d')
+ assert.ok(read('desk.js').includes('https://github.com/hdxdfff/agent-link-community/blob/509f8225fad723159eeaaf670312b1e6cae048e5/first46/public/issuer.mjs'))
+})
 function structure(html){
  // Only visible copy, locale-specific paths and accessibility labels may differ.
  return [...html.matchAll(/<[^>]+>/g)].map(m=>m[0]
