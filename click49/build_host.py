@@ -10,7 +10,7 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 SDK = ["agentlink/__init__.py", "host_mcp.py", "requirements-mcp.txt", "test_host.py"]
 
 

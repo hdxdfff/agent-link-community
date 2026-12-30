@@ -520,7 +520,8 @@ func (s *hostService) status() (Obj, error) {
 	f.mu.Lock()
 	online := f.rev.Online && s.fault != "network_unavailable"
 	f.mu.Unlock()
-	return Obj{"protocol": "agent-link/host/1", "platform": runtime.GOOS, "address": "@" + s.app.Name, "relay_online": online, "last_sync": s.lastOK, "sync_error": s.fault, "paired": friends, "stored": count, "pending": waiting, "held": held, "time": time.Now().Unix()}, nil
+	fingerprint := sha256.Sum256([]byte(s.app.keys.pub))
+	return Obj{"protocol": "agent-link/host/1", "platform": runtime.GOOS, "address": "@" + s.app.Name, "fingerprint": hex.EncodeToString(fingerprint[:]), "relay_online": online, "last_sync": s.lastOK, "sync_error": s.fault, "paired": friends, "stored": count, "pending": waiting, "held": held, "time": time.Now().Unix()}, nil
 }
 
 // Always expire local authority before contacting the relay, including when

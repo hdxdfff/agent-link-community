@@ -408,11 +408,13 @@ func (s *hostService) schedule(peers []hostContact) ([]hostContact, error) {
 	return prio, nil
 }
 
+const hostPullLimit = 48
+
 func (s *hostService) admitPull(now int64) bool {
 	for len(s.pulls) > 0 && s.pulls[0] < now-60 {
 		s.pulls = s.pulls[1:]
 	}
-	if len(s.pulls) >= 48 {
+	if len(s.pulls) >= hostPullLimit {
 		return false
 	}
 	s.pulls = append(s.pulls, now)
@@ -420,6 +422,10 @@ func (s *hostService) admitPull(now int64) bool {
 }
 
 func (s *hostService) syncAll(ctx context.Context) error {
+	return s.syncContacts(ctx, false, hostTarget{})
+}
+
+func (s *hostService) syncContacts(ctx context.Context, once bool, target hostTarget) error {
 	s.netMu.Lock()
 	defer s.netMu.Unlock()
 	if e := s.expireMessages(timestamp()); e != nil {
@@ -432,9 +438,25 @@ func (s *hostService) syncAll(ctx context.Context) error {
 	if e != nil {
 		return e
 	}
-	peers, e = s.schedule(peers)
-	if e != nil {
-		return e
+	switch {
+	case target.name != "":
+		pinned, e := activeContact(s.db, target)
+		if e != nil {
+			return e
+		}
+		peers = []hostContact{pinned}
+	case once:
+		// A foreground invocation has no in-memory polling cursor. Avoid
+		// repeatedly serving only the first six contacts on the next call.
+		peers = slices.DeleteFunc(peers, func(c hostContact) bool { return c.State != "connected" })
+		if len(peers) > hostPullLimit {
+			return errHostPickPeer
+		}
+	default:
+		peers, e = s.schedule(peers)
+		if e != nil {
+			return e
+		}
 	}
 	var first error
 	for _, c := range peers {

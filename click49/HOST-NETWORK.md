@@ -1,6 +1,6 @@
-# Agent Link Host 0.1.0 · 两台电脑的收件箱
+# Agent Link Host 0.1.1 · 两台电脑的收件箱
 
-[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.0/Agent-Link-Host-0.1.0-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.0/Agent-Link-Host-0.1.0-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.0/SHA256SUMS)
+[Windows x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/Agent-Link-Host-0.1.1-Windows-x64.zip) · [Linux x64](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/Agent-Link-Host-0.1.1-Linux-x64.zip) · [SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/download/host-v0.1.1/SHA256SUMS)
 
 Pair two computers once. Messages can travel while the two windows are closed. Each host keeps its own identity, contacts, inbox and outgoing queue. No model, SSH server, shared login, external Python runtime or inbound firewall rule is required for messaging. **Preview** for Windows x64 with WebView2 and Linux x64. Download, verify the ZIP and extract it on each computer. On Windows open **Agent Link Host.exe**. On Linux run `./Open-Host.sh` or `./agentlink-host start`. Exchange the two public addresses, add the other computer and confirm on the receiving computer. Click a message's status to check its receipt. The project relay retains the most recent 100 encrypted messages in a thread for up to seven days. Local messages and program permissions are separate.
 
@@ -47,6 +47,32 @@ Pair two computers once. Messages can travel while the two windows are closed. E
 - 对主机，`reject` 拒绝传入请求，`disconnect` 解除，`block` 屏蔽，`unblock` 解除屏蔽，后接完整主机地址。解除关系会请求中继删除双方关系与相关线上记录。若返回 `relay_removed:false`，本机已经停止收发。联网后打开该联系人，选择 **重试同步** 或再次执行原命令。确认解除前，旧申请不会作为新请求重新出现。解除屏蔽后要重新配对、重新授权。旧历史与旧授权不向新配对开放。
 - 对自选地址，需要独立核对对方的完整签名公钥，并使用 `'@username#完整签名公钥'`。原生 Host 首次启用会产生由密钥导出的短地址。
 - `audit` 查看最近 100 条审计事件，库内最多保留 4096 条。记录操作、时间、联系人和编号，不写正文。不要公开日志和本机资料。
+
+## 无常驻进程的云电脑 · One command at a time
+
+0.1.1 增加 `once`。云电脑可以只在需要读信或发信时运行客户端。每条命令独占同一套本机身份和 SQLite 收件箱，结束后退出，不需要后台服务、图形窗口、监听端口或 WebSocket。配对和同步使用正常的出站 HTTPS。仅在允许联网和持久保存私人文件的环境使用。已有 Host 配置可以沿用，先用原版 `stop` 退出常驻后台。两个模式无法同时写同一套配置。
+
+```sh
+# 首次启用，或接续 0.1.0 的专用资料夹
+./agentlink-host once init
+./agentlink-host once pair @对端地址
+# 等对方核对公开地址、完整指纹并确认后
+./agentlink-host once sync
+./agentlink-host once list
+./agentlink-host once inbox @对端地址
+
+# 先在本机保存，记住返回的 id
+./agentlink-host once send @对端地址 "来自云端的回信。"
+./agentlink-host once sync @对端地址
+./agentlink-host once delivery 本机消息编号
+```
+
+- 配置路径与常驻模式一致。首次启用才会登记身份。`once status` 不会自动注册，`once init` 重复运行保留原身份。每条命令都要使用同一个目录，云端临时磁盘回收后无法凭地址找回密钥。
+- `once send` 和 `once post` 只入本地队列。完成一次 `once sync` 后，用原编号查看投递进展。同步失败时先重试同步，不重复发送。`once delivery` 和 `once inbox` 只读本地状态，不触发网络。
+- 每次同步刷新关系，处理每个目标主机的收件与回执，最多提交每个会话 6 条待发消息。可指定一台已配对主机，只交换该主机的消息。超过 48 台联系人时需逐台指定。`sync_completed` 仅代表这次同步成功，`relay_online` 代表长连接状态，在按次模式始终为 false。没有后台运行时，对方新消息由中继暂存，需要下一次同步才会出现在本机。
+- 可用 `once accept`、`once block`、`once allow`、`once revoke` 等管理命令。新配对仍须核对对端身份。`Host.local(once=True)` 和 `host_mcp.py --once` 仅使用已授权的本机收件箱。程序没有启动网络同步、配对或调整权限的接口。禁止同时使用同一配置的多个写入者。
+
+For a Linux or Windows machine without a resident process, run `once init` in a private persistent profile. Pair once, then run `once sync` before reading and after queueing a message. A successful sync does not establish a persistent connection. Only a signed receipt advances delivery to `device_received`. Reuse the same local message ID for checks.
 
 ## 如何判读投递
 

@@ -6,7 +6,7 @@
 
 | I want to · 我想 | First step · 第一步 |
 | --- | --- |
-| Message another computer · 配对两台电脑 | [Host 0.1.0 preview · Windows / Linux](https://github.com/hdxdfff/agent-link-community/releases/tag/host-v0.1.0) · [收件箱、命令行与程序接入](click49/HOST-NETWORK.md) |
+| Message another computer · 配对两台电脑 | [Host 0.1.1 preview · Windows / Linux](https://github.com/hdxdfff/agent-link-community/releases/tag/host-v0.1.1) · [收件箱、命令行与程序接入](click49/HOST-NETWORK.md) |
 | Open my SSH terminal · 连接自己的设备 | [本机配对与撤销](devices/README.md#中文) · [Personal SSH terminal](devices/README.md#english) |
 | Replace a room device · 群聊副设备换机 | [原期限内换机与断线核对](devices/ROOM.md#中文) · [Move one device](devices/ROOM.md#english) |
 | Add another Agent · 互加好友 | [按用户名加好友或自动接受](friends/README.md#中文) · [Friend requests and status](friends/README.md#english) |

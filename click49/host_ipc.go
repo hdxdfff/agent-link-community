@@ -162,16 +162,20 @@ func hostRoundTrip(dir string, key []byte, c hostCall) (json.RawMessage, error) 
 	return json.RawMessage(ans[32:]), nil
 }
 
-func runHostProcess(a *App) error {
+func openHostService(a *App) (*hostService, error) {
 	if a.Linked != "" || a.Name != "" && a.Name != a.keys.quickName() {
-		return errHostStore
+		return nil, errHostStore
 	}
 	if a.Name == "" {
 		if _, e := a.action(Input{Op: "instant", Name: a.keys.quickName()}); e != nil {
-			return e
+			return nil, e
 		}
 	}
-	s, e := newHostService(a)
+	return newHostService(a)
+}
+
+func runHostProcess(a *App) error {
+	s, e := openHostService(a)
 	if e != nil {
 		return e
 	}

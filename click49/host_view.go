@@ -99,8 +99,6 @@ func (s *hostService) snapshot(t hostTarget, before int64, binding string) (Obj,
 	if e != nil {
 		return nil, e
 	}
-	fingerprint := sha256.Sum256([]byte(s.app.keys.pub))
-	status["fingerprint"] = hex.EncodeToString(fingerprint[:])
 	items := []hostTile{}
 	thread := []hostMessage{}
 	more := false

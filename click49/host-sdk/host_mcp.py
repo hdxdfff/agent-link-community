@@ -81,12 +81,12 @@ def make_server(client: Host):
             return types.CallToolResult(content=[types.TextContent(
                 type="text", text="Unavailable. Check local permissions, request ID and host status.")], isError=True)
 
-    return Server("agent-link-host", version="0.1.0", on_list_tools=listing,
+    return Server("agent-link-host", version="0.1.1", on_list_tools=listing,
                   on_call_tool=calling, get_tool_input_schema=SCHEMAS.get)
 
 
-async def serve(executable):
-    server = make_server(Host.local(executable=executable, program="mcp"))
+async def serve(executable, *, once=False):
+    server = make_server(Host.local(executable=executable, program="mcp", once=once))
     async with stdio_server() as (receive, send):
         await server.run(receive, send, server.create_initialization_options())
 
@@ -94,4 +94,7 @@ async def serve(executable):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", help="Absolute path of agentlink-host")
-    asyncio.run(serve(parser.parse_args().exe))
+    parser.add_argument("--once", action="store_true",
+                        help="Use the local inbox without a resident service. The owner runs once sync separately.")
+    args = parser.parse_args()
+    asyncio.run(serve(args.exe, once=args.once))

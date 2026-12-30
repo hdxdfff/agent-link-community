@@ -31,6 +31,17 @@ class LocalClient(unittest.TestCase):
             self.assertEqual(cmd["message"], {"kind": "text", "text": "训练结束"})
             self.assertRegex(cmd["request_id"], r"^[0-9a-f]{32}$")
 
+    def test_listener_free_rpc_is_explicit_local_and_scoped(self):
+        with patch("agentlink._binary", return_value=self.h._command), patch(
+                "agentlink.subprocess.run", return_value=CompletedProcess([], 0, b'{"contacts":[]}')) as run:
+            client = Host.local(once=True, program="mcp")
+            self.assertEqual(client.list(), [])
+            self.assertEqual(run.call_args.args[0], [self.h._command, "once", "rpc"])
+            self.assertEqual(json.loads(run.call_args.kwargs["input"]), {"op": "list", "program": "mcp"})
+            self.assertNotIn("HTTPS_PROXY", run.call_args.kwargs["env"])
+            with self.assertRaises(HostError):
+                Host.local(once="false")
+
     def test_ambiguous_result_keeps_original_reference(self):
         self.h._call = Mock(side_effect=[HostError("local_host_unavailable"), {"duplicate": True}])
         with self.assertRaises(HostError) as err:

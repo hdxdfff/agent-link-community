@@ -387,6 +387,10 @@ func hostMain(args []string) int {
 func hostReason(err error) string {
 	reason := "unavailable"
 	switch {
+	case errors.Is(err, errHostPickPeer):
+		reason = "specify_one_paired_host"
+	case errors.Is(err, errHostInitFirst):
+		reason = "initialize_host_once_first"
 	case errors.Is(err, errHostInput):
 		reason = "invalid_message_or_parameters"
 	case errors.Is(err, errHostLocal):

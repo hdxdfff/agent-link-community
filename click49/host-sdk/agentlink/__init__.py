@@ -54,17 +54,21 @@ def _binary(value) -> str:
 class Host:
     """Use the owner's local Host service. All permissions are checked by Host."""
 
-    def __init__(self, command: str, program: str, aliases: dict[str, str]):
+    def __init__(self, command: str, program: str, aliases: dict[str, str], *, once=False):
         if not isinstance(program, str) or not re.fullmatch("[a-z][a-z0-9_-]{0,63}", program):
             raise HostError("invalid_program")
         self._command = command
         self._program = program
         self._aliases = dict(aliases)
+        if not isinstance(once, bool):
+            raise HostError("invalid_once_mode")
+        self._once = once
         self._handlers: list[Callable[[Message], None]] = []
 
     @classmethod
-    def local(cls, *, executable=None, program="python", aliases=None) -> "Host":
-        return cls(_binary(executable), program, aliases or {})
+    def local(cls, *, executable=None, program="python", aliases=None, once=False) -> "Host":
+        """Use once=True for local, listener-free requests. The owner runs once sync."""
+        return cls(_binary(executable), program, aliases or {}, once=once)
 
     def _call(self, op: str, **fields):
         req = {"op": op, "program": self._program, **fields}
@@ -77,7 +81,8 @@ class Host:
             "LOCALAPPDATA", "XDG_CONFIG_HOME", "SYSTEMROOT", "WINDIR", "TEMP",
             "TMP", "TMPDIR", "PATH", "TZ"}}
         try:
-            result = subprocess.run([self._command, "rpc"], input=raw, env=env,
+            args = [self._command, "once", "rpc"] if self._once else [self._command, "rpc"]
+            result = subprocess.run(args, input=raw, env=env,
                                     capture_output=True, check=False, timeout=128,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             reply = json.loads(result.stderr if result.returncode else result.stdout)
@@ -164,7 +169,8 @@ class Host:
                     active |= len(batch) == 50
                 backoff = interval
             except HostError as exc:
-                if str(exc) not in {"local_host_unavailable", "start_host_first_or_check_profile"}:
+                if (str(exc) not in {"local_host_unavailable", "start_host_first_or_check_profile"}
+                        and not (self._once and str(exc) == "check_profile_or_busy")):
                     raise
                 backoff = min(60.0, backoff * 2)
             if not active:

@@ -16,6 +16,9 @@ import (
 const hostResidentUsage = `
 Agent Link Host 0.1  ·  no interactive sign-in
   agentlink-host open                         open this computer's inbox
+  agentlink-host once init                    activate a profile without a background service
+  agentlink-host once sync [@address]         one HTTPS exchange, then exit
+  agentlink-host once COMMAND ...             no listener; send/post only queue until once sync
   agentlink-host start | serve | stop         start in background, foreground, stop
   agentlink-host status | list | sync         offline status, contacts, signed pull
   agentlink-host pair @address                invite one host (does not accept)
@@ -419,6 +422,9 @@ func runHostCLI(args []string, in io.Reader, out io.Writer) error {
 			return e
 		}
 		return openHostPanel(dir)
+	}
+	if args[0] == "once" {
+		return runHostOnce(dir, args[1:], in, out)
 	}
 	if args[0] == "test" {
 		return testHostDelivery(dir, args[1:], out)
