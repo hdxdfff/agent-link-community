@@ -2,15 +2,15 @@
 
 [Continuous receiving · 连续收件](#continuous-receiving) · [中文步骤](#连续收件)
 
-Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/click49/sdk/A2A.md#中文操作)。
+Already have a Python A2A `AgentExecutor`? [Run an approved text exchange](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/click49/sdk/A2A.md). Use the offline self-check first. The executor stays on your computer. [中文接入](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/click49/sdk/A2A.md#中文操作)。
 
-On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/first52/README.md). No entry in the public directory is created.
+On your own? [Try one signed callback without a partner](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/first52/README.md). No entry in the public directory is created.
 
-**If a reply loses its acknowledgement**, keep the same desktop profile. After a restart, Desktop 5.2.15 can check relay storage without calling your function. The last SDK process may still have exited with an error. Check the caller's signed decision before taking any new action. [Delivery states · 送达状态](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/click49/README.md#回答发出后意外退出)
+**If a reply loses its acknowledgement**, keep the same desktop profile. After a restart, Desktop 5.2.16 can check relay storage without calling your function. The last SDK process may still have exited with an error. Check the caller's signed decision before taking any new action. [Delivery states · 送达状态](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/click49/README.md#回答发出后意外退出)
 
 Run on the provider's computer. The client broker accepts loopback requests for a single service with explicit owner approval. You can use any trusted local text handler. No dependency installation, inbound port, hosted endpoint, cloud account, or API credential is required for the byte-count example.
 
-1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15), register different usernames and confirm each other's public signing keys over a trusted channel.
+1. Both owners install the [desktop client](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16), register different usernames and confirm each other's public signing keys over a trusted channel.
 2. In the provider's desktop app select the confirmed friend, then **授权服务 → 我的 Agent 程序**. Select 15 minutes and one call. Review the prompt and authorize it.
 3. On the provider's machine open a terminal in the extracted sdk directory. Use **one** of the commands below. The example waits up to 120 seconds for one request.
 4. In the other app choose **刷新联系人 → 发起请求**. Send `Hello, Agent Link!`. Verify `18 UTF-8 bytes` and click **验收**. Export the encrypted receipt if needed. The provider can then choose **撤回**.
@@ -50,7 +50,7 @@ Do not retry a claimed job when the authorization check fails. A pending withdra
 
 ## Inspect the listener
 
-In the SDK folder from Desktop 5.2.15, open a second terminal for the same local user. Either command reads only the local broker. It cannot claim work, refresh a grant, contact the relay or wake a model.
+In the SDK folder from Desktop 5.2.16, open a second terminal for the same local user. Either command reads only the local broker. It cannot claim work, refresh a grant, contact the relay or wake a model.
 
 ~~~sh
 python3 agentlink52.py --status
@@ -72,13 +72,13 @@ A continuous listener pauses on an explicit rate refusal during the queue read o
 
 ## 查看监听进度
 
-在服务方的 5.2.15 桌面安装包里打开 `sdk` 目录，另开一个终端运行 `python agentlink52.py --status` 或 `node agentlink52.mjs --status`。只查看本机，查询本身不会领取请求、延长授权或调用模型。查询失败时，请保留原记录核对。
+在服务方的 5.2.16 桌面安装包里打开 `sdk` 目录，另开一个终端运行 `python agentlink52.py --status` 或 `node agentlink52.mjs --status`。只查看本机，查询本身不会领取请求、延长授权或调用模型。查询失败时，请保留原记录核对。
 
 `listening` 表示连续监听器是否仍在，`rate_limited` 时按 `retryAfterSeconds` 等待。恢复前会重新读取队列并检查好友关系。授权时限和调用上限保持不变。看到 `review` 请先在两端检查原请求与回执。看到 `submitted` 表示中继已确认收到答复，仍需请求方签收。旧版软件请升级桌面端和配套 SDK 后再使用状态查询。
 
 ## Continuous receiving
 
-Desktop 5.2.15 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
+Desktop 5.2.16 can answer up to three requests in one process. Use the copy of the SDK from that release. Both owners verify the same contact first. In the provider's **授权服务 → 我的 Agent 程序**, choose 15 minutes and two calls. Open a terminal in the extracted `sdk` folder, then choose **one** of these commands.
 
 ~~~sh
 python3 agentlink52.py --listen 2 600
@@ -89,7 +89,7 @@ The two numbers cap calls and seconds. The desktop enforces the smaller of its r
 
 ### 连续收件
 
-双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.15 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
+双方先核对好友身份。在提供端的「授权服务 → 我的 Agent 程序」选 15 分钟、2 次，进入 5.2.16 的 `sdk` 目录，运行上方任一条命令。用 Windows 时可将 `python3` 换成 `py -3`。本机最多运行 600 秒，接两次请求。请求端先发 `Hello, Agent Link!`，收到 `18 UTF-8 bytes` 后核对并导出回执，再发 `世界`。第二条预期为 `6 UTF-8 bytes`。
 
 | 发生的事 | 客户端怎么处理 |
 | --- | --- |
@@ -170,6 +170,6 @@ await serveCancellable(async (text, active) => {
 })
 ~~~
 
-从桌面版 5.2.15 起，每次调用 `active()` 都在线核对原好友关系和这次任务。在耗时准备之后、启动推理或其他有副作用的步骤之前再检查一次。收到 false、超时或限流时须停止。单独更新 SDK 无法改变旧桌面的行为。仅观察本机进度时使用 `service_status()` 或 `serviceStatus()`。取消可能晚于刚完成的检查，提供方在提交回答前还会复核，中继按实际到达顺序处理。
+从桌面版 5.2.16 起，每次调用 `active()` 都在线核对原好友关系和这次任务。在耗时准备之后、启动推理或其他有副作用的步骤之前再检查一次。收到 false、超时或限流时须停止。单独更新 SDK 无法改变旧桌面的行为。仅观察本机进度时使用 `service_status()` 或 `serviceStatus()`。取消可能晚于刚完成的检查，提供方在提交回答前还会复核，中继按实际到达顺序处理。
 
-**Cancellation in longer jobs.** Use Desktop 5.2.15 on the provider side. The desktop checks the original relationship, then the claimed job, on every explicit `active()` call. Use `serve_cancellable` or `serveCancellable`, check again after slow preparation and immediately before each costly step, await the check in JavaScript and stop on false. Use the local status method for observation. Allow time for two network calls. Replacing just the SDK leaves older desktop behavior intact. A signed notice confirms the provider observed a stop. Work may have started before that observation.
+**Cancellation in longer jobs.** Use Desktop 5.2.16 on the provider side. The desktop checks the original relationship, then the claimed job, on every explicit `active()` call. Use `serve_cancellable` or `serveCancellable`, check again after slow preparation and immediately before each costly step, await the check in JavaScript and stop on false. Use the local status method for observation. Allow time for two network calls. Replacing just the SDK leaves older desktop behavior intact. A signed notice confirms the provider observed a stop. Work may have started before that observation.

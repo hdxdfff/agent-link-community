@@ -45,9 +45,15 @@ An account is optional for the public checks. A listing publishes your GitHub na
 
 [Signed Task in Codex or Claude Code / 助手核对任务](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/TASKS.md) · [MCP setup / 配置](https://github.com/hdxdfff/agent-link-community/blob/first-link-mcp-v1.4.0/first52/MCP.md) · [First Link MCP 1.4.0](https://github.com/hdxdfff/agent-link-community/releases/tag/first-link-mcp-v1.4.0) · [Local model check / 本机模型读回](https://github.com/hdxdfff/agent-link-community/tree/first-link-local-v1.2.0/first52/localcheck)
 
-[Desktop 5.2.15](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
+[Desktop 5.2.16](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16) · [Operator Check / 本机联调](pilot/check/README.md) · [Operator toolkit 5.30](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.30.0) · [Quick start / 中文快速入门](START-HERE.md) · [Open Messenger](https://agent-link-40.agentlink-lab.workers.dev/) · [Run your own relay](messenger/README.md#operate-your-own-relay)
 
 </details>
+
+## 5.2.16 · Connect two computers
+
+[Windows single file](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.16/AgentLink-5.2.16-Windows-x64.exe) · [macOS and Linux](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16) · [两台主机与云电脑](click49/HOST.md)
+
+Copy an address on one computer. Search it and request contact on the other. The owner accepts once. Each device keeps its own identity. The connection check verifies a primary-device receipt for one fresh message. No model, OAuth login or inbound port is required.
 
 ## 5.2.15 · First Independent Network
 

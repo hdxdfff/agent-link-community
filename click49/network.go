@@ -201,6 +201,13 @@ func (a *App) social(x Input) (any, error) {
 	// A completed remote removal must cancel service in memory even if the
 	// combined state/journal write fails.
 	if x.Op == "drop" {
+		for id, grant := range a.links.items {
+			if grant.Card == x.Card {
+				if err := a.removeLink(id); err != nil {
+					return nil, err
+				}
+			}
+		}
 		if a.Out.Card == x.Card && a.preview != "" {
 			a.retirePreview(errFriend)
 		}

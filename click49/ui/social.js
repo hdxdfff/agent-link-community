@@ -1,11 +1,14 @@
 import {chat,devicePanel} from './conversation.js'
 import {subscribe,options} from './events.js'
 import {home,initial} from './network.js'
+import {contactAccess,hostProbe} from './contact-access.js'
+import {instantAddress} from './instant.js'
 const $=id=>document.getElementById(id)
 const engines={sdk:'本机程序',local:'提供方本机',openai:'OpenAI',claude:'Claude',gemini:'Gemini',deepseek:'DeepSeek'}
 const names={agent:'我的 Agent 程序',summary:'一句话摘要',translate:'翻译成英语',bytes:'字节统计'}
 export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publish}){
  const area=home();initial(area)
+ const manage=contactAccess({api,el,run,show,select,dlg,note})
  let feed,prefs,refreshAgain=false
  let linked=false,user='',prev='',last=0,working=false
  const code=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').slice(0,43)
@@ -80,10 +83,11 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
   const p=show('@'+f.name)
   el(p,'p','签名已验证。请通过可信渠道核对公钥，用户名不能证明真实身份。')
   el(p,'small',f.card.split('.')[1])
-  if(user&&user!==f.name){
+  if(!linked&&user!==f.name){
+   if(!user)el(p,'p','发出申请时会公开你的地址和公钥。好友只能聊天，助手权限由你另外开启。')
    const b=el(p,'button',f.incoming?'确认接受':'发送好友申请');b.className='primary'
-   run(b,async()=>{await api('invite',{Card:f.card});dlg.close();await reload(true)})
-  }else if(!user)el(p,'button','先注册用户名',()=>register(false))
+   run(b,async()=>{await instant.ensure();await api('invite',{Card:f.card});dlg.close();await reload(true);area.scrollIntoView({block:'start'})})
+  }
  }
  async function reload(force=false){
   if(working){refreshAgain=refreshAgain||force;return}
@@ -102,6 +106,8 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
      const b=el(p,'button','聊天',()=>chat(api,user,rows.filter(x=>x.epoch),f,feed))
      b.dataset.epoch=f.epoch
      if(linked)continue
+     hostProbe({api,el,show,dlg,run},f,el(p,'button','测试连接'))
+     run(el(p,'button','长期连接'),()=>manage(f))
      run(el(p,'button','授权服务'),()=>grant(f))
      if(f.invite){const [,id,kind]=f.label.split('-');el(p,'p',(engines[id]||id)+' · '+names[kind]+' · '+new Date(f.until*1000).toLocaleString()+' 到期');el(p,'button','发起请求',()=>invoke(f))}
     }else if(f.incoming)el(p,'button','核对并接受',()=>inspect(f))
@@ -113,12 +119,18 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
  }
  run($('searchName'),async()=>{const u=await api('find',{Name:$('handle').value});inspect(u)})
  $('handle').onkeydown=e=>{if(e.key==='Enter')$('searchName').click()}
- $('publish').onclick=()=>register(false)
- $('contact').onclick=()=>register(true)
  const alt=el(area,'div','');alt.className='hint'
- el(alt,'button','找服务',()=>{$('market').scrollIntoView();$('find').focus()});el(alt,'button','凭名片提供服务',()=>publish().catch(error));el(alt,'button','接收旧版邀请',()=>call())
+ const instant=instantAddress({api,el,run,show,field,note,dlg,refresh,alt,register,area})
+ const services=el(alt,'button','更多服务',()=>{
+  const p=show('服务与邀请')
+  el(p,'button','找服务',()=>{dlg.close();$('market').scrollIntoView();$('find').focus()})
+  el(p,'button','凭名片提供服务',()=>publish().catch(error))
+  el(p,'button','接收旧版邀请',()=>call())
+ })
  const devices=el(alt,'button','关联已有账号',()=>devicePanel({api,el,show,field,run,dlg,refresh,note},user))
  const reloadBtn=el(alt,'button','刷新联系人',()=>reload(true));reloadBtn.hidden=true
+ const connections=el(alt,'button','管理长期连接');connections.hidden=true
+ run(connections,()=>manage())
  const conn=el(area,'small','');conn.className='socket'
  const tools=el(alt,'button','通知与回执',()=>options({api,el,show,run,dlg,note},prefs))
  tools.hidden=true
@@ -136,6 +148,7 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
  }
  return s=>{
   prefs=s.prefs
+  instant.update(s)
   if(s.name&&!user){
    user=s.name;linked=s.linked;
    feed=subscribe(api)
@@ -155,18 +168,14 @@ export function setup({api,el,run,show,field,note,select,dlg,refresh,call,publis
    reloadBtn.hidden=false;devices.textContent='设备管理'
    if(linked){area.querySelector('.search').hidden=true;alt.querySelectorAll('button').forEach(b=>b.hidden=b!==devices&&b!==reloadBtn);$('who').textContent='设备管理';$('who').onclick=devices.onclick}
    const title=document.querySelector('.hero h1');title.textContent='@'+user;title.className='address'
-   document.querySelector('.hero p').textContent='选择好友，授权本机或云端模型。每项服务都有独立的次数和期限。'
-   $('publish').textContent='管理好友　↗';$('contact').textContent='查看会话'
-   $('publish').onclick=()=>{$('network').scrollIntoView();$('handle').focus()}
-   $('contact').onclick=()=>$('mine').scrollIntoView()
    area.querySelector('h2').textContent='我的好友'
    $('publish').textContent='打开聊天　↗'
    $('publish').onclick=async()=>{try{const f=await api('threads');if(f.length)chat(api,user,f,f.find(x=>feed.counts[x.epoch])||f[0],feed);else{banner('还没有双方确认的联系人。');area.scrollIntoView()}}catch(e){error(e);area.scrollIntoView()}}
    $('contact').textContent='设备管理';$('contact').onclick=devices.onclick
-   document.querySelector('.hero p').textContent=linked?'聊天副设备，配对后的消息会加密同步。':'选择好友开始加密对话。调用模型需要单独授权。'
+   document.querySelector('.hero p').textContent=linked?'聊天副设备，配对后的消息会加密同步。':'点「测试连接」核对两台主机。开启「长期连接」后，后台也能回应测试。'
 
   }
-  if(user){tools.hidden=false;feed.refresh()}
+  if(user){tools.hidden=false;connections.hidden=linked;services.hidden=linked;feed.refresh()}
   reload()
  }
 }

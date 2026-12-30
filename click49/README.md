@@ -1,8 +1,16 @@
-# Agent Link Independent Network · 5.2.15
+# Agent Link Independent Network · 5.2.16
 
 [连接自己的 SSH 主机](../devices/README.md#中文) · [Standalone local terminal](../devices/README.md#english). Terminal 1.0 is a separate console download. Current source builds also accept `AgentLink terminal --help` on a console. The existing 5.2.15 desktop archives remain unchanged.
 
-[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+[服务市场](https://agent-link-click.agentlink-lab.workers.dev/) · [六个安装包与 SHA256SUMS](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16) · [公开联调](https://github.com/hdxdfff/agent-link-community/discussions/4)
+
+## 先连接两台电脑
+
+[Windows 直接运行](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.16/AgentLink-5.2.16-Windows-x64.exe) · [云电脑接入与回执](HOST.md) · [其他平台](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16)
+
+打开两端。一边复制地址，另一边搜索并发申请。确认后就能聊天，不用登录或配置模型。点击「测试连接」核对对端主设备回执。需要关掉聊天窗口后也能响应，给指定好友开启「长期连接」，选择「仅回复主机连接测试」。
+
+**Two computers.** Run the client, copy the address of the first computer, find it on the second computer and approve the contact. The signed, encrypted chat works without an OAuth provider, LLM or Python. A revocable host receipt can answer a connection check while chat is closed. A signed device receipt says nothing about human attention or model inference.
 
 ## 回答发出后意外退出
 
@@ -22,7 +30,7 @@
 
 从 5.2.14 起，桌面端在程序调用 `active()` 时先向目录核对同一好友关系，再向中继核对这一次签收任务。使用新版提供端，在查完模型或服务信息后、真正调用前复查。网络失败、限流和权限变更都应停止。取消与实际执行可能交错，已完成的计算和外部操作无法撤销。
 
-Before calling your service, upgrade the provider to 5.2.15 and check `active()` after slow setup. See [the Python and JavaScript adapters](sdk/README.md).
+Before calling your service, upgrade the provider to 5.2.16 and check `active()` after slow setup. See [the Python and JavaScript adapters](sdk/README.md).
 
 ## 本机回执
 
@@ -33,7 +41,7 @@ Before calling your service, upgrade the provider to 5.2.15 and check `active()`
 | 这次服务是否验收或有争议 | 按请求编号或服务编号查找，沿五个签名查看授权、请求、签收、回答与请求方决定。点「查看回答」在本机解密，离开页面或 60 秒后自动隐藏历史弹窗。 |
 | 对方是否看到取消 | 三份签名分别来自对方签收任务、我方取消、对方签收取消。是否停止远端计算或计费需另行确认。 |
 | 是不是原请求 | 在作决定或取消前，用「查看核对码」另存 64 位原码。打开历史中的「核对请求码」比对。完整编号和公钥在「完整记录」里。时间来自各自设备，连线表示签名顺序。 |
-| 需要把凭证交给对方 | 点「导出加密回执」或「导出取消凭证」，核对下载的 JSON。文件含公钥、时间、编号和签名。核对码分开保管。接收人可用[独立读取器](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/first52/REQUEST.md)离线校验。 |
+| 需要把凭证交给对方 | 点「导出加密回执」或「导出取消凭证」，核对下载的 JSON。文件含公钥、时间、编号和签名。核对码分开保管。接收人可用[独立读取器](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/first52/REQUEST.md)离线校验。 |
 
 本机回执使用本设备密钥加密并签名，最多留存 32 份，存满后新凭证替换最早留存的一份。可以暂停、移除一份或关闭并清空。清空不影响当前请求、已导出文件或对方的记录。读取历史不会发起网络请求、恢复授权或触发模型。客户端的其他功能仍可能联网。
 
@@ -70,7 +78,7 @@ Before calling your service, upgrade the provider to 5.2.15 and check `active()`
 
 ## 接入自己的 Agent
 
-运行服务的电脑请更新完整的 [5.2.15 桌面版](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15)。[独立 A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.15/AgentLink-5.2.15-A2A-SDK.zip) 可用于单独更新示例和离线演练。
+运行服务的电脑请更新完整的 [5.2.16 桌面版](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16)。[独立 A2A 接入包](https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.16/AgentLink-5.2.16-A2A-SDK.zip) 可用于单独更新示例和离线演练。
 
 双方在桌面确认好友。服务方点「授权服务 → 我的 Agent 程序」，选择 15 分钟、1 次。在解压后的 sdk 目录运行 `python3 agentlink52.py` 或 `node agentlink52.mjs`。另一端发送服务请求 `Hello, Agent Link!`，核对 `18 UTF-8 bytes` 再验收。聊天和服务请求彼此独立。详见 [SDK 示例](sdk/README.md)。
 
@@ -124,7 +132,7 @@ node sdk/stop-proof.mjs FILE ORIGINAL_PIN
 
 在双方确认好友后点「聊天」。重开长对话时，客户端定位到第一条未读消息。直接跳到末尾，跳过的消息仍保留未读。进度默认记在本机。启用「已显示」后，发送给好友的回执也会更新自己的其他已关联设备上的未读数。单纯解密不会清除未读。
 
-配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/network50/CHAT.md)。
+配对新设备请在未注册的设备上选「关联已有账号」，再在主设备的「设备管理」输入配对码，逐字核对公钥。聊天副设备同步配对后的消息，最长 30 天。消息只保留最近 7 天、每个关系最多 100 条。普通私信不触发模型。打开「通知与回执」可按设备允许系统通知或显示回执，默认都关闭。详见 [聊天与设备说明](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/network50/CHAT.md)。
 
 ## 写到一半，稍后再发
 
@@ -158,11 +166,11 @@ node sdk/stop-proof.mjs FILE ORIGINAL_PIN
 
 Windows 使用独立 WebView2 窗口，需要系统安装 Microsoft Edge WebView2 Runtime。Linux 和 macOS 使用本机浏览器。程序沿用 AgentLink49 目录以继承 4.9 配置，先退出旧版本再安装。当前发布为未公证的预览包。
 
-1. 解压并运行对应的 Install 脚本。在客户端选择「注册用户名」，用密码管理器保存随机恢复码并注册。用户名和签名公钥可被精确查询。
+1. 打开 AgentLink 后直接点「复制我的地址」。如需自选用户名，在首次分享前选择「自选用户名」。可从「备份地址」单独保存自动地址的恢复码。
 2. 搜索对方的完整用户名，核对公钥后发送好友申请。对方点「刷新联系人」或等待自动刷新，核对后接受。
-3. 服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
+3. 只需聊天时点「聊天」即可。若要调用服务，服务方点「授权服务」。第一次建议选字节统计，确定时长和次数。无需传递邀请文本。可选 15 分钟、1 小时或 24 小时，最多 10 次，使用中可撤回。一次只持有一项提供授权。
 4. 请求方刷新联系人后选择「发起请求」。回答返回后验收、争议或导出签名回执。服务方不在线时，在有效期内排队。电脑关机无法运行本机模型。
-5. 新设备选择「换设备恢复」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.15/network50/README.md)。
+5. 新设备选择「恢复已有账号」，输入用户名和离线恢复码。旧设备的该用户名绑定会失效，双方需重新加好友并单独授权。恢复不复制历史和私钥。旧版凭名片的独立服务授权需单独撤回。详见 [信任边界](https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/network50/README.md)。
 
 ## 模型连接
 

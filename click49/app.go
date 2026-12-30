@@ -36,6 +36,7 @@ type Request struct {
 	Pending               *Signed
 }
 type State struct {
+	InstantRoot   string                `json:",omitempty"`
 	AnswerChecks  map[string]Signed     `json:",omitempty"`
 	Withdrawal    *Signed               `json:",omitempty"`
 	LocalReceipts *bookEnvelope         `json:",omitempty"`
@@ -52,6 +53,7 @@ type State struct {
 	Out           Request
 }
 type App struct {
+	links         contactState
 	book          receiptBook
 	bookBroken    bool
 	bookSession   string
@@ -116,6 +118,7 @@ func load(dir string) (*App, error) {
 		return nil, e
 	}
 	a.restoreBook()
+	a.loadLinks()
 	if a.Host.Engine == "sdk" {
 		a.clearSession()
 		a.Host.Stopped = true
@@ -237,6 +240,12 @@ func (a *App) action(x Input) (any, error) {
 		return nil, errAccount
 	}
 	switch x.Op {
+	case "probeHost", "receiptHost":
+		return a.checkHost(x)
+	case "instant", "addressBackup":
+		return a.useAddress(x)
+	case "contactLinks", "stopContact", "allowContact":
+		return a.linkControl(x)
 	case "saveDraft", "forgetDraft":
 		return a.localDraft(x)
 	case "dismissLine":
@@ -261,7 +270,11 @@ func (a *App) action(x Input) (any, error) {
 	case "state":
 		out := *r
 		out.Decision = nil
-		return jsonState(Obj{"receipts": a.receiptStatus(), "checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "card": k.card, "host": h, "out": out, "result": a.result, "confirming": r.Decision != nil, "preview": a.preview})
+		q := ""
+		if a.Name == "" && a.Linked == "" {
+			q = k.quickName()
+		}
+		return jsonState(Obj{"receipts": a.receiptStatus(), "checkCode": a.requestPin(), "prefs": a.Prefs, "linked": a.Linked != "", "name": a.Name, "instant": q, "canBackup": a.InstantRoot != "" && a.Name == k.quickName() && a.Linked == "", "card": k.card, "host": h, "out": out, "result": a.result, "confirming": r.Decision != nil, "preview": a.preview})
 	case "publish":
 		pk, _, e := peer(x.Card)
 		if x.Engine == "" {

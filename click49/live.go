@@ -19,14 +19,15 @@ type revisions struct {
 	Online, Revoked                 bool
 }
 type feed struct {
-	mu      sync.Mutex
-	rev     revisions
-	changed chan struct{}
-	alerts  chan struct{}
+	mu       sync.Mutex
+	rev      revisions
+	changed  chan struct{}
+	alerts   chan struct{}
+	contacts chan struct{}
 }
 
 func newFeed() *feed {
-	return &feed{rev: revisions{Version: 1}, changed: make(chan struct{}), alerts: make(chan struct{}, 1)}
+	return &feed{rev: revisions{Version: 1}, changed: make(chan struct{}), alerts: make(chan struct{}, 1), contacts: make(chan struct{}, 1)}
 }
 func (f *feed) update(event string) {
 	f.mu.Lock()
@@ -61,6 +62,10 @@ func (f *feed) update(event string) {
 		return
 	}
 	if event == "ready" || event == "chat" {
+		select {
+		case f.contacts <- struct{}{}:
+		default:
+		}
 		select {
 		case f.alerts <- struct{}{}:
 		default:

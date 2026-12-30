@@ -5,7 +5,7 @@ let receipts
 import {draw} from './art.js'
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 const host=location.hostname==='127.0.0.1'
-const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.15/'
+const root='https://github.com/hdxdfff/agent-link-community/releases/download/v5.2.16/'
 const official='https://agent-link-first.agentlink-lab.workers.dev/services'
 const kinds={agent:'自有 Agent 服务',summary:'一句话摘要',translate:'翻译成英语',bytes:'UTF-8 字节数'}
 const samples=[['延迟分布','中位数、P95 与最大延迟'],['清理重复行','合并相同记录，保持原顺序'],['事件频次','按出现次数排列事件']]
@@ -25,16 +25,20 @@ function show(title){
 $('close').onclick=()=>dlg.close()
 function note(t){$('notice').textContent=t}
 function download(){
- const p=show('安装本机客户端')
- el(p,'p','解压后运行 Install，登录时自动启动。Windows 使用独立窗口和 WebView2，macOS 与 Linux 通过本机浏览器操作。无需 Python。')
+ const p=show('连接两台电脑')
+ el(p,'p','两边分别打开 Agent Link。复制本机地址，在另一端粘贴并添加好友，接受后即可聊天。无需登录或安装模型。')
+ const quick=el(p,'a','Windows x64 · 直接下载单文件　↓')
+ quick.className='link';quick.href=root+'AgentLink-5.2.16-Windows-x64.exe'
+ el(p,'p','以下是完整压缩包。解压后直接运行 AgentLink，想开机常驻再用 Install。')
  for(const [os,arch] of [['Windows','x64'],['Windows','arm64'],['macOS','arm64'],['macOS','x64'],['Linux','x64'],['Linux','arm64']]){
   const a=el(p,'a',os+' · '+(os==='macOS'?(arch==='arm64'?'Apple 芯片':'Intel'):arch)+'　↓')
-  a.className='link';a.href=root+'AgentLink-5.2.15-'+os+'-'+arch+'.zip'
+  a.className='link';a.href=root+'AgentLink-5.2.16-'+os+'-'+arch+'.zip'
  }
- el(p,'p','预览版未做系统代码签名或公证。请遵循设备安全策略。模型服务需另备本机 Ollama，字节统计可以直接使用。')
+ el(p,'p','Windows 窗口需要 WebView2。macOS 与 Linux 可使用本机浏览器。预览版尚未做系统代码签名和公证，请遵循设备安全策略。')
+ el(p,'a','云电脑或无界面主机接入 ↗').href='https://github.com/hdxdfff/agent-link-community/blob/v5.2.16/click49/HOST.md'
  el(p,'a','下载 SHA256 校验清单 ↗').href=root+'SHA256SUMS'
  const help=el(p,'p','安装包内含 sdk 目录。')
- el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.15/click49/sdk'
+ el(help,'a','用 Python 或 Node.js 接入自己的 Agent ↗').href='https://github.com/hdxdfff/agent-link-community/tree/v5.2.16/click49/sdk'
 }
 async function api(op,data={}){
  const res=await fetch('/local',{method:'POST',headers:{'Content-Type':'application/json','X-Local':secret},body:JSON.stringify({op,...data})})

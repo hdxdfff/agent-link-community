@@ -123,6 +123,9 @@ func open(url string) {
 	}
 }
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "host" {
+		os.Exit(hostMain(os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "terminal" {
 		os.Exit(terminal.Main(os.Args[2:]))
 	}
@@ -142,6 +145,9 @@ func main() {
 		return
 	}
 	if desktop(dir) {
+		return
+	}
+	if _, e := os.Lstat(filepath.Join(dir, "host-v1")); !os.IsNotExist(e) {
 		return
 	}
 	// Never send the bootstrap secret when probing a previous listener.
@@ -204,6 +210,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	go a.live(ctx)
 	go a.reminders(ctx)
+	go a.connectionWorker(ctx)
 	open(url)
 	<-done
 	cancel()

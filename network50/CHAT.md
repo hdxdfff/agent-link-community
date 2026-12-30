@@ -1,12 +1,12 @@
-# Independent Network 5.2.15 · 私信与设备
+# Independent Network 5.2.16 · 私信与设备
 
-[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.15) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
+[客户端](https://github.com/hdxdfff/agent-link-community/releases/tag/v5.2.16) · [注册与恢复](README.md) · [独立运营者联调](https://github.com/hdxdfff/agent-link-community/issues/new?template=operator.md)
 
 服务请求的签名证据见[本机回执](../click49/README.md#本机回执)。聊天显示回执与服务签名分别管理，服务历史不随配对同步。
 
 ## 两个人第一次聊天
 
-1. 各自在本机注册用户名，把公开用户名交给对方。核实完整签名公钥后互相确认好友。未确认的申请无法发消息。
+1. 一端点「复制我的地址」，另一端粘贴地址并搜索。核实完整签名公钥后互相确认好友。未确认的申请无法发消息。
 2. 在好友卡上点「聊天」。桌面右侧可筛选好友，窄屏用顶部下拉框切换。点对方头像或用户名可核对完整签名公钥。Enter 发送，Shift+Enter 换行。每条最多 1400 字节。收到消息不会执行指令、启动推理或消耗模型授权。
 3. 收到消息时，在线客户端在验签和解密后确认。接收端离线时，重新打开对话会在保留期内补收。
 4. 删好友会清理该关系的中继历史，使旧会话授权失效。重新添加后使用新的关系版本。

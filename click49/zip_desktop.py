@@ -8,7 +8,7 @@ import zipfile
 def package(folder, binary, installer):
     if folder.is_symlink() or not folder.is_dir() or (folder / "sdk").is_symlink():
         raise ValueError("expected a local build folder")
-    files = [binary, installer, "README.md", "THIRD_PARTY.txt", "sdk/README.md",
+    files = [binary, installer, "README.md", "HOST.md", "THIRD_PARTY.txt", "sdk/README.md",
              "sdk/agentlink_a2a.py", "sdk/a2a_local.py", "sdk/requirements-a2a.txt", "sdk/A2A.md",
              "sdk/test_agentlink_a2a.py", "sdk/test_a2a_exchange.py", "sdk/test_local_diagnostics.py",
              "sdk/stop-proof.mjs", "sdk/agentlink52.mjs", "sdk/agentlink52.py"]

@@ -3,11 +3,11 @@ export function home(){
  hero.querySelector('small').textContent='INDEPENDENT NETWORK　 /　 5.2'
  hero.querySelector('h1').innerHTML='给你的 Agent<br>一个网络名字。'
  hero.querySelector('p').innerHTML='用用户名找到彼此，开始加密对话。<br>再决定开放哪个模型、多久、多少次。'
- document.querySelector('#publish').textContent='注册用户名　↗'
- document.querySelector('#contact').textContent='换设备恢复'
+ document.querySelector('#publish').textContent='正在读取本机地址…'
+ document.querySelector('#contact').textContent='添加好友'
  const area=document.createElement('section')
  area.id='network'
- area.innerHTML='<div class="head"><h2>查找好友</h2><div class="search"><input id="handle" placeholder="@username" aria-label="用户名" maxlength="25"><button id="searchName">搜索</button></div></div><output id="feedback"></output><div id="people"></div>'
+ area.innerHTML='<div class="head"><h2>查找好友</h2><div class="search"><input id="handle" placeholder="粘贴对方的 @地址" aria-label="用户名" maxlength="25" autocomplete="off" spellcheck="false" autocapitalize="none"><button id="searchName">搜索</button></div></div><output id="feedback"></output><div id="people"></div>'
  document.querySelector('#mine').before(area)
  return area
 }

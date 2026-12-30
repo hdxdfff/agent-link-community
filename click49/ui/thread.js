@@ -20,7 +20,7 @@ function glyph(c,f){
 export function view(user,friends,current){
  const room=document.createElement('dialog')
  room.id='room'
- room.innerHTML='<aside><div class="emblem"><i></i> AGENT LINK　/　5.2</div><canvas class="orbit" width="720" height="420"></canvas><h2></h2><div class="me">我的账号</div><label><span>加密会话</span><input aria-label="筛选联系人" placeholder="筛选联系人" autocomplete="off"></label><div class="rooms"></div><button id="back">←　返回联系人</button></aside><section class="thread"><div class="headbar"><button class="peer" title="核对对方的公钥"><canvas width="80" height="80"></canvas><strong></strong></button><select aria-label="选择好友"></select><span class="chip">连接中</span><button class="dismiss" aria-label="关闭聊天">×</button></div><div class="lines" role="log"></div><div class="compose"><div><textarea autocomplete="off" spellcheck="false" autocorrect="off" rows="1" aria-label="消息正文" placeholder="写消息，不会自动调用模型"></textarea><button class="primary">发送　↑</button></div><output>仅保存最近 7 天的密文，最多 100 条。</output></div></section><dialog class="identity"><h3></h3><p>请在可信渠道核对签名公钥。图形仅用于辨认联系人。</p><code></code><p>已入队表示中继接受了密文。对端已解密表示收到签名回执。对端已显示只表示对方允许告知消息曾出现在前台窗口。</p><button>知道了</button></dialog>'
+ room.innerHTML='<aside><div class="emblem"><i></i> AGENT LINK　/　5.2</div><canvas class="orbit" width="720" height="420"></canvas><h2></h2><div class="me">我的账号</div><label><span>加密会话</span><input aria-label="筛选联系人" placeholder="筛选联系人" autocomplete="off"></label><div class="rooms"></div><button id="back">←　返回联系人</button></aside><section class="thread"><div class="headbar"><button class="peer" title="核对对方的公钥"><canvas width="80" height="80"></canvas><strong></strong></button><select aria-label="选择好友"></select><span class="chip">连接中</span><button class="dismiss" aria-label="关闭聊天">×</button></div><div class="lines" role="log"></div><div class="compose"><div><textarea autocomplete="off" spellcheck="false" autocorrect="off" rows="1" aria-label="消息正文" placeholder="写消息，或用 @AI 联系已授权的助手"></textarea><button class="primary">发送　↑</button></div><output>仅保存最近 7 天的密文，最多 100 条。</output></div></section><dialog class="identity"><h3></h3><p>请在可信渠道核对签名公钥。图形仅用于辨认联系人。</p><code></code><p>已入队表示中继接受了密文。对端已解密表示收到签名回执。对端已显示只表示对方允许告知消息曾出现在前台窗口。</p><button>知道了</button></dialog>'
  const q=s=>room.querySelector(s)
  q('h2').textContent='@'+user
  draw(q('.orbit'))
@@ -55,6 +55,10 @@ export function paint(q,rows,initial=false){
   el.dataset.seq=row.seq
   if(initial&&row.unread&&!resume)resume=el
   const text=document.createElement('p');text.textContent=row.text; text.dir='auto'
+  if(/^主机连接测试 · [0-9a-f]{32}$/.test(row.text)){
+   text.title=row.text
+   text.textContent='主机连接测试 · '+row.text.slice(-6).toUpperCase()
+  }
   const time=document.createElement('time')
   const at=new Date(row.at*1000)
   time.dateTime=at.toISOString()

@@ -15,7 +15,7 @@ export function chat(api,user,friends,current,feed){
   if(follow&&room.open)timeline.scrollTop=timeline.scrollHeight
  }
  const status=t=>layout(()=>{note.textContent=t})
- const baseline='密文保留 7 天，最多 100 条。点击对方图标核对公钥。'
+ const baseline='密文保留 7 天，最多 100 条。好友已授权时，输入 @AI 和空格联系助手。'
  let drafting=false,pending=null,attempt='',checking=false,revision=0,recheckTimer,savedDraft=''
  const discard=document.createElement('button')
  discard.type='button';discard.textContent='放弃重试'
