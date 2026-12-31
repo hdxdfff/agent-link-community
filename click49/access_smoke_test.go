@@ -219,6 +219,9 @@ func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact)
 		scope = "files+terminal+share+clip"
 		if os.Getenv("AL_WORKSPACE20") == "1" {
 			scope += "+large+tabs"
+			if checkScreen20() {
+				scope += "+desktop"
+			}
 		}
 	}
 	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: scope, Minutes: 12, Resource: loc.pin, Label: loc.account}); e != nil {
@@ -361,7 +364,15 @@ func TestAccessPeer(t *testing.T) {
 			}
 			makeLarge20(t, s, g)
 		}
-		send("Ubuntu " + token)
+		response := token
+		if checkScreen20() {
+			cert, err := os.ReadFile(filepath.Join(folder, "isolated-rdp", "cert.pem"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			response += " " + enc.EncodeToString(cert)
+		}
+		send("Ubuntu " + response)
 		wait("saved", func() bool { return len(s.recentFiles(c)) > 0 })
 		file := s.recentFiles(c)[0]
 		b, e := os.ReadFile(filepath.Join(s.fileHome(), str(file, "folder"), "test.txt"))
@@ -387,7 +398,8 @@ func TestAccessPeer(t *testing.T) {
 	} else {
 		token := random(12)
 		send("Windows " + token)
-		if receive("Ubuntu ") != token {
+		response, cert, ok := strings.Cut(receive("Ubuntu "), " ")
+		if response != token || ok != checkScreen20() {
 			t.Fatal("wrong challenge")
 		}
 		t.Log("bidirectional encrypted messages verified")
@@ -431,6 +443,9 @@ func TestAccessPeer(t *testing.T) {
 			expected := "files+terminal+share+clip"
 			if os.Getenv("AL_WORKSPACE20") == "1" {
 				expected += "+large+tabs"
+				if checkScreen20() {
+					expected += "+desktop"
+				}
 			}
 			if str(call(hostCall{Scope: "status"}), "allowed") != expected {
 				t.Fatal("wrong capability report")
@@ -457,6 +472,10 @@ func TestAccessPeer(t *testing.T) {
 				t.Fatal(e)
 			}
 			getLarge20(t, s, c, client)
+			if checkScreen20() {
+				time.Sleep(2500 * time.Millisecond)
+				negotiateTestDesktop20(t, client, s, c, cert)
+			}
 		}
 		send("Complete " + token)
 		if receive("Revoked ") != token {

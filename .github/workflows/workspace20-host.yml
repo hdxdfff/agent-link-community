@@ -2,6 +2,10 @@ name: Workspace 2.0 Windows and Ubuntu isolated Host exchange
 on:
   workflow_dispatch:
     inputs:
+      desktop:
+        description: Verify disposable loopback xrdp negotiation without login
+        type: boolean
+        default: false
       gib:
         description: Transfer 1 GiB on direct connections
         type: boolean
@@ -33,6 +37,7 @@ jobs:
       - name: Start disposable peer with fixed challenge only
         env:
           AL_WORKSPACE19: '1'
+          AL_XRDP20: ${{ inputs.desktop && '1' || '0' }}
           AL_GIB_PUBLIC20: ${{ inputs.gib && '1' || '0' }}
           AL_WORKSPACE20: '1'
           AL_TEST_SIDE: ${{ matrix.side }}
@@ -40,6 +45,7 @@ jobs:
         run: |
           umask 077
           if [[ "$AL_TEST_SIDE" == ubuntu ]];then test "$(id -u)" != 0 && test -x /usr/sbin/sshd || exit 1;fi
+          if [[ "$AL_XRDP20" == 1 && "$AL_TEST_SIDE" == ubuntu ]];then bash check-desktop20.sh;fi
           go test -mod=readonly -c -o interop.exe .
           (set +e; ./interop.exe -test.v -test.run '^TestAccessPeer$' -test.timeout 16m; echo $? > result) </dev/null > exchange.log 2>&1 &
           for i in {1..65};do
