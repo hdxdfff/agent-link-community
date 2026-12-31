@@ -199,6 +199,18 @@ func cross21(t *testing.T, ctx context.Context, s *hostService, c hostContact) {
 	t.Log("LINK21 remote folder create rename recycle restore verified")
 	if os.Getenv("AL_WORKSPACE22") == "1" {
 		readSync22(t, s, c, call)
+		if os.Getenv("AL_WORKSPACE23") == "1" {
+			call(hostCall{Op: "access-watch23", Scope: "start", Capability: "Journal/day", Minutes: 5})
+			if err := s.watchTick23(ctx); err != nil {
+				t.Fatal("subscription pull", err)
+			}
+			info := call(hostCall{Op: "access-watch23", Scope: "status"})
+			if info["state"] != "ok" || info["received"] != 0 {
+				t.Fatal("repeat watch")
+			}
+			call(hostCall{Op: "access-watch23", Scope: "stop", ID: str(info, "id")})
+			t.Log("LINK23 public background pull, identical skipped and subscription stopped")
+		}
 	}
 	v := call(hostCall{Op: "access-quality21", Scope: "test"})
 	if len(v["samples"].([]int64)) != 5 || !strings.Contains("direct relay ice", str(v, "route")) {
