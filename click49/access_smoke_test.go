@@ -116,6 +116,9 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 	scope := "terminal"
 	if resumable {
 		scope = "terminal19"
+		if os.Getenv("AL_WORKSPACE20") == "1" {
+			scope = "tabs20"
+		}
 	}
 	var v Obj
 	var e error
@@ -167,6 +170,26 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 					if !digestLink(ticket) {
 						t.Fatal("no lease")
 					}
+					if scope == "tabs20" {
+						if _, e = apiTest(ctx, b, d, hostCall{Op: "access-park20", ID: id}); e != nil {
+							t.Fatal("parking", e)
+						}
+						time.Sleep(2500 * time.Millisecond)
+						other, err := apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "tabs20"})
+						if err != nil || str(other, "ticket") == ticket || !digestLink(str(other, "ticket")) {
+							t.Fatal("second tab", err)
+						}
+						if _, err = apiTest(ctx, b, d, hostCall{Op: "access-close", ID: str(other, "id")}); err != nil {
+							t.Fatal("finish second", err)
+						}
+						time.Sleep(2500 * time.Millisecond)
+						v, e = apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "retab20", Ref: ticket})
+						if e != nil || str(v, "ticket") != ticket {
+							t.Fatal("park resume", e)
+						}
+						id = str(v, "id")
+						t.Log("LINK20 parked first PTY, opened and closed second, resumed first")
+					}
 					b.access.mu.Lock()
 					client := b.access.clients[id]
 					b.access.mu.Unlock()
@@ -198,7 +221,7 @@ func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact)
 			scope += "+large+tabs"
 		}
 	}
-	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: scope, Minutes: 6, Resource: loc.pin, Label: loc.account}); e != nil {
+	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: scope, Minutes: 12, Resource: loc.pin, Label: loc.account}); e != nil {
 		t.Fatal(e)
 	}
 	g, e := accessRow(a.db, c.Name)
@@ -273,7 +296,7 @@ func TestAccessPeer(t *testing.T) {
 	}
 	var c hostContact
 	wait := func(phase string, condition func() bool) {
-		deadline := time.Now().Add(290 * time.Second)
+		deadline := time.Now().Add(650 * time.Second)
 		for time.Now().Before(deadline) {
 			e = s.runSync(ctx)
 			if e == nil && condition() {

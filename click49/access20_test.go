@@ -150,7 +150,12 @@ func TestNetwork20(t *testing.T) {
 	_ = ctx
 }
 
-const n20 = block20 + 65539
+var n20 = func() int64 {
+	if os.Getenv("AL_GIB_PUBLIC20") == "1" {
+		return 1<<30 + 97
+	}
+	return block20 + 65539
+}()
 
 func makeLarge20(t *testing.T, s *hostService, g accessGrant) {
 	f, e := os.Create(filepath.Join(s.share19(g), "range20.bin"))
@@ -168,15 +173,29 @@ func makeLarge20(t *testing.T, s *hostService, g accessGrant) {
 func getLarge20(t *testing.T, b *hostService, d hostContact, ctx context.Context) {
 	q := hostCall{Op: "access-files20", Scope: "get", After: n20, Label: "range20.bin"}
 	var v Obj
-	for i := 0; i < 2; i++ {
-		time.Sleep(2 * time.Second)
+	for i := 0; int64(i)*block20 < n20; i++ {
+		if i > 0 && i%8 == 0 && os.Getenv("AL_GIB_PUBLIC20") == "1" {
+			if e := b.runSync(ctx); e != nil {
+				t.Fatal("freshness", e)
+			}
+		}
+		time.Sleep(1600 * time.Millisecond)
 		var e error
-		v, e = apiTest(ctx, b, d, q)
+		for retry := 0; retry < 3; retry++ {
+			v, e = apiTest(ctx, b, d, q)
+			if e == nil || e != errRemoteOffline && e != errTransfer {
+				break
+			}
+			time.Sleep(2200 * time.Millisecond)
+		}
 		if e != nil {
 			t.Fatal("range", i, e)
 		}
 		if v["offset"] != min(n20, int64(i+1)*block20) {
 			t.Fatal("bad offset")
+		}
+		if n20 > 1<<30 && v["route"] != "ice" {
+			t.Fatal("stop public GiB run on relay")
 		}
 		q.Resource = str(v, "sha256")
 		t.Log("LINK20 checkpoint", v["offset"], v["route"])
