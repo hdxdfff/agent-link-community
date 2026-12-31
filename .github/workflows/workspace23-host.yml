@@ -88,7 +88,7 @@ jobs:
             test -s result && break
             sleep 1
           done
-          if [[ "$AL_TEST_SIDE" == ubuntu && -d "$RUNNER_TEMP/isolated-rdp" ]]; then
+          if [[ "${{ matrix.side }}" == ubuntu && -d "$RUNNER_TEMP/isolated-rdp" ]]; then
             grep -Ei "matching model|fail|error|cliprdr" "$RUNNER_TEMP/isolated-rdp/weston.log" | tail -6 || true
             if test -f "$RUNNER_TEMP/isolated-rdp/confirmed";then echo "LINK23 remote confirmation";fi
           fi
