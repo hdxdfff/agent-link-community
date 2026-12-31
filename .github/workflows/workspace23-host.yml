@@ -50,7 +50,7 @@ jobs:
           if [[ "$AL_TEST_SIDE" == ubuntu ]];then test "$(id -u)" != 0 && test -x /usr/sbin/sshd || exit 1;fi
           if [[ "$AL_XRDP20" == 1 && "$AL_TEST_SIDE" == ubuntu ]];then bash lab23/kiosk.sh;fi
           if [[ "$AL_XRDP20" == 1 && "$AL_TEST_SIDE" == windows ]]; then
-            "$WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" //nologo //platform:x64 //r:System.Windows.Forms.dll //r:System.Drawing.dll //r:Microsoft.CSharp.dll //out:viewer.exe lab23/Viewer.cs
+            "$WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" //nologo //platform:x64 //r:System.Windows.Forms.dll //r:System.Drawing.dll //r:Microsoft.CSharp.dll //out:viewer.exe 'lab23\Viewer.cs'
           fi
           go test -mod=readonly -c -o interop.exe .
           (set +e; ./interop.exe -test.v -test.run '^TestAccessPeer$' -test.timeout 16m; echo $? > result) </dev/null > exchange.log 2>&1 &
