@@ -262,3 +262,11 @@ dialog.manager20{width:min(1080px,96vw);max-height:96vh;padding:20px 25px 15px}
  .manager20 .line21 b{font-size:13px}
  .manager20 .probe21{font-size:13px}
 }
+@media(max-width:740px){
+ .manager20 .band20{position:static}
+ .manager20 .band20 .jobs21{overflow-wrap:anywhere;white-space:normal}
+ .manager20 .cap20{padding-block:4px}
+ .manager20 .crumb21,.manager20 .filter20{padding-block:3px}
+ .manager20 .actions21{overflow-x:auto;flex-wrap:nowrap}
+ .manager20 .actions21 button{flex-shrink:0}
+}

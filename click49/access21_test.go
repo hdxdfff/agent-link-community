@@ -61,11 +61,11 @@ func TestTree21(t *testing.T) {
 func TestParked21(t *testing.T) {
 	s, _, r, _ := accessFixture(t)
 	x := &accessClient{extended: true, ticket: random(32), until: timestamp() + 60, peer: r.Name, binding: r.binding()}
-	if e := s.remember21(x); e != nil {
+	if e := s.parkNamed22(x, "Release 22"); e != nil {
 		t.Fatal(e)
 	}
 	var b []byte
-	if s.db.QueryRow("select box from parked21").Scan(&b) != nil || bytes.Contains(b, []byte(x.ticket)) {
+	if s.db.QueryRow("select box from parked21").Scan(&b) != nil || bytes.Contains(b, []byte(x.ticket)) || bytes.Contains(b, []byte("Release 22")) {
 		t.Fatal("cleartext")
 	}
 	s.db.Close()
@@ -87,7 +87,7 @@ func TestParked21(t *testing.T) {
 		return v["items"].([]resume21)
 	}
 	v := list()
-	if len(v) != 1 || v[0].Ticket != x.ticket {
+	if len(v) != 1 || v[0].Ticket != x.ticket || v[0].Label != "Release 22" {
 		t.Fatal("restart")
 	}
 	if _, e = apiTest(t.Context(), q, r, hostCall{Op: "access-parked21", Program: "test", Scope: "list"}); e == nil {

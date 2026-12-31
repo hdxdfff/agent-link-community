@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"golang.org/x/crypto/ssh"
 	"io"
+	"net"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -12,6 +16,7 @@ import (
 const ping21 = "quality21@agentlink"
 
 type metrics21 struct {
+	network22                           [32]byte
 	streak                              int
 	failureAt22                         int64
 	mu                                  sync.Mutex
@@ -163,4 +168,34 @@ func (m *metrics21) relayHealthy22() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.route == "relay" && m.failureAt22 < m.at
+}
+
+// Detect interface changes locally. Never include interface addresses in reports.
+func networkStamp22() [32]byte {
+	a, e := net.InterfaceAddrs()
+	if e != nil {
+		return [32]byte{}
+	}
+	var b []string
+	for _, v := range a {
+		if n, ok := v.(*net.IPNet); ok && n.IP.IsGlobalUnicast() {
+			b = append(b, n.String())
+		}
+	}
+	sort.Strings(b)
+	return sha256.Sum256([]byte(strings.Join(b, "|")))
+}
+func (m *metrics21) observeNetwork22(stamp [32]byte) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if stamp == ([32]byte{}) || stamp == m.network22 {
+		return
+	}
+	m.network22 = stamp
+	m.streak = 0
+	m.cooldown = 0
+	m.probes = nil
+	m.route = ""
+	m.at = 0
+	m.speed = 0
 }

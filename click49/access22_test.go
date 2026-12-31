@@ -136,3 +136,17 @@ func readSync22(t *testing.T, s *hostService, c hostContact, call func(hostCall)
 	t.Log("LINK22 nested directories and empty directory on Windows, repeated sync skipped matching content")
 	time.Sleep(time.Second)
 }
+
+func TestSwitch22(t *testing.T) {
+	m := new(metrics21)
+	m.observeNetwork22([32]byte{1})
+	m.finished("relay", true, true)
+	m.observeNetwork22([32]byte{1})
+	if m.wait() == 0 {
+		t.Fatal("unexpected retry")
+	}
+	m.observeNetwork22([32]byte{2})
+	if m.wait() != 0 || m.report()["route"] != "" {
+		t.Fatal("stale path")
+	}
+}

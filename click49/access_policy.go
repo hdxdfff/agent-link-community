@@ -190,7 +190,7 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		if e != nil {
 			return nil, e
 		}
-		v := Obj{"id": g.id, "scope": g.scope, "until": g.until, "enabled": g.active() && g.binding == r.binding(), "fresh": s.recentAccess(), "inbox": s.fileHome()}
+		v := Obj{"id": g.id, "scope": g.scope, "until": g.until, "enabled": g.active() && g.binding == r.binding(), "fresh": s.recentAccess(), "inbox": s.fileHome(), "syncFolder": root22(c.Binding)}
 		s.access.mu.Lock()
 		if a := s.access.servers[t.name]; a != nil && a.grant == g {
 			v["ready"] = a.ready.Load()

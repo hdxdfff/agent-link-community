@@ -120,6 +120,9 @@ func (s *hostService) dial19(ctx context.Context, r hostContact, p accessPair, k
 	var sock net.Conn
 	var ch ssh.Channel
 	meter := s.meter21(r)
+	if a.local == "auto" {
+		meter.observeNetwork22(networkStamp22())
+	}
 	if a.local == "auto" && meter.wait() > 0 && kind != ping21 && meter.relayHealthy22() {
 		a = route19{}
 	}

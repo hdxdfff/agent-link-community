@@ -352,7 +352,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
        state.textContent="正在核对  "+folder;note.textContent="读取可共享项目，不含隐藏文件、链接和回收站";
        const v=await request("list",{capability:folder,count:page});
        if(!v.tree)throw Error();
-       for(const f of v.items){
+       for(const f of v.items.sort((a,b)=>a.name.localeCompare(b.name,"zh",{numeric:true}))){
         const full=folder+"/"+f.name;
         if(seen.has(full)||seen.size>=200)throw Error();
         seen.add(full);found=true;
@@ -365,9 +365,15 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
       if(!found)pending.push({p,f:{name:"Empty folder",size:0},key:JSON.stringify([local,folder,null]),dir:folder,mode:"empty22",offset:0,hash:""});
      }
      if(!alive()||pending.length>200||bytes>4*1024**3)throw Error();
+     const g=await send(r,"info");
+     if(!alive())return;
      queue.push(...pending);total=queue.length;skipped=versions=0;sync();
+     const sep=g.inbox.includes(String.fromCharCode(92))?String.fromCharCode(92):"/";
+     const dest=local?"对方的专属收件目录":[g.inbox,g.syncFolder,...p.dir.split("/")].join(sep);
+     queueText.textContent="待同步 "+pending.length+" 项　→　"+dest;
+     queueText.title=dest;
      state.textContent=p.dir+"  ·  "+dirs.length+" 个目录　"+unit(bytes);
-     note.textContent="仅同步可见普通文件与空目录。变化另存版本，不覆盖、不删除";
+     note.textContent="普通文件与空目录 · 变更另存，不覆盖、不删除";
     }catch{state.textContent="目录未加入队列";note.textContent="请检查连接与权限。每批最多 200 项、4 GiB，目录最多 12 层。"}
     finally{readers--;running=false}
    }
@@ -421,7 +427,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    if(readers||running)return;
    readers++;stats.textContent="正在测量…";
    try{const v=await send(r,"quality21",{scope:"test"});stats.textContent=path20(v.route)+" · "+median21(v.samples)+" ms"}catch(e){stats.textContent=reason(e)}finally{readers--}
-  },"link"),button("清空队列",()=>{if(!running){queue.splice(0);sync()}},"link"),button("接收记录",files,"link"));
+  },"link"),button("清空队列",()=>{if(!running){queue.splice(0);sync();queueText.title=""}},"link"),button("接收记录",files,"link"));
   band.firstChild.append(queueText);
   wrap.append(grid,band,foot);
   modal("双栏文件",wrap);
