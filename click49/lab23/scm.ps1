@@ -1,0 +1,61 @@
+# Disposable GitHub-hosted VM only. No accepted peers, file or desktop grants.
+$ErrorActionPreference='Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_REPOSITORY -ne 'hdxdfff/agent-link-community') {throw 'CI only'}
+Add-Type -AssemblyName System.Configuration.Install,System.ServiceProcess
+$n='LinkWorkspaceHost'
+$u='LinkLab23'
+$base=Join-Path $env:ProgramFiles 'Link Workspace Host'
+$exe=Join-Path $base 'LinkWorkspaceService.exe'
+if ((Get-LocalUser $u -ErrorAction SilentlyContinue) -or (Get-Service $n -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath $base)) {throw 'Not a clean runner'}
+$null=New-Item -ItemType Directory -Path $base
+Copy-Item -LiteralPath .\LinkWorkspaceService.exe -Destination $exe
+$secret=ConvertTo-SecureString (([guid]::NewGuid().ToString('N'))+'a!9Z') -AsPlainText -Force
+$cred=[PSCredential]::new("$env:COMPUTERNAME\$u",$secret)
+$account=New-LocalUser $u -Password $secret -AccountExpires (Get-Date).AddHours(1)
+try {
+ Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $account
+ function Invoke-LabClient([string]$op){
+   $p=Start-Process -FilePath $exe -ArgumentList 'host',$op -WorkingDirectory $base -Credential $cred -LoadUserProfile -WindowStyle Hidden -Wait -PassThru
+   if($p.ExitCode -ne 0){throw "profile operation $op failed"}
+ }
+ Invoke-LabClient address
+ $homeDir=(Get-CimInstance Win32_UserProfile | Where-Object SID -eq $account.SID.Value).LocalPath
+ if(!$homeDir){throw 'Missing user profile'}
+ $profilePath=Join-Path $homeDir 'AppData\Roaming\AgentLinkHost'
+ $identity=Join-Path $profilePath 'identity.bin'
+ $first=(Get-FileHash -LiteralPath $identity).Hash
+ $installer=[System.ServiceProcess.ServiceProcessInstaller]::new()
+ $installer.Account='User'
+ $installer.Username=$cred.UserName
+ $installer.Password=$cred.GetNetworkCredential().Password
+ $installer.Context=[System.Configuration.Install.InstallContext]::new($null,[string[]]@('/logtoconsole=false',"/assemblypath=$exe"))
+ $app=[System.ServiceProcess.ServiceInstaller]::new()
+ $app.ServiceName=$n
+ $app.DisplayName='Link Workspace Host'
+ $app.StartType='Automatic'
+ $app.DelayedAutoStart=$true
+ $null=$installer.Installers.Add($app)
+ $state=@{}
+ try{
+   $installer.Install($state)
+   $installer.Commit($state)
+   if((Get-Service $n).StartType -ne 'Automatic'){throw 'Unexpected startup mode'}
+   Write-Host 'LINK23 SCM registered automatic'
+   foreach($i in 1,2){
+     Start-Service $n
+     if((Get-Service $n).Status -ne 'Running'){throw 'Not running'}
+     Invoke-LabClient status
+     if($first -ne (Get-FileHash -LiteralPath $identity).Hash){throw 'Identity changed'}
+     Write-Host "LINK23 SCM cycle $i authenticated status under original account"
+     Stop-Service $n
+   }
+ }finally{
+   if(Get-Service $n -ErrorAction SilentlyContinue){$app.Uninstall($null)}
+   $installer.Dispose()
+ }
+ if(Get-Service $n -ErrorAction SilentlyContinue){throw 'Service still present'}
+ Write-Host 'LINK23 SCM uninstalled'
+}finally{
+ Remove-LocalUser -SID $account.SID
+ $secret.Dispose()
+}

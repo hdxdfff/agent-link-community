@@ -15,7 +15,8 @@ const serviceName21 = "LinkWorkspaceHost"
 type service21 struct{}
 
 func init() {
-	if len(os.Args) != 2 || os.Args[1] != "windows-service21" {
+	serviceCopy := len(os.Args) == 1 && filepath.Base(os.Args[0]) == "LinkWorkspaceService.exe"
+	if !serviceCopy && (len(os.Args) != 2 || os.Args[1] != "windows-service21") {
 		return
 	}
 	if ok, err := svc.IsWindowsService(); err != nil || !ok {

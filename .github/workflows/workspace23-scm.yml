@@ -1,0 +1,24 @@
+name: Workspace 2.3 Windows service lifecycle
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: click49/go.mod
+          cache: false
+      - name: Verify automatic service, two starts, same profile and removal on disposable runner
+        shell: powershell
+        working-directory: click49
+        run: |
+          go build -mod=readonly -o LinkWorkspaceService.exe .
+          if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          .\lab23\scm.ps1

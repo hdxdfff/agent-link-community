@@ -229,6 +229,9 @@ func activeContact(q hostQuery, t hostTarget) (hostContact, error) {
 }
 
 func retirePeer(tx *sql.Tx, name, state string) error {
+	if _, e := tx.Exec("DELETE FROM watch23 WHERE peer=?", name); e != nil {
+		return e
+	}
 	if _, e := tx.Exec("DELETE FROM remote_grants WHERE peer=?", name); e != nil {
 		return e
 	}

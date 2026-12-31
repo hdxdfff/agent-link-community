@@ -12,6 +12,7 @@ import (
 )
 
 const accessSchema = `
+CREATE TABLE IF NOT EXISTS watch23(peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,id TEXT UNIQUE NOT NULL,box BLOB NOT NULL,until INTEGER NOT NULL,due INTEGER NOT NULL,state TEXT NOT NULL,last INTEGER NOT NULL DEFAULT 0,received INTEGER NOT NULL DEFAULT 0,conflicts INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS parked21(id TEXT PRIMARY KEY,peer TEXT NOT NULL REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,expires INTEGER NOT NULL,box BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS finished20(id TEXT PRIMARY KEY,folder TEXT,at INTEGER);
 CREATE TABLE IF NOT EXISTS partial20(id TEXT PRIMARY KEY,binding TEXT,bytes INTEGER,at INTEGER);
@@ -169,6 +170,8 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		return nil, e
 	}
 	switch c.Op {
+	case "access-watch23":
+		return s.watchCall23(r, c)
 	case "access-quality21":
 		return s.quality21(ctx, c, r)
 	case "access-parked21":

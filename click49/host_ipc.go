@@ -215,6 +215,7 @@ func serveManaged21(parent context.Context, a *App, ready chan struct{}) error {
 	wg.Go(func() { a.live(ctx) })
 	wg.Go(func() { s.pump(ctx) })
 	wg.Go(func() { s.manageAccess(ctx) })
+	wg.Go(func() { s.watches23(ctx) })
 	wg.Go(func() { <-ctx.Done(); socket.Close() })
 	cap := make(chan struct{}, 12)
 	for {

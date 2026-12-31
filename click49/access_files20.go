@@ -469,7 +469,7 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	}
 	valid := func() bool {
 		_, e := s.accessCheck(hostTarget{name: r.Name}, c.Binding)
-		return e == nil && s.recentAccess() && (q.Kind != "put" || s.allowed(g))
+		return e == nil && parent.Err() == nil && s.watchValid23(parent) && s.recentAccess() && (q.Kind != "put" || s.allowed(g))
 	}
 	if _, busy := s.access.locks.LoadOrStore(r.Name, true); busy {
 		return nil, errHostConflict

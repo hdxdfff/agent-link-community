@@ -413,6 +413,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
      if(!local){stats.textContent=path20(v.route);stats.title="最近一次目录请求"}
      if(v.manage){if(!bin&&v.tree)actions.append(button("＋ 文件夹",()=>change("mkdir"),"link"));actions.append(button(bin?"退出回收站":"回收站",()=>read(dir,!bin,0),"link"))}
      else actions.append(make("span","","只读"));
+     if(dir&&!bin&&v.tree&&!local)actions.prepend(button("后台同步",()=>{if(running||queue.length){note.textContent="请先完成或清空当前队列";return}watch23(r,dir)},"link"));
      if(dir&&!bin&&v.tree)actions.prepend(button("同步此目录",scan,"link"));
      if(p.page)actions.append(button("上一页",()=>read(dir,bin,p.page-1),"link"));
      if(v.more)actions.append(button("下一页",()=>read(dir,bin,p.page+1),"link"));
@@ -454,6 +455,26 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
   };
   try{const v=await send(r,"quality21",{scope:"info"});if(ok())show(v)}catch(e){if(ok())modal("连接质量",par(reason(e)))}
  };
+ async function watch23(r,dir=""){
+  const ok=begin(r,"后台同步");
+  try{
+   const v=await send(r,"watch23",{scope:"status"});if(!ok())return;
+   const back=button("返回双栏",manager20);
+   if(v.active){
+    const detail={pending:"等待首次同步",running:"正在同步",ok:"已完成",retry:"暂未完成，自动重试中",limit:"达到目录或流量上限"};
+    modal("后台同步",make("b","filename",title(r)+"  /  "+v.directory),par(detail[v.state]||"请刷新状态"),
+     par((v.last?"上次完成 "+fmt(v.last)+" · ":"")+"累计写入 "+v.received+" 项 · 另存 "+v.conflicts+" 个版本"),
+     par("接收目录 "+v.folder+" · 冲突副本保存在 .versions 子目录。停止后保留本机已收文件。"),
+     par("最晚于 "+fmt(v.until)+" 停止"),group(back,button("刷新状态",()=>watch23(r)),button("停止同步",async()=>{await send(r,"watch23",{scope:"stop",id:v.id});say("后台同步已停止");files()},"danger")));return;
+   }
+   if(!dir){modal("后台同步",par("尚未开启。在对方的共享子目录中选择「后台同步」。"),back);return}
+   const [row,minutes]=select("自动停止",{"1440":"1 天","10080":"7 天","43200":"30 天"});
+   modal("后台同步",make("b","filename",title(r)+"  /  "+dir+"  →  本机"),
+   par("每 5 分钟检查一次，包含此后新增的可共享文件。相同内容跳过，同名改动保留两份，不同步删除。"),
+   par("关闭窗口后继续，需要双方后台在线。每台设备限一个目录，可在接收记录停止。"),row,
+   group(back,button("确认开启",async()=>{await send(r,"watch23",{scope:"start",capability:dir,minutes:Number(minutes.value)});if(ok())watch23(r)},"primary")));
+  }catch(e){if(ok())modal("后台同步",par(reason(e)),button("返回双栏",manager20))}
+ }
  async function files(){
   const r=peer;if(!r)return;
   const ok=begin(r,"文件传输");
@@ -483,7 +504,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    }
    filter.oninput=draw;draw();
    const browse=button("浏览对方共享",browse19);browse.disabled=!!busy;
-   modal("文件传输",group(button("双栏文件",manager20,"primary"),browse),stack("entry",make("b","","发送给 "+title(r)),input,sendBtn),
+   modal("文件传输",group(button("双栏文件",manager20,"primary"),browse,button("后台同步",()=>watch23(r))),stack("entry",make("b","","发送给 "+title(r)),input,sendBtn),
     par(busy?"请先断开当前终端，再向这台主机发送文件。":"单个文件最多 16 MiB，发送后等待对端保存回执。"),
     make("h3","","从这台主机收到的文件"),make("code","",g.inbox),
     ...(g.files.length?[filter,sort,records]:[par("尚未收到文件。要允许对方发送，请在本机开启接收权限。")]),
