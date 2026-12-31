@@ -220,7 +220,7 @@ func (s *hostService) listenPair19(ctx context.Context, p accessPair, g accessGr
 			sock.Close()
 			continue
 		}
-		work, cancel := context.WithTimeout(ctx, maxAccessTime)
+		work, cancel := context.WithTimeout(ctx, directDesktop23)
 		s.serveAccess(work, p, g, sock, func() bool { return work.Err() == nil && s.allowed(g) })
 		cancel()
 	}

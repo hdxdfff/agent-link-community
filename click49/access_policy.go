@@ -236,7 +236,7 @@ func (s *hostService) waitAccess(ctx context.Context, g accessGrant, a *accessSe
 				sock.Close()
 				return
 			}
-			sess, cancel := context.WithTimeout(ctx, maxAccessTime)
+			sess, cancel := context.WithTimeout(ctx, directDesktop23)
 			a.active.Store(true)
 			e = s.serveAccess(sess, p, g, sock, func() bool { return sess.Err() == nil && s.allowed(g) })
 			a.active.Store(false)

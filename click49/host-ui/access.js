@@ -115,7 +115,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    if(v.embedded){modal("远程桌面",info,par("请在内嵌桌面核对证书并登录。"),stop);return}
    modal("远程桌面",info,par(v.launched?"已请求打开 Windows 远程桌面，请在系统窗口中核对证书并登录。":"在 40 秒内用本机 RDP 客户端连接此一次性地址。"),make("code","",v.endpoint),stop);
   };
-  modal("远程桌面",make("b","",title(r)),par("请先在对方开启系统远程桌面，并单独授权。核对系统证书后登录。每次连接限时 15 分钟，中继通道另受流量限制。"),
+  modal("远程桌面",make("b","",title(r)),par("请先在对方开启系统远程桌面，并单独授权。核对系统证书后登录。直连最长 4 小时，中继最长 15 分钟、48 MiB。授权到期或撤销即断开。"),
    group(stop,button("系统窗口",()=>launch("open"),window.linkDesktop21?"":"primary"),...(window.linkDesktop21?[button("内嵌桌面",()=>launch("embed21"),"primary")]:[])));
  };
  async function terminal(tab){

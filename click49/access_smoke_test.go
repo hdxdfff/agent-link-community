@@ -485,7 +485,11 @@ func TestAccessPeer(t *testing.T) {
 			cross21(t, client, s, c)
 			if checkScreen20() {
 				time.Sleep(2500 * time.Millisecond)
-				negotiateTestDesktop20(t, client, s, c, cert)
+				if os.Getenv("AL_WORKSPACE23") == "1" {
+					verifyScreen23(t, client, s, c, cert)
+				} else {
+					negotiateTestDesktop20(t, client, s, c, cert)
+				}
 			}
 		}
 		send("Complete " + token)

@@ -216,7 +216,18 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 		return io.EOF
 	}
 	go rejectChannels(channels)
-	sock.SetDeadline(time.Now().Add(maxAccessTime))
+	// Only the desktop and its outer ICE negotiation may outlive
+	// the ordinary cap. Inner application channels keep their own deadline.
+	limit := maxAccessTime
+	if grant.has("desktop") && (ch.ChannelType() == desk20 || ch.ChannelType() == upgrade20) {
+		limit = directDesktop23
+	}
+	sock.SetDeadline(time.Now().Add(limit))
+	if ch.ChannelType() != upgrade20 {
+		bounded, cancel := context.WithTimeout(ctx, limit)
+		defer cancel()
+		ctx = bounded
+	}
 	if len(ch.ExtraData()) > 1024 || !valid() {
 		return errRemoteDenied
 	}

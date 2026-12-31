@@ -414,8 +414,10 @@ function addHost(value=""){
   say(r.state==="connected"?"配对已确认":"申请已发送，请在另一台主机上确认。");
  },"primary");
  const invite=button("复制邀请",()=>copy("link-pair:1:"+self.address,invite),"link");
- const paste=button("粘贴邀请",async()=>{try{input.value=(await navigator.clipboard.readText()).trim().replace(/^link-pair:1:/,"");input.focus()}catch{input.focus();say("可使用 Ctrl + V 粘贴邀请")}},"link");
- modal("添加主机",par("一方复制邀请，另一方粘贴并发送申请。首次核对双方指纹后，配对长期保留。"),addressBlock(self.address),group(invite,paste,button("附近设备",nearby20)),box,group(confirm));
+ const paste=button("粘贴邀请",async()=>{try{input.value=(await navigator.clipboard.readText()).trim().replace(/^link-pair:1:/,"");ready();input.focus()}catch{input.focus();say("可使用 Ctrl + V 粘贴邀请")}},"link");
+ modal("添加主机",par("复制给另一台电脑，或粘贴收到的邀请。双方核对后，配对长期保留。"),addressBlock(self.address),group(invite,paste,button("附近设备",nearby20)),box,group(confirm));
+ const ready=()=>{const a=input.value.trim().replace(/^link-pair:1:/,"");confirm.disabled=!a||a===self.address;confirm.title=confirm.disabled?"请粘贴另一台主机的邀请":a};
+ input.oninput=ready;ready();
  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)confirm.click()};input.focus();
 }
 async function action(op,r,extra={}) {

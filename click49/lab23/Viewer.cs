@@ -1,0 +1,71 @@
+// CI only. A fixed test surface, no user accounts or arbitrary inputs.
+using System;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
+using System.Threading.Tasks;
+class TestScreen : AxHost {
+ internal TestScreen():base("A0C63C30-F08D-4AB4-907C-34905D770C7D"){Dock=DockStyle.Fill;}
+ [DllImport("user32.dll")] static extern IntPtr ChildWindowFromPoint(IntPtr parent,Point p);
+ [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int message,int flags,int data);
+ [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr child);
+ [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+ int phase;
+ void Sample(){
+  var point=new Point(210,155);
+  var h=Handle;
+  for(int i=0;i<10;i++){
+   var next=ChildWindowFromPoint(h,point);if(next==IntPtr.Zero||next==h)break;h=next;
+  }
+  if(!IsChild(Handle,h))return;
+  using(var bitmap=new Bitmap(900,640)){
+   using(var g=Graphics.FromImage(bitmap)){
+    var dc=g.GetHdc();try{PrintWindow(h,dc,2);}finally{g.ReleaseHdc(dc);}
+   }
+   Color px=bitmap.GetPixel(180,145);
+   var target=new int[,]{{54,75,219},{0,172,144},{242,164,42}};
+   if(Math.Abs(px.R-target[phase,0])+Math.Abs(px.G-target[phase,1])+Math.Abs(px.B-target[phase,2])>45)return;
+   Console.WriteLine("LINK23 frame "+phase+" "+px);
+   int pos=(155<<16)+210;
+   if(phase==0){PostMessage(h,512,0,pos);PostMessage(h,513,1,pos);PostMessage(h,514,0,pos);}
+   if(phase==1){PostMessage(h,256,75,0x250001);PostMessage(h,257,75,unchecked((int)0xc0250001));}
+   phase++;
+  }
+ }
+ [STAThread] static int Main(string[] args){
+  if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true"||Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("AL_WORKSPACE23")!="1")return 2;
+  int port=int.Parse(args[0]);if(port<1024||port>65535)return 3;
+  var cert=new X509Certificate2(args[1]);
+  var bc=cert.Extensions["2.5.29.19"] as X509BasicConstraintsExtension;
+  if(cert.Subject!="CN=127.0.0.1"||cert.Issuer!=cert.Subject||bc==null||bc.CertificateAuthority||cert.NotAfter>DateTime.Now.AddHours(25))return 4;
+  // Only in the ephemeral CI user's store. Never relax the control's certificate check.
+  var store=new X509Store(StoreName.Root,StoreLocation.CurrentUser);
+  store.Open(OpenFlags.ReadWrite);
+  if(store.Certificates.Contains(cert))return 5;
+  var v=new TestScreen();
+  using(var form=new Form(){ClientSize=new Size(900,640),ShowInTaskbar=false}){
+   form.Controls.Add(v);
+   form.Shown+=async(o,e)=>{
+    try{
+     dynamic client=v.GetOcx();
+     client.Server="127.0.0.1";client.DesktopWidth=900;client.DesktopHeight=640;client.ColorDepth=32;
+     dynamic a=client.AdvancedSettings8;
+     a.RDPPort=port;a.EnableCredSspSupport=true;a.AuthenticationLevel=1;
+     a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
+     try{client.AdvancedSettings9.BandwidthDetection=true;}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
+     client.Connect();v.Focus();
+     for(int i=0;i<165&&v.phase<3;i++){
+      await Task.Delay(300);
+      if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase);
+      if(client.Connected==1)v.Sample();
+     }
+     if(client.Connected!=0)client.Disconnect();
+    }catch(Exception err){Console.WriteLine("LINK23 viewer "+err.GetType().Name+" "+err.HResult);}
+    finally{form.Close();}
+   };
+   try{store.Add(cert);Application.Run(form);}finally{store.Remove(cert);store.Close();}
+   return v.phase==3?0:6;
+  }
+ }
+}

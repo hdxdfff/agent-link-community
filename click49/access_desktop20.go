@@ -14,6 +14,7 @@ import (
 
 // Only a pre-existing local RDP service is eligible. The peer cannot specify
 // an address, credentials, executable, or a destination port.
+const directDesktop23 = 4 * time.Hour
 const desk20 = "rdp20@agentlink"
 const rdpTarget20 = "127.0.0.1:3389"
 
@@ -69,7 +70,7 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 	if (c.Scope != "open" && c.Scope != "embed21") || !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
-	ctx, cancel := context.WithTimeout(parent, maxAccessTime)
+	ctx, cancel := context.WithTimeout(parent, directDesktop23)
 	job := &screen20{cancel}
 	if _, loaded := s.access.desktops.LoadOrStore(r.binding(), job); loaded {
 		cancel()
@@ -92,6 +93,9 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 	stream, sock, path, e := s.open19(ctx, r, p, desk20, nil)
 	if e != nil {
 		return nil, e
+	}
+	if path == "relay" {
+		sock.SetDeadline(time.Now().Add(maxAccessTime))
 	}
 	listener, e := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if e != nil {
