@@ -24,14 +24,14 @@ ready(){
  exit 1
 }
 ready
-before=$("$bin" address |sha256sum)
+before=$("$bin" status |jq -ce "[.address,.fingerprint]|select(all(.[]; type==\"string\" and length > 0))" |sha256sum)
 pid=$(systemctl --user show "$unit" -p MainPID --value)
 test "$pid" -gt 1
 systemctl --user kill --kill-whom=main --signal=KILL "$unit"
 sleep 3
 ready
 test "$pid" != "$(systemctl --user show "$unit" -p MainPID --value)"
-test "$before" = "$("$bin" address |sha256sum)"
+test "$before" = "$("$bin" status |jq -ce "[.address,.fingerprint]|select(all(.[]; type==\"string\" and length > 0))" |sha256sum)"
 echo 'LINK20 new PID, same address after unplanned interruption'
 "$bin" stop >/dev/null
 sleep 14
