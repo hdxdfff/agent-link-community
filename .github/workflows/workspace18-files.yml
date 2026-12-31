@@ -30,7 +30,7 @@ jobs:
           umask 077
           curl -fsS --retry 3 --max-time 90 https://link-workspace.agentlink-lab.workers.dev/link-resident.zip -o resident.zip
           echo "29d02398ee206b8d585bd267dc866e79ba8b4bcb03f6830f090e14c73730d3e9  resident.zip" | sha256sum -c -
-          unzip -oq resident.zip
+          python -m zipfile -e resident.zip .
           node workspace18-files.mjs init
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
