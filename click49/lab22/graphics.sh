@@ -7,7 +7,7 @@ export WAYLAND_DISPLAY=link-test-22
 cd "$XDG_RUNTIME_DIR"
 openssl req -x509 -nodes -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -subj /CN=localhost -addext 'subjectAltName=IP:127.0.0.1' 2>/dev/null
 test -z "$(ss -Hntl 'sport = :3389')"
-timeout -k 3 130 weston --no-config --backend=rdp-backend.so --socket="$WAYLAND_DISPLAY" --address=127.0.0.1 --port=3389 --rdp-tls-cert="$PWD/cert.pem" --rdp-tls-key="$PWD/key.pem" --shell=kiosk-shell.so --idle-time=0 >weston.log 2>&1 &
+timeout -k 3 150 weston --no-config --backend=rdp-backend.so --socket="$WAYLAND_DISPLAY" --address=127.0.0.1 --port=3389 --rdp-tls-cert="$PWD/cert.pem" --rdp-tls-key="$PWD/key.pem" --shell=kiosk-shell.so --idle-time=0 >weston.log 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true;wait "$server" || :' EXIT
 sleep 2
