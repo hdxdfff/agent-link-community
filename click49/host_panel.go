@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -19,6 +20,9 @@ import (
 //go:embed host-ui/index.html host-ui/inbox.css host-ui/inbox.js host-ui/scene.js host-ui/access.js host-ui/access.css host-ui/vendor/*.js host-ui/vendor/*.css
 var hostUI embed.FS
 
+// Only the Windows distribution installs this private pipe handler.
+var nativeScreen21 func(int)
+
 type panelClient func(hostCall) (json.RawMessage, error)
 
 func panelAllowed(c hostCall) bool {
@@ -28,7 +32,7 @@ func panelAllowed(c hostCall) bool {
 	switch c.Op {
 	case "discover20", "panel", "grants", "stop", "sync", "pair", "revoke", "cancel":
 		return true
-	case "access-desktop20", "access-park20", "access-files20", "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close", "rename", "seen", "disconnect", "accept", "reject", "block", "unblock", "allow":
+	case "access-quality21", "access-parked21", "access-tree21", "access-desktop20", "access-park20", "access-files20", "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close", "rename", "seen", "disconnect", "accept", "reject", "block", "unblock", "allow":
 		return digestLink(c.Binding)
 	case "post":
 		return digestLink(c.Binding) && attemptPattern.MatchString(c.Ref) && c.Packet != nil && c.Packet.Kind == "text"
@@ -94,6 +98,18 @@ func panelHandler(addr, key string, call panelClient) http.Handler {
 			w.WriteHeader(409)
 			json.NewEncoder(w).Encode(Obj{"error": reason})
 			return
+		}
+		if c.Op == "access-desktop20" && c.Scope == "embed21" && nativeScreen21 != nil {
+			var data struct {
+				Endpoint string `json:"endpoint"`
+			}
+			if json.Unmarshal(response, &data) == nil {
+				addr, err := netip.ParseAddrPort(data.Endpoint)
+				if err == nil && addr.Addr() == netip.MustParseAddr("127.0.0.1") && addr.Port() >= 1024 {
+					nativeScreen21(int(addr.Port()))
+					response, _ = json.Marshal(Obj{"embedded": true})
+				}
+			}
 		}
 		w.Write(response)
 	})

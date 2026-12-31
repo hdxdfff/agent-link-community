@@ -46,9 +46,9 @@ func read20(r io.Reader) (string, error) {
 func negotiate20(ctx context.Context, signal net.Conn, caller bool) (net.Conn, bool, error) {
 	signal.SetDeadline(time.Now().Add(17 * time.Second))
 	var se webrtc.SettingEngine
-	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4, webrtc.NetworkTypeUDP6})
 	filter := func(ip net.IP) bool {
-		return ip.To4() != nil && ip.IsGlobalUnicast() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast()
+		return (ip.To4() != nil || ip.To16() != nil) && ip.IsGlobalUnicast() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast()
 	}
 	se.SetIPFilter(filter)
 	se.SetRemoteIPFilter(filter)

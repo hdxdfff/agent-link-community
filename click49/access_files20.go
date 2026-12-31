@@ -24,6 +24,7 @@ const files20 = "transfer20@agentlink"
 
 type job20 struct {
 	Kind, Name string
+	Dir        string `json:",omitempty"`
 	Size       int64
 	Hash       string
 }
@@ -81,11 +82,15 @@ func (s *hostService) source20(g accessGrant, q job20) (*os.File, string, error)
 		return nil, "", e
 	}
 	defer root.Close()
-	st, e := root.Lstat(q.Name)
+	if q.Dir != "" && !g.has("tree") || checkedDir21(root, q.Dir) != nil {
+		return nil, "", errRemoteDenied
+	}
+	source := filepath.Join(q.Dir, q.Name)
+	st, e := root.Lstat(source)
 	if e != nil || !st.Mode().IsRegular() || st.Size() != q.Size {
 		return nil, "", errTransfer
 	}
-	f, e := root.Open(q.Name)
+	f, e := root.Open(source)
 	if e != nil {
 		return nil, "", errTransfer
 	}
@@ -120,9 +125,10 @@ type fileMemo20 struct {
 	hash string
 }
 type answer20 struct {
-	Offset int64  `json:"offset"`
-	Hash   string `json:"sha256"`
-	Folder string `json:"folder,omitempty"`
+	transferred int64
+	Offset      int64  `json:"offset"`
+	Hash        string `json:"sha256"`
+	Folder      string `json:"folder,omitempty"`
 }
 
 func tell20(ch io.Writer, v any) error {
@@ -155,6 +161,7 @@ func sendRange20(f *os.File, ch io.ReadWriter, q job20, valid func() bool) (answ
 	if hear20(ch, &result) != nil || result.Hash != q.Hash || result.Offset != offset+length || !valid() {
 		return answer20{}, errTransfer
 	}
+	result.transferred = length
 	return result, nil
 }
 func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q job20, valid func() bool) (answer20, error) {
@@ -228,6 +235,7 @@ func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q j
 		f.Truncate(offset)
 		return result, errTransfer
 	}
+	result.transferred = length
 	result.Offset = offset + length
 	if result.Offset == q.Size {
 		got, e := digest20(f, q.Size)
@@ -382,7 +390,7 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	if !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
-	q := job20{Kind: c.Scope, Name: c.Label, Size: c.After, Hash: c.Resource}
+	q := job20{Kind: c.Scope, Name: c.Label, Size: c.After, Hash: c.Resource, Dir: c.Capability}
 	var src *os.File
 	var e error
 	switch q.Kind {
@@ -397,7 +405,7 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 		}
 		defer src.Close()
 	case "get":
-		if !name20(q.Name) || q.Size < 0 || q.Size > max20 {
+		if !safePath21(q.Dir) || !name20(q.Name) || q.Size < 0 || q.Size > max20 {
 			return nil, errHostInput
 		}
 	default:
@@ -441,6 +449,7 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 		}
 		return Obj{"items": list, "route": path}, nil
 	}
+	start := time.Now()
 	var result answer20
 	if q.Kind == "put" {
 		result, e = sendRange20(src, ch, q, valid)
@@ -449,6 +458,10 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	}
 	if e != nil {
 		return nil, e
+	}
+	count := result.transferred
+	if count > 0 {
+		s.meter21(r).transfer(count, q.Kind == "put", time.Since(start))
 	}
 	return Obj{"offset": result.Offset, "sha256": result.Hash, "route": path, "done": result.Offset == q.Size, "folder": result.Folder}, nil
 }

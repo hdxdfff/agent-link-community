@@ -12,6 +12,7 @@ import (
 )
 
 const accessSchema = `
+CREATE TABLE IF NOT EXISTS parked21(id TEXT PRIMARY KEY,peer TEXT NOT NULL REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,expires INTEGER NOT NULL,box BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS finished20(id TEXT PRIMARY KEY,folder TEXT,at INTEGER);
 CREATE TABLE IF NOT EXISTS partial20(id TEXT PRIMARY KEY,binding TEXT,bytes INTEGER,at INTEGER);
 CREATE TABLE IF NOT EXISTS routes19(peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,localip TEXT NOT NULL,remoteip TEXT NOT NULL);
@@ -46,6 +47,8 @@ type accessServer struct {
 }
 type accessState struct {
 	desktops      sync.Map
+	meters        sync.Map
+	fileMu        sync.Mutex
 	tabMu         sync.Mutex
 	hashes, parts sync.Map
 	space         sync.Mutex
@@ -166,6 +169,12 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		return nil, e
 	}
 	switch c.Op {
+	case "access-quality21":
+		return s.quality21(ctx, c, r)
+	case "access-parked21":
+		return s.parked21(r, c)
+	case "access-tree21":
+		return s.treeCall21(ctx, c, r)
 	case "access-desktop20":
 		return s.desktop20(ctx, c, r)
 	case "access-files20":
@@ -277,6 +286,7 @@ func (s *hostService) manageAccess(ctx context.Context) {
 		s.access.mu.Unlock()
 		if time.Now().After(collect) {
 			s.clean20()
+			s.db.Exec("DELETE FROM parked21 WHERE expires<=?", timestamp())
 			collect = time.Now().Add(time.Hour)
 		}
 		if time.Now().Before(next) || !s.recentAccess() {

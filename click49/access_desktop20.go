@@ -66,7 +66,7 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 		}
 		return Obj{"closed": true}, nil
 	}
-	if c.Scope != "open" || !s.recentAccess() {
+	if (c.Scope != "open" && c.Scope != "embed21") || !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
 	ctx, cancel := context.WithTimeout(parent, maxAccessTime)
@@ -123,7 +123,7 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 		}
 	}()
 	launched := false
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS == "windows" && c.Scope == "open" {
 		// The system viewer handles certificate checks and interactive login.
 		root := os.Getenv("SystemRoot")
 		viewer := filepath.Join(root, "System32", "mstsc.exe")

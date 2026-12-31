@@ -174,6 +174,7 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 						if _, e = apiTest(ctx, b, d, hostCall{Op: "access-park20", ID: id}); e != nil {
 							t.Fatal("parking", e)
 						}
+						resumeChild21(t)
 						time.Sleep(2500 * time.Millisecond)
 						other, err := apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "tabs20"})
 						if err != nil || str(other, "ticket") == ticket || !digestLink(str(other, "ticket")) {
@@ -219,6 +220,9 @@ func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact)
 		scope = "files+terminal+share+clip"
 		if os.Getenv("AL_WORKSPACE20") == "1" {
 			scope += "+large+tabs"
+			if os.Getenv("AL_WORKSPACE21") == "1" {
+				scope += "+tree+manage"
+			}
 			if checkScreen20() {
 				scope += "+desktop"
 			}
@@ -443,6 +447,9 @@ func TestAccessPeer(t *testing.T) {
 			expected := "files+terminal+share+clip"
 			if os.Getenv("AL_WORKSPACE20") == "1" {
 				expected += "+large+tabs"
+				if os.Getenv("AL_WORKSPACE21") == "1" {
+					expected += "+tree+manage"
+				}
 				if checkScreen20() {
 					expected += "+desktop"
 				}
@@ -472,6 +479,7 @@ func TestAccessPeer(t *testing.T) {
 				t.Fatal(e)
 			}
 			getLarge20(t, s, c, client)
+			cross21(t, client, s, c)
 			if checkScreen20() {
 				time.Sleep(2500 * time.Millisecond)
 				negotiateTestDesktop20(t, client, s, c, cert)

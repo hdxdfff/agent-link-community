@@ -221,6 +221,10 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 		return errRemoteDenied
 	}
 	switch ch.ChannelType() {
+	case ping21:
+		return servePing21(ch, valid)
+	case tree21:
+		return s.serveTree21(grant, ch, valid)
 	case desk20:
 		return s.serveDesktop20(ctx, grant, ch, valid)
 	case files20:

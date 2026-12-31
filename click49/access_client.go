@@ -17,6 +17,9 @@ type accessClient struct {
 	touched                 atomic.Int64
 	peer, binding, id, kind string
 	file                    accessFile
+	ticket                  string
+	extended                bool
+	until                   int64
 	stream                  ssh.Channel
 	conn                    net.Conn
 	output                  chan []byte
@@ -37,7 +40,7 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 	if c.Op == "access-park20" {
 		x.ioMu.Lock()
 		defer x.ioMu.Unlock()
-		if x.kind != "terminal19" || x.stream == nil {
+		if !x.extended || x.kind != "terminal19" || x.stream == nil {
 			return nil, errRemoteDenied
 		}
 		x.conn.SetDeadline(time.Now().Add(5 * time.Second))
@@ -46,7 +49,10 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 		if err != nil || !ok {
 			return nil, errRemoteDenied
 		}
-		return Obj{"parked": true}, nil
+		if err := s.remember21(x); err != nil {
+			return nil, err
+		}
+		return Obj{"parked": true, "id": ref21(x.ticket), "until": x.until}, nil
 	}
 	if c.Op == "access-close" {
 		if x.kind == "terminal19" {
@@ -131,6 +137,7 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	if !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
+	extended := c.Scope == "tabs20" || c.Scope == "retab20"
 	limit := maxAccessTime
 	if c.Scope == "tabs20" || c.Scope == "retab20" {
 		limit = 8 * time.Hour
@@ -180,6 +187,15 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	}
 	ctx, cancel := context.WithTimeout(parent, limit)
 	x := &accessClient{peer: r.Name, binding: r.binding(), id: random(24), kind: c.Scope, file: f, ctx: ctx, cancel: cancel, output: make(chan []byte, 8)}
+	if extended {
+		x.extended = true
+		x.ticket = string(extra[1:])
+		x.until = timestamp() + int64(limit.Seconds())
+		var old int64
+		if s.db.QueryRow("SELECT expires FROM parked21 WHERE peer=? AND binding=? AND id=?", r.Name, c.Binding, ref21(x.ticket)).Scan(&old) == nil {
+			x.until = min(old, x.until)
+		}
+	}
 	x.touched.Store(timestamp())
 	s.access.clients[x.id] = x
 	s.access.mu.Unlock()
@@ -242,6 +258,9 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 				}
 			}
 		}()
+	}
+	if extended {
+		s.db.Exec("DELETE FROM parked21 WHERE peer=? AND binding=? AND id=?", r.Name, c.Binding, ref21(x.ticket))
 	}
 	started = true
 	v := Obj{"id": x.id, "scope": x.kind, "route": route, "limit": int(limit.Seconds())}
