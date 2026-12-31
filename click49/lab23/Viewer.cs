@@ -52,10 +52,10 @@ class TestScreen : AxHost {
      dynamic client=v.GetOcx();
      client.Server="127.0.0.1";client.DesktopWidth=900;client.DesktopHeight=640;client.ColorDepth=32;
      dynamic a=client.AdvancedSettings8;
-     a.RDPPort=port;a.EnableCredSspSupport=false; // Weston has no account service. TLS server verification stays required.
+     a.RDPPort=port;a.EnableCredSspSupport=true;
      a.AuthenticationLevel=1;
      a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
-     try{client.AdvancedSettings9.BandwidthDetection=true;}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
+     try{a.NetworkConnectionType=(uint)7;client.AdvancedSettings9.BandwidthDetection=true;Console.WriteLine("LINK23 bandwidth detection requested");}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
      Action<int> disconnected=code=>Console.WriteLine("LINK23 disconnected "+code);
      ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),4,disconnected);
      Console.WriteLine("LINK23 connecting");

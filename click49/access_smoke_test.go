@@ -369,6 +369,9 @@ func TestAccessPeer(t *testing.T) {
 			if receive("Closed ") != "ok" {
 				t.Fatal("viewer failed")
 			}
+			if _, err := os.Stat(filepath.Join(folder, "isolated-rdp", "confirmed")); err != nil {
+				t.Fatal("remote app not confirmed")
+			}
 			g, _ := accessRow(s.db, c.Name)
 			if _, e = apiTest(worker, s, c, hostCall{Op: "access-revoke", ID: g.id}); e != nil {
 				t.Fatal(e)
