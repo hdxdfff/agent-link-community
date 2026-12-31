@@ -1,0 +1,57 @@
+name: Workspace 1.8 Windows and Ubuntu file receipts
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pair:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [windows, ubuntu]
+    runs-on: ${{ matrix.side }}-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: click49/lab
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify release and create isolated test identity
+        env:
+          SIDE: ${{ matrix.side }}
+        run: |
+          umask 077
+          curl -fsS --retry 3 --max-time 90 https://link-workspace.agentlink-lab.workers.dev/link-resident.zip -o resident.zip
+          echo "29d02398ee206b8d585bd267dc866e79ba8b4bcb03f6830f090e14c73730d3e9  resident.zip" | sha256sum -c -
+          unzip -oq resident.zip
+          node workspace18-files.mjs init
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: address-${{ matrix.side }}-${{ github.run_attempt }}
+          path: click49/lab/card.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Exchange public test addresses for this attempt only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEER: ${{ matrix.side == 'windows' && 'ubuntu' || 'windows' }}
+        run: |
+          for i in {1..45};do
+            if gh run download "$GITHUB_RUN_ID" -n "address-$PEER-$GITHUB_RUN_ATTEMPT" -D peer 2>/dev/null;then
+              test -s peer/card.json
+              exit 0
+            fi
+            sleep 4
+          done
+          exit 1
+      - name: Validate public file exchange and revoke access
+        env:
+          SIDE: ${{ matrix.side }}
+        run: node workspace18-files.mjs exchange
