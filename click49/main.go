@@ -122,7 +122,15 @@ func open(url string) {
 		exec.Command("xdg-open", url).Start()
 	}
 }
+
+// Dispatch Windows service control only after package initialization has
+// finished. SCM callbacks can arrive on native threads.
+var platformService23 func()
+
 func main() {
+	if platformService23 != nil {
+		platformService23()
+	}
 	if strings.EqualFold(strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"), "agentlink-host") {
 		args := os.Args[1:]
 		if len(args) > 0 && args[0] == "host" {

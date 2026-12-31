@@ -14,7 +14,8 @@ const serviceName21 = "LinkWorkspaceHost"
 
 type service21 struct{}
 
-func init() {
+func init() { platformService23 = runService23 }
+func runService23() {
 	serviceCopy := len(os.Args) == 1 && filepath.Base(os.Args[0]) == "LinkWorkspaceService.exe"
 	if !serviceCopy && (len(os.Args) != 2 || os.Args[1] != "windows-service21") {
 		return

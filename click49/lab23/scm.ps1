@@ -46,12 +46,15 @@ try {
    if((Get-Service $n).StartType -ne 'Automatic'){throw 'Unexpected startup mode'}
    Write-Host 'LINK23 SCM registered automatic'
    foreach($i in 1,2){
-     Start-Service $n
+     $ctl=Get-Service $n
+     $ctl.Start()
+     try{$ctl.WaitForStatus('Running',[TimeSpan]::FromSeconds(45))}
+     catch{Get-CimInstance Win32_Service -Filter "Name='LinkWorkspaceHost'" | Select-Object State,ExitCode,ServiceSpecificExitCode;throw}
      if((Get-Service $n).Status -ne 'Running'){throw 'Not running'}
      Invoke-LabClient status
      if($first -ne (Get-FileHash -LiteralPath $identity).Hash){throw 'Identity changed'}
      Write-Host "LINK23 SCM cycle $i authenticated status under original account"
-     Stop-Service $n
+     $ctl.Stop();$ctl.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30));$ctl.Dispose()
    }
  }finally{
    if(Get-Service $n -ErrorAction SilentlyContinue){$app.Uninstall($null)}
