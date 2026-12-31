@@ -370,7 +370,7 @@ func TestAccessPeer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			response += " " + enc.EncodeToString(cert)
+			response += " " + strings.TrimSpace(string(cert))
 		}
 		send("Ubuntu " + response)
 		wait("saved", func() bool { return len(s.recentFiles(c)) > 0 })

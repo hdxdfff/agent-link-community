@@ -14,9 +14,8 @@ func checkScreen20() bool {
 	return os.Getenv("GITHUB_ACTIONS") == "true" && os.Getenv("AL_XRDP20") == "1"
 }
 func negotiateTestDesktop20(t *testing.T, ctx context.Context, s *hostService, c hostContact, certificate string) {
-	crt, e := enc.DecodeString(certificate)
 	root := x509.NewCertPool()
-	if e != nil || !root.AppendCertsFromPEM(crt) {
+	if !root.AppendCertsFromPEM([]byte(certificate)) {
 		t.Fatal("ephemeral RDP certificate")
 	}
 	pair, e := makeAccessPair(s, c, false)
