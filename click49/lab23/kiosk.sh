@@ -8,7 +8,7 @@ app=$PWD/lab22/paint.py
 mkdir "$AL_TEST_HOME/isolated-rdp"
 cd "$AL_TEST_HOME/isolated-rdp"
 export XDG_RUNTIME_DIR=$PWD WAYLAND_DISPLAY=isolated23
-openssl req -x509 -nodes -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -subj /CN=127.0.0.1 -addext 'basicConstraints=critical,CA:FALSE' -addext 'extendedKeyUsage=serverAuth' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' 2>/dev/null
+openssl req -x509 -nodes -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -subj /CN=127.0.0.1 -addext 'basicConstraints=critical,CA:FALSE' -addext 'extendedKeyUsage=serverAuth' -addext 'subjectAltName=IP:127.0.0.1,DNS:127.0.0.1' 2>/dev/null
 test -z "$(ss -Hntl 'sport = :3389')"
 timeout 1050 weston --no-config --backend=rdp-backend.so --socket="$WAYLAND_DISPLAY" --address=127.0.0.1 --port=3389 --rdp-tls-cert="$PWD/cert.pem" --rdp-tls-key="$PWD/key.pem" --shell=kiosk-shell.so --idle-time=0 </dev/null >weston.log 2>&1 &
 sleep 2

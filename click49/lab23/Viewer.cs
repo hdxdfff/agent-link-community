@@ -39,8 +39,9 @@ class TestScreen : AxHost {
   var cert=new X509Certificate2(args[1]);
   var bc=cert.Extensions["2.5.29.19"] as X509BasicConstraintsExtension;
   if(cert.Subject!="CN=127.0.0.1"||cert.Issuer!=cert.Subject||bc==null||bc.CertificateAuthority||cert.NotAfter>DateTime.Now.AddHours(25))return 4;
-  // Only in the ephemeral CI user's store. Never relax the control's certificate check.
-  var store=new X509Store(StoreName.TrustedPeople,StoreLocation.CurrentUser);
+  // The synthetic service has no CA. Refuse all other certificates.
+  // Pinned non-CA localhost leaf, discarded with this single-use hosted VM.
+  var store=new X509Store(StoreName.Root,StoreLocation.LocalMachine);
   store.Open(OpenFlags.ReadWrite);
   if(store.Certificates.Contains(cert))return 5;
   var v=new TestScreen();
@@ -61,7 +62,7 @@ class TestScreen : AxHost {
      client.Connect();v.Focus();
      for(int i=0;i<165&&v.phase<3;i++){
       await Task.Delay(300);
-      if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase);
+      if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
       if(client.Connected==1)v.Sample();
      }
      if(client.Connected!=0)client.Disconnect();

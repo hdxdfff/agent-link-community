@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         side: [windows, ubuntu]
-    runs-on: ${{ matrix.side }}-latest
+    runs-on: ${{ matrix.side == 'ubuntu' && 'ubuntu-24.04' || 'windows-2025' }}
     timeout-minutes: 20
     defaults:
       run:
