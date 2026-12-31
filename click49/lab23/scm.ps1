@@ -15,10 +15,13 @@ $account=New-LocalUser $u -Password $secret -AccountExpires (Get-Date).AddHours(
 try {
  Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $account
  function Invoke-LabClient([string]$op){
-   $p=Start-Process -FilePath $exe -ArgumentList 'host',$op -WorkingDirectory $base -Credential $cred -LoadUserProfile -WindowStyle Hidden -Wait -PassThru
+   $p=Start-Process -FilePath $exe -ArgumentList 'host',$op -WorkingDirectory $base -Credential $cred -LoadUserProfile -WindowStyle Hidden -PassThru
+   if(!$p.WaitForExit(45000)){throw "Time limit in profile operation $op"}
    if($p.ExitCode -ne 0){throw "profile operation $op failed"}
  }
+ Write-Host 'LINK23 isolated profile initialization'
  Invoke-LabClient address
+ Write-Host 'LINK23 address assigned'
  $homeDir=(Get-CimInstance Win32_UserProfile | Where-Object SID -eq $account.SID.Value).LocalPath
  if(!$homeDir){throw 'Missing user profile'}
  $profilePath=Join-Path $homeDir 'AppData\Roaming\AgentLinkHost'
@@ -28,7 +31,7 @@ try {
  $installer.Account='User'
  $installer.Username=$cred.UserName
  $installer.Password=$cred.GetNetworkCredential().Password
- $installer.Context=[System.Configuration.Install.InstallContext]::new($null,[string[]]@('/logtoconsole=false',"/assemblypath=$exe"))
+ $installer.Context=[System.Configuration.Install.InstallContext]::new('',[string[]]@('/logtoconsole=false',"/assemblypath=$exe"))
  $app=[System.ServiceProcess.ServiceInstaller]::new()
  $app.ServiceName=$n
  $app.DisplayName='Link Workspace Host'
@@ -37,6 +40,7 @@ try {
  $null=$installer.Installers.Add($app)
  $state=@{}
  try{
+   Write-Host 'LINK23 configuring SCM'
    $installer.Install($state)
    $installer.Commit($state)
    if((Get-Service $n).StartType -ne 'Automatic'){throw 'Unexpected startup mode'}
