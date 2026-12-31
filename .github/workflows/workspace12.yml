@@ -40,12 +40,12 @@ jobs:
           echo "404bbf4bbafd5c1490b042d10777a372898ad703c4302359997224b2bb36e9a8  link.mjs" | sha256sum -c -
           echo "431b5a249130eac6a860cf79871f31e8c2785f08c6603bf856a48e076d6cd1b8  agent-link.mjs" | sha256sum -c -
           echo "4bbafcc405252218010fd93c5c6392342540226a5bca17c2176541add4ca69e4  p1.mjs" | sha256sum -c -
-          echo "3f44f6dc42af970e605401eb1be7980bfacad1a8895edda2672b360f4cc43086  wire.mjs" | sha256sum -c -
-          echo "02c2b77281e4e02d08f0cbf7d81e988c893cf81e8fc6f53a64d74cbf50463e1a  network.mjs" | sha256sum -c -
+          echo "18adcd8ee68429e13707b3bd3e5154ff86f2883565b1a7b7073ca721635aa99e  wire.mjs" | sha256sum -c -
+          echo "aaf85b9aaa121742adf9ba08721c0b288cfc55dcdcb1bb72b0f8ce3e19d0e18e  network.mjs" | sha256sum -c -
           echo "066f93337010b403d2c9fd759b26d4fcbb1fb8112acd18b9758828d23054056f  resident.mjs" | sha256sum -c -
-          echo "99cb022d9ddcf5331929f929d23cfbb5bed7eb6e9dcdd742232a8813ffbe51cf  channels.mjs" | sha256sum -c -
+          echo "1c6546d467e6e7b4d289d18b444fc0db956b8642752ac4a9ea3b311c68f8b8db  channels.mjs" | sha256sum -c -
           echo "4b55ebccbfb60505135c4090454796de47e330d32edb4d2946468fd54c7a2260  bulk.mjs" | sha256sum -c -
-          echo "8eeaafd85b5d5d32c1fb4db6bcc3960276da5ba4ba970e4fe46ed4b6d680f9ac  vault.mjs" | sha256sum -c -
+          echo "38e6a98c940b84f3cc0f8c4cb1ec31165c3c9f1739b6c38b0c380d7b0f3b5459  vault.mjs" | sha256sum -c -
           (set +e; node workspace12.mjs; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
           for i in {1..70}; do
             test -s cloud.json && exit 0
