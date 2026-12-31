@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -33,12 +34,36 @@ func (service21) Execute(_ []string, req <-chan svc.ChangeRequest, out chan<- sv
 	out <- svc.Status{State: svc.StartPending, WaitHint: 30000}
 	token := windows.GetCurrentProcessToken()
 	user, e := token.GetTokenUser()
-	if e != nil || token.IsElevated() || user.User.Sid.IsWellKnown(windows.WinLocalSystemSid) || user.User.Sid.IsWellKnown(windows.WinLocalServiceSid) || user.User.Sid.IsWellKnown(windows.WinNetworkServiceSid) {
+	if e != nil {
+		return false, 1008
+	}
+	if token.IsElevated() {
+		return false, 740
+	}
+	if user.User.Sid.IsWellKnown(windows.WinLocalSystemSid) || user.User.Sid.IsWellKnown(windows.WinLocalServiceSid) || user.User.Sid.IsWellKnown(windows.WinNetworkServiceSid) {
 		return false, 5
 	}
+	if os.Getenv("AGENT_LINK_HOST_HOME") != "" {
+		return false, 87
+	}
+	if ok, err := svc.IsWindowsService(); err != nil {
+		return false, 1063
+	} else if ok {
+		profile, err := token.GetUserProfileDirectory()
+		if err != nil || !filepath.IsAbs(profile) {
+			return false, 3
+		}
+		appdata := filepath.Join(profile, "AppData", "Roaming")
+		if current := os.Getenv("APPDATA"); current != "" && !strings.EqualFold(filepath.Clean(current), appdata) {
+			return false, 161
+		}
+		if err = os.Setenv("APPDATA", appdata); err != nil {
+			return false, 203
+		}
+	}
 	dir, e := hostHome()
-	if e != nil || os.Getenv("AGENT_LINK_HOST_HOME") != "" {
-		return false, 5
+	if e != nil {
+		return false, 267
 	}
 	if st, e := os.Lstat(filepath.Join(dir, "identity.bin")); e != nil || !st.Mode().IsRegular() {
 		return false, 2

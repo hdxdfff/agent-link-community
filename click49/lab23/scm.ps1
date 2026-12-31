@@ -47,6 +47,8 @@ try {
    Write-Host 'LINK23 configuring SCM'
    $installer.Install($state)
    $installer.Commit($state)
+   & sc.exe privs $n SeChangeNotifyPrivilege
+   if($LASTEXITCODE -ne 0){throw 'Service privilege policy'}
    if((Get-Service $n).StartType -ne 'Automatic'){throw 'Unexpected startup mode'}
    Write-Host 'LINK23 SCM registered automatic'
    foreach($i in 1,2){
@@ -62,10 +64,6 @@ try {
      }
      if((Get-Service $n).Status -ne 'Running'){
        & sc.exe query $n
-       Write-Host "LINK23 service stage"
-       foreach($tag in 'entry','recognized','execute','ordinary','profile','db','listen','ready'){
-         if(Test-Path "$profilePath\test-$tag"){Write-Host "LINK23 stage $tag"}
-       }
        throw 'Not running'
      }
      Invoke-LabClient status
