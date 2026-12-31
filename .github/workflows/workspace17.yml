@@ -1,4 +1,4 @@
-name: Link Workspace 1.7 scoped resident exchange
+name: Link Workspace 1.7 connections only, scoped resident exchange
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ jobs:
         run: |
           umask 077
           export NODE_NO_WARNINGS=1 LINK_HOME="$RUNNER_TEMP/profile"
-          for f in link.mjs agent-link.mjs p1.mjs wire.mjs network.mjs resident.mjs channels.mjs bulk.mjs vault.mjs agent16.mjs model17.mjs; do
+          for f in link.mjs agent-link.mjs p1.mjs wire.mjs network.mjs resident.mjs channels.mjs bulk.mjs vault.mjs agent16.mjs; do
             curl -fsS --max-time 20 --retry 2 -o "$f" "https://link-workspace.agentlink-lab.workers.dev/$f"
           done
           echo "404bbf4bbafd5c1490b042d10777a372898ad703c4302359997224b2bb36e9a8  link.mjs" | sha256sum -c -
@@ -42,12 +42,11 @@ jobs:
           echo "4bbafcc405252218010fd93c5c6392342540226a5bca17c2176541add4ca69e4  p1.mjs" | sha256sum -c -
           echo "916f938803b693c39434ebdb8365cacd9cac78438b5c4575e1226d72d993a464  wire.mjs" | sha256sum -c -
           echo "cb240ec00b9b617715ec7e5f2dea947cf7b45da07e54560f9c41ae05d784c917  network.mjs" | sha256sum -c -
-          echo "1a39aec93f57dd7f620bca0c340d98e4fee95a0bbbf853428196b221cf67b227  resident.mjs" | sha256sum -c -
+          echo "0d7cea077c8d7d22e2e7af253654429aef743483cbe7e4b4fb251dbad8afe5f9  resident.mjs" | sha256sum -c -
           echo "10eceb7495a2b73f653cc6ded69bf59a335aedeeb92eb063c2d6ddb055f00e88  channels.mjs" | sha256sum -c -
           echo "4b55ebccbfb60505135c4090454796de47e330d32edb4d2946468fd54c7a2260  bulk.mjs" | sha256sum -c -
           echo "1048e075efb83bd69897d5bd41ae08c437004359d5e443220b70aeae22e0eaaf  vault.mjs" | sha256sum -c -
-          echo "d27f6a47a394694d6d073a7520a96c436dafe0d3dba1df537ad94827b4ac9980  agent16.mjs" | sha256sum -c -
-          echo "ae47f549ad1207be177900c8f37eb70f48eff3a066999144b0e1400cc8c64ac3  model17.mjs" | sha256sum -c -
+          echo "47df33f6da22c21c103bb6548536ffd872fc154e92181661503b90ad5a3f74b7  agent16.mjs" | sha256sum -c -
           (set +e; node workspace17.mjs; echo $? > "$RUNNER_TEMP/result") </dev/null >"$RUNNER_TEMP/log" 2>&1 &
           for i in {1..70}; do
             test -s cloud.json && exit 0

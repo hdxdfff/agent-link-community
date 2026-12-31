@@ -38,36 +38,28 @@ try{
  });
  assert.equal(ready.filter(e=>e.kind==="friend").length,2);
  assert.equal(ready.filter(e=>e.kind==="org").length,1);
+ const info=run(["connections"]);
+ assert.equal(info.contacts.length,2);
+ console.log("Verified two authorized peers in connection status");
  console.log("Two consent pairs and organization membership confirmed");
  daemon=spawn(process.execPath,["resident.mjs","run","4"],{stdio:"ignore"});
  const done=new Set();
- const x=12+randomBytes(1)[0]%36,y=13+randomBytes(1)[0]%32;
- let asked=false,answer=false;
- const question="ASK Reply with just the integer. What is "+x+" + "+y+"?";
  await until(()=>{
    for(const m of run(["inbox"])){
      if(m.out||done.has(m.request))continue;
      const e=ready.find(r=>r.link===m.link&&r.kind==="friend");
-     if(e?.peer===b.user&&m.text.startsWith("AI · ")){
-       assert(asked&&!answer&&m.text.trim()==="AI · "+(x+y));
-       console.log("Verified correct arithmetic reply from authorized model",createHash("sha256").update(m.text).digest("hex"));
-       answer=true;done.add(m.request);continue;
-     }
      assert(e&& (e.peer===a.user?/^PING [a-f0-9]{24}$/:/^L12 [a-f0-9]{24}$/).test(m.text));
      const digest=createHash("sha256").update(m.text).digest("hex");
      if(e.peer===b.user)assert.equal(run(["send",e.peer],"ACK "+digest).state,"queued");
-     if(e.peer===b.user&&!asked){
-       assert.equal(run(["send",e.peer],question).state,"queued");asked=true;
-     }
      done.add(m.request);
      console.log("Encrypted challenge verified",digest);
    }
    const list=run(["inbox"]);
-   return answer&&done.size===5&&ready.filter(e=>e.kind==="friend").every(e=>list.filter(m=>m.link===e.link&&m.out&&m.state==="acknowledged").length===(e.peer===a.user?2:3));
+   return done.size===4&&ready.filter(e=>e.kind==="friend").every(e=>list.filter(m=>m.link===e.link&&m.out&&m.state==="acknowledged").length===2);
  });
  assert.equal(run(["agent-status"]).remaining,0);
  console.log("Agent completed exactly two scoped replies, remaining budget zero");
- console.log("Five encrypted messages acknowledged by the two clients");
+ console.log("Four encrypted replies acknowledged by the two clients");
  await until(()=>run(["list"]).every(e=>e.peer!==a.user||e.kind!=="friend"));
  console.log("Revocation synchronized");
 }finally{
