@@ -361,6 +361,7 @@ text.onkeydown=e=>{
 };
 
 function modal(h,...items){
+ dialog.classList.toggle("hub19",h==="设备中心");
  $("modalheading").textContent=h;alertAt($("error"));sheet.replaceChildren(...items);
  if(!dialog.open)dialog.showModal();sheet.scrollTop=0;
 }
@@ -512,7 +513,110 @@ function newGrant(r) {
  },"primary");
  modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
 }
-const remote=installAccess({$,api,make,button,modal,dialog,say,target,title,explain,group,stack,par,select,markSeen});
+function scope19(s){
+ return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板"})[x]).filter(Boolean).join(" · ")||"仅消息";
+}
+const probes19=new Map();
+function hub19(){
+ if(!self||!running){say("正在连接本机服务，请稍后重试");return}
+ const board=make("div","board19"),art=make("div","art19");
+ const head=make("div","head19"),search=make("input"),rows=make("div","rows19");
+ const label=make("b"),status=make("span"),sub=make("small");
+ const picture=document.createElementNS(svgNS,"svg");
+ picture.setAttribute("viewBox","0 0 370 158");
+ const draw=(tag,attrs,node=picture)=>{
+  const p=document.createElementNS(svgNS,tag);
+  for(const [k,v] of Object.entries(attrs))p.setAttribute(k,v);
+  node.append(p);return p;
+ };
+ const path=(d,stroke,fill="none",w=1.3)=>draw("path",{d,stroke,fill,"stroke-width":w,"stroke-linejoin":"round"});
+ for(let i=0;i<6;i++)path("M-22 "+(102+i*10)+" Q77 "+(28-i*14)+" 204 "+(99-i*7)+" T410 "+(78+i*9),"#9aaaff36");
+ const dark="#232d62",ice="#d5e5ff",aqua="#84ffe0";
+ for(const [x,y] of [[78,110],[275,99]]){
+  for(let j=0;j<3;j++)draw("ellipse",{cx:x,cy:y,rx:39+j*18,ry:11+j*6,stroke:["#b9cbff90","#b9cbff62","#b9cbff2e"][j],fill:"#8ab4ff15"});
+ }
+ path("M76 78 Q158 -38 277 66","#a4fce9","none",1.8);
+ for(const [cx,cy] of [[128,33],[177,21],[232,35]]){
+  draw("circle",{cx,cy,r:8,fill:"#8fffe42b"});draw("circle",{cx,cy,r:3.3,fill:aqua});
+ }
+ path("M41 61 L113 71 V111 L41 102Z",ice,dark,2);
+ path("M41 102 L113 111 L96 119 L25 109Z",ice,"#99b5fa",2);
+ path("M49 94 L62 84 L74 93 L89 80 L106 96","#81efed","none",2);
+ for(let i=2;i>=0;i--){
+  const y=47+i*17;
+  path("M244 "+y+" l45 -10 23 9 -45 11Z",ice,"#a8bff3");
+  path("M244 "+y+" l23 10 v14 l-23 -9Z",ice,"#5269b1");
+  path("M267 "+(y+10)+" l45 -11 v14 l-45 12Z",ice,dark);
+  draw("circle",{cx:276,cy:y+15,r:2.7,fill:aqua});
+  path("M287 "+(y+12)+" l16 -4","#9bb3e9", "none",2);
+ }
+ art.append(picture);
+ const copy=stack("copy19",status,label,sub);
+ head.append(copy,art);
+ const add=button("添加主机",()=>addHost(),"primary");
+ search.type="search";search.placeholder="查找设备名称或主机地址";search.setAttribute("aria-label",search.placeholder);
+ board.append(head,stack("search19",search,add),par("检查连接后显示可用操作，结果保留 45 秒。"),rows);
+ let last="";
+ function drawRows(){
+  const query=search.value.toLowerCase().trim();
+  const paired=contacts.filter(connected);
+  status.textContent=self.sync_error?"同步中断 · 自动重连中":self.relay_online?"消息中继已连接":self.last_sync?"定期同步中":"正在连接中继";
+  label.textContent=paired.length+" 台已配对";
+  sub.textContent=$("os").textContent+"  ·  "+(self.last_sync?"上次同步 "+clock(self.last_sync):"等待同步");
+  const stamp=Date.now();
+  for(const [id,test] of probes19)if(test.expires<stamp||!contacts.some(x=>x.binding===id))probes19.delete(id);
+  const key=JSON.stringify([query,contacts,Array.from(probes19)]);if(last===key)return;last=key;
+  rows.replaceChildren();
+  for(const r of contacts.filter(r=>(title(r)+" "+r.address).toLowerCase().includes(query))){
+   const open=async action=>{
+    if(remote.busy()){say("请先结束当前会话");return}
+    const match=contacts.find(x=>x.binding===r.binding);
+    if(!match){say("配对已更改，请重新选择");return}
+    dialog.close();await choose(match);
+    if(action&&current?.binding===r.binding)$(action).click();
+   };
+   const symbol=make("div","symbol19");symbol.append(icon(/服务器|ubuntu|nas/i.test(title(r))?"server":"laptop"));
+   const name=make("b","",title(r)),caption=make("span","",r.address);name.title=title(r);caption.title=r.address;
+   const main=button("",()=>open(),"rowtitle19");main.append(symbol,stack("id19",name,caption));
+   const check=probes19.get(r.binding);
+   const online=!!check?.allowed;
+   const lastPath=online?(check.route==="direct"?"私网直连":"加密中继")+" · 刚刚验证":r.route?"上次"+(r.route==="direct"?"直连":"中继")+" · "+r.setup_ms+" ms":"暂无连接记录";
+   const status=stack("id19",make("strong","",connected(r)?online?"已配对 · 可达":check?.waiting?"正在核对…":check?"已配对 · 未接通":"已配对 · 待检查":states[r.state]),make("span","",connected(r)?lastPath:"请核验主机地址"));
+   if(!online)status.firstChild.style.color="#606b88";
+   if(r.connected_at)status.title=new Date(r.connected_at*1000).toLocaleString();
+   const rights=button("",()=>open("permit"),"rights19");
+   rights.append(make("small","","本机允许对方"),make("span","",scope19(r.scope)));
+   if(r.until)rights.title="有效至 "+new Date(r.until*1000).toLocaleString();
+   const inspect=button(check?"重试":"检查连接",async()=>{
+    if(remote.busy())return;
+    probes19.set(r.binding,{waiting:true,expires:Date.now()+90000});drawRows();
+    try{
+     const v=await api("access-extra",{...target(r),scope:"status"});
+     probes19.set(r.binding,{...v,expires:Date.now()+45000});
+    }catch{probes19.set(r.binding,{expires:Date.now()+45000})}
+    drawRows();
+   });
+   if(check?.waiting||remote.busy()){inspect.disabled=true;inspect.textContent=check?.waiting?"检查中":"会话中"}
+   const actions=connected(r)?stack("tools19"):button("查看",()=>open());
+   if(connected(r)){
+    if(online){
+     const scopes=check.allowed==="both"?["terminal","files"]:check.allowed.split("+");
+     if(scopes.includes("clip"))actions.append(button("剪贴板",()=>open("clip19")));
+     if(scopes.includes("files")||scopes.includes("share"))actions.append(button("文件",()=>open("files")));
+     if(scopes.includes("terminal"))actions.append(button("终端",()=>open("term"),"primary"));
+    }else actions.append(inspect);
+   }
+   rows.append(stack("row19",main,status,...(connected(r)?[rights]:[make("span")]),online?stack("remote19",make("small","","对方允许我"),actions):actions));
+  }
+  if(!rows.children.length)rows.append(par(query?"未找到设备，请尝试地址片段。":"在另一台电脑上打开 Link，复制主机地址后点击「添加主机」。"));
+ }
+ search.oninput=drawRows;drawRows();
+ modal("设备中心",board);
+ const timer=setInterval(()=>{if(!dialog.open||!board.isConnected)clearInterval(timer);else drawRows()},1400);
+}
+$("center19").onclick=hub19;
+
+const remote=installAccess({scope19,field,selectText,alertAt,$,api,make,button,modal,dialog,say,target,title,explain,group,stack,par,select,markSeen});
 $("add").onclick=()=>addHost();
 $("close").onclick=()=>dialog.close();
 $("self").onclick=myHost;

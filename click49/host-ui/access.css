@@ -56,3 +56,80 @@ body.zen { display:block; background:#12162c }
  #remoteClock { font-size:11px }
  #expand { padding:4px }
 }
+
+/* Device overview. Current relay state and past device handshakes are separate. */
+#center19 {margin-left:auto;letter-spacing:0;font:600 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:#4a42c3;background:#e4e4fc;padding:7px 12px;border-radius:10px}
+#center19:hover{background:#d9dafc}
+dialog.hub19 {width:min(920px,95vw);padding:24px}
+.hub19 #sheet{margin-top:12px}
+.board19{display:grid;gap:18px;min-width:0}
+.head19{position:relative;border-radius:20px;color:#fff;overflow:hidden;background:radial-gradient(ellipse at 76% 45%,#465fa7,transparent 63%),linear-gradient(112deg,#151934,#29346d 60%,#554ab1);min-height:166px;display:flex;align-items:center;isolation:isolate}
+.head19:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#9ca2e040 1px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(90deg,transparent,#000);z-index:-1}
+.copy19{display:grid;gap:6px;padding:18px 4px 18px 28px}
+.copy19>b{font-size:32px;letter-spacing:.02em}
+.copy19>span{color:#abfff1;font-weight:600;font-size:13px}
+.copy19>small{font-size:14px;color:#d2ddff}
+.art19{position:absolute;right:1%;width:52%;height:100%;z-index:-1}
+.art19 svg{height:100%;width:100%;display:block}
+.search19,.tools19,.rowtitle19{display:flex;align-items:center;gap:10px}
+.search19 input{flex:1;min-width:0;margin:0!important}
+.search19 button,.tools19 button{white-space:nowrap;padding:10px 16px;font-size:14px}
+.row19{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(134px,.97fr) minmax(105px,.93fr) auto;align-items:center;gap:16px;border-top:1px solid #e5e7f0;padding:18px 1px}
+.rowtitle19,.rights19{justify-content:start;text-align:left}
+.symbol19{flex:0 0 43px;color:#5047c6;background:#eeedff;height:43px;display:grid;place-items:center;border-radius:13px}
+.symbol19 svg{width:23px;height:23px}
+.id19{display:grid;gap:2px;min-width:0}
+.id19>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.id19>span,.rights19 small{font-size:12px;color:#626c84}
+.id19 strong{font-size:14px;color:#13756b}
+.rights19{display:grid;gap:2px;font-size:14px;line-height:1.4;color:#4e44ca}
+.rights19:hover span,.rowtitle19:hover b{text-decoration:underline}
+@media(max-width:820px){
+ .row19{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px}
+ .row19>.id19{text-align:right}
+ .modes {gap:10px;overflow-x:auto}
+ .modes button{white-space:nowrap;flex-shrink:0}
+ .modes button i{display:none}
+ .tools19 button{padding:8px 13px}
+}
+@media(max-width:590px){
+ dialog.hub19{padding:16px}
+ .copy19{padding:16px}.copy19>b{font-size:24px}.copy19>small{font-size:12px}
+ .head19{min-height:125px}.art19{width:46%;right:0;top:-10px}
+ .board19{gap:13px}.row19{padding:14px 1px}
+ .row19>.id19>span{max-width:120px;white-space:normal}
+ .modes button{font-size:12px}.modes{gap:12px}
+}
+#sheet .scope19{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sheet .scope19 label{display:flex;gap:8px;align-items:center;cursor:pointer;background:#f2f4fc;padding:12px;border-radius:10px;font-size:13px}
+#sheet .scope19 input{width:17px;height:17px;margin:0;accent-color:#5144d8;flex:none}
+.paste19{padding:12px;min-height:105px;resize:vertical;border:1px solid #bec3d6;border-radius:12px}
+.clipText19{white-space:pre-wrap;max-height:180px;overflow:auto}
+.pull19 .entry{padding:10px 0;border-bottom:1px solid var(--hair)}
+.pull19 b{overflow-wrap:anywhere}
+.row19{grid-template-columns:minmax(0,1fr) 148px minmax(110px,.9fr) minmax(210px,auto);gap:12px}
+.tools19{justify-content:flex-end;gap:6px}
+.tools19 button{padding:9px 11px}
+@media(max-width:850px){
+ .row19{grid-template-columns:minmax(0,1fr) auto}
+ .row19>.id19{text-align:right}
+ .tools19{flex-wrap:wrap}
+}
+@media(max-width:590px){
+ .row19{grid-template-columns:minmax(0,1fr) 134px}
+ .row19>.id19>span{max-width:134px}
+ .tools19 button{font-size:13px;padding:7px 8px}
+ .symbol19{flex-basis:34px;height:34px}
+ .rowtitle19{gap:6px}
+ .id19 b{font-size:14px}
+ .rights19{font-size:13px}
+}
+.remote19{display:grid;gap:3px;justify-items:end}
+.remote19>small{font-size:12px;color:#626c84}
+@media(max-width:590px){
+ .remote19{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+ .row19:has(.remote19) .rights19{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+ .row19{gap:8px;padding:12px 1px}
+ .hub19 #sheet{margin-top:5px}
+ .hub19 .board19>p{font-size:13px!important}
+}

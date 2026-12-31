@@ -31,9 +31,14 @@ type hostListing struct {
 
 type hostTile struct {
 	hostListing
-	Binding string       `json:"binding"`
-	Unread  int          `json:"unread"`
-	Latest  *hostMessage `json:"latest,omitempty"`
+	Binding     string       `json:"binding"`
+	Unread      int          `json:"unread"`
+	Scope       string       `json:"scope,omitempty"`
+	Until       int64        `json:"until,omitempty"`
+	Route       string       `json:"route,omitempty"`
+	ConnectedAt int64        `json:"connected_at,omitempty"`
+	RTT         int64        `json:"setup_ms,omitempty"`
+	Latest      *hostMessage `json:"latest,omitempty"`
 }
 
 func (s *hostService) preference(q hostQuery, r hostContact) (string, int64, error) {
@@ -114,6 +119,22 @@ func (s *hostService) snapshot(t hostTarget, before int64, binding string) (Obj,
 			}
 			tile := hostTile{hostListing: hostListing{hostContact: r}, Binding: r.binding()}
 			if r.State == "connected" {
+				g, err := accessRow(tx, name)
+				if err != nil {
+					return err
+				}
+				if g.active() && g.binding == tile.Binding {
+					tile.Scope = g.scope
+					tile.Until = g.until
+				}
+				if raw, ok := s.access.routes.Load(name); ok {
+					route := raw.(path19)
+					if route.binding == tile.Binding {
+						tile.Route = route.route
+						tile.ConnectedAt = route.at
+						tile.RTT = route.ms
+					}
+				}
 				var seen int64
 				tile.Alias, seen, e = s.preference(tx, r)
 				if e != nil {

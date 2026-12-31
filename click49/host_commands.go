@@ -14,7 +14,7 @@ import (
 )
 
 const hostResidentUsage = `
-Agent Link Host 0.1  ·  no interactive sign-in
+Agent Link Host for Workspace 1.9  ·  no interactive sign-in
   agentlink-host open                         open this computer's inbox
   agentlink-host once init                    activate a profile without a background service
   agentlink-host once sync [@address]         one HTTPS exchange, then exit

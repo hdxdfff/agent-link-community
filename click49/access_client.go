@@ -35,9 +35,11 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 		return nil, errRemoteOffline
 	}
 	if c.Op == "access-close" {
-		if x.kind == "terminal19" && x.ioMu.TryLock() {
+		if x.kind == "terminal19" {
+			x.ioMu.Lock()
 			if x.stream != nil {
-				x.stream.SendRequest("finish19", false, nil)
+				x.conn.SetDeadline(time.Now().Add(2 * time.Second))
+				x.stream.SendRequest("finish19", true, nil)
 			}
 			x.ioMu.Unlock()
 		}
@@ -182,6 +184,26 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	x.stream = stream
 	x.conn = sock
 	x.ioMu.Unlock()
+	if kind == term19 {
+		go func() {
+			tick := time.NewTicker(8 * time.Second)
+			defer tick.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+					timeout := time.AfterFunc(8*time.Second, func() { sock.Close() })
+					ok, err := stream.SendRequest("ping19", true, nil)
+					timeout.Stop()
+					if err != nil || !ok {
+						sock.Close()
+						return
+					}
+				}
+			}
+		}()
+	}
 	if kind == termChannel || kind == term19 {
 		go func() {
 			defer close(x.output)

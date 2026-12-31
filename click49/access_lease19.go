@@ -202,7 +202,15 @@ func (s *hostService) lease19(ctx context.Context, ch ssh.NewChannel, g accessGr
 			if !ok {
 				return nil
 			}
+			if r.Type == "ping19" {
+				if !valid() {
+					return errRemoteDenied
+				}
+				r.Reply(true, nil)
+				continue
+			}
 			if r.Type == "finish19" {
+				r.Reply(true, nil)
 				l.cancel()
 				return nil
 			}

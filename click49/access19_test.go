@@ -91,7 +91,7 @@ func Test19Direct(t *testing.T) {
 	defer listener.Close()
 	done := make(chan error, 1)
 	go func() {
-		for range 3 {
+		for range 4 {
 			sock, e := listener.Accept()
 			if e != nil {
 				return
@@ -99,7 +99,7 @@ func Test19Direct(t *testing.T) {
 			done <- a.serveAccess(ctx, pair, g, sock, func() bool { return a.allowed(g) })
 		}
 	}()
-	for _, q := range []hostCall{{Scope: "list"}, {Scope: "pull", Label: "sample.txt", After: 4}, {Scope: "clip", Ref: enc.EncodeToString([]byte("sample"))}} {
+	for _, q := range []hostCall{{Scope: "status"}, {Scope: "list"}, {Scope: "pull", Label: "sample.txt", After: 4}, {Scope: "clip", Ref: enc.EncodeToString([]byte("sample"))}} {
 		q.Op = "access-extra"
 		q.Binding = d.binding()
 		v, e := b.exchange19(ctx, q, d, func(ctx context.Context, p accessPair, b []byte) (net.Conn, error) {
@@ -107,6 +107,9 @@ func Test19Direct(t *testing.T) {
 		})
 		if e != nil || str(v, "route") != "direct" {
 			t.Fatalf("direct %s: %v", q.Scope, e)
+		}
+		if q.Scope == "status" && str(v, "allowed") != "share+clip" {
+			t.Fatal("probe scope widened")
 		}
 		if e = <-done; e != nil {
 			t.Fatal(e)

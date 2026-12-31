@@ -143,6 +143,8 @@ func (s *hostService) receive19(ctx context.Context, ch ssh.NewChannel, g access
 	}
 	var data []byte
 	switch q.Kind {
+	case "status":
+		data = []byte(g.scope)
 	case "list":
 		list, e := s.catalog19(g)
 		if e != nil {
@@ -224,7 +226,7 @@ func (s *hostService) exchange19(parent context.Context, c hostCall, r hostConta
 		if !clean19(body) || enc.EncodeToString(body) != c.Ref {
 			return nil, errHostInput
 		}
-	case "list":
+	case "list", "status":
 	case "pull":
 		if !(accessFile{c.Label, c.After, strings.Repeat("0", 64)}).valid() {
 			return nil, errHostInput
@@ -272,6 +274,13 @@ func (s *hostService) exchange19(parent context.Context, c hostCall, r hostConta
 			return nil, errTransfer
 		}
 		result["received"] = true
+	case "status":
+		raw, err := io.ReadAll(io.LimitReader(ch, 64))
+		if err != nil || !validScope19(string(raw)) || !valid() {
+			return nil, errRemoteDenied
+		}
+		result["allowed"] = string(raw)
+		result["checked"] = timestamp()
 	case "list":
 		var list []accessFile
 		data, e := io.ReadAll(io.LimitReader(ch, 150001))

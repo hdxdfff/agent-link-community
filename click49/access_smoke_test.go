@@ -372,12 +372,34 @@ func TestAccessPeer(t *testing.T) {
 			call := func(q hostCall) Obj {
 				time.Sleep(2 * time.Second)
 				q.Op = "access-extra"
-				v, e := apiTest(client, s, c, q)
+				var v Obj
+				var e error
+				if q.Scope == "status" {
+					// The test supplies an unavailable isolated path, without probing a LAN.
+					q.Binding = c.binding()
+					tried := false
+					v, e = s.exchange19(client, q, c, func(context.Context, accessPair, []byte) (net.Conn, error) {
+						tried = true
+						return nil, errRemoteOffline
+					})
+					if !tried {
+						t.Fatal("private path not tried")
+					}
+					if e == nil && str(v, "route") == "relay" {
+						t.Log("LINK19 injected private path outage, public fallback verified")
+					}
+				} else {
+					v, e = apiTest(client, s, c, q)
+				}
 				if e != nil || str(v, "route") != "relay" {
 					t.Fatal(q.Scope, e)
 				}
 				return v
 			}
+			if str(call(hostCall{Scope: "status"}), "allowed") != "files+terminal+share+clip" {
+				t.Fatal("wrong capability report")
+			}
+			t.Log("LINK19 verified remote capabilities")
 			list := call(hostCall{Scope: "list"})["files"].([]accessFile)
 			if len(list) != 1 || list[0].Name != "reply.txt" {
 				t.Fatal("invalid share")
