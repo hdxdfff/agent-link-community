@@ -1,0 +1,40 @@
+name: Workspace 2.2 isolated desktop and reboot
+on:
+  workflow_dispatch:
+    inputs:
+      lab:
+        type: choice
+        options: [both, graphics, reboot]
+        default: both
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: ${{ fromJSON(inputs.lab == 'both' && '["graphics","reboot"]' || format('["{0}"]',inputs.lab)) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: click49/go.mod
+          cache: false
+      - name: Run bounded lab
+        working-directory: click49
+        env:
+          LAB: ${{ matrix.lab }}
+        run: |
+          sudo apt-get update -qq
+          if [ "$LAB" = reboot ]; then
+            sudo apt-get install --no-install-recommends -qy genisoimage qemu-system-x86 qemu-utils
+            bash lab22/boot.sh
+          else
+            sudo apt-get install --no-install-recommends -qy weston xvfb xauth freerdp2-x11 xdotool python3-pil python3-gi gir1.2-gtk-3.0
+            bash lab22/graphics.sh
+          fi
