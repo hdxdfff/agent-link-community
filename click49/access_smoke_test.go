@@ -194,6 +194,9 @@ func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact)
 	scope := "both"
 	if os.Getenv("AL_WORKSPACE19") == "1" {
 		scope = "files+terminal+share+clip"
+		if os.Getenv("AL_WORKSPACE20") == "1" {
+			scope += "+large+tabs"
+		}
 	}
 	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: scope, Minutes: 6, Resource: loc.pin, Label: loc.account}); e != nil {
 		t.Fatal(e)
@@ -270,7 +273,7 @@ func TestAccessPeer(t *testing.T) {
 	}
 	var c hostContact
 	wait := func(phase string, condition func() bool) {
-		deadline := time.Now().Add(130 * time.Second)
+		deadline := time.Now().Add(290 * time.Second)
 		for time.Now().Before(deadline) {
 			e = s.runSync(ctx)
 			if e == nil && condition() {
@@ -328,6 +331,12 @@ func TestAccessPeer(t *testing.T) {
 			if e := os.WriteFile(filepath.Join(s.share19(g), "reply.txt"), []byte("return "+token), 0600); e != nil {
 				t.Fatal(e)
 			}
+		}
+		if os.Getenv("AL_WORKSPACE20") == "1" {
+			if _, e := apiTest(worker, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
+				t.Fatal(e)
+			}
+			makeLarge20(t, s, g)
 		}
 		send("Ubuntu " + token)
 		wait("saved", func() bool { return len(s.recentFiles(c)) > 0 })
@@ -396,7 +405,11 @@ func TestAccessPeer(t *testing.T) {
 				}
 				return v
 			}
-			if str(call(hostCall{Scope: "status"}), "allowed") != "files+terminal+share+clip" {
+			expected := "files+terminal+share+clip"
+			if os.Getenv("AL_WORKSPACE20") == "1" {
+				expected += "+large+tabs"
+			}
+			if str(call(hostCall{Scope: "status"}), "allowed") != expected {
 				t.Fatal("wrong capability report")
 			}
 			t.Log("LINK19 verified remote capabilities")
@@ -415,6 +428,12 @@ func TestAccessPeer(t *testing.T) {
 			}
 			t.Log("LINK19 shared directory and reverse file via encrypted relay verified")
 			call(hostCall{Scope: "clip", Ref: enc.EncodeToString([]byte("copy " + token))})
+		}
+		if os.Getenv("AL_WORKSPACE20") == "1" {
+			if _, e := apiTest(client, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
+				t.Fatal(e)
+			}
+			getLarge20(t, s, c, client)
 		}
 		send("Complete " + token)
 		if receive("Revoked ") != token {

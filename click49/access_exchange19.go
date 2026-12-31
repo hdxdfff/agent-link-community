@@ -24,9 +24,13 @@ type action19 struct{ Kind, Name string }
 
 func (s *hostService) clear19(peer string) {
 	s.access.clips.Delete(peer)
-	if v, ok := s.access.terms.Load(peer); ok {
-		v.(*lease19).cancel()
-	}
+	s.access.terms.Range(func(_, v any) bool {
+		l := v.(*lease19)
+		if l.g.peer == peer {
+			l.cancel()
+		}
+		return true
+	})
 }
 func (s *hostService) share19(g accessGrant) string {
 	if !g.has("share") || !digestLink(g.binding) || s.fileHome() == "" {

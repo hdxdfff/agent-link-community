@@ -247,7 +247,9 @@ func (s *hostService) dispatch(ctx context.Context, c hostCall) (Obj, error) {
 		}
 	}
 	switch c.Op {
-	case "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close":
+	case "discover20":
+		return s.discover20(ctx, c)
+	case "access-desktop20", "access-park20", "access-files20", "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close":
 		return s.accessCall(ctx, c, t)
 	case "panel":
 		return s.snapshot(t, c.After, c.Binding)

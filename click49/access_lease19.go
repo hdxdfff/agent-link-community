@@ -24,12 +24,13 @@ type lease19 struct {
 	output  chan []byte
 	busy    atomic.Bool
 	last    atomic.Int64
+	parked  atomic.Bool
 }
 
 func (s *hostService) start19(l *lease19) error {
 	ctx, g := l.ctx, l.g
 	defer l.cancel()
-	defer s.access.terms.CompareAndDelete(g.peer, l)
+	defer s.access.terms.CompareAndDelete(l.ticket, l)
 	loc, e := s.accessLocal()
 	if e != nil || g.account != loc.account || g.pin != loc.pin || loc.host == nil || !s.allowed(g) {
 		return errRemoteLogin
@@ -103,11 +104,37 @@ func (s *hostService) lease19(ctx context.Context, ch ssh.NewChannel, g accessGr
 	}
 	var l *lease19
 	switch tag[0] {
-	case 'N':
-		life, cancel := context.WithTimeout(context.Background(), maxAccessTime)
+	case 'N', 'T':
+		limit := maxAccessTime
+		if tag[0] == 'T' {
+			if !g.has("tabs") {
+				return deny()
+			}
+			limit = 8 * time.Hour
+		}
+		life, cancel := context.WithTimeout(context.Background(), limit)
 		l = &lease19{ctx: life, cancel: cancel, g: g, ticket: tag[1:], ready: make(chan bool, 1), output: make(chan []byte, 16)}
 		l.busy.Store(true)
-		if _, loaded := s.access.terms.LoadOrStore(g.peer, l); loaded {
+		s.access.tabMu.Lock()
+		count := 0
+		s.access.terms.Range(func(_, v any) bool {
+			if v.(*lease19).g.peer == g.peer {
+				count++
+			}
+			return true
+		})
+		maxTabs := 1
+		if g.has("tabs") {
+			maxTabs = 4
+		}
+		if count >= maxTabs {
+			s.access.tabMu.Unlock()
+			cancel()
+			return deny()
+		}
+		_, loaded := s.access.terms.LoadOrStore(l.ticket, l)
+		s.access.tabMu.Unlock()
+		if loaded {
 			cancel()
 			return deny()
 		}
@@ -119,7 +146,7 @@ func (s *hostService) lease19(ctx context.Context, ch ssh.NewChannel, g accessGr
 				case <-life.Done():
 					return
 				case <-ticker.C:
-					if !s.allowed(g) || (!l.busy.Load() && timestamp()-l.last.Load() > 60) {
+					if !s.allowed(g) || (!l.busy.Load() && (!l.parked.Load() && timestamp()-l.last.Load() > 60)) {
 						cancel()
 						return
 					}
@@ -137,14 +164,15 @@ func (s *hostService) lease19(ctx context.Context, ch ssh.NewChannel, g accessGr
 			return ctx.Err()
 		}
 	case 'R':
-		v, ok := s.access.terms.Load(g.peer)
+		v, ok := s.access.terms.Load(tag[1:])
 		if !ok {
 			return deny()
 		}
 		l = v.(*lease19)
-		if l.g != g || l.ticket != tag[1:] || l.ctx.Err() != nil || timestamp()-l.last.Load() > 60 || !l.busy.CompareAndSwap(false, true) {
+		if l.g != g || l.ticket != tag[1:] || l.ctx.Err() != nil || (!l.parked.Load() && timestamp()-l.last.Load() > 60) || !l.busy.CompareAndSwap(false, true) {
 			return deny()
 		}
+		l.parked.Store(false)
 		if s.accessEvent("terminal.resume", g.peer, g.id) != nil {
 			l.cancel()
 			return deny()
@@ -208,6 +236,11 @@ func (s *hostService) lease19(ctx context.Context, ch ssh.NewChannel, g accessGr
 				}
 				r.Reply(true, nil)
 				continue
+			}
+			if r.Type == "park20" && g.has("tabs") && valid() {
+				l.parked.Store(true)
+				r.Reply(true, nil)
+				return nil
 			}
 			if r.Type == "finish19" {
 				r.Reply(true, nil)

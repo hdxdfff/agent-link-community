@@ -12,6 +12,8 @@ import (
 )
 
 const accessSchema = `
+CREATE TABLE IF NOT EXISTS finished20(id TEXT PRIMARY KEY,folder TEXT,at INTEGER);
+CREATE TABLE IF NOT EXISTS partial20(id TEXT PRIMARY KEY,binding TEXT,bytes INTEGER,at INTEGER);
 CREATE TABLE IF NOT EXISTS routes19(peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,localip TEXT NOT NULL,remoteip TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS remote_grants(
  peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,
@@ -43,9 +45,14 @@ type accessServer struct {
 	ready, active atomic.Bool
 }
 type accessState struct {
-	mu      sync.Mutex
-	servers map[string]*accessServer
-	clients map[string]*accessClient
+	desktops      sync.Map
+	tabMu         sync.Mutex
+	hashes, parts sync.Map
+	space         sync.Mutex
+	near          discovery20
+	mu            sync.Mutex
+	servers       map[string]*accessServer
+	clients       map[string]*accessClient
 	// Test fixtures can supply an isolated, fixed-account SSH and download location.
 	local  *accessLocal
 	routes sync.Map
@@ -159,6 +166,10 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		return nil, e
 	}
 	switch c.Op {
+	case "access-desktop20":
+		return s.desktop20(ctx, c, r)
+	case "access-files20":
+		return s.fileCall20(ctx, c, r)
 	case "access-route":
 		return s.configure19(c, r)
 	case "access-extra":
@@ -188,7 +199,7 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		v["files"] = s.recentFiles(r)
 		s.info19(r, g, v)
 		return v, nil
-	case "access-open", "access-io", "access-close":
+	case "access-park20", "access-open", "access-io", "access-close":
 		return s.accessClientCall(ctx, c, r)
 	}
 	return nil, errHostDenied
@@ -243,7 +254,7 @@ func (s *hostService) manageAccess(ctx context.Context) {
 	defer func() { s.access.terms.Range(func(_, v any) bool { v.(*lease19).cancel(); return true }) }()
 	tick := time.NewTicker(350 * time.Millisecond)
 	defer tick.Stop()
-	var next time.Time
+	var next, collect time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -264,6 +275,10 @@ func (s *hostService) manageAccess(ctx context.Context) {
 			}
 		}
 		s.access.mu.Unlock()
+		if time.Now().After(collect) {
+			s.clean20()
+			collect = time.Now().Add(time.Hour)
+		}
 		if time.Now().Before(next) || !s.recentAccess() {
 			continue
 		}

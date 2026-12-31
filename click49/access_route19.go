@@ -18,12 +18,12 @@ func validScope19(scope string) bool {
 	}
 	seen := map[string]bool{}
 	for _, key := range strings.Split(scope, "+") {
-		if seen[key] || (key != "files" && key != "terminal" && key != "clip" && key != "share") {
+		if seen[key] || (key != "files" && key != "terminal" && key != "clip" && key != "large" && key != "desktop" && key != "tabs" && key != "share") {
 			return false
 		}
 		seen[key] = true
 	}
-	return true
+	return (!seen["tabs"] || seen["terminal"]) && (!seen["large"] || seen["files"] || seen["share"])
 }
 
 type route19 struct{ local, remote string }
@@ -38,13 +38,13 @@ func validLAN19(raw string) bool {
 }
 func (s *hostService) route19(r hostContact) route19 {
 	var a route19
-	if s.db.QueryRow("SELECT localip,remoteip FROM routes19 WHERE peer=? AND binding=?", r.Name, r.binding()).Scan(&a.local, &a.remote) != nil || !validLAN19(a.local) || !validLAN19(a.remote) {
+	if s.db.QueryRow("SELECT localip,remoteip FROM routes19 WHERE peer=? AND binding=?", r.Name, r.binding()).Scan(&a.local, &a.remote) != nil || !(a.local == "auto" && a.remote == "auto" || validLAN19(a.local) && validLAN19(a.remote)) {
 		return route19{}
 	}
 	return a
 }
 func (s *hostService) configure19(c hostCall, r hostContact) (Obj, error) {
-	if c.Resource != "" || c.Label != "" {
+	if (c.Resource != "" || c.Label != "") && !(c.Resource == "auto" && c.Label == "auto") {
 		if !validLAN19(c.Resource) || !validLAN19(c.Label) || c.Label == c.Resource {
 			return nil, errHostInput
 		}
@@ -112,6 +112,27 @@ func (s *hostService) dial19(ctx context.Context, r hostContact, p accessPair, k
 	route := "relay"
 	var sock net.Conn
 	var ch ssh.Channel
+	if dial == nil && a.local == "auto" {
+		for i := 0; i < 3; i++ {
+			stream, link, path, err := p.auto20(ctx, kind, extra)
+			if err == nil {
+				s.access.routes.Store(r.Name, path19{r.binding(), path, time.Since(start).Milliseconds(), timestamp()})
+				return stream, link, path, nil
+			}
+			if err != errRemoteOffline && err != errAutoUnavailable {
+				return nil, nil, "", err
+			}
+			if err != errRemoteOffline {
+				break
+			}
+			select {
+			case <-time.After(1200 * time.Millisecond):
+			case <-ctx.Done():
+				return nil, nil, "", ctx.Err()
+			}
+		}
+		a = route19{}
+	}
 	if dial != nil {
 		sock, _ = dial(ctx, p, extra)
 	} else if a.local != "" {
@@ -153,7 +174,7 @@ func (s *hostService) listen19(ctx context.Context, g accessGrant) {
 		return
 	}
 	a := s.route19(r)
-	if a.local == "" {
+	if a.local == "" || a.local == "auto" {
 		return
 	}
 	p, e := makeAccessPair(s, r, true)

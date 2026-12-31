@@ -34,6 +34,20 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 	if x == nil || x.binding != c.Binding || x.peer != r.Name || x.ctx.Err() != nil {
 		return nil, errRemoteOffline
 	}
+	if c.Op == "access-park20" {
+		x.ioMu.Lock()
+		defer x.ioMu.Unlock()
+		if x.kind != "terminal19" || x.stream == nil {
+			return nil, errRemoteDenied
+		}
+		x.conn.SetDeadline(time.Now().Add(5 * time.Second))
+		ok, err := x.stream.SendRequest("park20", true, nil)
+		x.cancel()
+		if err != nil || !ok {
+			return nil, errRemoteDenied
+		}
+		return Obj{"parked": true}, nil
+	}
 	if c.Op == "access-close" {
 		if x.kind == "terminal19" {
 			x.ioMu.Lock()
@@ -117,6 +131,10 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	if !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
+	limit := maxAccessTime
+	if c.Scope == "tabs20" || c.Scope == "retab20" {
+		limit = 8 * time.Hour
+	}
 	kind := termChannel
 	var extra []byte
 	f := accessFile{Name: c.Label, Size: c.After, Hash: c.Resource}
@@ -126,9 +144,11 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 		}
 		extra, _ = json.Marshal(f)
 		kind = fileChannel
-	} else if c.Scope == "terminal19" || c.Scope == "resume19" {
+	} else if c.Scope == "terminal19" || c.Scope == "tabs20" || c.Scope == "retab20" || c.Scope == "resume19" {
 		kind = term19
-		if c.Scope == "resume19" {
+		if c.Scope == "tabs20" {
+			extra = []byte("T" + random(32))
+		} else if c.Scope == "resume19" || c.Scope == "retab20" {
 			if !digestLink(c.Ref) {
 				return nil, errHostInput
 			}
@@ -158,7 +178,7 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 		s.access.mu.Unlock()
 		return nil, errHostQuota
 	}
-	ctx, cancel := context.WithTimeout(parent, maxAccessTime)
+	ctx, cancel := context.WithTimeout(parent, limit)
 	x := &accessClient{peer: r.Name, binding: r.binding(), id: random(24), kind: c.Scope, file: f, ctx: ctx, cancel: cancel, output: make(chan []byte, 8)}
 	x.touched.Store(timestamp())
 	s.access.clients[x.id] = x
@@ -224,7 +244,7 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 		}()
 	}
 	started = true
-	v := Obj{"id": x.id, "scope": x.kind, "route": route, "limit": int(maxAccessTime.Seconds())}
+	v := Obj{"id": x.id, "scope": x.kind, "route": route, "limit": int(limit.Seconds())}
 	if kind == term19 {
 		v["ticket"] = string(extra[1:])
 	}

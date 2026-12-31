@@ -24,11 +24,12 @@ const accessVersion = "agent-link-access-1"
 const maxAccessTime = 15 * time.Minute
 
 var (
-	errRemoteOffline = errors.New("remote_unavailable")
-	errRemoteDenied  = errors.New("remote_not_allowed")
-	errRemoteLogin   = errors.New("local_ssh_not_ready")
-	errTransfer      = errors.New("file_not_confirmed")
-	noncePattern     = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+	errRemoteOffline   = errors.New("remote_unavailable")
+	errAutoUnavailable = errors.New("auto_disabled")
+	errRemoteDenied    = errors.New("remote_not_allowed")
+	errRemoteLogin     = errors.New("local_ssh_not_ready")
+	errTransfer        = errors.New("file_not_confirmed")
+	noncePattern       = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 )
 
 type accessPair struct {
@@ -171,6 +172,9 @@ func (p accessPair) openSocket19(sock net.Conn, cfg *ssh.ClientConfig, kind stri
 	if e != nil {
 		sock.Close()
 		var reason *ssh.OpenChannelError
+		if kind == upgrade20 && errors.As(e, &reason) && reason.Message == "disabled" {
+			return nil, nil, errAutoUnavailable
+		}
 		if errors.As(e, &reason) && reason.Message == "login" {
 			return nil, nil, errRemoteLogin
 		}
@@ -217,6 +221,12 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 		return errRemoteDenied
 	}
 	switch ch.ChannelType() {
+	case desk20:
+		return s.serveDesktop20(ctx, grant, ch, valid)
+	case files20:
+		return s.serveFiles20(ctx, grant, ch, valid)
+	case upgrade20:
+		return s.acceptUpgrade20(ctx, p, grant, sock, ch, valid)
 	case channel19:
 		return s.receive19(ctx, ch, grant, valid)
 	case term19:

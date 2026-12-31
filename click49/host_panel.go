@@ -26,9 +26,9 @@ func panelAllowed(c hostCall) bool {
 		return false
 	}
 	switch c.Op {
-	case "panel", "grants", "stop", "sync", "pair", "revoke", "cancel":
+	case "discover20", "panel", "grants", "stop", "sync", "pair", "revoke", "cancel":
 		return true
-	case "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close", "rename", "seen", "disconnect", "accept", "reject", "block", "unblock", "allow":
+	case "access-desktop20", "access-park20", "access-files20", "access-route", "access-extra", "access-grant", "access-revoke", "access-info", "access-open", "access-io", "access-close", "rename", "seen", "disconnect", "accept", "reject", "block", "unblock", "allow":
 		return digestLink(c.Binding)
 	case "post":
 		return digestLink(c.Binding) && attemptPattern.MatchString(c.Ref) && c.Packet != nil && c.Packet.Kind == "text"

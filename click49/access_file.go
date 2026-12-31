@@ -52,7 +52,7 @@ func (s *hostService) recentFiles(c hostContact) []Obj {
 			continue
 		}
 		var f accessFile
-		if json.Unmarshal([]byte(text), &f) == nil && f.valid() {
+		if json.Unmarshal([]byte(text), &f) == nil && name20(f.Name) && digestLink(f.Hash) && f.Size >= 0 && f.Size <= max20 {
 			result = append(result, Obj{"file": f, "at": at, "folder": id})
 		}
 	}
