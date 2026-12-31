@@ -18,12 +18,12 @@ func validScope19(scope string) bool {
 	}
 	seen := map[string]bool{}
 	for _, key := range strings.Split(scope, "+") {
-		if seen[key] || (key != "files" && key != "terminal" && key != "clip" && key != "large" && key != "desktop" && key != "tree" && key != "manage" && key != "tabs" && key != "share") {
+		if seen[key] || (key != "folders" && key != "files" && key != "terminal" && key != "clip" && key != "large" && key != "desktop" && key != "tree" && key != "manage" && key != "tabs" && key != "share") {
 			return false
 		}
 		seen[key] = true
 	}
-	return (!seen["manage"] || seen["tree"]) && (!seen["tree"] || seen["share"]) && (!seen["tabs"] || seen["terminal"]) && (!seen["large"] || seen["files"] || seen["share"])
+	return (!seen["folders"] || seen["files"] && seen["large"]) && (!seen["manage"] || seen["tree"]) && (!seen["tree"] || seen["share"]) && (!seen["tabs"] || seen["terminal"]) && (!seen["large"] || seen["files"] || seen["share"])
 }
 
 type route19 struct{ local, remote string }
@@ -120,7 +120,7 @@ func (s *hostService) dial19(ctx context.Context, r hostContact, p accessPair, k
 	var sock net.Conn
 	var ch ssh.Channel
 	meter := s.meter21(r)
-	if a.local == "auto" && meter.wait() > 0 && kind != ping21 {
+	if a.local == "auto" && meter.wait() > 0 && kind != ping21 && meter.relayHealthy22() {
 		a = route19{}
 	}
 	auto := dial == nil && a.local == "auto"

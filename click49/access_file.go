@@ -51,9 +51,15 @@ func (s *hostService) recentFiles(c hostContact) []Obj {
 		if e != nil {
 			continue
 		}
-		var f accessFile
+		var f struct {
+			accessFile
+			Path string `json:"path"`
+		}
 		if json.Unmarshal([]byte(text), &f) == nil && name20(f.Name) && digestLink(f.Hash) && f.Size >= 0 && f.Size <= max20 {
-			result = append(result, Obj{"file": f, "at": at, "folder": id})
+			if f.Path != "" {
+				id = f.Path
+			}
+			result = append(result, Obj{"file": f.accessFile, "at": at, "folder": id})
 		}
 	}
 	return result

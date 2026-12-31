@@ -57,10 +57,17 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
   const bar=$("tabs20");bar.replaceChildren();bar.hidden=!x?.tab;
   if(!x?.tab)return;
   for(const t of tabsFor(x.r)){
-   const n=button("终端 "+t.number,()=>swap20(t),"");
+   const n=button(t.label||"终端 "+t.number,()=>swap20(t),"");
    n.setAttribute("aria-pressed",String(t===x.tab));bar.append(n);
   }
   if(tabsFor(x.r).length<4)bar.append(button("＋ 新终端",()=>swap20({}),""));
+  bar.append(button("命名",()=>{
+   const [box,input]=field("工作区名称","如 发布检查",x.tab.label||"",28);
+   modal("终端工作区",box,par("挂起时与本机恢复凭据一起加密保存。不要在名称中填写命令或口令。"),button("保存",()=>{
+    const label=input.value.trim();if(label&&!/^[a-zA-Z0-9一-龥 _-]+$/.test(label))return say("请使用汉字、字母、数字、短横线或下划线");
+    if(live===x){x.tab.label=label;paintTabs(x)}dialog.close()
+   },"primary"));input.focus()
+  },""));
   bar.append(button("挂起",()=>swap20(null),""));
  }
  async function swap20(next){
@@ -70,7 +77,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
   const screen=x.term.buffer.active,rows=[];
   for(let i=Math.max(0,screen.length-180);i<screen.length;i++)rows.push(screen.getLine(i)?.translateToString(true)||"");
   x.tab.history=rows.join("\r\n").trimEnd().replace(/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f]/g,"");
-  try{x.tab.key=(await send(x.r,"park20",{id:x.id})).id}
+  try{x.tab.key=(await send(x.r,"park20",{id:x.id,label:x.tab.label||""})).id}
   catch{end(x,"挂起失败，请重新打开终端并确认状态。");return}
   if(live!==x)return;
   x.id="";leave();
@@ -85,10 +92,10 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    const saved=await send(r,"parked21",{scope:"list"});
    if(!same(r)||seq!==epoch||live)return;
    const mem=tabsFor(r);
-   const list=saved.items.map(v=>Object.assign(mem.find(t=>t.ticket===v.ticket)||{number:++serial20},{ticket:v.ticket,key:v.id,stop:v.until*1000}));
+   const list=saved.items.map(v=>Object.assign(mem.find(t=>t.ticket===v.ticket)||{number:++serial20},{ticket:v.ticket,key:v.id,label:v.label,stop:v.until*1000}));
    sessions20.set(r.binding,list);
    modal("多标签终端",par("离开前先挂起，重开客户端后可在这里恢复。最多 4 个标签，最长 8 小时。对端服务须保持运行，撤销授权即停止。"),
-    ...list.map(t=>group(button("恢复终端 "+t.number,()=>{if(same(r)){dialog.close();terminal(t)}}),par("截至 "+fmt(t.stop/1000)),button("忘记标签",async()=>{
+    ...list.map(t=>group(button(t.label?"恢复 · "+t.label:"恢复终端 "+t.number,()=>{if(same(r)){dialog.close();terminal(t)}}),par("截至 "+fmt(t.stop/1000)),button("忘记标签",async()=>{
      await send(r,"parked21",{scope:"forget",id:t.key});
      sessions20.set(r.binding,tabsFor(r).filter(v=>v!==t));
      if(same(r)){dialog.close();say("已忘记标签。要终止对端进程，请在对端撤销授权。")}
@@ -234,14 +241,16 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
   const panes=[];
   const alive=()=>ok()&&wrap.isConnected;
   const queue=[],queueText=make("small","jobs21"),stats=make("div","probe21");
-  let total=0,drag=null,readers=0;
+  let total=0,drag=null,readers=0,skipped=0,versions=0;
   function pick(p,f){
    if(running)return;
+   if(readers&&p.pending)return;
+   if(queue.some(x=>x.mode)){note.textContent="请先完成或清空目录同步";return}
    const key=JSON.stringify([p.local,p.dir,f.name]);
    const pos=queue.findIndex(x=>x.key===key);
    if(pos>=0){queue.splice(pos,1)}
    else queue.push({p,f,key,dir:p.dir,offset:0,hash:""});
-   total=queue.length;sync();
+   total=queue.length;skipped=versions=0;sync();
   }
   function sync(){
    chosen=queue[0]||null;go.hidden=!chosen;go.disabled=!chosen;
@@ -255,8 +264,8 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    const {f,p,offset}=chosen;state.textContent=f.name;state.title=f.name;
    bar.value=f.size?Math.floor(offset*1000/f.size)/10:0;
    route.textContent=p.local?"本机  →  "+title(r):title(r)+"  →  本机";
-   go.textContent=queue.length>1?"开始队列 · "+queue.length:p.local?"发送到对方 →":"← 下载到本机";
-   note.textContent=unit(f.size)+"　·　"+(chosen.dir||"共享根目录")+"　·　自动查找断点";
+   go.textContent=chosen.mode?"确认同步 · "+queue.length:queue.length>1?"开始队列 · "+queue.length:p.local?"发送到对方 →":"← 下载到本机";
+   note.textContent=chosen.mode?chosen.dir+" · 同名变化存入 .versions，不覆盖、不删除":unit(f.size)+"　·　"+(chosen.dir||"共享根目录")+"　·　自动查找断点";
   }
   async function run(){
    if(!chosen||running||!alive())return;
@@ -270,7 +279,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
     while(alive()&&!paused){
      note.textContent=(p.local?"正在发送":"正在下载")+"　"+unit(x.offset)+" / "+unit(f.size)+"　·　分段校验中";
      let v;
-     try{v=await send(r,"files20",{scope:p.local?"put":"get",label:f.name,after:f.size,resource:x.hash,capability:x.dir})}
+     try{v=await send(r,"files20",{scope:p.local?"put":"get",label:f.name,after:f.size,resource:x.hash,capability:x.dir,request_id:x.mode||""})}
      catch(e){
       if(!["remote_unavailable","send_unconfirmed_check_receive_first","Failed to fetch"].includes(e.message)||++fail>3)throw e;
       note.textContent="连接中断，正在重新连接 "+fail+" / 3";await new Promise(done=>setTimeout(done,1500*fail));continue;
@@ -279,8 +288,9 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
      fail=0;route.textContent=path20(v.route)+"  /  "+(p.local?"本机  →  "+title(r):title(r)+"  →  本机");
      x.hash=v.sha256;x.offset=v.offset;bar.value=v.done?100:Math.floor(x.offset*1000/f.size)/10;
      if(v.done){
+      if(v.skipped)skipped++;if(v.changed&&!v.skipped)versions++;
       note.textContent="已保存 · "+unit(f.size)+" · SHA-256 一致"+(p.local?"":" · 返回接收记录查看路径");
-      state.title=f.name+"  SHA-256 "+v.sha256;queue.shift();sync();advance=queue.length>0&&!paused;if(!queue.length){state.textContent=f.name;route.textContent=path20(v.route)+" · "+total+" 项已完成";bar.value=100;note.textContent="已保存 · "+unit(f.size)+" · SHA-256 一致"}return;
+      state.title=f.name+"  SHA-256 "+v.sha256;queue.shift();sync();advance=queue.length>0&&!paused;if(!queue.length){state.textContent=f.name;route.textContent=path20(v.route)+" · "+total+" 项已完成";bar.value=100;note.textContent=x.mode?"同步完成 · "+(total-skipped)+" 项写入，"+skipped+" 项未变，"+versions+" 项另存版本":"已保存 · "+unit(f.size)+" · SHA-256 一致"}return;
      }
      await new Promise(done=>setTimeout(done,1200));
     }
@@ -329,11 +339,43 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
     edit.hidden=false;
     edit.replaceChildren(make("b","",f.name),group(button("重命名",()=>change("rename",f)),...(data.tree?[button("移动",()=>change("move",f))]:[]),button("回收",()=>change("trash",f),"danger"),button("取消",()=>edit.hidden=true)));
    }
+   async function scan(){
+    if(readers||running||!p.dir||p.bin)return;
+    if(queue.length){note.textContent="请先完成或清空当前队列";return}
+    const pending=[],dirs=[p.dir],seen=new Set();
+    readers++;let bytes=0;running=true;go.hidden=true;
+    try{
+     for(let i=0;i<dirs.length;i++){
+      const folder=dirs[i];let found=false;
+      for(let page=0;page<5;page++){
+       if(!alive())return;
+       state.textContent="正在核对  "+folder;note.textContent="读取可共享项目，不含隐藏文件、链接和回收站";
+       const v=await request("list",{capability:folder,count:page});
+       if(!v.tree)throw Error();
+       for(const f of v.items){
+        const full=folder+"/"+f.name;
+        if(seen.has(full)||seen.size>=200)throw Error();
+        seen.add(full);found=true;
+        if(f.folder)dirs.push(full);
+        else{bytes+=f.size;pending.push({p,f,key:JSON.stringify([local,folder,f.name]),dir:folder,mode:"sync22",offset:0,hash:""})}
+       }
+       if(!v.more)break;
+       if(page===4)throw Error()
+      }
+      if(!found)pending.push({p,f:{name:"Empty folder",size:0},key:JSON.stringify([local,folder,null]),dir:folder,mode:"empty22",offset:0,hash:""});
+     }
+     if(!alive()||pending.length>200||bytes>4*1024**3)throw Error();
+     queue.push(...pending);total=queue.length;skipped=versions=0;sync();
+     state.textContent=p.dir+"  ·  "+dirs.length+" 个目录　"+unit(bytes);
+     note.textContent="仅同步可见普通文件与空目录。变化另存版本，不覆盖、不删除";
+    }catch{state.textContent="目录未加入队列";note.textContent="请检查连接与权限。每批最多 200 项、4 GiB，目录最多 12 层。"}
+    finally{readers--;running=false}
+   }
    function draw(){
     if(!data)return;body.replaceChildren();
     const list=data.items.filter(f=>f.name.toLowerCase().includes(query.value.trim().toLowerCase())).sort((a,b)=>Number(b.folder)-Number(a.folder)||(sorting===1?b.modified-a.modified:sorting===2?b.size-a.size:a.name.localeCompare(b.name,"zh",{numeric:true})));
     count.textContent=list.length+" 项";
-    body.onscroll=()=>{count.textContent=list.length+" 项"+(body.scrollTop+body.clientHeight<body.scrollHeight-1?" ↓":"")};
+    body.onscroll=()=>{count.textContent=list.length+" 项"+(body.scrollTop+body.clientHeight<body.scrollHeight-10?" ↓":"")};
     requestAnimationFrame(()=>body.onscroll());
     for(const f of list){
      const row=button("",()=>p.bin?options(f):f.folder?read([p.dir,f.name].filter(Boolean).join("/")):pick(p,f),"item20");
@@ -365,6 +407,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
      if(!local){stats.textContent=path20(v.route);stats.title="最近一次目录请求"}
      if(v.manage){if(!bin&&v.tree)actions.append(button("＋ 文件夹",()=>change("mkdir"),"link"));actions.append(button(bin?"退出回收站":"回收站",()=>read(dir,!bin,0),"link"))}
      else actions.append(make("span","","只读"));
+     if(dir&&!bin&&v.tree)actions.prepend(button("同步此目录",scan,"link"));
      if(p.page)actions.append(button("上一页",()=>read(dir,bin,p.page-1),"link"));
      if(v.more)actions.append(button("下一页",()=>read(dir,bin,p.page+1),"link"));
      if(!bin)actions.append(button("本页全选",()=>{for(const row of body.querySelectorAll('.item20[aria-pressed="false"]'))if(row.draggable)row.click()},"link"));
@@ -544,7 +587,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
   const ok=begin(r,"访问授权");
   try{
    const g=await send(r,"info");if(!ok())return;
-   const scopes={files:"接收文件",share:"读取专属共享目录",clip:"接收剪贴板文本",terminal:"远程终端",tabs:"持久终端",large:"分段传输",desktop:"远程桌面",tree:"浏览子目录",manage:"管理共享文件"};
+   const scopes={files:"接收文件",share:"读取专属共享目录",clip:"接收剪贴板文本",terminal:"远程终端",tabs:"持久终端",large:"分段传输",desktop:"远程桌面",tree:"浏览子目录",manage:"管理共享文件",folders:"接收目录同步"};
    const blocks=[make("h3","",title(r)+" → 本机"),par("只设置对方能在本机做什么。更改授权会断开当前访问。")];
    if(g.enabled){
     blocks.push(make("b","",scope19(g.scope)+"　·　"+(g.active?"使用中":g.ready?"等待连接":"正在连接中继")),par("有效至 "+fmt(g.until)),
@@ -561,6 +604,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
     if(keys.includes("share"))detail.append(par("仅共享你放入此设备专属目录的普通文件。"+(g.share?"":"授权后显示目录。")));
     if(keys.includes("clip"))detail.append(par("文本只进入待复制区，5 分钟后清除。"));
     if(keys.includes("tree"))detail.append(par("允许浏览专属目录下的普通子目录，需勾选读取权限。"));
+    if(keys.includes("folders"))detail.append(par("允许写入独立收件目录，需同时开启接收文件与分段传输。保留同名文件和旧版本。"));
     if(keys.includes("manage"))detail.append(par("允许在共享树内新建目录、移动、重命名和回收项目。请核对授权对象。"));
     if(keys.includes("tabs"))detail.append(par("需同时勾选远程终端。挂起时程序继续运行，最长 8 小时。"));
     if(keys.includes("large"))detail.append(par("配合接收文件或共享目录，允许分段收发单个最大 2 GiB 的文件。"));
@@ -579,6 +623,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    update();
    const apply=button(g.enabled?"更改授权":"设置授权",()=>{
     const keys=selected();if(!keys.length){alertAt($("error"),"请至少选择一项权限。");return}
+    if(keys.includes("folders")&&(!keys.includes("files")||!keys.includes("large")))return alertAt($("error"),"目录收件需要开启接收文件和分段传输。");
     if((keys.includes("tree")&&!keys.includes("share"))||(keys.includes("manage")&&!keys.includes("tree")))return alertAt($("error"),"请先选择读取专属共享目录与浏览子目录。");
     if(keys.includes("tabs")&&!keys.includes("terminal"))return alertAt($("error"),"请同时勾选远程终端。");
     if(keys.includes("large")&&!keys.includes("share")&&!keys.includes("files"))return alertAt($("error"),"请同时选择文件接收或共享。");

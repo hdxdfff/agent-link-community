@@ -404,7 +404,7 @@ function addHost(value=""){
  if(!self){say("请先连接本机后台。");return}
  const [box,input]=field("另一台主机的地址","粘贴对方提供的 @al_ 地址",value);
  const confirm=button("发送配对申请",async()=>{
-  const address=input.value.trim();
+  const address=input.value.trim().replace(/^link-pair:1:/,"");
   if(!address||address===self.address)throw Error("verify_peer_address");
   const r=await api("pair",{peer:address});
   dialog.close();$("filter").value="";
@@ -413,7 +413,9 @@ function addHost(value=""){
   if(peer)await choose(peer);
   say(r.state==="connected"?"配对已确认":"申请已发送，请在另一台主机上确认。");
  },"primary");
- modal("添加主机",par("将本机地址发给另一台电脑，或在下面输入对方地址。每台电脑只需配对一次。"),addressBlock(self.address),box,group(button("附近设备",nearby20),confirm));
+ const invite=button("复制邀请",()=>copy("link-pair:1:"+self.address,invite),"link");
+ const paste=button("粘贴邀请",async()=>{try{input.value=(await navigator.clipboard.readText()).trim().replace(/^link-pair:1:/,"");input.focus()}catch{input.focus();say("可使用 Ctrl + V 粘贴邀请")}},"link");
+ modal("添加主机",par("一方复制邀请，另一方粘贴并发送申请。首次核对双方指纹后，配对长期保留。"),addressBlock(self.address),group(invite,paste,button("附近设备",nearby20)),box,group(confirm));
  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)confirm.click()};input.focus();
 }
 async function action(op,r,extra={}) {
@@ -531,7 +533,7 @@ function newGrant(r) {
  modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
 }
 function scope19(s){
- return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输",tree:"子目录",manage:"管理文件"})[x]).filter(Boolean).join(" · ")||"仅消息";
+ return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输",tree:"子目录",manage:"管理文件",folders:"目录收件"})[x]).filter(Boolean).join(" · ")||"仅消息";
 }
 const probes19=new Map();
 function hub19(){

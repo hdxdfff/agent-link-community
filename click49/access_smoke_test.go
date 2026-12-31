@@ -367,6 +367,9 @@ func TestAccessPeer(t *testing.T) {
 				t.Fatal(e)
 			}
 			makeLarge20(t, s, g)
+			if os.Getenv("AL_WORKSPACE22") == "1" {
+				makeSync22(t, s, g)
+			}
 		}
 		response := token
 		if checkScreen20() {

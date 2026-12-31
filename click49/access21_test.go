@@ -197,6 +197,9 @@ func cross21(t *testing.T, ctx context.Context, s *hostService, c hostContact) {
 		t.Fatal("folder not restored")
 	}
 	t.Log("LINK21 remote folder create rename recycle restore verified")
+	if os.Getenv("AL_WORKSPACE22") == "1" {
+		readSync22(t, s, c, call)
+	}
 	v := call(hostCall{Op: "access-quality21", Scope: "test"})
 	if len(v["samples"].([]int64)) != 5 || !strings.Contains("direct relay ice", str(v, "route")) {
 		t.Fatal("probe")

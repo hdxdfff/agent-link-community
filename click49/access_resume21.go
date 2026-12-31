@@ -8,13 +8,15 @@ import (
 )
 
 type resume21 struct {
+	Label  string `json:"label,omitempty"`
 	Ticket string `json:"ticket"`
 	Until  int64  `json:"until"`
 	ID     string `json:"id"`
 }
 
-func ref21(t string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte("park21/"+t))) }
-func (s *hostService) remember21(x *accessClient) error {
+func ref21(t string) string                             { return fmt.Sprintf("%x", sha256.Sum256([]byte("park21/"+t))) }
+func (s *hostService) remember21(x *accessClient) error { return s.parkNamed22(x, "") }
+func (s *hostService) parkNamed22(x *accessClient, label string) error {
 	if !x.extended || !digestLink(x.ticket) || x.until <= timestamp() {
 		return errRemoteDenied
 	}
@@ -24,7 +26,7 @@ func (s *hostService) remember21(x *accessClient) error {
 		return errRemoteDenied
 	}
 	id := ref21(x.ticket)
-	raw, _ := json.Marshal(resume21{x.ticket, x.until, id})
+	raw, _ := json.Marshal(resume21{label, x.ticket, x.until, id})
 	body := s.sealLine(id, x.binding, x.peer, "out", "park21", string(raw))
 	return s.transaction(func(tx *sql.Tx) error {
 		if _, e := tx.Exec("DELETE FROM parked21 WHERE expires<=? OR (peer=? AND binding<>?)", timestamp(), x.peer, x.binding); e != nil {

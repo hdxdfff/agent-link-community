@@ -38,6 +38,9 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 		return nil, errRemoteOffline
 	}
 	if c.Op == "access-park20" {
+		if len(c.Label) > 120 || (c.Label != "" && !name20(c.Label)) {
+			return nil, errHostInput
+		}
 		x.ioMu.Lock()
 		defer x.ioMu.Unlock()
 		if !x.extended || x.kind != "terminal19" || x.stream == nil {
@@ -49,7 +52,7 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 		if err != nil || !ok {
 			return nil, errRemoteDenied
 		}
-		if err := s.remember21(x); err != nil {
+		if err := s.parkNamed22(x, c.Label); err != nil {
 			return nil, err
 		}
 		return Obj{"parked": true, "id": ref21(x.ticket), "until": x.until}, nil

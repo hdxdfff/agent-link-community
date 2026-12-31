@@ -23,6 +23,8 @@ const max20 = int64(2 << 30)
 const files20 = "transfer20@agentlink"
 
 type job20 struct {
+	Sync       bool `json:",omitempty"`
+	Empty      bool `json:",omitempty"`
 	Kind, Name string
 	Dir        string `json:",omitempty"`
 	Size       int64
@@ -85,6 +87,12 @@ func (s *hostService) source20(g accessGrant, q job20) (*os.File, string, error)
 	if q.Dir != "" && !g.has("tree") || checkedDir21(root, q.Dir) != nil {
 		return nil, "", errRemoteDenied
 	}
+	if q.Sync && (!q.validFolder22() || !g.has("tree") || !g.has("large")) {
+		return nil, "", errRemoteDenied
+	}
+	if q.Empty {
+		return nil, fmt.Sprintf("%x", sha256.Sum256(nil)), nil
+	}
 	source := filepath.Join(q.Dir, q.Name)
 	st, e := root.Lstat(source)
 	if e != nil || !st.Mode().IsRegular() || st.Size() != q.Size {
@@ -125,6 +133,8 @@ type fileMemo20 struct {
 	hash string
 }
 type answer20 struct {
+	Skipped     bool `json:"skipped,omitempty"`
+	Changed     bool `json:"changed,omitempty"`
 	transferred int64
 	Offset      int64  `json:"offset"`
 	Hash        string `json:"sha256"`
@@ -155,8 +165,10 @@ func sendRange20(f *os.File, ch io.ReadWriter, q job20, valid func() bool) (answ
 		return result, errTransfer
 	}
 	length := min(block20, q.Size-offset)
-	if _, e := io.CopyN(ch, io.NewSectionReader(f, offset, length), length); e != nil {
-		return result, errTransfer
+	if length > 0 {
+		if _, e := io.CopyN(ch, io.NewSectionReader(f, offset, length), length); e != nil {
+			return result, errTransfer
+		}
 	}
 	if hear20(ch, &result) != nil || result.Hash != q.Hash || result.Offset != offset+length || !valid() {
 		return answer20{}, errTransfer
@@ -171,14 +183,34 @@ func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q j
 		return result, errTransfer
 	}
 	result.Hash = hash
-	key := fmt.Sprintf("%x", sha256.Sum256([]byte(binding+"/"+hash+"/"+q.Name)))
+	if !q.validFolder22() {
+		return result, errRemoteDenied
+	}
+	identity := binding + "/" + hash + "/" + q.Name
+	if q.Sync {
+		identity = fmt.Sprintf("%s/%t/%s", identity, q.Empty, q.Dir)
+		for _, changed := range []bool{false, true} {
+			folder := destination22(binding, q, hash, changed)
+			if s.completed20(folder, q, hash) && valid() {
+				result.Folder = folder
+				result.Skipped = true
+				result.Changed = changed
+				result.Offset = q.Size
+				if tell20(ch, q.Size) != nil {
+					return result, errTransfer
+				}
+				return result, tell20(ch, result)
+			}
+		}
+	}
+	key := fmt.Sprintf("%x", sha256.Sum256([]byte(identity)))
 	if _, busy := s.access.parts.LoadOrStore(key, true); busy {
 		return result, errHostConflict
 	}
 	defer s.access.parts.Delete(key)
 	// A retried final exchange may only acknowledge the existing delivery.
 	var dir string
-	if s.db.QueryRow("SELECT folder FROM finished20 WHERE id=? AND at>?", key, timestamp()-86400).Scan(&dir) == nil && s.completed20(dir, q, hash) && valid() {
+	if !q.Sync && s.db.QueryRow("SELECT folder FROM finished20 WHERE id=? AND at>?", key, timestamp()-86400).Scan(&dir) == nil && s.completed20(dir, q, hash) && valid() {
 		result.Offset = q.Size
 		result.Folder = dir
 		if tell20(ch, q.Size) != nil {
@@ -251,26 +283,41 @@ func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q j
 		if !valid() {
 			return result, errRemoteDenied
 		}
-		dir = random(12)
-		if root.Mkdir(dir, 0700) != nil {
+		id := random(12)
+		dir = id
+		if q.Sync {
+			dir, e = reserve22(root, binding, q, hash)
+			if e != nil {
+				return result, e
+			}
+			result.Changed = dir != destination22(binding, q, hash, false)
+		} else if root.Mkdir(dir, 0700) != nil {
 			return result, errTransfer
 		}
 		target := filepath.Join(dir, q.Name)
-		meta, _ := json.Marshal(accessFile{Name: q.Name, Hash: hash, Size: q.Size})
-		body := s.sealLine(dir, binding, peer, "in", "accessfile", string(meta))
+		meta, _ := json.Marshal(struct {
+			accessFile
+			Path string `json:"path,omitempty"`
+		}{accessFile{q.Name, q.Size, hash}, dir})
+		body := s.sealLine(id, binding, peer, "in", "accessfile", string(meta))
 		linked := false
 		e = s.transaction(func(tx *sql.Tx) error {
-			if _, err := tx.Exec("INSERT INTO received_files VALUES(?,?,?,?,?,?)", dir, peer, binding, timestamp(), q.Size, body); err != nil {
+			if _, err := tx.Exec("INSERT INTO received_files VALUES(?,?,?,?,?,?)", id, peer, binding, timestamp(), q.Size, body); err != nil {
 				return err
 			}
-			if _, err := tx.Exec("INSERT OR REPLACE INTO finished20 VALUES(?,?,?)", key, dir, timestamp()); err != nil {
-				return err
+			if !q.Sync {
+				if _, err := tx.Exec("INSERT OR REPLACE INTO finished20 VALUES(?,?,?)", key, dir, timestamp()); err != nil {
+					return err
+				}
 			}
 			if _, err := tx.Exec("DELETE FROM partial20 WHERE id=?", key); err != nil {
 				return err
 			}
-			if err := hostAudit(tx, "access.range.saved", peer, dir); err != nil {
+			if err := hostAudit(tx, "access.range.saved", peer, id); err != nil {
 				return err
+			}
+			if q.Empty {
+				return nil
 			}
 			if err := root.Link(stage, target); err != nil {
 				return err
@@ -282,7 +329,9 @@ func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q j
 			if linked {
 				root.Remove(target)
 			}
-			root.Remove(dir)
+			if !q.Sync {
+				root.Remove(dir)
+			}
 			return result, e
 		}
 		root.Remove(stage)
@@ -321,7 +370,7 @@ func (s *hostService) clean20() {
 func (s *hostService) serveFiles20(ctx context.Context, g accessGrant, ch ssh.NewChannel, valid func() bool) error {
 	var q job20
 	deny := func() error { ch.Reject(ssh.Prohibited, "denied"); return errRemoteDenied }
-	if strictHostJSON(ch.ExtraData(), &q) != nil || !valid() {
+	if strictHostJSON(ch.ExtraData(), &q) != nil || !q.validFolder22() || !valid() {
 		return deny()
 	}
 	var in *os.File
@@ -336,9 +385,11 @@ func (s *hostService) serveFiles20(ctx context.Context, g accessGrant, ch ssh.Ne
 		if err != nil {
 			return deny()
 		}
-		defer in.Close()
+		if in != nil {
+			defer in.Close()
+		}
 	case "put":
-		if !g.files() || !g.has("large") || !name20(q.Name) || !digestLink(q.Hash) || q.Size < 0 || q.Size > max20 {
+		if q.Sync && !g.has("folders") || !g.files() || !g.has("large") || !name20(q.Name) || !digestLink(q.Hash) || q.Size < 0 || q.Size > max20 {
 			return deny()
 		}
 	default:
@@ -390,7 +441,10 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	if !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
-	q := job20{Kind: c.Scope, Name: c.Label, Size: c.After, Hash: c.Resource, Dir: c.Capability}
+	q := job20{Kind: c.Scope, Name: c.Label, Size: c.After, Hash: c.Resource, Dir: c.Capability, Sync: c.Ref == "sync22" || c.Ref == "empty22", Empty: c.Ref == "empty22"}
+	if !q.validFolder22() {
+		return nil, errHostInput
+	}
 	var src *os.File
 	var e error
 	switch q.Kind {
@@ -403,7 +457,9 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 		if e != nil {
 			return nil, e
 		}
-		defer src.Close()
+		if src != nil {
+			defer src.Close()
+		}
 	case "get":
 		if !safePath21(q.Dir) || !name20(q.Name) || q.Size < 0 || q.Size > max20 {
 			return nil, errHostInput
@@ -463,7 +519,7 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	if count > 0 {
 		s.meter21(r).transfer(count, q.Kind == "put", time.Since(start))
 	}
-	return Obj{"offset": result.Offset, "sha256": result.Hash, "route": path, "done": result.Offset == q.Size, "folder": result.Folder}, nil
+	return Obj{"skipped": result.Skipped, "changed": result.Changed, "offset": result.Offset, "sha256": result.Hash, "route": path, "done": result.Offset == q.Size, "folder": result.Folder}, nil
 }
 
 func (s *hostService) completed20(dir string, q job20, h string) bool {
@@ -472,6 +528,14 @@ func (s *hostService) completed20(dir string, q job20, h string) bool {
 		return false
 	}
 	defer root.Close()
+	if q.Sync {
+		if folder22(root, dir, false) != nil {
+			return false
+		}
+		if q.Empty {
+			return true
+		}
+	}
 	n := filepath.Join(dir, q.Name)
 	st, e := root.Lstat(n)
 	if e != nil || !st.Mode().IsRegular() || st.Size() != q.Size {

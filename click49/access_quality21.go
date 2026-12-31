@@ -12,6 +12,8 @@ import (
 const ping21 = "quality21@agentlink"
 
 type metrics21 struct {
+	streak                              int
+	failureAt22                         int64
 	mu                                  sync.Mutex
 	opened, failed, relay, direct       int
 	probes                              []int64
@@ -30,18 +32,22 @@ func (m *metrics21) finished(path string, auto, ok bool) {
 	defer m.mu.Unlock()
 	if !ok {
 		m.failed++
+		m.failureAt22 = timestamp()
 		return
 	}
 	m.opened++
+	m.failureAt22 = 0
 	m.route = path
 	m.at = timestamp()
 	if path == "relay" {
 		m.relay++
 		if auto {
-			m.cooldown = m.at + 90
+			m.streak = min(4, m.streak+1)
+			m.cooldown = m.at + (30 << (m.streak - 1))
 		}
 	} else {
 		m.direct++
+		m.streak = 0
 		m.cooldown = 0
 	}
 }
@@ -151,4 +157,10 @@ func (s *hostService) quality21(ctx context.Context, c hostCall, r hostContact) 
 	result["setup"] = setup
 	result["route"] = path
 	return result, nil
+}
+
+func (m *metrics21) relayHealthy22() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.route == "relay" && m.failureAt22 < m.at
 }
