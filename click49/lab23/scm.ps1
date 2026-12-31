@@ -52,9 +52,22 @@ try {
    foreach($i in 1,2){
      $ctl=Get-Service $n
      $ctl.Start()
-     try{$ctl.WaitForStatus('Running',[TimeSpan]::FromSeconds(45))}
-     catch{Get-CimInstance Win32_Service -Filter "Name='LinkWorkspaceHost'" | Select-Object State,ExitCode,ServiceSpecificExitCode;throw}
-     if((Get-Service $n).Status -ne 'Running'){throw 'Not running'}
+     for($attempt=0;$attempt -lt 12;$attempt++){
+       Start-Sleep -Seconds 3
+       $ctl.Refresh()
+       $info=Get-CimInstance Win32_Service -Filter "Name='LinkWorkspaceHost'"
+       Write-Host "LINK23 SCM $($info.State) exit $($info.ExitCode) detail $($info.ServiceSpecificExitCode) pid $($info.ProcessId)"
+       if($ctl.Status -eq 'Running'){break}
+       if($ctl.Status -eq 'Stopped'){break}
+     }
+     if((Get-Service $n).Status -ne 'Running'){
+       & sc.exe query $n
+       Write-Host "LINK23 service stage"
+       foreach($tag in 'entry','recognized','execute','ordinary','profile','db','listen','ready'){
+         if(Test-Path "$profilePath\test-$tag"){Write-Host "LINK23 stage $tag"}
+       }
+       throw 'Not running'
+     }
      Invoke-LabClient status
      if($first -ne (Get-FileHash -LiteralPath $identity).Hash){throw 'Identity changed'}
      Write-Host "LINK23 SCM cycle $i authenticated status under original account"
