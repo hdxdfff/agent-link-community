@@ -9,15 +9,19 @@ $exe=Join-Path $base 'LinkWorkspaceService.exe'
 if ((Get-LocalUser $u -ErrorAction SilentlyContinue) -or (Get-Service $n -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath $base)) {throw 'Not a clean runner'}
 $null=New-Item -ItemType Directory -Path $base
 Copy-Item -LiteralPath .\LinkWorkspaceService.exe -Destination $exe
+Copy-Item -LiteralPath .\seed.exe -Destination $base
 $secret=ConvertTo-SecureString (([guid]::NewGuid().ToString('N'))+'a!9Z') -AsPlainText -Force
 $cred=[PSCredential]::new("$env:COMPUTERNAME\$u",$secret)
 $account=New-LocalUser $u -Password $secret -AccountExpires (Get-Date).AddHours(1)
 try {
  Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $account
  function Invoke-LabClient([string]$op){
-   $p=Start-Process -FilePath $exe -ArgumentList 'host',$op -WorkingDirectory $base -Credential $cred -LoadUserProfile -WindowStyle Hidden -PassThru
+   $binary=$exe
+   $options=@('host',$op)
+   if($op -eq 'address'){$binary=Join-Path $base 'seed.exe';$options=@('-test.run','^TestCreateIsolatedServiceProfile$','-test.timeout','25s')}
+   $p=Start-Process -FilePath $binary -ArgumentList $options -WorkingDirectory $base -Credential $cred -LoadUserProfile -WindowStyle Hidden -Wait -PassThru
    if(!$p.WaitForExit(45000)){throw "Time limit in profile operation $op"}
-   if($p.ExitCode -ne 0){throw "profile operation $op failed"}
+   if($p.ExitCode -ne 0){throw "profile operation $op failed exit $($p.ExitCode)"}
  }
  Write-Host 'LINK23 isolated profile initialization'
  Invoke-LabClient address

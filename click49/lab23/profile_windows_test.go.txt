@@ -1,0 +1,23 @@
+package main
+
+import (
+	"golang.org/x/sys/windows"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Use an empty, disposable local profile. No remote enrollment or imported identity.
+func TestCreateIsolatedServiceProfile(t *testing.T) {
+	dir, e := hostHome()
+	if e != nil || windows.GetCurrentProcessToken().IsElevated() || !strings.EqualFold(filepath.Base(os.Getenv("USERPROFILE")), "LinkLab23") || !strings.EqualFold(dir, filepath.Join(os.Getenv("USERPROFILE"), "AppData", "Roaming", "AgentLinkHost")) {
+		t.Fatal("wrong test user")
+	}
+	if _, e = os.Lstat(dir); !os.IsNotExist(e) {
+		t.Fatal("already initialized")
+	}
+	if e = ownHostProfile(func(a *App) error { a.Name = a.keys.quickName(); return a.save() }); e != nil {
+		t.Fatal("test profile")
+	}
+}

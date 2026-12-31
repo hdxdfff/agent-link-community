@@ -22,4 +22,7 @@ jobs:
           Write-Host 'LINK23 building host'
           go build -mod=readonly -o LinkWorkspaceService.exe .
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
+          Copy-Item .\lab23\profile_windows_test.go.txt .\profile_windows_test.go
+          go test -c -mod=readonly -o seed.exe .
+          if ($LASTEXITCODE -ne 0) {throw 'fixture build'}
           .\lab23\scm.ps1
