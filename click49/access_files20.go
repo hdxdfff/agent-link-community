@@ -177,6 +177,9 @@ func sendRange20(f *os.File, ch io.ReadWriter, q job20, valid func() bool) (answ
 	return result, nil
 }
 func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q job20, valid func() bool) (answer20, error) {
+	return s.receiveTracked24(peer, binding, ch, q, valid, "")
+}
+func (s *hostService) receiveTracked24(peer, binding string, ch io.ReadWriter, q job20, valid func() bool, watch string) (answer20, error) {
 	var result answer20
 	hash, e := read20(ch)
 	if e != nil || !digestLink(hash) || q.Hash != "" && q.Hash != hash || q.Size < 0 || q.Size > max20 || !name20(q.Name) || !valid() {
@@ -302,6 +305,15 @@ func (s *hostService) receiveRange20(peer, binding string, ch io.ReadWriter, q j
 		body := s.sealLine(id, binding, peer, "in", "accessfile", string(meta))
 		linked := false
 		e = s.transaction(func(tx *sql.Tx) error {
+			if watch != "" {
+				res, err := tx.Exec("UPDATE watch23 SET received=received+1,conflicts=conflicts+? WHERE id=? AND peer=? AND binding=? AND state='running' AND until>?", result.Changed, watch, peer, binding, timestamp())
+				if err != nil {
+					return err
+				}
+				if n, _ := res.RowsAffected(); n != 1 {
+					return errRemoteDenied
+				}
+			}
 			if _, err := tx.Exec("INSERT INTO received_files VALUES(?,?,?,?,?,?)", id, peer, binding, timestamp(), q.Size, body); err != nil {
 				return err
 			}
@@ -510,7 +522,8 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	if q.Kind == "put" {
 		result, e = sendRange20(src, ch, q, valid)
 	} else {
-		result, e = s.receiveRange20(r.Name, c.Binding, ch, q, valid)
+		watch, _ := parent.Value(watchKey23{}).(string)
+		result, e = s.receiveTracked24(r.Name, c.Binding, ch, q, valid, watch)
 	}
 	if e != nil {
 		return nil, e

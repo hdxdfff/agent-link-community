@@ -204,6 +204,9 @@ func serveManaged21(parent context.Context, a *App, ready chan struct{}) error {
 	ctx, cancel := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	s.cancel = cancel
+	if e = s.recoverWatches24(); e != nil {
+		return e
+	}
 	if e = writePrivate(name, k); e != nil {
 		return e
 	}

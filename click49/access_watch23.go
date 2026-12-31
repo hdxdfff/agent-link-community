@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -22,7 +23,7 @@ func (s *hostService) watchValid23(ctx context.Context) bool {
 		return true
 	}
 	var found int
-	return s.db.QueryRow("SELECT 1 FROM watch23 WHERE id=? AND until>?", id, timestamp()).Scan(&found) == nil && found == 1
+	return s.db.QueryRow("SELECT 1 FROM watch23 WHERE id=? AND state='running' AND until>?", id, timestamp()).Scan(&found) == nil && found == 1
 }
 func (s *hostService) watchGet23(r hostContact) (w watch23, e error) {
 	var box []byte
@@ -44,12 +45,16 @@ func (s *hostService) watchCall23(r hostContact, c hostCall) (Obj, error) {
 		if errors.Is(e, sql.ErrNoRows) {
 			return Obj{"active": false}, nil
 		}
+		if errors.Is(e, errHostStore) && w.id != "" {
+			// Permit removal of unreadable subscriptions without revealing a path.
+			return Obj{"active": true, "id": w.id, "state": "invalid", "until": w.until}, nil
+		}
 		if e != nil {
 			return nil, e
 		}
 		return Obj{"active": true, "id": w.id, "directory": w.dir, "until": w.until, "last": w.last, "due": w.due, "state": w.state, "received": w.received, "conflicts": w.conflicts, "folder": root22(w.binding)}, nil
 	}
-	if c.Scope != "start" && c.Scope != "stop" {
+	if c.Scope != "start" && c.Scope != "stop" && c.Scope != "pause" && c.Scope != "resume" && c.Scope != "now" {
 		return nil, errHostInput
 	}
 	if c.Scope == "start" && (c.Capability == "" || !safePath21(c.Capability) || !s.recentAccess() || c.Minutes < 1 || c.Minutes > 525600) {
@@ -61,6 +66,9 @@ func (s *hostService) watchCall23(r hostContact, c hostCall) (Obj, error) {
 		live, e := activeContact(tx, hostTarget{name: r.Name})
 		if e != nil || live.binding() != c.Binding || live.RemovalPending {
 			return errHostPin
+		}
+		if c.Scope == "pause" || c.Scope == "resume" || c.Scope == "now" {
+			return s.changeWatch24(tx, r, c)
 		}
 		if c.Scope == "stop" {
 			res, err := tx.Exec("DELETE FROM watch23 WHERE peer=? AND binding=? AND id=?", r.Name, c.Binding, c.ID)
@@ -178,63 +186,145 @@ func (s *hostService) pull23(parent context.Context, r hostContact, w watch23) (
 	}
 	return
 }
-func (s *hostService) watchTick23(ctx context.Context) error {
-	if !s.recentAccess() {
-		return errRemoteOffline
+
+// Pause invalidates the running generation. A resumed subscription must
+// never make a previously cancelled context valid again.
+func (s *hostService) changeWatch24(tx *sql.Tx, r hostContact, c hostCall) error {
+	var state string
+	var box []byte
+	var due int64
+	now := timestamp()
+	if err := tx.QueryRow("SELECT state,box,due FROM watch23 WHERE peer=? AND binding=? AND id=? AND until>?", r.Name, c.Binding, c.ID, now).Scan(&state, &box, &due); err != nil {
+		return errHostConflict
 	}
-	var name, binding string
-	if e := s.db.QueryRow("SELECT peer,binding FROM watch23 WHERE until>? AND due<=? ORDER BY due LIMIT 1", timestamp(), timestamp()).Scan(&name, &binding); e != nil {
-		return e
-	}
-	r, e := s.accessCheck(hostTarget{name: name}, binding)
-	if e != nil {
-		return e
-	}
-	w, e := s.watchGet23(r)
-	if e != nil {
-		return e
-	}
-	if _, e = s.db.Exec("UPDATE watch23 SET state='running' WHERE id=?", w.id); e != nil {
-		return e
-	}
-	count, conflicts, problem := s.pull23(ctx, r, w)
-	state := "ok"
-	delay := int64(300)
-	last := w.last
-	if problem == nil {
-		last = timestamp()
-	} else {
-		state = "retry"
-		delay = 120
-		if errors.Is(problem, errHostQuota) {
-			state = "limit"
-			delay = 3600
+	id := c.ID
+	switch c.Scope {
+	case "pause":
+		if state == "paused" {
+			return errHostConflict
 		}
+		state = "paused"
+		// Older clients that check only due/until must also skip paused rows.
+		due = 1 << 62
+	case "resume":
+		if state != "paused" {
+			return errHostConflict
+		}
+		path, e := s.openLine(c.ID, c.Binding, r.Name, "in", "watch23", box)
+		if e != nil || path == "" || !safePath21(path) {
+			return errHostStore
+		}
+		id = random(16)
+		box = s.sealLine(id, c.Binding, r.Name, "in", "watch23", path)
+		state = "pending"
+		due = now
+	case "now":
+		if state == "running" || state == "pending" || state == "paused" || due <= now {
+			return errHostConflict
+		}
+		if state == "limit" {
+			return errHostQuota
+		}
+		state = "pending"
+		due = now
+	default:
+		return errHostInput
 	}
-	e = s.transaction(func(tx *sql.Tx) error {
-		res, e := tx.Exec("UPDATE watch23 SET state=?,last=?,due=?,received=received+?,conflicts=conflicts+? WHERE id=?", state, last, timestamp()+delay, count, conflicts, w.id)
+	if _, e := tx.Exec("UPDATE watch23 SET id=?,box=?,state=?,due=? WHERE id=?", id, box, state, due, c.ID); e != nil {
+		return e
+	}
+	return hostAudit(tx, "watch."+c.Scope, r.Name, id)
+}
+
+func (s *hostService) recoverWatches24() error {
+	return s.transaction(func(tx *sql.Tx) error {
+		now := timestamp()
+		if _, err := tx.Exec("INSERT INTO audit(at,op,peer,ref) SELECT ?,'watch.recover',peer,id FROM watch23 WHERE state='running' AND until>?", now, now); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE watch23 SET state='pending',due=? WHERE state='running' AND until>?", now, now)
+		return err
+	})
+}
+
+// One statement, one owner. Never block a second peer behind a damaged
+// row or an unavailable peer. Recover interrupted claims only at startup.
+func (s *hostService) claimWatch24(ctx context.Context) (w watch23, err error) {
+	now := timestamp()
+	err = s.db.QueryRowContext(ctx, `UPDATE watch23 SET state='running' WHERE id=(
+ SELECT id FROM watch23 WHERE until>? AND due<=? AND state NOT IN ('running','paused')
+ ORDER BY due,peer LIMIT 1) RETURNING peer,binding,id,until`, now, now).Scan(&w.peer, &w.binding, &w.id, &w.until)
+	return
+}
+func watchResult24(problem error) (string, int64) {
+	switch {
+	case problem == nil:
+		return "ok", 300
+	case errors.Is(problem, errHostQuota):
+		return "limit", 3600
+	case errors.Is(problem, errHostConflict):
+		return "busy", 30
+	case errors.Is(problem, errRemoteOffline):
+		return "offline", 120
+	case errors.Is(problem, errRemoteDenied), errors.Is(problem, errHostPin), errors.Is(problem, errHostDenied):
+		return "denied", 300
+	case errors.Is(problem, errHostStore):
+		return "invalid", 3600
+	default:
+		return "retry", 120
+	}
+}
+func (s *hostService) finishWatch24(w watch23, problem error) error {
+	state, delay := watchResult24(problem)
+	return s.transaction(func(tx *sql.Tx) error {
+		now := timestamp()
+		res, e := tx.Exec("UPDATE watch23 SET state=?,last=CASE WHEN ?='ok' THEN ? ELSE last END,due=? WHERE id=? AND state='running' AND until>?", state, state, now, now+delay, w.id, now)
 		if e != nil {
 			return e
 		}
 		if n, _ := res.RowsAffected(); n == 1 {
-			return hostAudit(tx, "watch."+state, r.Name, w.id)
+			return hostAudit(tx, "watch."+state, w.peer, w.id)
 		}
 		return nil
 	})
+}
+func (s *hostService) watchTick23(ctx context.Context) error {
+	if !s.recentAccess() {
+		return errRemoteOffline
+	}
+	job, e := s.claimWatch24(ctx)
 	if e != nil {
 		return e
+	}
+	r, problem := s.accessCheck(hostTarget{name: job.peer}, job.binding)
+	if problem == nil {
+		w, err := s.watchGet23(r)
+		if err != nil || w.id != job.id || w.state != "running" {
+			problem = errHostStore
+		} else {
+			_, _, problem = s.pull23(ctx, r, w)
+		}
+	}
+	if err := s.finishWatch24(job, problem); err != nil {
+		return err
 	}
 	return problem
 }
 func (s *hostService) watches23(ctx context.Context) {
-	tick := time.NewTicker(10 * time.Second)
-	defer tick.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-			_ = s.watchTick23(ctx)
-		}
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() {
+			tick := time.NewTicker(5 * time.Second)
+			defer tick.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+					_ = s.watchTick23(ctx)
+				}
+			}
+		})
 	}
+	wg.Wait()
 }

@@ -461,11 +461,26 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    const v=await send(r,"watch23",{scope:"status"});if(!ok())return;
    const back=button("返回双栏",manager20);
    if(v.active){
-    const detail={pending:"等待首次同步",running:"正在同步",ok:"已完成",retry:"暂未完成，自动重试中",limit:"达到目录或流量上限"};
-    modal("后台同步",make("b","filename",title(r)+"  /  "+v.directory),par(detail[v.state]||"请刷新状态"),
+    const change=(label,scope,style)=>button(label,async()=>{
+     await send(r,"watch23",{scope,id:v.id});if(!ok())return;
+     if(scope==="stop"){say("后台同步已停止");files()}else await watch23(r);
+    },style);
+    const stop=change("停止同步","stop","danger");
+    if(v.state==="invalid"){
+     modal("后台同步",par("无法读取已保存的目录。请停止同步，再重新选择共享目录。"),group(back,stop));return;
+    }
+    const detail={pending:"已排队",running:"正在同步",paused:"已暂停，已接收的文件仍在本机",ok:"已完成",retry:"连接中断，将自动重试",limit:"达到目录或流量上限",offline:"对方暂时离线",denied:"请核对配对状态和对方的共享授权",busy:"设备正在传输其他文件"};
+    const controls=[back,button("刷新状态",()=>watch23(r))];
+    if(v.state==="paused")controls.push(change("继续同步","resume","primary"));
+    else{
+      if(!["pending","running","limit"].includes(v.state)&&v.due>Date.now()/1000)controls.push(change("立即同步","now","primary"));
+      controls.push(change("暂停同步","pause"));
+    }
+    const next=["paused","pending","running"].includes(v.state)?"":v.due>=v.until?" · 有效期内无后续检查":v.due>Date.now()/1000?" · 下次检查 "+fmt(v.due):" · 等待检查";
+    modal("后台同步",make("b","filename",title(r)+"  /  "+v.directory),par((detail[v.state]||"请刷新状态")+next),
      par((v.last?"上次完成 "+fmt(v.last)+" · ":"")+"累计写入 "+v.received+" 项 · 另存 "+v.conflicts+" 个版本"),
      par("接收目录 "+v.folder+" · 冲突副本保存在 .versions 子目录。停止后保留本机已收文件。"),
-     par("最晚于 "+fmt(v.until)+" 停止"),group(back,button("刷新状态",()=>watch23(r)),button("停止同步",async()=>{await send(r,"watch23",{scope:"stop",id:v.id});say("后台同步已停止");files()},"danger")));return;
+     par("最晚于 "+fmt(v.until)+" 停止"),group(...controls,stop));return;
    }
    if(!dir){modal("后台同步",par("尚未开启。在对方的共享子目录中选择「后台同步」。"),back);return}
    const [row,minutes]=select("自动停止",{"1440":"1 天","10080":"7 天","43200":"30 天"});

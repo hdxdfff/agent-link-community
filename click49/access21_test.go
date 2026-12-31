@@ -201,10 +201,21 @@ func cross21(t *testing.T, ctx context.Context, s *hostService, c hostContact) {
 		readSync22(t, s, c, call)
 		if os.Getenv("AL_WORKSPACE23") == "1" {
 			call(hostCall{Op: "access-watch23", Scope: "start", Capability: "Journal/day", Minutes: 5})
+			before := call(hostCall{Op: "access-watch23", Scope: "status"})
+			call(hostCall{Op: "access-watch23", Scope: "pause", ID: str(before, "id")})
+			paused := call(hostCall{Op: "access-watch23", Scope: "status"})
+			if paused["state"] != "paused" {
+				t.Fatal("pause")
+			}
+			call(hostCall{Op: "access-watch23", Scope: "resume", ID: str(paused, "id")})
 			if err := s.watchTick23(ctx); err != nil {
 				t.Fatal("subscription pull", err)
 			}
 			info := call(hostCall{Op: "access-watch23", Scope: "status"})
+			if info["id"] == before["id"] || info["until"] != before["until"] {
+				t.Fatal("generation or expiry")
+			}
+			t.Log("LINK24 paused, resumed with fresh generation, original expiry and successful public pull")
 			if info["state"] != "ok" || info["received"] != 0 {
 				t.Fatal("repeat watch")
 			}
