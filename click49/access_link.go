@@ -155,6 +155,10 @@ func (p accessPair) open(ctx context.Context, url, kind string, extra []byte) (s
 	if e != nil {
 		return nil, nil, e
 	}
+	return p.openSocket19(sock, cfg, kind, extra)
+}
+func (p accessPair) openSocket19(sock net.Conn, cfg *ssh.ClientConfig, kind string, extra []byte) (ssh.Channel, net.Conn, error) {
+
 	sock.SetDeadline(time.Now().Add(35 * time.Second))
 	conn, ch, req, e := ssh.NewClientConn(sock, "host", cfg)
 	if e != nil {
@@ -213,6 +217,12 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 		return errRemoteDenied
 	}
 	switch ch.ChannelType() {
+	case channel19:
+		return s.receive19(ctx, ch, grant, valid)
+	case term19:
+		if grant.terminal() {
+			return s.lease19(ctx, ch, grant, valid)
+		}
 	case termChannel:
 		if grant.terminal() && len(ch.ExtraData()) == 0 {
 			return s.acceptTerminal(ctx, ch, grant, valid)

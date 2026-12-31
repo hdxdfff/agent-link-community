@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 )
 
 const accessSchema = `
+CREATE TABLE IF NOT EXISTS routes19(peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,binding TEXT NOT NULL,localip TEXT NOT NULL,remoteip TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS remote_grants(
  peer TEXT PRIMARY KEY REFERENCES peers(name) ON DELETE CASCADE,
  binding TEXT NOT NULL,id TEXT UNIQUE NOT NULL,scope TEXT NOT NULL,until INTEGER NOT NULL,
@@ -29,9 +32,10 @@ type accessGrant struct {
 	account string
 }
 
-func (g accessGrant) terminal() bool { return g.scope == "terminal" || g.scope == "both" }
-func (g accessGrant) files() bool    { return g.scope == "files" || g.scope == "both" }
-func (g accessGrant) active() bool   { return (g.terminal() || g.files()) && g.until > timestamp() }
+func (g accessGrant) has(k string) bool { return strings.Contains("+"+g.scope+"+", "+"+k+"+") }
+func (g accessGrant) terminal() bool    { return g.has("terminal") || g.scope == "both" }
+func (g accessGrant) files() bool       { return g.has("files") || g.scope == "both" }
+func (g accessGrant) active() bool      { return validScope19(g.scope) && g.until > timestamp() }
 
 type accessServer struct {
 	grant         accessGrant
@@ -43,7 +47,11 @@ type accessState struct {
 	servers map[string]*accessServer
 	clients map[string]*accessClient
 	// Test fixtures can supply an isolated, fixed-account SSH and download location.
-	local *accessLocal
+	local  *accessLocal
+	routes sync.Map
+	clips  sync.Map
+	terms  sync.Map
+	locks  sync.Map
 }
 
 func accessRow(q hostQuery, name string) (g accessGrant, e error) {
@@ -83,8 +91,18 @@ func (s *hostService) authorizeAccess(c hostCall, t hostTarget, peer hostContact
 	grant := accessGrant{peer: peer.Name, binding: c.Binding, id: random(16), scope: c.Scope, until: timestamp() + int64(c.Minutes)*60}
 	remove := c.Op == "access-revoke"
 	if !remove {
-		if !s.recentAccess() || (!grant.files() && !grant.terminal()) || c.Minutes < 1 || c.Minutes > 365*1440 {
+		if !s.recentAccess() || !validScope19(c.Scope) || c.Minutes < 1 || c.Minutes > 365*1440 {
 			return nil, errHostDenied
+		}
+		if grant.has("share") {
+			if s.fileHome() == "" || os.MkdirAll(s.share19(grant), 0700) != nil {
+				return nil, errTransfer
+			}
+			root, e := s.root19(grant)
+			if e != nil {
+				return nil, e
+			}
+			root.Close()
 		}
 		if grant.terminal() {
 			local, e := s.accessLocal()
@@ -128,6 +146,7 @@ func (s *hostService) authorizeAccess(c hostCall, t hostTarget, peer hostContact
 		a.cancel()
 	}
 	s.access.mu.Unlock()
+	s.clear19(t.name)
 	s.trigger()
 	return Obj{"saved": true}, nil
 }
@@ -140,6 +159,10 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 		return nil, e
 	}
 	switch c.Op {
+	case "access-route":
+		return s.configure19(c, r)
+	case "access-extra":
+		return s.extra19(ctx, c, r)
 	case "access-grant", "access-revoke":
 		return s.authorizeAccess(c, t, r)
 	case "access-info":
@@ -163,6 +186,7 @@ func (s *hostService) accessCall(ctx context.Context, c hostCall, t hostTarget) 
 			}
 		}
 		v["files"] = s.recentFiles(r)
+		s.info19(r, g, v)
 		return v, nil
 	case "access-open", "access-io", "access-close":
 		return s.accessClientCall(ctx, c, r)
@@ -216,6 +240,7 @@ func (s *hostService) waitAccess(ctx context.Context, g accessGrant, a *accessSe
 func (s *hostService) manageAccess(ctx context.Context) {
 	var wg sync.WaitGroup
 	defer wg.Wait()
+	defer func() { s.access.terms.Range(func(_, v any) bool { v.(*lease19).cancel(); return true }) }()
 	tick := time.NewTicker(350 * time.Millisecond)
 	defer tick.Stop()
 	var next time.Time
@@ -270,7 +295,11 @@ func (s *hostService) manageAccess(ctx context.Context) {
 				s.access.servers[name] = a
 				wg.Go(func() {
 					defer cancel()
+					lanDone := make(chan struct{})
+					go func() { defer close(lanDone); s.listen19(child, g) }()
 					s.waitAccess(child, g, a)
+					cancel()
+					<-lanDone
 					s.access.mu.Lock()
 					delete(s.access.servers, name)
 					s.access.mu.Unlock()

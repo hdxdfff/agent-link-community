@@ -71,6 +71,31 @@ func (s *hostService) acceptFile(ctx context.Context, ch ssh.NewChannel, g acces
 		_ = ch.Reject(ssh.Prohibited, "file")
 		return errTransfer
 	}
+	stream, requests, e := ch.Accept()
+	if e != nil {
+		return e
+	}
+	defer stream.Close()
+	done := make(chan struct{})
+	go func() { ssh.DiscardRequests(requests); close(done) }()
+	if e = s.store19(ctx, g.peer, g.binding, f, stream, valid); e != nil {
+		return e
+	}
+	_, e = io.WriteString(stream, f.Hash)
+	if e == nil {
+		select {
+		case <-ctx.Done():
+		case <-done:
+		case <-time.After(6 * time.Second):
+		}
+	}
+	return e
+}
+
+func (s *hostService) store19(ctx context.Context, peer, binding string, f accessFile, stream io.Reader, valid func() bool) error {
+	if !f.valid() || !valid() || !s.spaceForFile(f.Size) {
+		return errTransfer
+	}
 	dir := s.fileHome()
 	if dir == "" || os.MkdirAll(dir, 0700) != nil {
 		return errTransfer
@@ -103,13 +128,6 @@ func (s *hostService) acceptFile(ctx context.Context, ch ssh.NewChannel, g acces
 		return errTransfer
 	}
 	defer out.Close()
-	stream, requests, e := ch.Accept()
-	if e != nil {
-		return e
-	}
-	defer stream.Close()
-	done := make(chan struct{})
-	go func() { ssh.DiscardRequests(requests); close(done) }()
 	hash := sha256.New()
 	n, e := io.Copy(io.MultiWriter(out, hash), io.LimitReader(stream, f.Size+1))
 	if e != nil || n != f.Size || hex.EncodeToString(hash.Sum(nil)) != f.Hash || out.Sync() != nil || out.Close() != nil {
@@ -120,14 +138,15 @@ func (s *hostService) acceptFile(ctx context.Context, ch ssh.NewChannel, g acces
 		s.gate.Unlock()
 		return errRemoteDenied
 	}
-	meta := s.sealLine(id, g.binding, g.peer, "in", "accessfile", string(ch.ExtraData()))
+	raw, _ := json.Marshal(f)
+	meta := s.sealLine(id, binding, peer, "in", "accessfile", string(raw))
 	// Link without replacement, so even an existing file planted in the
 	// destination is never overwritten. Remove the staging name before ACK.
 	e = s.transaction(func(tx *sql.Tx) error {
-		if _, e := tx.Exec("INSERT INTO received_files VALUES(?,?,?,?,?,?)", id, g.peer, g.binding, time.Now().Unix(), n, meta); e != nil {
+		if _, e := tx.Exec("INSERT INTO received_files VALUES(?,?,?,?,?,?)", id, peer, binding, time.Now().Unix(), n, meta); e != nil {
 			return e
 		}
-		if e := hostAudit(tx, "access.file.saved", g.peer, id); e != nil {
+		if e := hostAudit(tx, "access.file.saved", peer, id); e != nil {
 			return e
 		}
 		if e := folder.Link(".part", f.Name); e != nil {
@@ -140,13 +159,5 @@ func (s *hostService) acceptFile(ctx context.Context, ch ssh.NewChannel, g acces
 	if e != nil {
 		return errTransfer
 	}
-	_, e = io.WriteString(stream, f.Hash)
-	if e == nil {
-		select {
-		case <-ctx.Done():
-		case <-done:
-		case <-time.After(6 * time.Second):
-		}
-	}
-	return e
+	return nil
 }

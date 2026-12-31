@@ -112,10 +112,15 @@ ForceCommand /usr/bin/python3 -IB %[2]s/check.py
 }
 func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostContact) {
 	t.Helper()
+	resumable := os.Getenv("AL_WORKSPACE19") == "1"
+	scope := "terminal"
+	if resumable {
+		scope = "terminal19"
+	}
 	var v Obj
 	var e error
 	for i := 0; i < 8; i++ {
-		v, e = apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "terminal"})
+		v, e = apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: scope})
 		if e == nil {
 			break
 		}
@@ -128,7 +133,8 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 		t.Fatal(e)
 	}
 	id := str(v, "id")
-	defer apiTest(ctx, b, d, hostCall{Op: "access-close", ID: id})
+	ticket := str(v, "ticket")
+	defer func() { apiTest(ctx, b, d, hostCall{Op: "access-close", ID: id}) }()
 	var text, send, want string
 	re := regexp.MustCompile("HELLO ([0-9a-f]{20})")
 	deadline := time.Now().Add(time.Minute)
@@ -157,6 +163,24 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 				}
 				want += " 101"
 				time.Sleep(250 * time.Millisecond)
+				if resumable {
+					if !digestLink(ticket) {
+						t.Fatal("no lease")
+					}
+					b.access.mu.Lock()
+					client := b.access.clients[id]
+					b.access.mu.Unlock()
+					client.conn.Close()
+					client.cancel()
+					time.Sleep(2400 * time.Millisecond)
+					v, e = apiTest(ctx, b, d, hostCall{Op: "access-open", Scope: "resume19", Ref: ticket})
+					if e != nil || str(v, "ticket") != ticket {
+						t.Fatal("session resume", e)
+					}
+					id = str(v, "id")
+					i = -1
+					t.Log("LINK19 transport interrupted and resumed prior to nonce answer")
+				}
 			}
 		} else if strings.Contains(text, want) {
 			t.Log("OpenSSH PTY challenge and window resize verified")
@@ -167,7 +191,11 @@ func challengePTY(t *testing.T, ctx context.Context, b *hostService, d hostConta
 }
 func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact) accessGrant {
 	loc := a.access.local
-	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: "both", Minutes: 6, Resource: loc.pin, Label: loc.account}); e != nil {
+	scope := "both"
+	if os.Getenv("AL_WORKSPACE19") == "1" {
+		scope = "files+terminal+share+clip"
+	}
+	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: scope, Minutes: 6, Resource: loc.pin, Label: loc.account}); e != nil {
 		t.Fatal(e)
 	}
 	g, e := accessRow(a.db, c.Name)
@@ -197,6 +225,7 @@ func TestAccessPeer(t *testing.T) {
 		t.SkipNow()
 	}
 	server := role == "ubuntu"
+	upgraded := os.Getenv("AL_WORKSPACE19") == "1"
 	if server != (runtime.GOOS == "linux") {
 		t.Fatal("wrong OS")
 	}
@@ -295,6 +324,11 @@ func TestAccessPeer(t *testing.T) {
 		restrictedPTY(t, s, c)
 		worker := runAccess(t, s)
 		g := grantTest(t, worker, s, c)
+		if upgraded {
+			if e := os.WriteFile(filepath.Join(s.share19(g), "reply.txt"), []byte("return "+token), 0600); e != nil {
+				t.Fatal(e)
+			}
+		}
 		send("Ubuntu " + token)
 		wait("saved", func() bool { return len(s.recentFiles(c)) > 0 })
 		file := s.recentFiles(c)[0]
@@ -305,6 +339,13 @@ func TestAccessPeer(t *testing.T) {
 		t.Logf("Ubuntu saved %d bytes SHA256 %x", len(b), sha256.Sum256(b))
 		if receive("Complete ") != token {
 			t.Fatal("missing client confirmation")
+		}
+		if upgraded {
+			info, e := apiTest(ctx, s, c, hostCall{Op: "access-info"})
+			if e != nil || str(info, "clip") != "copy "+token {
+				t.Fatal("clipboard delivery", e)
+			}
+			t.Log("LINK19 same peer clipboard received in preview only")
 		}
 		if _, e = apiTest(ctx, s, c, hostCall{Op: "access-revoke", ID: g.id}); e != nil || s.allowed(g) {
 			t.Fatal("failed to revoke")
@@ -318,12 +359,41 @@ func TestAccessPeer(t *testing.T) {
 			t.Fatal("wrong challenge")
 		}
 		t.Log("bidirectional encrypted messages verified")
+		if upgraded {
+			s.access.local = &accessLocal{folder: t.TempDir()}
+		}
 		client := runAccess(t, s)
 		challengePTY(t, client, s, c)
 		time.Sleep(6 * time.Second)
 		data := body(token)
 		digest := pushTestFile(t, client, s, c, "test.txt", data)
 		t.Logf("Windows received saved receipt %d bytes SHA256 %s", len(data), digest)
+		if upgraded {
+			call := func(q hostCall) Obj {
+				time.Sleep(2 * time.Second)
+				q.Op = "access-extra"
+				v, e := apiTest(client, s, c, q)
+				if e != nil || str(v, "route") != "relay" {
+					t.Fatal(q.Scope, e)
+				}
+				return v
+			}
+			list := call(hostCall{Scope: "list"})["files"].([]accessFile)
+			if len(list) != 1 || list[0].Name != "reply.txt" {
+				t.Fatal("invalid share")
+			}
+			call(hostCall{Scope: "pull", Label: "reply.txt", After: list[0].Size})
+			files := s.recentFiles(c)
+			if len(files) != 1 {
+				t.Fatal("file count")
+			}
+			reply, e := os.ReadFile(filepath.Join(s.fileHome(), str(files[0], "folder"), "reply.txt"))
+			if e != nil || string(reply) != "return "+token {
+				t.Fatal("download", e)
+			}
+			t.Log("LINK19 shared directory and reverse file via encrypted relay verified")
+			call(hostCall{Scope: "clip", Ref: enc.EncodeToString([]byte("copy " + token))})
+		}
 		send("Complete " + token)
 		if receive("Revoked ") != token {
 			t.Fatal("missing revocation")

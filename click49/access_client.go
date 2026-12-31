@@ -35,6 +35,12 @@ func (s *hostService) accessClientCall(ctx context.Context, c hostCall, r hostCo
 		return nil, errRemoteOffline
 	}
 	if c.Op == "access-close" {
+		if x.kind == "terminal19" && x.ioMu.TryLock() {
+			if x.stream != nil {
+				x.stream.SendRequest("finish19", false, nil)
+			}
+			x.ioMu.Unlock()
+		}
 		x.cancel()
 		return Obj{"closed": true}, nil
 	}
@@ -118,6 +124,17 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 		}
 		extra, _ = json.Marshal(f)
 		kind = fileChannel
+	} else if c.Scope == "terminal19" || c.Scope == "resume19" {
+		kind = term19
+		if c.Scope == "resume19" {
+			if !digestLink(c.Ref) {
+				return nil, errHostInput
+			}
+			extra = []byte("R" + c.Ref)
+		} else {
+			extra = []byte("N" + random(32))
+		}
+		c.Scope = "terminal19"
 	} else if c.Scope != "terminal" {
 		return nil, errHostInput
 	}
@@ -153,7 +170,7 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	if s.accessEvent("request."+c.Scope, r.Name, x.id) != nil {
 		return nil, errHostStore
 	}
-	stream, sock, e := p.open(ctx, accessEndpoint, kind, extra)
+	stream, sock, route, e := s.open19(ctx, r, p, kind, extra)
 	if e != nil {
 		return nil, e
 	}
@@ -165,7 +182,7 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 	x.stream = stream
 	x.conn = sock
 	x.ioMu.Unlock()
-	if kind == termChannel {
+	if kind == termChannel || kind == term19 {
 		go func() {
 			defer close(x.output)
 			for {
@@ -185,5 +202,9 @@ func (s *hostService) openAccessClient(parent context.Context, c hostCall, r hos
 		}()
 	}
 	started = true
-	return Obj{"id": x.id, "scope": x.kind, "limit": int(maxAccessTime.Seconds())}, nil
+	v := Obj{"id": x.id, "scope": x.kind, "route": route, "limit": int(maxAccessTime.Seconds())}
+	if kind == term19 {
+		v["ticket"] = string(extra[1:])
+	}
+	return v, nil
 }
