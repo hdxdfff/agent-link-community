@@ -5,12 +5,12 @@ app=$PWD/lab22/paint.py
 cd "$XDG_RUNTIME_DIR"
 export HOME=$PWD
 f=$(openssl x509 -in cert.pem -noout -fingerprint -sha256|cut -d= -f2|tr -d ':'|tr A-F a-f)
-timeout 48s xfreerdp "/v:$1" /sec:tls "/cert:fingerprint:$f" -clipboard -wallpaper /size:900x640 /u: /p: >viewer.log 2>&1 &
+timeout -k 2 42s xfreerdp3 "/v:$1" /sec:tls "/cert:fingerprint:sha256:$f" -clipboard -wallpaper /size:900x640 /u: /p: >viewer.log 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true;wait "$pid" || :;grep -Ei "error|cert:fingerprint" viewer.log |head -4|cut -c1-135' EXIT
+trap 'kill "$pid" 2>/dev/null || true;wait "$pid" || :;tail -5 paint.log;grep -Ei "error|cert:fingerprint" viewer.log |head -4|cut -c1-135' EXIT
 sleep 3
 kill -0 "$pid"
-GDK_BACKEND=wayland /usr/bin/python3 "$app" &
+GDK_BACKEND=wayland timeout -k 2 35s /usr/bin/python3 "$app" >paint.log 2>&1 &
 /usr/bin/python3 - <<'PY'
 import subprocess,time,os
 from PIL import ImageGrab

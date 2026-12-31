@@ -35,6 +35,6 @@ jobs:
             sudo apt-get install --no-install-recommends -qy genisoimage qemu-system-x86 qemu-utils
             bash lab22/boot.sh
           else
-            sudo apt-get install --no-install-recommends -qy weston xvfb xauth freerdp2-x11 xdotool python3-pil python3-gi gir1.2-gtk-3.0
-            bash lab22/graphics.sh
+            sudo apt-get install --no-install-recommends -qy weston xvfb xauth freerdp3-x11 xdotool python3-pil python3-gi gir1.2-gtk-3.0
+            timeout -k 3 160 bash lab22/graphics.sh
           fi
