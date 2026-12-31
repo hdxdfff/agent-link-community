@@ -15,7 +15,14 @@ import (
 
 const ping21 = "quality21@agentlink"
 
+type point25 struct {
+	At     int64  `json:"at"`
+	Route  string `json:"route"`
+	RTT    int64  `json:"rtt"`
+	Spread int64  `json:"spread"`
+}
 type metrics21 struct {
+	history                             []point25
 	network22                           [32]byte
 	streak                              int
 	failureAt22                         int64
@@ -75,6 +82,7 @@ func (m *metrics21) report() Obj {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	v := Obj{"connections": m.opened, "failures": m.failed, "direct": m.direct, "relay": m.relay, "route": m.route, "at": m.at, "cooldown": max(m.cooldown-timestamp(), 0), "speed": m.speed, "sent": m.sent, "received": m.received}
+	v["history"] = append([]point25{}, m.history...)
 	if len(m.probes) == 5 && m.route == m.probeRoute {
 		v["samples"] = append([]int64(nil), m.probes...)
 		v["setup"] = m.setupMS
@@ -156,6 +164,12 @@ func (s *hostService) quality21(ctx context.Context, c hostCall, r hostContact) 
 	ch.CloseWrite()
 	m.mu.Lock()
 	m.probes, m.probeRoute, m.setupMS, m.measured = values, path, setup, timestamp()
+	ordered := append([]int64(nil), values...)
+	sort.Slice(ordered, func(i, j int) bool { return ordered[i] < ordered[j] })
+	m.history = append(m.history, point25{m.measured, path, ordered[2], ordered[4] - ordered[0]})
+	if len(m.history) > 12 {
+		m.history = m.history[1:]
+	}
 	m.mu.Unlock()
 	result := m.report()
 	result["samples"] = values

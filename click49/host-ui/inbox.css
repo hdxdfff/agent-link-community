@@ -215,3 +215,53 @@ dialog::backdrop { background:#12183266 }
  .note { font-size:12px; padding-block:4px }
  .sky:before { background:linear-gradient(90deg,#151439e0 0%,#15143987 54%,transparent 90%) }
 }
+
+.home25{display:none}
+body.devices25 main{display:none}
+.devices25 .home25{display:block;overflow:auto;min-width:0;padding:clamp(22px,3.5vw,62px);background:#fafbff}
+.headline25,.line25,.tools25,.device25,.hero25,.name25{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.headline25 h1{color:#182344;font-size:30px;font-weight:680;margin:0;letter-spacing:-1px}
+.headline25 p,.wait25,.line25 small,.id25 small{font-size:13px;color:#61708b}
+.hero25{position:relative;background:linear-gradient(115deg,#101a45,#273a95 75%,#3c48a0);border-radius:24px;color:#fff;margin:26px 0 32px;overflow:hidden;height:205px;box-shadow:0 13px 30px #303d8917}
+.net25{position:relative;z-index:1;padding:28px}
+.cap25,.reach25{font-size:13px;color:#90f9db;display:flex;align-items:center;gap:7px}
+.cap25 span:before,.reach25:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+.net25 h2{font-size:24px;color:white;margin:18px 0 3px;letter-spacing:0}
+.copy25{font:14px monospace;color:#dce3ff}
+.atlas25{position:absolute;right:0;width:61%;max-width:575px}
+.atlas25 svg{width:100%}
+.line25{margin-bottom:13px;font-size:17px}
+.device25{background:white;padding:21px;border:1px solid #e2e6f1;border-radius:19px;margin-bottom:12px;gap:18px;flex-wrap:wrap}
+.name25{text-align:left;justify-content:start;min-width:0;flex:1;flex-basis:180px}
+.id25{display:grid;min-width:0;gap:2px}
+.id25>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.id25 b{font-size:17px}
+.machine25{display:grid;place-items:center;background:#eaeaff;color:#5148db;border-radius:15px;width:52px;height:52px;flex:none}
+.machine25.server{background:#ddf7f4;color:#107b74}
+.machine25.laptop{background:#e6efff;color:#2464be}
+.machine25 svg{width:27px;height:27px}
+.tools25{gap:7px;flex-wrap:wrap;justify-content:start}
+.tools25 button,.test25{padding:9px 13px;font-size:14px;border-radius:11px;font-weight:600}
+.tools25 button:hover{background:#e1e7fb}
+.tools25 .test25,.test25{color:white;background:#5043da}
+.tools25 .test25:hover,.test25:hover{background:#3428b1}
+.reach25{color:#00766b}
+.recheck25{color:#505c79}
+.blank25{background:white;border:1px solid #dce1f0;border-radius:18px;padding:36px;text-align:center}
+.blank25 p{margin:8px auto 20px;color:#5a6985}
+@media(max-width:720px){
+ .devices25 aside{display:none}
+ .devices25 .home25{padding:17px;grid-area:1/1/-1/-1}
+ .headline25 h1{font-size:24px}
+ .hero25{height:151px;margin:18px 0}
+ .net25{padding:14px}.net25 h2{font-size:17px}.copy25{font-size:11px}
+ .atlas25{right:-6%;width:58%}.device25{padding:15px;gap:10px}
+ .tools25{width:100%}.id25 b{font-size:15px}.line25{font-size:15px}
+}
+.machine25.server{background:#e2ebff;color:#395cbe}
+.machine25.laptop{background:#ffebd2;color:#ab5617}
+.machine25.cloud{background:#c8f2e7;color:#00746e}
+.phone25{display:none}
+@media(max-width:720px){.phone25{display:flex;gap:20px;color:var(--purple);margin-top:13px;font-size:14px}}
+@media(max-width:970px){.net25{max-width:54%;padding:16px}.net25 h2{font-size:18px}.atlas25{right:-4%;width:55%}.copy25{font-size:12px;overflow-wrap:anywhere}}
+@media(max-width:480px){.net25{padding:12px;max-width:55%}.net25 h2{font-size:16px;margin:9px 0 0}.cap25{font-size:12px}.atlas25{width:49%}}

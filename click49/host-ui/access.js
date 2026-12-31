@@ -451,6 +451,10 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    }
    detail.append(hero);
    for(const [label,val] of [["直连 / 中继",v.direct+" / "+v.relay],["连接失败",v.failures+" 次"],["发送 / 接收",unit(v.sent)+" / "+unit(v.received)],["最近分段速率",v.speed?unit(v.speed)+"/s":"尚无传输"],["自动选路",v.cooldown?"约 "+v.cooldown+" 秒后重试直连":"可重新检测"]])detail.append(stack("metric21",make("span","",label),make("b","",val)));
+   if(v.history?.length){
+     detail.append(make("b","","近期测量 · 中位延迟 / 极差"));
+     for(const x of v.history.slice().reverse())detail.append(stack("metric21",make("span","",fmt(x.at)+" · "+path20(x.route)),make("b","",(x.rtt/1000).toFixed(1)+" / "+(x.spread/1000).toFixed(1)+" ms")));
+   }
    modal("连接质量",make("b","",title(r)),detail,par("统计本次后台运行期间由本机发起的连接和分段传输。手动测量会重新尝试已启用的路径。"),group(button("连接方式",routeSettings),button("测量质量",async()=>{const data=await send(r,"quality21",{scope:"test"});if(ok())show(data)},"primary")));
   };
   try{const v=await send(r,"quality21",{scope:"info"});if(ok())show(v)}catch(e){if(ok())modal("连接质量",par(reason(e)))}

@@ -158,7 +158,14 @@ var n20 = func() int64 {
 }()
 
 func makeLarge20(t *testing.T, s *hostService, g accessGrant) {
-	f, e := os.Create(filepath.Join(s.share19(g), "range20.bin"))
+	dir := s.share19(g)
+	if n20 > 1<<30 && os.Getenv("AL_WORKSPACE23") == "1" {
+		dir = filepath.Join(dir, "Archive", "delivery")
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f, e := os.Create(filepath.Join(dir, "range20.bin"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -172,6 +179,10 @@ func makeLarge20(t *testing.T, s *hostService, g accessGrant) {
 }
 func getLarge20(t *testing.T, b *hostService, d hostContact, ctx context.Context) {
 	q := hostCall{Op: "access-files20", Scope: "get", After: n20, Label: "range20.bin"}
+	if n20 > 1<<30 && os.Getenv("AL_WORKSPACE23") == "1" {
+		q.Ref = "sync22"
+		q.Capability = "Archive/delivery"
+	}
 	var v Obj
 	for i := 0; int64(i)*block20 < n20; i++ {
 		if i > 0 && i%8 == 0 && os.Getenv("AL_GIB_PUBLIC20") == "1" {
@@ -208,6 +219,16 @@ func getLarge20(t *testing.T, b *hostService, d hostContact, ctx context.Context
 	h, e := digest20(f, n20)
 	if e != nil || h != q.Resource {
 		t.Fatal("disk")
+	}
+	if q.Ref == "sync22" {
+		if filepath.Clean(str(v, "folder")) != filepath.Join(root22(d.binding()), "Archive", "delivery") {
+			t.Fatal("unexpected receiver folder")
+		}
+		repeat, err := apiTest(ctx, b, d, q)
+		if err != nil || repeat["skipped"] != true {
+			t.Fatal("directory repeat", err)
+		}
+		t.Log("LINK25 nested archive: repeated transfer skipped matching contents")
 	}
 	t.Log("LINK20 resumed and verified", n20, h)
 }
