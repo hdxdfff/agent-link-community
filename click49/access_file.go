@@ -60,7 +60,7 @@ func (s *hostService) recentFiles(c hostContact) []Obj {
 }
 func (s *hostService) spaceForFile(n int64) bool {
 	var size, count int64
-	return s.db.QueryRow("SELECT count(*),coalesce(sum(bytes),0) FROM received_files WHERE at>?", timestamp()-86400).Scan(&count, &size) == nil && count < 100 && size+n <= 128<<20
+	return s.db.QueryRow("SELECT count(*),coalesce(sum(bytes),0) FROM received_files WHERE at>? AND bytes<=?", timestamp()-86400, maxTransfer).Scan(&count, &size) == nil && count < 100 && size+n <= 128<<20
 }
 
 // A drop is write-only. There is no operation for listing or fetching a path

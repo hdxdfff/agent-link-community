@@ -41,12 +41,14 @@
  <div class="modes" id="modes" hidden aria-label="访问这台主机">
   <button id="talk" aria-pressed="true"><i data-icon="chat"></i>消息</button>
   <button id="term" aria-pressed="false"><i data-icon="console"></i>远程终端</button>
+  <button id="multi20">多标签</button>
+  <button id="desktop20">桌面</button>
   <button id="files"><i data-icon="folder"></i>文件</button>
   <button id="clip19"><i data-icon="copy"></i>剪贴板</button>
   <button id="permit"><i data-icon="secure"></i>访问授权</button>
  </div>
  <section id="terminal" hidden aria-label="远程终端">
-  <div class="remoteBar"><b id="terminalPeer"></b><span id="remoteClock" title="倒计时结束会自动断开，有效授权期内可重新连接"></span><button id="expand" aria-pressed="false" aria-label="切换终端专注模式">专注</button><button id="hangup">断开</button></div>
+  <div id="tabs20" hidden></div><div class="remoteBar"><b id="terminalPeer"></b><span id="remoteClock" title="倒计时结束会自动断开，有效授权期内可重新连接"></span><button id="expand" aria-pressed="false" aria-label="切换终端专注模式">专注</button><button id="hangup">断开</button></div>
   <div id="screen"></div>
   <div id="remoteState" role="status"></div>
  </section>

@@ -133,3 +133,72 @@ dialog.hub19 {width:min(920px,95vw);padding:24px}
  .hub19 #sheet{margin-top:5px}
  .hub19 .board19>p{font-size:13px!important}
 }
+dialog.manager20{width:min(1000px,96vw);padding:25px 30px 17px}
+.deck20{display:flex;flex-direction:column;gap:16px}
+.grid20{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pane20{border:1px solid #dfe3f1;border-radius:18px;overflow:hidden;min-width:0}
+.cap20,.filter20,.foot20,.band20,.item20{display:flex;align-items:center;gap:12px}
+.cap20{padding:17px 18px 13px;background:#f1efff;color:#41349e}
+.pane20+.pane20 .cap20{background:#e1f7f4;color:#07675b}
+.cap20 i,.item20 i{font:600 21px/1 Consolas,monospace;font-style:normal;display:grid;place-items:center;border-radius:12px;width:40px;height:40px;background:#6854e6;color:white}
+.pane20+.pane20 .cap20 i{background:#108274}
+.deck20 b,.deck20 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap20 b{font-size:18px}
+.cap20>div,.item20>div,.copy20{flex:1;min-width:0}
+.deck20 small,.cap20 button,.cap20 span,.item20 span{font-size:13px;line-height:1.6;font-weight:500}
+.cap20 button{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.filter20{padding:11px 16px;border-bottom:1px solid #ebedf6}
+#sheet .filter20 input{margin:0;padding:8px 12px;font-size:14px;min-width:0}
+.filter20 button{flex-shrink:0}
+.body20{height:clamp(210px,38vh,385px);padding:5px 8px;overflow:auto;scrollbar-width:thin}
+#sheet .body20 p{padding:18px}
+.item20{padding:10px;width:100%;text-align:left;border-radius:11px;border:1px solid transparent}
+.item20:hover{background:#f4f6ff}
+.item20[aria-pressed=true]{background:#eeebff;border-color:#907ff7}
+.item20 b{font-weight:600;font-size:15px}
+.item20 i{font-size:12px;background:#eeebff;color:#5441c7;border-radius:7px;height:36px}
+.pane20+.pane20 .item20 i{background:#e1f7f4;color:#07675b}
+.item20 small,.foot20{color:#606e88}
+.band20{position:relative;background:radial-gradient(ellipse at 82% 170%,#147d85,transparent 58%),linear-gradient(115deg,#161e40,#362c83);color:white;border-radius:18px;padding:19px 24px;gap:18px}
+.band20 small{color:#78efdb;font-weight:600}
+.band20 b{font-size:20px;margin-top:3px}
+.band20 progress{display:block;margin:10px 0;width:100%;height:6px;border:0;border-radius:20px;overflow:hidden}
+.band20 progress::-webkit-progress-bar{background:#ffffff35}
+.band20 progress::-webkit-progress-value{background:#76efd9}
+.band20 span{font-size:13px;line-height:1.6;color:#ebeeff;overflow-wrap:anywhere}
+.band20 button{background:#fff;color:#272352;flex-shrink:0}
+.foot20{justify-content:space-between}
+.foot20 small{white-space:normal}
+.foot20 button{flex-shrink:0}
+@media(max-width:740px){
+ dialog.manager20{padding:14px}
+ .grid20{grid-template-columns:100%;gap:8px}
+ .body20{height:135px}
+ .filter20{padding:5px 10px}.cap20,.item20{padding:6px 10px}
+ .band20{padding:13px;gap:8px;flex-wrap:wrap}
+ .band20 .copy20{flex-basis:100%}
+ .deck20{gap:8px}.cap20 b{font-size:16px}
+}
+.band20 button.primary,.band20 .secondary{background:#8af5df;color:#082d38;padding:12px 21px}
+.band20 .primary:hover:not(:disabled),.band20 .secondary:hover:not(:disabled){background:white;color:#112455}
+.band20 .primary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.band20 b{font-weight:650}
+.band20 small{letter-spacing:.03em}
+@media(min-width:741px){.item20{padding-block:8px}.body20{height:clamp(195px,38vh,374px)}}
+#modes{overflow-x:auto;gap:clamp(12px,1.65vw,32px)}
+#modes button{white-space:nowrap;flex-shrink:0}
+#tabs20{display:flex;align-items:center;overflow:auto;gap:6px;padding:7px 16px}
+#tabs20 button{color:#d2d8fb;border-radius:8px;padding:7px 12px;font-size:14px;white-space:nowrap;flex-shrink:0}
+#tabs20 button:hover,#tabs20 button[aria-pressed=true]{background:#37416b;color:#84ffda}
+#tabs20 button:last-child{margin-left:auto}
+.tools19{flex-wrap:wrap}
+@media(max-width:740px){
+ .manager20 .body20{height:clamp(86px,13vh,132px)}
+ .manager20 .item20{padding-block:3px}
+ .manager20 .band20{position:sticky;bottom:0;padding:10px 14px;box-shadow:0 -5px 13px #24365412}
+ .manager20 .band20 button{padding:8px 15px;min-height:36px}
+ .manager20 .band20 b{font-size:17px}
+ .manager20 .band20 progress{margin:5px 0}
+ .manager20 .band20 span{font-size:12px}
+ .manager20 .filter20 button{min-height:32px;padding:6px 12px}
+}

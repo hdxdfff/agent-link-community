@@ -74,6 +74,9 @@ func (s *hostService) configure19(c hostCall, r hostContact) (Obj, error) {
 				return e
 			}
 			op = "access.route.private"
+			if c.Label == "auto" {
+				op = "access.route.ice"
+			}
 		}
 		return hostAudit(tx, op, r.Name, "")
 	})
@@ -90,6 +93,9 @@ func (s *hostService) configure19(c hostCall, r hostContact) (Obj, error) {
 		}
 	}
 	s.access.mu.Unlock()
+	if v, ok := s.access.desktops.Load(r.binding()); ok {
+		v.(*screen20).cancel()
+	}
 	s.access.routes.Delete(r.Name)
 	return Obj{"saved": true}, nil
 }

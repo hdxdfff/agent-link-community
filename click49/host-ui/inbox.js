@@ -361,6 +361,7 @@ text.onkeydown=e=>{
 };
 
 function modal(h,...items){
+ dialog.classList.toggle("manager20",h==="双栏文件");
  dialog.classList.toggle("hub19",h==="设备中心");
  $("modalheading").textContent=h;alertAt($("error"));sheet.replaceChildren(...items);
  if(!dialog.open)dialog.showModal();sheet.scrollTop=0;
@@ -383,6 +384,22 @@ function addressBlock(address){
 function fingerprintLabel(id) {
  return make("code","",id.replace(/(.{8})/g,"$1 ").trim());
 }
+function nearby20(){
+ const rows=make("div"),msg=par("在同一局域网的两台设备上都开启发现。将公开签名主机地址两分钟，配对仍需双方确认。");
+ const stop=()=>api("discover20",{scope:"stop"}).catch(()=>{});
+ const end=async addr=>{await stop();if(rows.isConnected&&dialog.open)addHost(addr)};
+ const start=button("开始发现",async()=>{
+  let v=await api("discover20",{scope:"start"});start.hidden=true;
+  while(rows.isConnected&&dialog.open&&v.until*1000>Date.now()){
+   msg.textContent="发现已开启 · 剩余 "+Math.ceil((v.until*1000-Date.now())/1000)+" 秒";
+   rows.replaceChildren(...(v.peers.length?v.peers.map(addr=>button(addr.split("#")[0]+"  ·  核对地址",()=>end(addr))):[par("正在等待附近设备…")]));
+   await new Promise(done=>setTimeout(done,1600));v=await api("discover20");
+  }
+  if(rows.isConnected&&dialog.open){msg.textContent="发现已结束";start.hidden=false;rows.replaceChildren()}
+ },"primary");
+ modal("附近设备",msg,rows,group(button("停止并返回",()=>end("")),start));
+ dialog.addEventListener("close",stop,{once:true});
+}
 function addHost(value=""){
  if(!self){say("请先连接本机后台。");return}
  const [box,input]=field("另一台主机的地址","粘贴对方提供的 @al_ 地址",value);
@@ -396,7 +413,7 @@ function addHost(value=""){
   if(peer)await choose(peer);
   say(r.state==="connected"?"配对已确认":"申请已发送，请在另一台主机上确认。");
  },"primary");
- modal("添加主机",par("将本机地址发给另一台电脑，或在下面输入对方地址。每台电脑只需配对一次。"),addressBlock(self.address),box,group(confirm));
+ modal("添加主机",par("将本机地址发给另一台电脑，或在下面输入对方地址。每台电脑只需配对一次。"),addressBlock(self.address),box,group(button("附近设备",nearby20),confirm));
  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)confirm.click()};input.focus();
 }
 async function action(op,r,extra={}) {
@@ -514,7 +531,7 @@ function newGrant(r) {
  modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
 }
 function scope19(s){
- return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板"})[x]).filter(Boolean).join(" · ")||"仅消息";
+ return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输"})[x]).filter(Boolean).join(" · ")||"仅消息";
 }
 const probes19=new Map();
 function hub19(){
@@ -580,7 +597,7 @@ function hub19(){
    const main=button("",()=>open(),"rowtitle19");main.append(symbol,stack("id19",name,caption));
    const check=probes19.get(r.binding);
    const online=!!check?.allowed;
-   const lastPath=online?(check.route==="direct"?"私网直连":"加密中继")+" · 刚刚验证":r.route?"上次"+(r.route==="direct"?"直连":"中继")+" · "+r.setup_ms+" ms":"暂无连接记录";
+   const lastPath=online?(check.route==="ice"?"P2P 直连":check.route==="direct"?"私网直连":"加密中继")+" · 刚刚验证":r.route?"上次"+(r.route==="ice"?"P2P 直连":r.route==="direct"?"直连":"中继")+" · "+r.setup_ms+" ms":"暂无连接记录";
    const status=stack("id19",make("strong","",connected(r)?online?"已配对 · 可达":check?.waiting?"正在核对…":check?"已配对 · 未接通":"已配对 · 待检查":states[r.state]),make("span","",connected(r)?lastPath:"请核验主机地址"));
    if(!online)status.firstChild.style.color="#606b88";
    if(r.connected_at)status.title=new Date(r.connected_at*1000).toLocaleString();
@@ -603,6 +620,8 @@ function hub19(){
      const scopes=check.allowed==="both"?["terminal","files"]:check.allowed.split("+");
      if(scopes.includes("clip"))actions.append(button("剪贴板",()=>open("clip19")));
      if(scopes.includes("files")||scopes.includes("share"))actions.append(button("文件",()=>open("files")));
+     if(scopes.includes("desktop"))actions.append(button("桌面",()=>open("desktop20")));
+     if(scopes.includes("tabs"))actions.append(button("多标签",()=>open("multi20")));
      if(scopes.includes("terminal"))actions.append(button("终端",()=>open("term"),"primary"));
     }else actions.append(inspect);
    }
