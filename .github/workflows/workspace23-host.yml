@@ -41,6 +41,7 @@ jobs:
           AL_GIB_PUBLIC20: ${{ inputs.gib && '1' || '0' }}
           AL_WORKSPACE20: '1'
           AL_WORKSPACE21: "1"
+          AL_SCREEN_ONLY23: "1"
           AL_WORKSPACE23: "1"
           AL_WORKSPACE22: "1"
           AL_TEST_SIDE: ${{ matrix.side }}
@@ -87,6 +88,10 @@ jobs:
             test -s result && break
             sleep 1
           done
+          if [[ "$AL_TEST_SIDE" == ubuntu && -d "$RUNNER_TEMP/isolated-rdp" ]]; then
+            grep -Ei "matching model|fail|error|cliprdr" "$RUNNER_TEMP/isolated-rdp/weston.log" | tail -6 || true
+            if test -f "$RUNNER_TEMP/isolated-rdp/confirmed";then echo "LINK23 remote confirmation";fi
+          fi
           cat exchange.log
           test "$(cat result)" = 0
       - name: Verify disposable Linux user service lifecycle

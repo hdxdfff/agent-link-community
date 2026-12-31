@@ -351,6 +351,41 @@ func TestAccessPeer(t *testing.T) {
 		})
 		return strings.TrimPrefix(value, prefix)
 	}
+	if os.Getenv("AL_SCREEN_ONLY23") == "1" && checkScreen20() && os.Getenv("AL_WORKSPACE23") == "1" {
+		worker := runAccess(t, s)
+		if _, e := apiTest(worker, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
+			t.Fatal(e)
+		}
+		if server {
+			cert, err := os.ReadFile(filepath.Join(folder, "isolated-rdp", "cert.pem"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, e = apiTest(worker, s, c, hostCall{Op: "access-grant", Scope: "desktop", Minutes: 4}); e != nil {
+				t.Fatal(e)
+			}
+			waitAvailable(t, s, c.Name)
+			send("Screen " + strings.TrimSpace(string(cert)))
+			if receive("Closed ") != "ok" {
+				t.Fatal("viewer failed")
+			}
+			g, _ := accessRow(s.db, c.Name)
+			if _, e = apiTest(worker, s, c, hostCall{Op: "access-revoke", ID: g.id}); e != nil {
+				t.Fatal(e)
+			}
+		} else {
+			cert := receive("Screen ")
+			defer func() {
+				if t.Failed() {
+					send("Closed failed")
+				} else {
+					send("Closed ok")
+				}
+			}()
+			verifyScreen23(t, worker, s, c, cert)
+		}
+		return
+	}
 	body := func(challenge string) []byte { return []byte(strings.Repeat("Agent Link 0.2 / "+challenge+"\n", 2048)) }
 	if server {
 		token := receive("Windows ")

@@ -40,7 +40,7 @@ class TestScreen : AxHost {
   var bc=cert.Extensions["2.5.29.19"] as X509BasicConstraintsExtension;
   if(cert.Subject!="CN=127.0.0.1"||cert.Issuer!=cert.Subject||bc==null||bc.CertificateAuthority||cert.NotAfter>DateTime.Now.AddHours(25))return 4;
   // Only in the ephemeral CI user's store. Never relax the control's certificate check.
-  var store=new X509Store(StoreName.Root,StoreLocation.CurrentUser);
+  var store=new X509Store(StoreName.TrustedPeople,StoreLocation.CurrentUser);
   store.Open(OpenFlags.ReadWrite);
   if(store.Certificates.Contains(cert))return 5;
   var v=new TestScreen();
@@ -54,6 +54,9 @@ class TestScreen : AxHost {
      a.RDPPort=port;a.EnableCredSspSupport=true;a.AuthenticationLevel=1;
      a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
      try{client.AdvancedSettings9.BandwidthDetection=true;}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
+     Action<int> disconnected=code=>Console.WriteLine("LINK23 disconnected "+code);
+     ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),4,disconnected);
+     Console.WriteLine("LINK23 connecting");
      client.Connect();v.Focus();
      for(int i=0;i<165&&v.phase<3;i++){
       await Task.Delay(300);
@@ -64,7 +67,7 @@ class TestScreen : AxHost {
     }catch(Exception err){Console.WriteLine("LINK23 viewer "+err.GetType().Name+" "+err.HResult);}
     finally{form.Close();}
    };
-   try{store.Add(cert);Application.Run(form);}finally{store.Remove(cert);store.Close();}
+   try{Console.WriteLine("LINK23 leaf preparation");store.Add(cert);Console.WriteLine("LINK23 mounting client");Application.Run(form);}finally{store.Remove(cert);store.Close();}
    return v.phase==3?0:6;
   }
  }
