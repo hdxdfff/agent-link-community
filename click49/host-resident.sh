@@ -27,6 +27,7 @@ After=network.target
 [Service]
 ExecStart=%h/.local/lib/link-workspace/agentlink-host serve
 Restart=on-failure
+RestartPreventExitStatus=75
 RestartSec=12
 NoNewPrivileges=yes
 UMask=0077

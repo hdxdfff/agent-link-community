@@ -1,5 +1,11 @@
 name: Workspace 2.0 Windows and Ubuntu isolated Host exchange
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      gib:
+        description: Transfer 1 GiB on direct connections
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -27,7 +33,7 @@ jobs:
       - name: Start disposable peer with fixed challenge only
         env:
           AL_WORKSPACE19: '1'
-          AL_GIB_PUBLIC20: '1'
+          AL_GIB_PUBLIC20: ${{ inputs.gib && '1' || '0' }}
           AL_WORKSPACE20: '1'
           AL_TEST_SIDE: ${{ matrix.side }}
           AL_TEST_HOME: ${{ runner.temp }}
@@ -71,3 +77,6 @@ jobs:
           done
           cat exchange.log
           test "$(cat result)" = 0
+      - name: Verify disposable Linux user service lifecycle
+        if: matrix.side == 'ubuntu'
+        run: bash check-resident20.sh
