@@ -37,3 +37,28 @@ echo 'LINK20 new PID, same address after unplanned interruption'
 sleep 14
 if "$bin" status >/dev/null 2>&1;then exit 1;fi
 echo 'LINK20 intentional stop honored after restart interval'
+
+if [[ ${AL_SYSTEM21:-} == 1 ]];then
+  # Use only the existing disposable CI identity. No system unit remains after this test.
+  sys="link-workspace@$(id -un).service"
+  [[ $(id -u) -ge 1000 && $AGENT_LINK_HOST_HOME == "$RUNNER_TEMP"/isolated.* ]]
+  test ! -e /usr/local/bin/link-workspace-host
+  test ! -e /run/systemd/system/link-workspace@.service
+  sudo install -o root -g root -m 0755 "$bin" /usr/local/bin/link-workspace-host
+  sed "s|^WorkingDirectory=.*|WorkingDirectory=$AGENT_LINK_HOST_HOME\nEnvironment=AGENT_LINK_HOST_HOME=$AGENT_LINK_HOST_HOME|;s|.config/AgentLinkHost/identity.bin|identity.bin|" link-workspace@.service > "$RUNNER_TEMP/link-workspace@.service"
+  sudo install -o root -g root -m 0644 "$RUNNER_TEMP/link-workspace@.service" /run/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl start "$sys"
+  ready
+  pid=$(systemctl show "$sys" -p MainPID --value)
+  test "$pid" -gt 1
+  test "$(stat -c%u "/proc/$pid")" = "$(id -u)"
+  sudo systemctl kill --kill-whom=main --signal=KILL "$sys"
+  sleep 3
+  ready
+  test "$pid" != "$(systemctl show "$sys" -p MainPID --value)"
+  test "$before" = "$("$bin" status |jq -ce "[.address,.fingerprint]|select(all(.[]; type==\"string\" and length > 0))" |sha256sum)"
+  sudo systemctl stop "$sys"
+  if "$bin" status >/dev/null 2>&1;then exit 1;fi
+  echo 'LINK21 system service recovered on ordinary UID, identity unchanged, administrator stop honored'
+fi

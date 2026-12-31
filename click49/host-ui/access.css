@@ -202,3 +202,63 @@ dialog.manager20{width:min(1000px,96vw);padding:25px 30px 17px}
  .manager20 .band20 span{font-size:12px}
  .manager20 .filter20 button{min-height:32px;padding:6px 12px}
 }
+
+/* Workspace 2.1 · paired folders */
+dialog.manager20{width:min(1080px,96vw);max-height:96vh;padding:20px 25px 15px}
+.manager20 .top{margin-bottom:12px}
+.manager20 .deck20{gap:12px}
+.manager20 .pane20{position:relative;border-radius:16px}
+.cap20>i svg,.line21 i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cap20{padding:12px 16px}
+.crumb21,.actions21,.metric21{display:flex;align-items:center;gap:11px;padding:9px 16px;font-size:13px;color:#586587}
+.crumb21{border-bottom:1px solid #ebedf6;overflow:auto;scrollbar-width:thin}
+.crumb21 button,.actions21 button,.foot20 button{font-size:13px;white-space:nowrap;flex-shrink:0}
+.actions21{background:#f8f9fe;min-height:38px;gap:16px;flex-wrap:wrap}
+.actions21 button:last-child{margin-left:auto}
+.line21{display:flex;min-width:0;align-items:center}
+.line21 .item20{flex:1;min-width:0;padding:6px 8px;gap:11px}
+.line21 .item20[aria-pressed=true]{background:#eeebff;color:#302283}
+.pane20+.pane20 .item20[aria-pressed=true]{border-color:#60bfb4;background:#e3faf6;color:#065e56}
+.line21 .item20 b{font-size:14px}
+.line21 .item20 small{font-size:12px;color:#66708b}
+.line21 .dots21{font-size:13px;color:#677590;width:33px;height:36px}
+.line21 .dots21:hover{background:#f2f3ff;border-radius:8px;color:#231875}
+.check21{border-radius:6px;display:grid;place-items:center;font:600 12px/1 sans-serif;background:white;border:1px solid #c0c8da;width:19px;height:19px}
+[aria-pressed=true] .check21{background:#5742d1;color:white;border-color:transparent}
+.pane20+.pane20 [aria-pressed=true] .check21{background:#0a746a}
+.filter20{padding:8px 12px;gap:9px}
+.filter20 .secondary{font-size:13px;padding:6px 10px;min-height:35px}
+.filter20 .secondary:hover{background:#eaeefa}
+.body20{height:clamp(164px,33.5vh,386px)}
+.drop21{outline:3px solid #635ada;outline-offset:-3px}
+.edit21{position:absolute;top:22%;inset-inline:10px;border-radius:14px;box-shadow:0 12px 46px #121a4830;border:1px solid #d4d6eb;background:white;z-index:2;padding:18px}
+.edit21 .actions{margin-top:14px}
+.edit21 button{font-size:14px;padding:8px 12px}
+.manager20 .band20{padding:15px 20px;background:radial-gradient(ellipse at 93% 160%,#116f75,transparent 55%),linear-gradient(110deg,#161d41,#393185)}
+.manager20 .band20 b{font-size:19px}
+.band20 .jobs21{font-weight:400;color:#bdc7f8;font-size:12px}
+.foot20{justify-content:flex-start}
+.foot20 button:last-child{margin-left:auto}
+.probe21{color:#166962;font-size:14px;font-weight:600;word-break:break-word}
+.probe21:not(:empty):before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#149380}
+.signal21{position:relative;padding:20px;border-radius:16px;background:linear-gradient(120deg,#15193b,#2f3f80);color:#ebebff}
+.signal21 b,.signal21 small{display:block}
+.signal21 b{font-size:30px;color:#7ff0dd;margin:9px 0}
+.spark21{display:flex;align-items:flex-end;gap:7px;position:absolute;right:20px;top:31px;height:50px}
+.spark21 i{width:11px;border-radius:4px 4px 0 0;background:#88efdd}
+.metric21{justify-content:space-between;border-bottom:1px solid #edf0f9;padding:13px 4px;font-size:14px}
+.metric21 b{color:#24335e}
+@media(max-width:740px){
+ dialog.manager20{padding:12px;max-height:97vh}
+ .manager20 .body20{height:110px}
+ .cap20{padding:6px 10px}
+ .crumb21,.actions21,.filter20{padding:5px 9px;gap:10px}
+ .actions21{min-height:28px}
+ .manager20 .band20{padding:9px 14px}
+ .manager20 .band20 button{padding:7px 12px}
+ .manager20 .foot20{flex-wrap:wrap}
+ .manager20 .line21 .item20{gap:6px}
+ .manager20 .line21 i{width:29px;font-size:10px}
+ .manager20 .line21 b{font-size:13px}
+ .manager20 .probe21{font-size:13px}
+}

@@ -86,4 +86,4 @@ jobs:
           test "$(cat result)" = 0
       - name: Verify disposable Linux user service lifecycle
         if: matrix.side == 'ubuntu'
-        run: bash check-resident20.sh
+        run: AL_SYSTEM21=1 bash check-resident20.sh

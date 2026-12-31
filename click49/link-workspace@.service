@@ -1,0 +1,21 @@
+[Unit]
+Description=Link Workspace paired Host (%i)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=6
+[Service]
+User=%i
+WorkingDirectory=~
+ExecCondition=/usr/bin/test -f .config/AgentLinkHost/identity.bin
+ExecStart=/usr/local/bin/link-workspace-host host serve
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=12
+RestartPreventExitStatus=75
+StandardOutput=null
+StandardError=null
+[Install]
+WantedBy=multi-user.target

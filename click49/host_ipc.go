@@ -175,6 +175,9 @@ func openHostService(a *App) (*hostService, error) {
 }
 
 func runHostProcess(a *App) error {
+	return serveManaged21(context.Background(), a, nil)
+}
+func serveManaged21(parent context.Context, a *App, ready chan struct{}) error {
 	s, e := openHostService(a)
 	if e != nil {
 		return e
@@ -198,13 +201,16 @@ func runHostProcess(a *App) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, cancel := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	s.cancel = cancel
 	if e = writePrivate(name, k); e != nil {
 		return e
 	}
 	defer os.Remove(name)
+	if ready != nil {
+		close(ready)
+	}
 	var wg sync.WaitGroup
 	wg.Go(func() { a.live(ctx) })
 	wg.Go(func() { s.pump(ctx) })

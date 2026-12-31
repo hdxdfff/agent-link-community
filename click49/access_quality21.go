@@ -12,10 +12,13 @@ import (
 const ping21 = "quality21@agentlink"
 
 type metrics21 struct {
-	mu                                     sync.Mutex
-	opened, failed, samples, relay, direct int
-	route                                  string
-	cooldown, at, speed, sent, received    int64
+	mu                                  sync.Mutex
+	opened, failed, relay, direct       int
+	probes                              []int64
+	probeRoute                          string
+	setupMS, measured                   int64
+	route                               string
+	cooldown, at, speed, sent, received int64
 }
 
 func (s *hostService) meter21(r hostContact) *metrics21 {
@@ -60,7 +63,13 @@ func (m *metrics21) transfer(n int64, push bool, d time.Duration) {
 func (m *metrics21) report() Obj {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Obj{"connections": m.opened, "failures": m.failed, "direct": m.direct, "relay": m.relay, "route": m.route, "at": m.at, "cooldown": max(m.cooldown-timestamp(), 0), "speed": m.speed, "sent": m.sent, "received": m.received}
+	v := Obj{"connections": m.opened, "failures": m.failed, "direct": m.direct, "relay": m.relay, "route": m.route, "at": m.at, "cooldown": max(m.cooldown-timestamp(), 0), "speed": m.speed, "sent": m.sent, "received": m.received}
+	if len(m.probes) == 5 && m.route == m.probeRoute {
+		v["samples"] = append([]int64(nil), m.probes...)
+		v["setup"] = m.setupMS
+		v["at"] = m.measured
+	}
+	return v
 }
 func servePing21(ch ssh.NewChannel, valid func() bool) error {
 	if len(ch.ExtraData()) != 0 || !valid() {
@@ -134,6 +143,9 @@ func (s *hostService) quality21(ctx context.Context, c hostCall, r hostContact) 
 		values = append(values, time.Since(now).Microseconds())
 	}
 	ch.CloseWrite()
+	m.mu.Lock()
+	m.probes, m.probeRoute, m.setupMS, m.measured = values, path, setup, timestamp()
+	m.mu.Unlock()
 	result := m.report()
 	result["samples"] = values
 	result["setup"] = setup

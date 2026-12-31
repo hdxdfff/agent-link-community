@@ -531,7 +531,7 @@ function newGrant(r) {
  modal("新增程序授权",par("只为 "+title(r)+" 授权。请从一次、短期授权开始。"),stack("split",a,b),stack("split",c,d),extra,group(button("取消",()=>permissions(r)),submit));
 }
 function scope19(s){
- return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输"})[x]).filter(Boolean).join(" · ")||"仅消息";
+ return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输",tree:"子目录",manage:"管理文件"})[x]).filter(Boolean).join(" · ")||"仅消息";
 }
 const probes19=new Map();
 function hub19(){
@@ -620,6 +620,7 @@ function hub19(){
      const scopes=check.allowed==="both"?["terminal","files"]:check.allowed.split("+");
      if(scopes.includes("clip"))actions.append(button("剪贴板",()=>open("clip19")));
      if(scopes.includes("files")||scopes.includes("share"))actions.append(button("文件",()=>open("files")));
+     actions.append(button("质量",()=>open("quality21")));
      if(scopes.includes("desktop"))actions.append(button("桌面",()=>open("desktop20")));
      if(scopes.includes("tabs"))actions.append(button("多标签",()=>open("multi20")));
      if(scopes.includes("terminal"))actions.append(button("终端",()=>open("term"),"primary"));
@@ -635,7 +636,7 @@ function hub19(){
 }
 $("center19").onclick=hub19;
 
-const remote=installAccess({scope19,field,selectText,alertAt,$,api,make,button,modal,dialog,say,target,title,explain,group,stack,par,select,markSeen});
+const remote=installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,modal,dialog,say,target,title,explain,group,stack,par,select,markSeen});
 $("add").onclick=()=>addHost();
 $("close").onclick=()=>dialog.close();
 $("self").onclick=myHost;
