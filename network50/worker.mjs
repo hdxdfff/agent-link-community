@@ -6,6 +6,13 @@ import {createPublicKey,verify} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 export const origin='https://agent-link-names.agentlink-lab.workers.dev'
 const json=(x,status=200,headers={})=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}})
+// Distinguish service failure from an invalid device without logging requests.
+const capacity=e=>/exceeded.*rows (read|written)|daily.*limit/i.test(String(e?.message||''))
+function unavailable(e){
+ const limited=capacity(e)
+ console.warn(limited?'directory.storage.capacity':'directory.storage.unavailable')
+ return json({error:'service_unavailable'},503,{'Retry-After':limited?'300':'30'})
+}
 const inviteLimit=20,inviteSeconds=86400
 class InvitationLimit extends Error{
  constructor({resetAt,observedAt}){
@@ -41,7 +48,9 @@ export class Names{
  }
  one(q,...args){return this.sql(q,...args)[0]}
  rate(bucket,t,seconds,max){
-  this.sql('INSERT INTO rates VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET n=n+1',bucket,t+seconds)
+  this.sql(`INSERT INTO rates VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET
+    n=CASE WHEN expiry<? THEN 1 ELSE n+1 END,
+    expiry=CASE WHEN expiry<? THEN excluded.expiry ELSE expiry END`,bucket,t+seconds,t,t)
   must(this.one('SELECT n FROM rates WHERE bucket=?',bucket).n<=max,429)
  }
  invitationWindow(k,t){
@@ -51,11 +60,16 @@ export class Names{
  }
  apply(op,{msg,recovery,service},t,ip){
   const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
-  this.sql('DELETE FROM seen WHERE expiry<?',t)
-  this.sql('DELETE FROM rates WHERE expiry<?',t)
+  // Limit checks and replay protection use indexed point lookups. Garbage
+  // collection is independent from validity, including after a rollback.
+  if(!this.nextSweep||t>=this.nextSweep){
+   this.sql('DELETE FROM seen WHERE expiry<?',t)
+   this.sql('DELETE FROM rates WHERE expiry<?',t)
+   this.nextSweep=t+300
+  }
   if(op==='line'&&this.one('SELECT id FROM messages WHERE id=?',id))return {id,duplicate:true}
-  must(!this.one('SELECT id FROM seen WHERE id=?',id),409)
-  this.sql('INSERT INTO seen VALUES(?,?)',id,t+125)
+  must(!this.one('SELECT id FROM seen WHERE id=? AND expiry>=?',id,t),409)
+  this.sql('INSERT OR REPLACE INTO seen VALUES(?,?)',id,t+125)
   const user=this.one('SELECT * FROM users WHERE name=?',p.name)
   if(Object.hasOwn(fields51,op))return chat(this,op,msg,user,t,ip)
   if(op==='enroll'){
@@ -126,7 +140,7 @@ export class Names{
    if(op==='share'){
     const s=validate(service,'publish',k)
     must(s.peer===b&&s.until>t&&p.offer===ref(service)&&s.label.startsWith('sealed50-'),403)
-    must(!this.one('SELECT id FROM seen WHERE id=?',retired(k,p.offer)),409)
+    must(!this.one('SELECT id FROM seen WHERE id=? AND expiry>=?',retired(k,p.offer),t),409)
    }
    this.sql('UPDATE edges SET offer=? WHERE a=? AND b=?',op==='share'?JSON.stringify(service):null,k,b)
   }
@@ -134,6 +148,7 @@ export class Names{
  }
  async alarm(){
   const t=now()
+  this.history28?.clear()
   const expired=this.sql('SELECT owner FROM linked WHERE expires<=?',t)
   for(const table of ['messages','pairings','linked'])this.sql('DELETE FROM '+table+' WHERE expires<=?',t)
   for(const {owner} of expired)wake(this,owner,'devices')
@@ -158,6 +173,7 @@ export class Names{
    return json(result)
   }catch(e){
    if(e instanceof InvitationLimit)return json({error:'rejected'},429,{'AgentLink-Limit':'invitation','Retry-After':String(e.retryAfter)})
+   if(capacity(e)||(!e.status&&!(e instanceof SyntaxError)&&!(e instanceof TypeError)))return unavailable(e)
    return json({error:'rejected'},e.status||400)
   }
  }
@@ -178,5 +194,6 @@ export default {async fetch(req,env){
  const bucket=['inbox','sync','confirm'].includes(route)?route+'/':''
  if(!(await env.LIMIT.limit({key:bucket+ip})).success)return json({},429)
  const r=new Request(req);r.headers.set('X-Bucket',ip)
- return env.NAMES.get(env.NAMES.idFromName('names-v1')).fetch(r)
+ try{return await env.NAMES.get(env.NAMES.idFromName('names-v1')).fetch(r)}
+ catch(e){return unavailable(e)}
 }}

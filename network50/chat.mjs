@@ -18,6 +18,7 @@ export function initChat(db){
  db.sql('CREATE INDEX IF NOT EXISTS purge51 ON messages(expires)')
 }
 export function forget(db,a,b){
+ db.history28?.clear()
  const edges=db.sql('SELECT id FROM edges WHERE (a=? AND b=?) OR (a=? AND b=?)',a,b,b,a)
  if(edges.length===2)db.sql('DELETE FROM messages WHERE epoch=?',edges.map(x=>x.id).sort().join('.'))
 }
@@ -85,6 +86,7 @@ export function chat(db,op,msg,user,t,ip){
  const edges=sql('SELECT id FROM edges WHERE (a=? AND b=?) OR (a=? AND b=?)',owner,b,b,owner)
  must(edges.length===2&&p.epoch===edges.map(x=>x.id).sort().join('.'),403)
  if(op==='confirm'){
+  db.history28?.delete(p.epoch)
   db.rate('confirm/'+k,t,3600,1200)
   return confirm(db,msg,owner,linked,cut)
  }
@@ -96,6 +98,24 @@ export function chat(db,op,msg,user,t,ip){
  if(op==='history'||op==='sync'){
   db.rate('thread/'+k,t,60,60)
   must(Number.isSafeInteger(p.after)&&p.after>=0)
+  // Cache only a shared encrypted page, never a decision, roster, device
+  // certificate, or caller-specific cursor. The epoch, both directed edges,
+  // cutoff, nonce, key and rate policy have been checked for THIS request.
+  if(op==='sync'&&p.after===0&&cut===0){
+   const history=db.history28??=new Map()
+   let page=history.get(p.epoch)
+   if(!page||t>=page.until){
+    const rows=sql(`SELECT m.seq,m.id,m.expires,m.body,r.body receipt FROM messages m
+      LEFT JOIN proofs52 r ON r.id=m.id WHERE m.epoch=? ORDER BY m.seq LIMIT 100`,p.epoch)
+    page={until:Math.min(t+120,...rows.map(v=>v.expires)),rows}
+    // A small, bounded window per Durable Object; no durable cache writes.
+    if(history.size>=4)history.delete(history.keys().next().value)
+    history.set(p.epoch,page)
+   }
+   return {entry,remote,devices,roster,
+    proofs:page.rows.filter(v=>v.receipt).map(v=>({id:v.id,...JSON.parse(v.receipt)})),
+    lines:page.rows.map(v=>({seq:v.seq,...JSON.parse(v.body)}))}
+  }
   const lines=sql('SELECT seq,body FROM messages WHERE epoch=? AND seq>? ORDER BY seq LIMIT 100',p.epoch,Math.max(p.after,cut))
   return {entry,remote,devices,roster,proofs:op==='sync'?proofs(db,p.epoch,cut):undefined,lines:lines.map(v=>({seq:v.seq,...JSON.parse(v.body)}))}
  }
@@ -107,6 +127,7 @@ export function chat(db,op,msg,user,t,ip){
   must(Array.isArray(a)&&a.length===2&&a[0]===keys[i]&&typeof a[1]==='string'&&/^[A-Za-z0-9_-]{65,1970}$/.test(a[1]))
  }
  db.rate('line/'+k,t,3600,600)
+ db.history28?.delete(p.epoch)
  const id=ref(msg)
  sql('INSERT INTO messages(epoch,id,expires,body) VALUES(?,?,?,?)',p.epoch,id,t+604800,JSON.stringify({msg,cert:k===owner?null:JSON.parse(linked.cert)}))
  indexLine(db,id,p.epoch,other?[b,other.guest]:[b])

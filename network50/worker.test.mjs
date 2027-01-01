@@ -373,3 +373,52 @@ test('display hints follow the exact signed order, roster and cutoff, with no pr
  run('drop',b.act('drop',a))
  assert.deepEqual(inbox(b),[]);assert.deepEqual(inbox(g),[])
 })
+
+test('repeated sync reads one encrypted page, reauthorizes, expires and observes every receipt',()=>{
+ const {a,b,c,run,epoch,send,ack,sync}=fixture()
+ const id=send()
+ const db=run.db
+ const original=db.sql
+ let scans=0
+ db.sql=(q,...args)=>{
+  if(q.includes('FROM messages m')&&q.includes('LEFT JOIN proofs52'))scans++
+  return original(q,...args)
+ }
+ const first=sync(a,b)
+ assert.equal(first.lines.length,1)
+ first.lines[0].seq=-1
+ for(let i=0;i<10;i++)assert.ok(sync(b,a).lines[0].seq>0)
+ assert.equal(scans,1)
+ assert.throws(()=>run('sync',c.act('sync',a,{epoch,after:0})))
+ const req=a.act('sync',b,{epoch,after:0})
+ run('sync',req)
+ assert.throws(()=>run('sync',req),{status:409})
+ ack(b,id)
+ assert.equal(sync(a,b).proofs[0].id,id)
+ assert.equal(scans,2)
+ const {seq}=sync(b,a).lines[0]
+ assert.equal(run('sync',a.act('sync',b,{epoch,after:seq})).lines.length,0)
+ db.history28.get(epoch).until=now()
+ assert.equal(sync(a,b).proofs.length,1)
+ assert.equal(scans,3)
+ run('drop',b.act('drop',a))
+ assert.throws(()=>sync(a,b))
+})
+test('validity does not rely on an expiry sweep or a successful prior transaction',()=>{
+ const run=init(),a=user('alice')
+ run('enroll',a.bind())
+ const db=run.db,t=now()
+ db.nextSweep=t+600
+ db.rate('short',t,1,1)
+ assert.throws(()=>db.rate('short',t+1,1,1),{status:429})
+ db.rate('short',t+2,1,1)
+ assert.equal(db.one('SELECT n FROM rates WHERE bucket=?','short').n,1)
+})
+test('storage exhaustion returns a retryable error with no account details',async()=>{
+ const worker=(await import('./worker.mjs')).default
+ const env={LIMIT:{limit:async()=>({success:true})},NAMES:{idFromName:()=>1,get:()=>({fetch:async()=>{throw Error('Exceeded rows read private diagnostic')}})}}
+ const response=await worker.fetch(new Request(aud+'/v1/list',{method:'POST',body:'{}',headers:{'Content-Type':'application/json','Content-Length':'2'}}),env)
+ assert.equal(response.status,503)
+ assert.equal(response.headers.get('Retry-After'),'300')
+ assert.deepEqual(await response.json(),{error:'service_unavailable'})
+})
