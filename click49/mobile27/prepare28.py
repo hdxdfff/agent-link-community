@@ -24,7 +24,7 @@ for name in ['tls','nla']:
 replace('internal/rdp/connect.go','c.selectedProtocol = selectedProto','''if !selectedProto.IsSSL()&&!selectedProto.IsHybrid(){return ErrUnsupportedRequestedProtocol}
  if c.useNLA&&!selectedProto.IsHybrid(){return ErrUnsupportedRequestedProtocol}
  c.selectedProtocol = selectedProto''')
-(stage/'internal/rdp/pin28.go').write_text('package rdp\nimport "crypto/tls"\nvar VerifyLinkLeaf func(tls.ConnectionState)error\n')
+(stage/'internal/rdp/pin28.go').write_text('package rdp\nimport "crypto/tls"\nvar VerifyLinkLeaf func(tls.ConnectionState)error\nfunc(c *Client) RefreshLink()error{return c.sendRefreshRect()}\n')
 (stage/'pkg/rdp/pin28.go').write_text('''package rdp
 import("crypto/tls";i "github.com/rcarmo/go-rdp/internal/rdp"; codec "github.com/rcarmo/go-rdp/internal/codec")
 func Pin(f func(tls.ConnectionState)error){i.VerifyLinkLeaf=f}

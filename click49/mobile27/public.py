@@ -119,11 +119,19 @@ try:
         time.sleep(2)
         adb('input','tap','270','1040')
         marker('clicked')
+        time.sleep(6)
         try:
             adb('svc','wifi','disable')
             link('CELLULAR',False)
-            time.sleep(16)
-            find('已连接')
+            time.sleep(5)
+            last=''
+            for _ in range(24):
+                state=next((n.get('text') for n in nodes() if n.get('text') in ['已连接','切网，等待新画面','正在验证主机','等待画面','连接已结束','连接已断开','重连已暂停','连接结束，请断开后重试','正在重连 1/3','正在重连 2/3','正在重连 3/3']),'transition')
+                if state!=last:print('LINK28 Android display state',state);last=state
+                if state=='已连接':break
+                time.sleep(1)
+            else:raise RuntimeError('no frame after handover')
+            time.sleep(3)
             adb('input','tap','270','1040')
             time.sleep(1)
             adb('input','keyevent','39')

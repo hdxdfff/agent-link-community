@@ -347,7 +347,7 @@ func TestAccessPeer(t *testing.T) {
 	}
 	receive := func(prefix string) string {
 		var value string
-		wait("encrypted message", func() bool {
+		wait(prefix, func() bool {
 			return s.transaction(func(tx *sql.Tx) error {
 				rows, e := s.history(tx, c.Name, "in", "", 0)
 				for _, m := range rows {

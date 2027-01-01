@@ -30,6 +30,7 @@ final class Desktop {
  private volatile DataOutputStream command;
  private volatile boolean confirmed,received,waiting;
  private volatile boolean awaitingFrame;
+ private int pathEpoch;
  private int retries;
  private long started;
  private AlertDialog prompt;
@@ -162,12 +163,20 @@ final class Desktop {
   if(!closed&&received&&command!=null){
    awaitingFrame=true;
    status.setText("切网，等待新画面");
+   int g=generation,epoch=++pathEpoch;
+   // Ask for a full redraw. Only the decoder can confirm the new path.
+   send();
+   main.postDelayed(()->{
+    if(current(g)&&epoch==pathEpoch&&awaitingFrame&&command!=null&&process!=null){
+     status.setText("原连接无响应");process.destroy();
+    }
+   },10000);
   }
  }
  void lost(){
   if(closed)return;
   if(prompt!=null)prompt.dismiss();
-  if(!received||!confirmed||SystemClock.elapsedRealtime()-started<5000){
+  if(!received||!confirmed||(!awaitingFrame&&SystemClock.elapsedRealtime()-started<5000)){
    status.setText("连接结束，请断开后重试");return;
   }
   schedule();

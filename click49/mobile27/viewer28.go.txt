@@ -88,6 +88,12 @@ func display28(in io.Reader, out io.Writer) error {
 		defer c.Close()
 		for {
 			size, e := r.ReadByte()
+			if e == nil && size == 0 {
+				if c.RefreshLink() != nil {
+					return
+				}
+				continue
+			}
 			if e != nil || size != 7 && size != 2 && size != 3 {
 				return
 			}
