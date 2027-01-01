@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.graphics.*;
 import android.os.*;
+import java.lang.Process;
 import android.text.InputType;
 import android.view.*;
 import android.view.inputmethod.*;
@@ -27,7 +28,7 @@ final class Desktop {
  private volatile int generation;
  private volatile Process process;
  private volatile DataOutputStream command;
- private boolean confirmed,received,waiting;
+ private volatile boolean confirmed,received,waiting;
  private int retries;
  private long started;
  private AlertDialog prompt;

@@ -30,6 +30,12 @@ import("crypto/tls";i "github.com/rcarmo/go-rdp/internal/rdp"; codec "github.com
 func Pin(f func(tls.ConnectionState)error){i.VerifyLinkLeaf=f}
 var Decode=codec.ProcessBitmap
 ''')
+replace("internal/rdp/capabilities_exchange.go","pdu.NewBitmapCodecsWithRFXCapabilitySet()","pdu.NewBitmapCodecsCapabilitySet()")
 mf="-modfile="+str(work/'build.mod')
 sp.run(['go','mod','edit',mf,'-require',mod+'@'+version,'-replace',mod+'='+str(stage)],check=True)
 (work/'rdp-overlay.json').write_text(json.dumps({'Replace':{str(Path.cwd()/'viewer28_android.go'):str(Path('mobile27/viewer28.go.txt').resolve())}}))
+replace("internal/rdp/connect.go","clientUserDataSet := pdu.NewClientUserDataSet",'c.channels=[]string{"cliprdr"};clientUserDataSet := pdu.NewClientUserDataSet')
+# MS-RDPBCGR 2.2.9.1.2.1: length includes the output header and PER bytes.
+replace("internal/protocol/fastpath/receive.go","if length1&0x80 == 0x80 {","header:=uint16(2);if length1&0x80 == 0x80 { header++")
+replace("internal/protocol/fastpath/receive.go","if len(pdu.Data) != 0 {","if length<=header{return io.ErrUnexpectedEOF};length-=header;if cap(pdu.Data)>=int(length) {")
+replace("internal/rdp/get_update.go",'if channelID == c.channelIDMap["rail"] {','if channelID == c.channelIDMap["cliprdr"] {return nil,nil};if channelID == c.channelIDMap["rail"] {')

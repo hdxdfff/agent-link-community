@@ -33,7 +33,7 @@ try:
     desktop=host('address')['address']
     assert phone!=desktop
     host('sync')
-    req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.7'})
+    req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.8'})
     with urllib.request.urlopen(req,timeout=15) as r:code=json.load(r)['code']
     assert re.fullmatch('[0-9]{10}',code)
     tap('input')
@@ -55,6 +55,63 @@ try:
     receipt=host('test',phone,'75')
     assert receipt['device_receipt'] and receipt['status']=='device_received'
     print('LINK27 published Ubuntu to Android encrypted text and authenticated device receipt')
+    def link(kind):
+        for _ in range(25):
+            state=adb('dumpsys','connectivity').decode()
+            active=re.search(r'Active default network:\s*(\d+)',state)
+            if active:
+                for line in state.splitlines():
+                    if ('network{'+active[1]+'}' in line and 'Transports: '+kind in line and 'VALIDATED' in line):
+                        r=host('test',phone,'75')
+                        assert r['device_receipt'] and r['status']=='device_received'
+                        print('LINK28 emulator default',kind,'authenticated delivery')
+                        return
+            time.sleep(1)
+        raise RuntimeError('unconfirmed transport '+kind)
+    adb('svc','data','enable')
+    link('WIFI')
+    try:
+        adb('svc','wifi','disable')
+        link('CELLULAR')
+    finally:
+        adb('svc','wifi','enable')
+    link('WIFI')
+    host('stop')
+    import ssl,hashlib
+    pin=hashlib.sha256(ssl.PEM_cert_to_DER_cert(Path('isolated-rdp/cert.pem').read_text())).hexdigest().upper()
+    time.sleep(3)
+    peer=sp.Popen(['./partner','-test.run=^TestMobilePartner28$','-test.v'],env=dict(os.environ,PHONE28=phone))
+    try:
+        for _ in range(55):
+            if Path('ready').exists():break
+            if peer.poll()!=None:raise RuntimeError('test endpoint failed')
+            time.sleep(1)
+        assert Path('ready').exists()
+        adb('am','force-stop','dev.agentlink.workspace')
+        adb('am','start','-W','-n','dev.agentlink.workspace/.Workspace')
+        for attempt in range(18):
+            labels=[n.get('text') for n in nodes()]
+            if '桌面' in labels:break
+            for label in ['检查连接','重新检查','再次检查']:
+                if label in labels:
+                    tap(label);time.sleep(5);break
+            time.sleep(1)
+        tap('桌面')
+        tap('内嵌桌面')
+        tap('连接')
+        find('已核对')
+        assert any(pin in ''.join(n.get('text','').split()) for n in nodes())
+        tap('已核对')
+        find('已连接')
+        time.sleep(5)
+        adb('input','tap','540','1100')
+        time.sleep(2)
+        adb('input','keyevent','39')
+        assert peer.wait(timeout=17)==0 and Path('isolated-rdp/confirmed').exists()
+        print('LINK28 verified embedded Android RDP leaf, decoded frame, touch and K confirmed in Weston')
+    finally:
+        if peer.poll()==None:peer.terminate();peer.wait(timeout=8)
+    host('start')
     host('disconnect',phone)
 finally:
     host('stop')

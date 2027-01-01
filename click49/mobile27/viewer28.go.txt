@@ -58,6 +58,7 @@ func display28(in io.Reader, out io.Writer) error {
 		return e
 	}
 	defer c.Close()
+	c.SetEnableRFX(true)
 	c.SetUseNLA(n > 0)
 	rdp.Pin(func(st tls.ConnectionState) error {
 		if len(st.PeerCertificates) == 0 {
@@ -128,7 +129,7 @@ func display28(in io.Reader, out io.Writer) error {
 			}
 			body := data[:length]
 			data = data[length:]
-			if h&15 != 1 {
+			if h&15 != 1 && h&15 != 4 {
 				continue
 			}
 			if len(frag)+length > 4<<20 {
@@ -144,6 +145,12 @@ func display28(in io.Reader, out io.Writer) error {
 			case 1:
 				body = append(frag, body...)
 				frag = nil
+			}
+			if h&15 == 4 {
+				if e := surface28(body, out); e != nil {
+					return e
+				}
+				continue
 			}
 			if e := bitmap28(body, out); e != nil {
 				return e
@@ -185,23 +192,166 @@ func bitmap28(body []byte, out io.Writer) error {
 			return bad28
 		}
 		pixels := rdp.Decode(payload, w, h, depth, compressed, 0, noHdr)
-		if len(pixels) != 4*w*h {
-			return bad28
-		}
-		packet := make([]byte, 9+cw*ch*4)
-		packet[0] = 3
-		for i, v := range []int{x, y, cw, ch} {
-			binary.BigEndian.PutUint16(packet[1+2*i:], uint16(v))
-		}
-		for row := 0; row < ch; row++ {
-			for col := 0; col < cw; col++ {
-				a, b := 4*(row*w+col), 9+4*(row*cw+col)
-				packet[b], packet[b+1], packet[b+2], packet[b+3] = 255, pixels[a], pixels[a+1], pixels[a+2]
-			}
-		}
-		if _, e := out.Write(packet); e != nil {
-			return e
+		if err := publish28(out, pixels, x, y, w, h, cw, ch); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+func surface28(b []byte, out io.Writer) error {
+	u := func(i int) int { return int(binary.LittleEndian.Uint16(b[i:])) }
+	for len(b) > 0 {
+		if len(b) < 8 {
+			return bad28
+		}
+		if u(0) == 4 {
+			b = b[8:]
+			continue
+		}
+		if len(b) < 22 || u(0) != 1 && u(0) != 6 {
+			return bad28
+		}
+		x, y, w, h := u(2), u(4), u(14), u(16)
+		length := int(binary.LittleEndian.Uint32(b[18:]))
+		if length <= 0 || length > len(b)-22 || w < 1 || h < 1 || x+w > 1024 || y+h > 768 || b[11] != 0 {
+			return bad28
+		}
+		depth, encoding := int(b[10]), b[13]
+		raw := b[22 : 22+length]
+		b = b[22+length:]
+		var rgba []byte
+		switch encoding {
+		case 0:
+			if (depth != 32 && depth != 24 && depth != 16) || length < w*h*(depth/8) {
+				return bad28
+			}
+			rgba = rdp.Decode(raw, w, h, depth, false, 0, true)
+		case 1:
+			var e error
+			rgba, e = ns28(raw, w, h)
+			if e != nil {
+				return e
+			}
+		default:
+			return bad28
+		}
+		if err := publish28(out, rgba, x, y, w, h, w, h); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func publish28(out io.Writer, pixels []byte, x, y, w, h, cw, ch int) error {
+	if x+cw > 1024 || y+ch > 768 {
+		return bad28
+	}
+	if len(pixels) != 4*w*h {
+		return bad28
+	}
+	packet := make([]byte, 9+cw*ch*4)
+	packet[0] = 3
+	for i, v := range []int{x, y, cw, ch} {
+		binary.BigEndian.PutUint16(packet[1+2*i:], uint16(v))
+	}
+	for row := 0; row < ch; row++ {
+		for col := 0; col < cw; col++ {
+			a, b := 4*(row*w+col), 9+4*(row*cw+col)
+			packet[b], packet[b+1], packet[b+2], packet[b+3] = 255, pixels[a], pixels[a+1], pixels[a+2]
+		}
+	}
+	if _, e := out.Write(packet); e != nil {
+		return e
+	}
+	return nil
+}
+
+// MS-RDPNSC 2.2.2.2: doubled value + count, followed by four literal bytes.
+func plane28(p []byte, n int) ([]byte, error) {
+	if len(p) == n {
+		return p, nil
+	}
+	if len(p) < 4 || len(p) > n {
+		return nil, bad28
+	}
+	dst := make([]byte, n)
+	i := 0
+	for i < n-4 {
+		if len(p) <= 4 {
+			return nil, bad28
+		}
+		v, k := p[0], 1
+		p = p[1:]
+		if i < n-5 && len(p) > 4 && p[0] == v {
+			if len(p) < 6 {
+				return nil, bad28
+			}
+			k = int(p[1]) + 2
+			p = p[2:]
+			if k == 257 {
+				if len(p) < 8 {
+					return nil, bad28
+				}
+				k = int(binary.LittleEndian.Uint32(p))
+				p = p[4:]
+			}
+		}
+		if k < 1 || k > n-4-i {
+			return nil, bad28
+		}
+		for end := i + k; i < end; i++ {
+			dst[i] = v
+		}
+	}
+	if len(p) != 4 {
+		return nil, bad28
+	}
+	copy(dst[i:], p)
+	return dst, nil
+}
+func ns28(p []byte, w, h int) ([]byte, error) {
+	if len(p) < 20 || p[16] < 1 || p[16] > 7 || p[17] > 1 {
+		return nil, bad28
+	}
+	loss, sub := p[16], int(p[17])
+	stride := w
+	if sub == 1 {
+		stride = (w + 7) &^ 7
+	}
+	raw := p[20:]
+	var planes [4][]byte
+	for i, n := range []int{stride * h, (stride >> sub) * ((h + sub) >> sub), (stride >> sub) * ((h + sub) >> sub), w * h} {
+		z := int(binary.LittleEndian.Uint32(p[4*i:]))
+		if z > len(raw) {
+			return nil, bad28
+		}
+		if z == 0 {
+			planes[i] = make([]byte, n)
+			for j := range planes[i] {
+				planes[i][j] = 255
+			}
+			continue
+		}
+		a, e := plane28(raw[:z], n)
+		if e != nil {
+			return nil, e
+		}
+		planes[i] = a
+		raw = raw[z:]
+	}
+	if len(raw) != 0 {
+		return nil, bad28
+	}
+	clip := func(v int) byte { return byte(max(0, min(255, v))) }
+	rgba := make([]byte, w*h*4)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			j := (y>>sub)*(stride>>sub) + (x >> sub)
+			l := int(planes[0][y*stride+x])
+			co := int(int8(planes[1][j] << (loss - 1)))
+			cg := int(int8(planes[2][j] << (loss - 1)))
+			k := 4 * ((h-1-y)*w + x)
+			rgba[k], rgba[k+1], rgba[k+2], rgba[k+3] = clip(l+co-cg), clip(l+cg), clip(l-co-cg), 255
+		}
+	}
+	return rgba, nil
 }

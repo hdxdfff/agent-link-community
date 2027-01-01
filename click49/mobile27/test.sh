@@ -2,6 +2,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$RUNNER_TEMP/link27"
+(cd "$here/.."; test -x "$RUNNER_TEMP/link27/agentlink-host" || go build -o "$RUNNER_TEMP/link27/agentlink-host" .; go test -c -o "$RUNNER_TEMP/link27/partner" .; AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
 sdk=$ANDROID_HOME
 export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
 bt=$sdk/build-tools/35.0.0
