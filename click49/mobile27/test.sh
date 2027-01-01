@@ -40,17 +40,25 @@ for i in {1..60};do
 done
 adb shell input keyevent 82
 adb install -t test.apk
+adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell wm size 1080x2300
+adb shell wm density 350
+sleep 8
 for turn in 1 2;do
  adb shell am start -W -n dev.agentlink.workspace/.Workspace
- for i in {1..28};do
+ for i in {1..16};do
   sleep 2
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
   adb exec-out cat /sdcard/ui.xml > window.xml
   if grep -q '我的设备' window.xml; then break;fi
-  if grep -q '连接未建立' window.xml;then break;fi
+  if grep -q '连接未建立' window.xml;then
+    echo "LINK27 foreground not ready, invoking visible retry"
+    sleep 4
+    adb shell input tap 540 1120
+  fi
  done
  if ! grep -q '我的设备' window.xml;then
-  adb logcat -d |grep -E 'FATAL EXCEPTION|Exception:|UnsatisfiedLinkError|chromium:.*ERROR'|cut -c1-115|tail -7 || true
+  adb shell dumpsys connectivity | grep -c VALIDATED || true
   grep -oE "连接未建立|正在打开设备中心|我的设备|添加设备" window.xml | head || true
   echo "Host not ready";exit 1
  fi
