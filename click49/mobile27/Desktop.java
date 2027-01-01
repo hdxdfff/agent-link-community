@@ -235,8 +235,21 @@ final class Desktop {
    return true;
   }
   void scan(int code){send((byte)0,(byte)code);send((byte)1,(byte)code);}
+  boolean letter(int c){
+   int n="qwertyuiopasdfghjklzxcvbnm".indexOf(c);
+   if(n<0)return false;
+   scan(n<10?16+n:n<19?30+n-10:44+n-19);
+   return true;
+  }
+  @Override public boolean onKeyPreIme(int k,KeyEvent e){
+   if(k>=KeyEvent.KEYCODE_A&&k<=KeyEvent.KEYCODE_Z&&!e.isShiftPressed()&&!e.isCtrlPressed()&&!e.isAltPressed()){
+    if(e.getAction()==KeyEvent.ACTION_DOWN)letter('a'+k-KeyEvent.KEYCODE_A);
+    return true;
+   }
+   return super.onKeyPreIme(k,e);
+  }
   void text(CharSequence s){for(int i=0;i<Math.min(256,s.length());i++){
-   char c=s.charAt(i);if(c=='\n'){scan(28);continue;}
+   char c=s.charAt(i);if(letter(c))continue;if(c=='\n'){scan(28);continue;}
    send((byte)128,(byte)c,(byte)(c>>8));send((byte)129,(byte)c,(byte)(c>>8));
   }}
   @Override public boolean onCheckIsTextEditor(){return true;}
@@ -250,7 +263,7 @@ final class Desktop {
   }
   @Override public boolean onKeyDown(int key,KeyEvent e){
    if(e.getScanCode()>0&&e.getScanCode()<89){scan(e.getScanCode());return true;}
-   if(key==KeyEvent.KEYCODE_K){scan(37);return true;}
+   if(letter(e.getUnicodeChar()))return true;
    if(key==KeyEvent.KEYCODE_ENTER){scan(28);return true;}
    if(key==KeyEvent.KEYCODE_DEL){scan(14);return true;}
    int c=e.getUnicodeChar();if(c>0){text(new String(Character.toChars(c)));return true;}

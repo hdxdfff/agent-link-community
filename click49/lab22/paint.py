@@ -46,4 +46,5 @@ def pulse():
 if os.environ.get("AL_HOUR28")=="1": GLib.timeout_add_seconds(15,pulse)
 w.show_all()
 mark('painted')
+if os.environ.get('AL_SECOND_WINDOW26')=='1': mark('second')
 Gtk.main()

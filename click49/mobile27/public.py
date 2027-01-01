@@ -119,6 +119,10 @@ try:
         time.sleep(2)
         adb('input','tap','270','1040')
         marker('clicked')
+        adb('input','keyevent','KEYCODE_J')
+        marker('keyboard')
+        Path('isolated-rdp/keyboard').unlink()
+        Path('isolated-rdp/clicked').unlink()
         time.sleep(6)
         try:
             adb('svc','wifi','disable')
@@ -131,10 +135,12 @@ try:
                 if state=='已连接':break
                 time.sleep(1)
             else:raise RuntimeError('no frame after handover')
-            time.sleep(3)
+            if Path('isolated-rdp/weston.log').read_text(errors='replace').count('matching model')>=2:
+                marker('second')
+            time.sleep(4)
             adb('input','tap','270','1040')
-            time.sleep(1)
-            adb('input','keyevent','39')
+            marker('clicked')
+            adb('input','keyevent','KEYCODE_K')
             marker('keyboard')
             marker('confirmed',4)
         finally:
