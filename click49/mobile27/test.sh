@@ -10,9 +10,18 @@ sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
 echo no | avdmanager create avd -n link27 -k "$sys" --force >/dev/null
 if ! test -w /dev/kvm;then sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm;fi
-emulator -avd link27 -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+adb start-server
+emulator -version | head -4
+df -h .
+emulator -avd link27 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 -cores 2 -partition-size 2048 > emulator.log 2>&1 &
+pid=$!
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-timeout 170 adb wait-for-device
+for i in {1..90};do
+ if ! kill -0 "$pid" 2>/dev/null;then grep -Ei "PANIC|ERROR|FATAL|missing|failed|space|not found|warning" emulator.log|cut -c1-160|tail -14;exit 1;fi
+ if adb devices|grep -q 'emulator-.*device$';then break;fi
+ sleep 2
+done
+timeout 10 adb wait-for-device || { grep -Ei "PANIC|ERROR|FATAL|failed|space|not found" emulator.log|cut -c1-160|tail -14;exit 1; }
 for i in {1..60};do
  if adb shell getprop sys.boot_completed|grep -q 1;then break;fi
  sleep 2
@@ -30,6 +39,7 @@ for turn in 1 2;do
  done
  if ! grep -q '我的设备' window.xml;then
   adb logcat -d |grep -E 'FATAL EXCEPTION|Exception:|UnsatisfiedLinkError|chromium:.*ERROR'|cut -c1-115|tail -7 || true
+  grep -oE "连接未建立|正在打开设备中心|我的设备|添加设备" window.xml | head || true
   echo "Host not ready";exit 1
  fi
  python3 - "$turn" <<'PY'
