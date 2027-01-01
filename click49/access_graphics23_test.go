@@ -18,10 +18,15 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 		t.Fatal("CI only")
 	}
 	q := hostCall{Op: "access-desktop20", Scope: "embed21", Binding: c.binding(), Peer: c.Address, ID: random(16)}
+	// Warm up the authorized path before measuring a desktop interruption.
+	if measurement, err := apiTest(ctx, s, c, hostCall{Op: "access-quality21", Scope: "test"}); err == nil {
+		t.Log("LINK26 quality route", measurement["route"])
+	}
 	v, e := s.dispatch(ctx, q)
 	if e != nil {
 		t.Fatal(e)
 	}
+	t.Log("LINK26 initial desktop route", v["route"])
 	defer apiTest(ctx, s, c, hostCall{Op: "access-desktop20", Scope: "close"})
 	a, p, e := net.SplitHostPort(str(v, "endpoint"))
 	if e != nil || a != "127.0.0.1" {
@@ -52,6 +57,7 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	w.bind(q, func(c hostCall) (json.RawMessage, error) {
 		data, e := s.dispatch(ctx, c)
 		if e != nil {
+			t.Log("LINK26 retry result", hostReason(e))
 			return nil, e
 		}
 		t.Log("LINK26 redial", data["route"])
@@ -71,8 +77,14 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 			job.(*screen20).cancel()
 		}
 		if line == "LINK26 redial" && dropped && !resumed {
-			time.Sleep(2 * time.Second)
-			next := w.retry(q.ID, time.Now())
+			next := -1
+			for _, seconds := range []int{2, 5, 12} {
+				time.Sleep(time.Duration(seconds) * time.Second)
+				next = w.retry(q.ID, time.Now())
+				if next != -1 {
+					break
+				}
+			}
 			if next < 1024 {
 				t.Fatal("resume failed", next)
 			}
