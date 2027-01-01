@@ -17,7 +17,17 @@ func TestCreateIsolatedServiceProfile(t *testing.T) {
 	if _, e = os.Lstat(dir); !os.IsNotExist(e) {
 		t.Fatal("already initialized")
 	}
-	if e = ownHostProfile(func(a *App) error { a.Name = a.keys.quickName(); return a.save() }); e != nil {
+	if e = ownHostProfile(func(a *App) error {
+		a.Name = a.keys.quickName()
+		if e := a.save(); e != nil {
+			return e
+		}
+		s, e := openHostService(a)
+		if e != nil {
+			return e
+		}
+		return s.db.Close()
+	}); e != nil {
 		t.Fatal("test profile")
 	}
 }

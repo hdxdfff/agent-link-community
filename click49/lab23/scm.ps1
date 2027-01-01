@@ -66,7 +66,18 @@ try {
          if($ctl.Status -ne 'StartPending' -or (Test-Path -LiteralPath $identity)){throw 'Premature start'}
          Write-Host 'LINK27 delayed identity pending, no fallback identity'
        } finally { Rename-Item -LiteralPath $late -NewName 'identity.bin' }
-     } else { $ctl.Start() }
+     } else {
+       $db=Join-Path $profilePath 'host-v1.sqlite'
+       $lateDb=Join-Path $profilePath 'db.wait'
+       Rename-Item -LiteralPath $db -NewName 'db.wait'
+       try {
+         $ctl.Start()
+         Start-Sleep -Seconds 24
+         $ctl.Refresh()
+         if($ctl.Status -ne 'StartPending' -or (Test-Path -LiteralPath $db)){throw 'Recreated contacts'}
+         Write-Host 'LINK28 signed identity available, waiting 24s for original contacts database'
+       } finally { Rename-Item -LiteralPath $lateDb -NewName 'host-v1.sqlite' }
+     }
      for($attempt=0;$attempt -lt 12;$attempt++){
        Start-Sleep -Seconds 3
        $ctl.Refresh()

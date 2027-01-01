@@ -490,7 +490,8 @@ func hostHome() (string, error) {
 	}
 	return filepath.Clean(dir), nil
 }
-func ownHostProfile(fn func(*App) error) error {
+func ownHostProfile(fn func(*App) error) error { return openProfile28(false, fn) }
+func openProfile28(resume bool, fn func(*App) error) error {
 	dir, e := hostHome()
 	if e != nil {
 		return e
@@ -512,6 +513,11 @@ func ownHostProfile(fn func(*App) error) error {
 		return errHostStore
 	}
 	defer unlock()
+	if resume {
+		if ok, e := profileReady28(dir); !ok || e != nil {
+			return errHostStore
+		}
+	}
 	marker := filepath.Join(dir, "host-v1")
 	if st, e := os.Lstat(marker); os.IsNotExist(e) {
 		files, err := os.ReadDir(dir)
