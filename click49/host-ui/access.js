@@ -105,6 +105,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
  };
  $("desktop20").onclick=()=>{
   const r=peer;if(!r)return;
+  const embedded=window.linkDesktop21||navigator.userAgent.endsWith(" LinkWorkspace/2.8");
   const stop=button("关闭桌面通道",async()=>{await send(r,"desktop20",{scope:"close"});dialog.close();say("桌面通道已关闭")});
   stop.id="deskstop21";
   const launch=async scope=>{
@@ -116,7 +117,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    modal("远程桌面",info,par(v.launched?"已请求打开 Windows 远程桌面，请在系统窗口中核对证书并登录。":"在 40 秒内用本机 RDP 客户端连接此一次性地址。"),make("code","",v.endpoint),stop);
   };
   modal("远程桌面",make("b","",title(r)),par("请先在对方开启系统远程桌面，并单独授权。核对系统证书后登录。直连最长 4 小时，中继最长 15 分钟、48 MiB。授权到期或撤销即断开。"),
-   group(stop,button("系统窗口",()=>launch("open"),window.linkDesktop21?"":"primary"),...(window.linkDesktop21?[button("内嵌桌面",()=>launch("embed21"),"primary")]:[])));
+   group(stop,button("系统窗口",()=>launch("open"),embedded?"":"primary"),...(embedded?[button("内嵌桌面",()=>launch("embed21"),"primary")]:[])));
  };
  async function terminal(tab){
   const r=peer;

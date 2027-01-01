@@ -1,0 +1,207 @@
+package main
+
+import (
+	"bufio"
+	"crypto/sha256"
+	"crypto/tls"
+	"encoding/binary"
+	"errors"
+	"io"
+	"os"
+	"strconv"
+	"time"
+
+	"github.com/rcarmo/go-rdp/pkg/rdp"
+)
+
+// Only the foreground app owns these anonymous pipes. No address, password,
+// key events or frame data are ever accepted from a network control API.
+var bad28 = errors.New("invalid display stream")
+
+func init() {
+	if len(os.Args) != 2 || os.Args[1] != "--link-display28" {
+		return
+	}
+	out := os.Stdout
+	os.Stdout = os.Stderr
+	for _, p := range []*os.File{os.Stdin, out} {
+		info, e := p.Stat()
+		if e != nil || info.Mode()&os.ModeNamedPipe == 0 {
+			os.Exit(3)
+		}
+	}
+	if e := display28(os.Stdin, out); e != nil {
+		os.Exit(4)
+	}
+	os.Exit(0)
+}
+func display28(in io.Reader, out io.Writer) error {
+	r := bufio.NewReader(in)
+	var header [6]byte
+	if _, e := io.ReadFull(r, header[:]); e != nil {
+		return e
+	}
+	port := int(binary.BigEndian.Uint16(header[:]))
+	n, m := int(binary.BigEndian.Uint16(header[2:])), int(binary.BigEndian.Uint16(header[4:]))
+	if port < 1024 || n > 1024 || m > 2048 || (n == 0) != (m == 0) {
+		return bad28
+	}
+	credentials := make([]byte, n+m)
+	if _, e := io.ReadFull(r, credentials); e != nil {
+		return e
+	}
+	// Only one connection per short-lived process. NLA is mandatory for
+	// credentials. A blank login starts an interactive TLS desktop.
+	c, e := rdp.NewClient("127.0.0.1:"+strconv.Itoa(port), string(credentials[:n]), string(credentials[n:]), 1024, 768, 16)
+	clear(credentials)
+	if e != nil {
+		return e
+	}
+	defer c.Close()
+	c.SetUseNLA(n > 0)
+	rdp.Pin(func(st tls.ConnectionState) error {
+		if len(st.PeerCertificates) == 0 {
+			return bad28
+		}
+		leaf := st.PeerCertificates[0]
+		now := time.Now()
+		if now.Before(leaf.NotBefore) || now.After(leaf.NotAfter) {
+			return bad28
+		}
+		hash := sha256.Sum256(leaf.Raw)
+		if _, e := out.Write(append([]byte{1}, hash[:]...)); e != nil {
+			return e
+		}
+		if ok, e := r.ReadByte(); e != nil || ok != 1 {
+			return bad28
+		}
+		return nil
+	})
+	if e = c.Connect(); e != nil {
+		return e
+	}
+	if _, e = out.Write([]byte{2}); e != nil {
+		return e
+	}
+	go func() {
+		defer c.Close()
+		for {
+			size, e := r.ReadByte()
+			if e != nil || size != 7 && size != 2 && size != 3 {
+				return
+			}
+			p := make([]byte, size)
+			if _, e = io.ReadFull(r, p); e != nil {
+				return
+			}
+			if (size == 7 && p[0] != 32) || (size == 2 && p[0] > 3) || (size == 3 && p[0] != 128 && p[0] != 129) {
+				return
+			}
+			if c.SendInputEvent(p) != nil {
+				return
+			}
+		}
+	}()
+	var frag []byte
+	for {
+		u, e := c.GetUpdate()
+		if e != nil {
+			return e
+		}
+		data := u.Data
+		for len(data) > 0 {
+			if len(data) < 3 {
+				return bad28
+			}
+			h := data[0]
+			data = data[1:]
+			if h&0x80 != 0 {
+				if len(data) < 3 || data[0]&32 != 0 {
+					return bad28
+				}
+				data = data[1:]
+			}
+			length := int(binary.LittleEndian.Uint16(data))
+			data = data[2:]
+			if length > len(data) {
+				return bad28
+			}
+			body := data[:length]
+			data = data[length:]
+			if h&15 != 1 {
+				continue
+			}
+			if len(frag)+length > 4<<20 {
+				return bad28
+			}
+			switch (h >> 4) & 3 {
+			case 2:
+				frag = append([]byte{}, body...)
+				continue
+			case 3:
+				frag = append(frag, body...)
+				continue
+			case 1:
+				body = append(frag, body...)
+				frag = nil
+			}
+			if e := bitmap28(body, out); e != nil {
+				return e
+			}
+		}
+	}
+}
+func bitmap28(body []byte, out io.Writer) error {
+	u := func(i int) int { return int(binary.LittleEndian.Uint16(body[i:])) }
+	if len(body) < 4 || u(0) != 1 || u(2) > 4096 {
+		return bad28
+	}
+	count := u(2)
+	body = body[4:]
+	for j := 0; j < count; j++ {
+		if len(body) < 18 {
+			return bad28
+		}
+		x, y, w, h, depth, flags, n := u(0), u(2), u(8), u(10), u(12), u(14), u(16)
+		cw, ch := u(4)-x+1, u(6)-y+1
+		if w == 0 || h == 0 || w > 2048 || h > 1536 || cw < 1 || ch < 1 || cw > w || ch > h || x+cw > 2048 || y+ch > 1536 || depth != 15 && depth != 16 && depth != 24 && depth != 32 {
+			return bad28
+		}
+		body = body[18:]
+		if n > len(body) || n == 0 {
+			return bad28
+		}
+		payload := body[:n]
+		body = body[n:]
+		compressed := flags&1 != 0
+		noHdr := flags&1024 != 0
+		if compressed && !noHdr {
+			if len(payload) < 8 {
+				return bad28
+			}
+			payload = payload[8:]
+		}
+		if !compressed && len(payload) < w*h*((depth+7)/8) {
+			return bad28
+		}
+		pixels := rdp.Decode(payload, w, h, depth, compressed, 0, noHdr)
+		if len(pixels) != 4*w*h {
+			return bad28
+		}
+		packet := make([]byte, 9+cw*ch*4)
+		packet[0] = 3
+		for i, v := range []int{x, y, cw, ch} {
+			binary.BigEndian.PutUint16(packet[1+2*i:], uint16(v))
+		}
+		for row := 0; row < ch; row++ {
+			for col := 0; col < cw; col++ {
+				a, b := 4*(row*w+col), 9+4*(row*cw+col)
+				packet[b], packet[b+1], packet[b+2], packet[b+3] = 255, pixels[a], pixels[a+1], pixels[a+2]
+			}
+		}
+		if _, e := out.Write(packet); e != nil {
+			return e
+		}
+	}
+	return nil
+}

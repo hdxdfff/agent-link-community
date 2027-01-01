@@ -10,7 +10,24 @@ import java.io.*;
 public final class Workspace extends Activity {
  private volatile Process child;
  private volatile boolean closing;
+ private Desktop desktop;
+ private android.net.ConnectivityManager manager;
+ private android.net.ConnectivityManager.NetworkCallback callback;
  private WebView web;
+ void command(String cmd){
+   if(child==null||closing)return;
+   try{OutputStream out=child.getOutputStream();out.write((cmd+"\n").getBytes("US-ASCII"));out.flush();}catch(IOException ignored){}
+ }
+ private void signal(String line){
+   if(closing||web==null)return;
+   String[] fields=line.split(" ");
+   if(fields.length==4&&fields[0].equals("RDP28")&&fields[1].matches("[0-9a-f]{32}")&&fields[2].matches("[0-9a-f]{64}")){
+     if(desktop!=null)desktop.close();
+     desktop=new Desktop(this,fields[1],fields[2]);desktop.start(Integer.parseInt(fields[3]));
+   }else if(fields.length==3&&fields[0].equals("PORT28")&&desktop!=null&&desktop.id.equals(fields[1])){
+     desktop.resume(Integer.parseInt(fields[2]));
+   }
+ }
  private TextView status;
  private void failed(){
   if(closing)return;
@@ -32,10 +49,13 @@ public final class Workspace extends Activity {
     b.redirectError(new File("/dev/null"));
     p=b.start();child=p;
     if(closing)return;
-    String local=new BufferedReader(new InputStreamReader(p.getInputStream(),"UTF-8")).readLine();
+    BufferedReader events=new BufferedReader(new InputStreamReader(p.getInputStream(),"UTF-8"));String local=events.readLine();
     if(local==null||!local.matches("http://127[.]0[.]0[.]1:[0-9]{4,5}/#[a-f0-9]{64}"))throw new IOException();
     runOnUiThread(()->{if(!closing)mount(local);});
-    p.waitFor();
+    for(String line;(line=events.readLine())!=null;){
+     if(line.length()>135)break;
+     final String message=line;runOnUiThread(()->signal(message));
+    }
    }catch(Exception ignored){}finally{
     if(p!=null)p.destroy();
     runOnUiThread(this::failed);
@@ -46,6 +66,7 @@ public final class Workspace extends Activity {
   final String origin=local.substring(0,local.indexOf("/#"))+"/";
   web=new WebView(this);
   WebSettings s=web.getSettings();
+  s.setUserAgentString(s.getUserAgentString()+" LinkWorkspace/2.8");
   s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setSaveFormData(false);
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -59,6 +80,19 @@ public final class Workspace extends Activity {
    public void onPageFinished(WebView v,String u){v.clearHistory();}
   });
   setContentView(web);web.loadUrl(local);
+  manager=getSystemService(android.net.ConnectivityManager.class);
+  callback=new android.net.ConnectivityManager.NetworkCallback(){
+   android.net.Network last;
+   @Override public void onAvailable(android.net.Network n){
+    boolean changed=last!=null&&!last.equals(n);last=n;
+    if(changed)runOnUiThread(()->{
+     if(closing||web==null)return;
+     web.evaluateJavascript("window.dispatchEvent(new Event('online'))",null);
+     if(desktop!=null)desktop.changedNetwork();
+    });
+   }
+  };
+  manager.registerDefaultNetworkCallback(callback);
  }
  @Override public void onBackPressed(){
   if(web==null){finish();return;}
@@ -66,6 +100,8 @@ public final class Workspace extends Activity {
  }
  @Override protected void onDestroy(){
   closing=true;
+  if(callback!=null)manager.unregisterNetworkCallback(callback);
+  if(desktop!=null)desktop.close();
   if(child!=null)child.destroy();
   if(web!=null){web.stopLoading();web.destroy();}
   super.onDestroy();

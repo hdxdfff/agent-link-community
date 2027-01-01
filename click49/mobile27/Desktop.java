@@ -1,0 +1,235 @@
+package dev.agentlink.workspace;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.os.*;
+import android.text.InputType;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import java.io.*;
+import java.util.Arrays;
+import java.util.concurrent.*;
+
+// The port is delivered by the private Host pipe, never a URL, intent or JS bridge.
+final class Desktop {
+ final String id;
+ private final Workspace activity;
+ private final String binding;
+ private final Dialog frame;
+ private final TextView status;
+ private final Surface surface;
+ private final Handler main=new Handler(Looper.getMainLooper());
+ private final ExecutorService input=Executors.newSingleThreadExecutor();
+ private final Bitmap bitmap=Bitmap.createBitmap(1024,768,Bitmap.Config.ARGB_8888);
+ private volatile boolean closed;
+ private volatile int generation;
+ private volatile Process process;
+ private volatile DataOutputStream command;
+ private boolean confirmed,received,waiting;
+ private int retries;
+ private long started;
+ private AlertDialog prompt;
+ private boolean usingNLA;
+ Desktop(Workspace activity,String id,String binding){
+  this.id=id;this.binding=binding;this.activity=activity;
+  frame=new Dialog(activity,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+  frame.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  frame.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
+  layout.setBackgroundColor(Color.BLACK);
+  LinearLayout bar=new LinearLayout(activity);bar.setGravity(Gravity.CENTER_VERTICAL);
+  status=new TextView(activity);status.setTextColor(Color.WHITE);status.setTextSize(14);status.setPadding(18,4,4,4);
+  bar.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+  surface=new Surface();
+  add(bar,"键盘",v->{surface.requestFocus();activity.getSystemService(InputMethodManager.class).showSoftInput(surface,0);});
+  add(bar,"右击",v->surface.rightClick());
+  add(bar,"断开",v->close());
+  layout.addView(bar);layout.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
+  frame.setContentView(layout);frame.setOnCancelListener(d->close());
+ }
+ void add(LinearLayout bar,String name,View.OnClickListener f){
+  Button b=new Button(activity, null,android.R.attr.borderlessButtonStyle);
+  b.setText(name);b.setMinWidth(0);b.setMinimumWidth(0);b.setOnClickListener(f);bar.addView(b);
+ }
+ void start(int port){
+  frame.show();status.setText("等待登录");
+  login(port);
+ }
+ private void login(int port){
+  if(port<1024||port>65535){close();return;}
+  LinearLayout fields=new LinearLayout(activity);fields.setOrientation(LinearLayout.VERTICAL);
+  fields.setPadding(44,16,44,0);
+  EditText name=new EditText(activity),pass=new EditText(activity);
+  for(EditText t:new EditText[]{name,pass}){
+   t.setSingleLine(true);t.setSaveEnabled(false);t.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+   t.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);fields.addView(t);
+  }
+  name.setHint("远端用户名");pass.setHint("远端密码");
+  pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+  prompt=new AlertDialog.Builder(activity).setTitle("登录远程桌面")
+    .setMessage("需要网络级认证时输入系统账号。已配置交互登录的主机可留空。请在 40 秒内连接。")
+    .setView(fields).setPositiveButton("连接",null).setNegativeButton("取消",(d,i)->close())
+    .setOnCancelListener(d->close()).create();
+  prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  prompt.show();
+  prompt.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
+   if((name.length()==0)!=(pass.length()==0)||name.length()>240||pass.length()>480){pass.setError("请同时填写用户名和密码，或都留空");return;}
+   usingNLA=name.length()>0;
+   byte[] u=name.getText().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+   byte[] p=pass.getText().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+   pass.getText().clear();name.getText().clear();prompt.dismiss();connect(port,u,p);
+  });
+ }
+ private boolean current(int g){return !closed&&generation==g;}
+ private void connect(int port,byte[] u,byte[] p){
+  int g=++generation;confirmed=false;received=false;waiting=false;
+  bitmap.eraseColor(Color.BLACK);surface.invalidate();status.setText("正在验证主机");
+  new Thread(()->{
+   Process proc=null;
+   try{
+    ProcessBuilder b=new ProcessBuilder(activity.getApplicationInfo().nativeLibraryDir+"/liblinkhost.so","--link-display28");
+    b.directory(activity.getFilesDir());b.redirectError(new File("/dev/null"));
+    proc=b.start();process=proc;
+    if(!current(g))return;
+    DataOutputStream tx=new DataOutputStream(proc.getOutputStream());
+    DataInputStream rx=new DataInputStream(new BufferedInputStream(proc.getInputStream()));
+    tx.writeShort(port);tx.writeShort(u.length);tx.writeShort(p.length);tx.write(u);tx.write(p);tx.flush();
+    Arrays.fill(p,(byte)0);Arrays.fill(u,(byte)0);
+    if(rx.readUnsignedByte()!=1)throw new IOException();
+    byte[] digest=new byte[32];rx.readFully(digest);
+    StringBuilder pin=new StringBuilder();for(byte octet:digest)pin.append(String.format("%02X",octet&255));
+    CountDownLatch auth=new CountDownLatch(1);
+    main.post(()->verify(g,pin.toString(),auth));
+    if(!auth.await(25,TimeUnit.SECONDS)||!current(g)||!confirmed)return;
+    tx.writeByte(1);tx.flush();
+    if(rx.readUnsignedByte()!=2)throw new IOException();
+    command=tx;
+    main.post(()->{if(current(g)){status.setText("等待画面");surface.requestFocus();}});
+    while(current(g)){
+     if(rx.readUnsignedByte()!=3)throw new IOException();
+     int x=rx.readUnsignedShort(),y=rx.readUnsignedShort(),w=rx.readUnsignedShort(),h=rx.readUnsignedShort();
+     if(w==0||h==0||x+w>1024||y+h>768)throw new IOException();
+     int[] pixels=new int[w*h];
+     for(int i=0;i<pixels.length;i++)pixels[i]=rx.readInt();
+     synchronized(bitmap){bitmap.setPixels(pixels,0,w,x,y,w,h);}
+     if(!received){
+      received=true;started=SystemClock.elapsedRealtime();
+      main.post(()->{if(current(g)){status.setText("已连接");surface.setContentDescription("远程桌面画面");}});
+     }
+     surface.postInvalidateOnAnimation();
+    }
+   }catch(Exception ignored){}finally{
+    Arrays.fill(p,(byte)0);Arrays.fill(u,(byte)0);
+    if(proc!=null)proc.destroy();
+    main.post(()->{if(current(g)){command=null;lost();}});
+   }
+  },"link-display").start();
+ }
+ private void verify(int g,String pin,CountDownLatch gate){
+  if(!current(g)){gate.countDown();return;}
+  SharedPreferences saved=activity.getSharedPreferences("rdp-pins",Context.MODE_PRIVATE);
+  String old=saved.getString(binding,null);
+  if(old!=null&&old.equals(pin)){confirmed=true;gate.countDown();return;}
+  String text="请与主机所有者核对 SHA-256 指纹。\n\n"+pin.replaceAll("(.{8})","$1 ");
+  prompt=new AlertDialog.Builder(activity).setTitle(old==null?"核对桌面证书":"桌面证书已变化")
+   .setMessage(text).setPositiveButton(old==null?"已核对":"核对并更换",(d,i)->{
+    if(current(g)){saved.edit().putString(binding,pin).apply();confirmed=true;}gate.countDown();
+   }).setNegativeButton("取消",(d,i)->{gate.countDown();close();})
+   .setOnCancelListener(d->{gate.countDown();close();}).create();
+  prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  prompt.show();
+ }
+ void changedNetwork(){
+  if(!closed&&received&&command!=null){
+   status.setText("网络已切换");
+   int g=generation;
+   main.postDelayed(()->{if(current(g)&&command!=null)status.setText("已连接");},3500);
+  }
+ }
+ void lost(){
+  if(closed)return;
+  if(prompt!=null)prompt.dismiss();
+  if(!received||!confirmed||SystemClock.elapsedRealtime()-started<5000){
+   status.setText("连接结束，请断开后重试");return;
+  }
+  schedule();
+ }
+ void schedule(){
+  if(closed||retries>=3||!activity.hasWindowFocus()&&!frame.isShowing()){
+   status.setText("连接已断开");return;
+  }
+  int delay=new int[]{2000,5000,12000}[retries++];
+  waiting=true;status.setText("正在重连 "+retries+"/3");
+  main.postDelayed(()->{if(!closed&&waiting&&frame.getWindow().getDecorView().hasWindowFocus())activity.command("RETRY28 "+id);
+    else if(!closed){waiting=false;status.setText("重连已暂停");}},delay);
+ }
+ void resume(int port){
+  if(closed||!waiting)return;
+  waiting=false;
+  if(port<0){schedule();return;}
+  if(port<1024||port>65535){status.setText("连接已结束");return;}
+  if(usingNLA)login(port);else connect(port,new byte[0],new byte[0]);
+ }
+ void close(){
+  if(closed)return;closed=true;generation++;
+  main.removeCallbacksAndMessages(null);
+  Process p=process;if(p!=null)p.destroy();
+  input.shutdownNow();
+  if(prompt!=null)prompt.dismiss();
+  frame.dismiss();activity.command("CLOSE28 "+id);
+ }
+ void send(byte... msg){
+  final DataOutputStream c=command;final int g=generation;
+  if(c==null||closed||!received)return;
+  input.execute(()->{if(current(g))try{c.writeByte(msg.length);c.write(msg);c.flush();}catch(IOException ignored){}});
+ }
+ final class Surface extends View {
+  private final RectF dst=new RectF();
+  private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
+  int x=512,y=384;
+  Surface(){super(activity);setFocusableInTouchMode(true);}
+  @Override protected void onDraw(Canvas c){
+   float f=Math.min(getWidth()/1024f,getHeight()/768f);
+   float dx=(getWidth()-1024*f)/2,dy=(getHeight()-768*f)/2;
+   dst.set(dx,dy,dx+1024*f,dy+768*f);
+   synchronized(bitmap){c.drawBitmap(bitmap,null,dst,paint);}
+  }
+  void pointer(int f){send((byte)32,(byte)f,(byte)(f>>8),(byte)x,(byte)(x>>8),(byte)y,(byte)(y>>8));}
+  void rightClick(){pointer(0xa000);pointer(0x2000);}
+  boolean down;
+  @Override public boolean onTouchEvent(MotionEvent e){
+   int a=e.getActionMasked();
+   if(!down&&!dst.contains(e.getX(),e.getY()))return false;
+   x=Math.min(1023,Math.max(0,(int)((e.getX()-dst.left)*1024/dst.width())));
+   y=Math.min(767,Math.max(0,(int)((e.getY()-dst.top)*768/dst.height())));
+   if(a==0){requestFocus();pointer(0x0800);pointer(0x9000);down=true;}
+   else if(a==2)pointer(0x0800);
+   else if(a==1||a==3){pointer(0x1000);down=false;}
+   return true;
+  }
+  void scan(int code){send((byte)0,(byte)code);send((byte)1,(byte)code);}
+  void text(CharSequence s){for(int i=0;i<Math.min(256,s.length());i++){
+   char c=s.charAt(i);if(c=='\n'){scan(28);continue;}
+   send((byte)128,(byte)c,(byte)(c>>8));send((byte)129,(byte)c,(byte)(c>>8));
+  }}
+  @Override public boolean onCheckIsTextEditor(){return true;}
+  @Override public InputConnection onCreateInputConnection(EditorInfo info){
+   info.inputType=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+   info.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_ACTION_NONE;
+   return new BaseInputConnection(this,false){
+    @Override public boolean commitText(CharSequence s,int pos){text(s);return true;}
+    @Override public boolean deleteSurroundingText(int a,int b){for(int i=0;i<Math.min(100,a);i++)scan(14);return true;}
+   };
+  }
+  @Override public boolean onKeyDown(int key,KeyEvent e){
+   if(e.getScanCode()>0&&e.getScanCode()<89){scan(e.getScanCode());return true;}
+   if(key==KeyEvent.KEYCODE_K){scan(37);return true;}
+   if(key==KeyEvent.KEYCODE_ENTER){scan(28);return true;}
+   if(key==KeyEvent.KEYCODE_DEL){scan(14);return true;}
+   int c=e.getUnicodeChar();if(c>0){text(new String(Character.toChars(c)));return true;}
+   return super.onKeyDown(key,e);
+  }
+ }
+}

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -11,6 +13,10 @@ import (
 // The app owns the resident. No detached service, argv secret or network listener
 // outside loopback. Closing the parent pipe also ends the foreground profile.
 func init() {
+	native26 = &deskWindow26{notify: func(id string, port int) {
+		// Called with the view lock held. Only the authenticated panel can bind.
+		fmt.Fprintln(os.Stdout, "RDP28", id, native26.current.request.Binding, port)
+	}}
 	mobileEntry27 = func(dir string) error {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
@@ -38,7 +44,28 @@ func showHostWindow(_ string, address string, done <-chan struct{}, _ *atomic.In
 		return e
 	}
 	eof := make(chan struct{})
-	go func() { var c [1]byte; _, _ = os.Stdin.Read(c[:]); close(eof) }()
+	go func() {
+		defer close(eof)
+		sc := bufio.NewScanner(os.Stdin)
+		sc.Buffer(make([]byte, 100), 100)
+		for sc.Scan() {
+			cmd, id, ok := strings.Cut(sc.Text(), " ")
+			if !ok || !attemptPattern.MatchString(id) {
+				return
+			}
+			switch cmd {
+			case "CLOSE28":
+				native26.stop(id)
+			case "RETRY28":
+				go func(ref string) {
+					port := native26.retry(ref, time.Now())
+					fmt.Fprintln(os.Stdout, "PORT28", ref, port)
+				}(id)
+			default:
+				return
+			}
+		}
+	}()
 	select {
 	case <-done:
 	case <-eof:
