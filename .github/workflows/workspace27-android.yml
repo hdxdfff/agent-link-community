@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       retest:
-        description: Verify public 2.7 downloads and encrypted phone delivery
+        description: Verify public 2.8 downloads and encrypted phone delivery
         type: boolean
         default: false
 permissions:
@@ -28,8 +28,8 @@ jobs:
           url=https://link-workspace.agentlink-lab.workers.dev
           curl --retry 2 -fsS "$url/Link-Workspace-Android.apk" -o test.apk
           curl --retry 2 -fsS "$url/Link-Host-Linux-x64.zip" -o peer.zip
-          echo "05b1cfaeffd767327e66646e6350f452ae605de446cd541f2de587d65076b688  test.apk" | sha256sum -c
-          echo "b150a693decc261839fc0d3b6d7988426301a6b8e2ebebfb01ce88e2a3b71fea  peer.zip" | sha256sum -c
+          echo "af7017b7e6e8e3c99bf563f09734f3a96f7dd4f4cae39264d4fb6ea982b69fc0  test.apk" | sha256sum -c
+          echo "a1ac46b5c967efc7c4d2ecf27f610feca6a24227802ab8513b746f517ecd038c  peer.zip" | sha256sum -c
           unzip -q peer.zip agentlink-host
       - if: '!inputs.retest'
         run: bash click49/mobile27/build.sh
