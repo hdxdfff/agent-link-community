@@ -72,7 +72,7 @@ class TestScreen : AxHost {
      client.Connect();v.Focus();
      };
      mount(port);
-     for(int i=0;i<165&&v.phase<3;i++){
+     for(int i=0;i<1440&&v.phase<3;i++){
       await Task.Delay(300);
       if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
       if(v.interrupted&&!resumed){
@@ -88,6 +88,8 @@ class TestScreen : AxHost {
         client=v.GetOcx();mount(next);
       }else if(client.Connected==1&&(DateTime.UtcNow-connectedAt).TotalSeconds>=5){
         if(v.phase==0){form.Activate();v.Focus();}
+        if(resumed && v.phase==1 && (DateTime.UtcNow-connectedAt).TotalSeconds<305)continue;
+        if(resumed && v.phase==1)Console.WriteLine("LINK27 hold seconds "+(int)(DateTime.UtcNow-connectedAt).TotalSeconds);
         v.Sample();
       }
      }

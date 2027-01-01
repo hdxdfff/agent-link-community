@@ -162,6 +162,15 @@ func negotiate20(ctx context.Context, signal net.Conn, caller bool) (net.Conn, b
 	used = true
 	closeAll := func() { back.Close(); pc.Close() }
 	pc.OnConnectionStateChange(func(v webrtc.PeerConnectionState) {
+		// A brief handoff may recover in place. A sustained loss must wake
+		// the viewer even if ICE never reaches Failed.
+		if v == webrtc.PeerConnectionStateDisconnected {
+			time.AfterFunc(6*time.Second, func() {
+				if pc.ConnectionState() == webrtc.PeerConnectionStateDisconnected {
+					back.Close()
+				}
+			})
+		}
 		if v == webrtc.PeerConnectionStateFailed || v == webrtc.PeerConnectionStateClosed {
 			back.Close()
 		}

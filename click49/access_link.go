@@ -107,6 +107,9 @@ func (p accessPair) connect(ctx context.Context, endpoint string, ready func(boo
 		return nil, errRemoteOffline
 	}
 	conn := websocket.NetConn(ctx, w, websocket.MessageBinary)
+	if b, ok := ctx.Value(deskKey27{}).(*deskBudget27); ok {
+		conn = &counted27{conn, b}
+	}
 	w.SetReadLimit(65536)
 	ok = true
 	return conn, nil

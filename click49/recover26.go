@@ -30,7 +30,9 @@ func (w *deskWindow26) bind(c hostCall, call panelClient, route string, now time
 	defer w.mu.Unlock()
 	w.current = &view26{call: call, request: c, until: now.Add(directDesktop23)}
 	// Never use reconnection to renew a metered relay connection.
-	if route != "ice" && route != "direct" {
+	if route == "relay" {
+		w.current.until = now.Add(maxAccessTime)
+	} else if route != "ice" && route != "direct" {
 		w.current.tries = 3
 	}
 	if w.notify != nil {
@@ -98,7 +100,10 @@ func (w *deskWindow26) retry(id string, now time.Time) int {
 		v.tries = 3
 		return 0
 	}
-	if route != "direct" && route != "ice" || port == 0 {
+	if route == "relay" && now.Add(maxAccessTime).Before(v.until) {
+		v.until = now.Add(maxAccessTime)
+	}
+	if route != "direct" && route != "ice" && route != "relay" || port == 0 {
 		v.tries = 3
 	}
 	return port

@@ -353,7 +353,11 @@ func TestAccessPeer(t *testing.T) {
 	}
 	if os.Getenv("AL_SCREEN_ONLY23") == "1" && checkScreen20() && os.Getenv("AL_WORKSPACE23") == "1" {
 		worker := runAccess(t, s)
-		if _, e := apiTest(worker, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
+		route := "auto"
+		if os.Getenv("AL_RELAY27") == "1" {
+			route = ""
+		}
+		if _, e := apiTest(worker, s, c, hostCall{Op: "access-route", Label: route, Resource: route}); e != nil {
 			t.Fatal(e)
 		}
 		if server {
@@ -361,7 +365,7 @@ func TestAccessPeer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, e = apiTest(worker, s, c, hostCall{Op: "access-grant", Scope: "desktop", Minutes: 4}); e != nil {
+			if _, e = apiTest(worker, s, c, hostCall{Op: "access-grant", Scope: "desktop", Minutes: 10}); e != nil {
 				t.Fatal(e)
 			}
 			waitAvailable(t, s, c.Name)

@@ -30,7 +30,7 @@ func TestRetry26(t *testing.T) {
 		t.Fatal("budget")
 	}
 	w.bind(c, reply, "relay", now, 4000)
-	if w.retry(c.ID, now) != 0 || calls != 3 {
+	if w.retry(c.ID, now.Add(maxAccessTime)) != 0 || calls != 3 {
 		t.Fatal("relay renewal")
 	}
 	w.bind(c, func(hostCall) (json.RawMessage, error) { calls++; return nil, errRemoteDenied }, "direct", now, 4000)

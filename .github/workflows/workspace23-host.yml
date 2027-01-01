@@ -6,6 +6,10 @@ on:
         description: Exercise disposable desktop with no accounts
         type: boolean
         default: false
+      relay:
+        description: Force metered relay on both desktop attempts
+        type: boolean
+        default: false
       gib:
         description: Transfer 1 GiB on direct connections
         type: boolean
@@ -36,6 +40,7 @@ jobs:
           cache: false
       - name: Start disposable peer with fixed challenge only
         env:
+          AL_RELAY27: ${{ inputs.relay && '1' || '0' }}
           AL_WORKSPACE19: '1'
           AL_XRDP20: ${{ inputs.desktop && '1' || '0' }}
           AL_GIB_PUBLIC20: ${{ inputs.gib && '1' || '0' }}

@@ -46,7 +46,7 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	if os.WriteFile(f, []byte(certificate), 0600) != nil {
 		t.Fatal("certificate")
 	}
-	life, cancel := context.WithTimeout(ctx, 75*time.Second)
+	life, cancel := context.WithTimeout(ctx, 8*time.Minute)
 	defer cancel()
 	exe, _ := filepath.Abs("viewer.exe")
 	cmd := exec.CommandContext(life, exe, p, f)
@@ -71,6 +71,9 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 			return nil, e
 		}
 		t.Log("LINK26 redial", data["route"])
+		if data["route"] != "relay" {
+			t.Fatal("expected relay after interruption")
+		}
 		return json.Marshal(data)
 	}, str(v, "route"), time.Now(), 0)
 	scan := bufio.NewScanner(out)
@@ -85,6 +88,11 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 			}
 			dropped = true
 			job.(*screen20).cancel()
+			if v["route"] == "ice" {
+				if _, e := apiTest(ctx, s, c, hostCall{Op: "access-route"}); e != nil {
+					t.Fatal(e)
+				}
+			}
 		}
 		if line == "LINK26 redial" && dropped && !resumed {
 			next := -1
@@ -95,25 +103,8 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 					break
 				}
 			}
-			// The relay budget forbids implicit renewal. Exercise a
-			// separate, explicitly opened lab view only after checking denial.
-			if v["route"] == "relay" {
-				if next != 0 {
-					t.Fatal("unexpected relay renewal")
-				}
-				t.Log("LINK26 relay auto-retry blocked; separate explicit lab open")
-				w.stop(q.ID)
-				fresh := q
-				fresh.ID = random(16)
-				manual, err := s.dispatch(ctx, fresh)
-				if err != nil {
-					t.Fatal("fresh view", hostReason(err))
-				}
-				raw, _ := json.Marshal(manual)
-				next, _ = endpoint26(raw)
-				t.Log("LINK26 separate view", manual["route"])
-			} else if next >= 1024 {
-				t.Log("LINK26 automatic recovery path")
+			if next >= 1024 {
+				t.Log("LINK27 automatic recovery same ticket")
 			}
 			if next < 1024 {
 				t.Fatal("resume failed", next)

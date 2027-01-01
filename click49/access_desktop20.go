@@ -62,6 +62,9 @@ func pumpDesktop20(ctx context.Context, a net.Conn, b ssh.Channel, valid func() 
 }
 func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContact) (Obj, error) {
 	if c.Scope == "close" {
+		if v, ok := s.access.budgets27.Load(r.binding()); ok && (c.ID == "" || v.(*deskBudget27).id == c.ID) {
+			s.access.budgets27.CompareAndDelete(r.binding(), v)
+		}
 		if v, ok := s.access.desktops.Load(r.binding()); ok {
 			screen := v.(*screen20)
 			if c.ID == "" || c.ID == screen.id {
@@ -93,6 +96,14 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 			finish()
 		}
 	}()
+	ctx, budget, e := s.admit27(ctx, c, deadline)
+	if e != nil {
+		return nil, e
+	}
+	if budget != nil {
+		timer := time.AfterFunc(time.Until(budget.deadline(false)), cancel)
+		context.AfterFunc(ctx, func() { timer.Stop() })
+	}
 	if s.accessEvent("desktop.request", r.Name, random(12)) != nil {
 		return nil, errHostStore
 	}
@@ -104,7 +115,16 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 	if e != nil {
 		return nil, e
 	}
-	if path == "relay" {
+	if budget != nil {
+		limit := budget.deadline(path == "relay")
+		if !time.Now().Before(limit) {
+			sock.Close()
+			return nil, errRemoteDenied
+		}
+		sock.SetDeadline(limit)
+		timer := time.AfterFunc(time.Until(limit), cancel)
+		context.AfterFunc(ctx, func() { timer.Stop() })
+	} else if path == "relay" {
 		sock.SetDeadline(time.Now().Add(maxAccessTime))
 	}
 	listener, e := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})

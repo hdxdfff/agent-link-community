@@ -48,6 +48,7 @@ type accessServer struct {
 }
 type accessState struct {
 	desktops      sync.Map
+	budgets27     sync.Map
 	meters        sync.Map
 	fileMu        sync.Mutex
 	tabMu         sync.Mutex

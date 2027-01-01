@@ -15,10 +15,13 @@ javac -source 8 -target 8 -classpath "$android" -d "$work/classes" mobile27/Work
 "$bt/d8" --min-api 28 --lib "$android" --output "$work" "$work"/classes/dev/agentlink/workspace/*.class
 # Keep the platform interface reader, omit unsupported Go private zone caches.
 src=$(go mod download -json github.com/wlynxg/anet@v0.0.5 | python3 -c 'import json,sys;print(json.load(sys.stdin)["Dir"])')/interface_android.go
-sed '/zoneCache/d' "$src" > "$work/interface_android.go"
-printf '{"Replace":{"%s":"%s/interface_android.go"}}' "$src" "$work" > "$work/net.json"
+mkdir -p "$work/anet"
+cp "$(dirname "$src")/"{*.go,go.mod,go.sum,LICENSE} "$work/anet/"
+sed '/zoneCache/d' "$src" > "$work/anet/interface_android.go"
+cp go.mod "$work/build.mod";cp go.sum "$work/build.sum"
+go mod edit -modfile="$work/build.mod" -replace "github.com/wlynxg/anet=$work/anet"
 build(){
- env GOOS=android GOARCH="$1" CGO_ENABLED=1 CC="$ndk/${2}-linux-android28-clang" go build -overlay "$work/net.json" -mod=readonly -buildvcs=false -trimpath -ldflags='-s -w -extldflags=-Wl,-z,max-page-size=16384' -o "$work/lib/$3/liblinkhost.so" .
+ env GOOS=android GOARCH="$1" CGO_ENABLED=1 CC="$ndk/${2}-linux-android28-clang" go build -modfile "$work/build.mod" -mod=readonly -buildvcs=false -trimpath -ldflags='-s -w -extldflags=-Wl,-z,max-page-size=16384' -o "$work/lib/$3/liblinkhost.so" .
 }
 build arm64 aarch64 arm64-v8a
 build amd64 x86_64 x86_64
