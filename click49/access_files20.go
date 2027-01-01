@@ -110,7 +110,7 @@ func (s *hostService) source20(g accessGrant, q job20) (*os.File, string, error)
 	key := g.id
 	h := q.Hash
 	prev, ok := s.access.hashes.Load(key)
-	if !ok || prev.(fileMemo20).name != q.Name || !os.SameFile(prev.(fileMemo20).stat, current) || !prev.(fileMemo20).stat.ModTime().Equal(current.ModTime()) || prev.(fileMemo20).stat.Size() != q.Size {
+	if q.Sync && q.Hash == "" || !ok || prev.(fileMemo20).name != q.Name || !os.SameFile(prev.(fileMemo20).stat, current) || !prev.(fileMemo20).stat.ModTime().Equal(current.ModTime()) || prev.(fileMemo20).stat.Size() != q.Size {
 		h, e = digest20(f, q.Size)
 		if e != nil {
 			f.Close()
@@ -438,6 +438,9 @@ func (s *hostService) serveFiles20(ctx context.Context, g accessGrant, ch ssh.Ne
 	}
 	return err
 }
+
+type sendGrant27 struct{}
+
 func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostContact) (Obj, error) {
 	g, _ := accessRow(s.db, r.Name)
 	if c.Scope == "local" {
@@ -462,6 +465,12 @@ func (s *hostService) fileCall20(parent context.Context, c hostCall, r hostConta
 	switch q.Kind {
 	case "browse":
 	case "put":
+		if _, watch := parent.Value(watchKey23{}).(string); watch {
+			id, _ := parent.Value(sendGrant27{}).(string)
+			if id == "" || id != g.id || !s.watchValid23(parent) {
+				return nil, errRemoteDenied
+			}
+		}
 		if g.binding != c.Binding {
 			return nil, errHostDenied
 		}

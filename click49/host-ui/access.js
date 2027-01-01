@@ -481,17 +481,18 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
       controls.push(change("暂停同步","pause"));
     }
     const next=["paused","pending","running"].includes(v.state)?"":v.due>=v.until?" · 有效期内无后续检查":v.due>Date.now()/1000?" · 下次检查 "+fmt(v.due):" · 等待检查";
-    modal("后台同步",make("b","filename",title(r)+"  /  "+v.directory),par((detail[v.state]||"请刷新状态")+next),
+    modal("后台同步",make("b","filename",title(r)+"  /  "+v.directory+(v.both?" · 双向增量":" · 仅接收")),par((detail[v.state]||"请刷新状态")+next),
      par((v.last?"上次完成 "+fmt(v.last)+" · ":"")+"累计写入 "+v.received+" 项 · 另存 "+v.conflicts+" 个版本"),
      par("接收目录 "+v.folder+" · 冲突副本保存在 .versions 子目录。停止后保留本机已收文件。"),
      par("最晚于 "+fmt(v.until)+" 停止"),group(...controls,stop));return;
    }
    if(!dir){modal("后台同步",par("尚未开启。在对方的共享子目录中选择「后台同步」。"),back);return}
    const [row,minutes]=select("自动停止",{"1440":"1 天","10080":"7 天","43200":"30 天"});
-   modal("后台同步",make("b","filename",title(r)+"  /  "+dir+"  →  本机"),
+   const [mode,direction]=select("同步方向",{"receive":"仅接收","both27":"双向增量"});
+   modal("后台同步",make("b","filename",title(r)+"  /  "+dir),mode,
    par("每 5 分钟检查一次，包含此后新增的可共享文件。相同内容跳过，同名改动保留两份，不同步删除。"),
-   par("关闭窗口后继续，需要双方后台在线。每台设备限一个目录，可在接收记录停止。"),row,
-   group(back,button("确认开启",async()=>{await send(r,"watch23",{scope:"start",capability:dir,minutes:Number(minutes.value)});if(ok())watch23(r)},"primary")));
+   par("双向会发送本机专属共享区的同名子目录，双方各自收件。需本机授权共享子目录和分段传输，对方允许接收目录。双方后台需在线。"),row,
+   group(back,button("确认开启",async()=>{await send(r,"watch23",{scope:"start",capability:dir,ref:direction.value==="both27"?"both27":"",minutes:Number(minutes.value)});if(ok())watch23(r)},"primary")));
   }catch(e){if(ok())modal("后台同步",par(reason(e)),button("返回双栏",manager20))}
  }
  async function files(){

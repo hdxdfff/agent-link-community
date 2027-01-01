@@ -41,6 +41,7 @@ jobs:
       - name: Start disposable peer with fixed challenge only
         env:
           AL_RELAY27: ${{ inputs.relay && '1' || '0' }}
+          AL_DUPLEX27: '1'
           AL_WORKSPACE19: '1'
           AL_XRDP20: ${{ inputs.desktop && '1' || '0' }}
           AL_GIB_PUBLIC20: ${{ inputs.gib && '1' || '0' }}

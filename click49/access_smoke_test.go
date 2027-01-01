@@ -222,6 +222,9 @@ func grantTest(t *testing.T, ctx context.Context, a *hostService, c hostContact)
 			scope += "+large+tabs"
 			if os.Getenv("AL_WORKSPACE21") == "1" {
 				scope += "+tree+manage"
+				if os.Getenv("AL_DUPLEX27") == "1" {
+					scope += "+folders"
+				}
 			}
 			if checkScreen20() {
 				scope += "+desktop"
@@ -411,6 +414,9 @@ func TestAccessPeer(t *testing.T) {
 			makeLarge20(t, s, g)
 			if os.Getenv("AL_WORKSPACE22") == "1" {
 				makeSync22(t, s, g)
+				if os.Getenv("AL_DUPLEX27") == "1" {
+					writeBoth27(t, s, g, "server")
+				}
 			}
 		}
 		response := token
@@ -438,6 +444,9 @@ func TestAccessPeer(t *testing.T) {
 				t.Fatal("clipboard delivery", e)
 			}
 			t.Log("LINK19 same peer clipboard received in preview only")
+			if os.Getenv("AL_DUPLEX27") == "1" {
+				checkBoth27(t, s, c, "client")
+			}
 		}
 		if _, e = apiTest(ctx, s, c, hostCall{Op: "access-revoke", ID: g.id}); e != nil || s.allowed(g) {
 			t.Fatal("failed to revoke")
@@ -494,6 +503,9 @@ func TestAccessPeer(t *testing.T) {
 				expected += "+large+tabs"
 				if os.Getenv("AL_WORKSPACE21") == "1" {
 					expected += "+tree+manage"
+					if os.Getenv("AL_DUPLEX27") == "1" {
+						expected += "+folders"
+					}
 				}
 				if checkScreen20() {
 					expected += "+desktop"
@@ -525,6 +537,10 @@ func TestAccessPeer(t *testing.T) {
 			}
 			getLarge20(t, s, c, client)
 			cross21(t, client, s, c)
+			if os.Getenv("AL_DUPLEX27") == "1" {
+				time.Sleep(2200 * time.Millisecond)
+				startBoth27(t, client, s, c)
+			}
 			if checkScreen20() {
 				time.Sleep(2500 * time.Millisecond)
 				if os.Getenv("AL_WORKSPACE23") == "1" {

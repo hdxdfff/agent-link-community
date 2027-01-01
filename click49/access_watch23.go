@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 )
@@ -12,9 +13,9 @@ import (
 // destination, background shell, deletion or overwrite.
 type watchKey23 struct{}
 type watch23 struct {
-	peer, binding, id, dir, state string
-	due, until, last              int64
-	received, conflicts           int
+	peer, binding, id, dir, state, pushGrant string
+	due, until, last                         int64
+	received, conflicts                      int
 }
 
 func (s *hostService) watchValid23(ctx context.Context) bool {
@@ -25,6 +26,29 @@ func (s *hostService) watchValid23(ctx context.Context) bool {
 	var found int
 	return s.db.QueryRow("SELECT 1 FROM watch23 WHERE id=? AND state='running' AND until>?", id, timestamp()).Scan(&found) == nil && found == 1
 }
+
+// A colon is not a valid path character. An older binary fails closed
+// on a bidirectional subscription instead of treating it as an ordinary path.
+func decode27(plain string) (dir, grant string, err error) {
+	if strings.HasPrefix(plain, ":both27:") {
+		var ok bool
+		grant, plain, ok = strings.Cut(strings.TrimPrefix(plain, ":both27:"), ":")
+		if !ok || !attemptPattern.MatchString(grant) {
+			return "", "", errHostStore
+		}
+	}
+	if plain == "" || !safePath21(plain) {
+		return "", "", errHostStore
+	}
+	return plain, grant, nil
+}
+func (s *hostService) outbound27(r hostContact, id string) (accessGrant, error) {
+	g, e := accessRow(s.db, r.Name)
+	if e != nil || g.binding != r.binding() || id != "" && id != g.id || !g.has("tree") || !g.has("large") || !g.has("share") || !s.allowed(g) {
+		return accessGrant{}, errRemoteDenied
+	}
+	return g, nil
+}
 func (s *hostService) watchGet23(r hostContact) (w watch23, e error) {
 	var box []byte
 	w.peer = r.Name
@@ -34,8 +58,8 @@ func (s *hostService) watchGet23(r hostContact) (w watch23, e error) {
 		return
 	}
 	w.dir, e = s.openLine(w.id, w.binding, w.peer, "in", "watch23", box)
-	if w.dir == "" || !safePath21(w.dir) {
-		e = errHostStore
+	if e == nil {
+		w.dir, w.pushGrant, e = decode27(w.dir)
 	}
 	return
 }
@@ -52,13 +76,27 @@ func (s *hostService) watchCall23(r hostContact, c hostCall) (Obj, error) {
 		if e != nil {
 			return nil, e
 		}
-		return Obj{"active": true, "id": w.id, "directory": w.dir, "until": w.until, "last": w.last, "due": w.due, "state": w.state, "received": w.received, "conflicts": w.conflicts, "folder": root22(w.binding)}, nil
+		return Obj{"active": true, "id": w.id, "directory": w.dir, "both": w.pushGrant != "", "until": w.until, "last": w.last, "due": w.due, "state": w.state, "received": w.received, "conflicts": w.conflicts, "folder": root22(w.binding)}, nil
 	}
 	if c.Scope != "start" && c.Scope != "stop" && c.Scope != "pause" && c.Scope != "resume" && c.Scope != "now" {
 		return nil, errHostInput
 	}
 	if c.Scope == "start" && (c.Capability == "" || !safePath21(c.Capability) || !s.recentAccess() || c.Minutes < 1 || c.Minutes > 525600) {
 		return nil, errHostDenied
+	}
+	plain := c.Capability
+	if c.Scope == "start" && c.Ref != "" {
+		if c.Ref != "both27" {
+			return nil, errHostInput
+		}
+		g, e := s.outbound27(r, "")
+		if e != nil {
+			return nil, e
+		}
+		if _, e = s.tree21(g, treeJob21{Action: "list", Dir: c.Capability}, true); e != nil {
+			return nil, e
+		}
+		plain = ":both27:" + g.id + ":" + c.Capability
 	}
 	s.gate.Lock()
 	defer s.gate.Unlock()
@@ -88,9 +126,12 @@ func (s *hostService) watchCall23(r hostContact, c hostCall) (Obj, error) {
 			return errHostQuota
 		}
 		id := random(16)
-		box := s.sealLine(id, c.Binding, r.Name, "in", "watch23", c.Capability)
+		box := s.sealLine(id, c.Binding, r.Name, "in", "watch23", plain)
 		if _, e := tx.Exec("INSERT INTO watch23(peer,binding,id,box,until,due,state) VALUES(?,?,?,?,?,0,'pending')", r.Name, c.Binding, id, box, timestamp()+int64(c.Minutes)*60); e != nil {
 			return errHostConflict
+		}
+		if c.Ref == "both27" {
+			return hostAudit(tx, "watch.duplex", r.Name, id)
 		}
 		return hostAudit(tx, "watch.start", r.Name, id)
 	})
@@ -117,6 +158,29 @@ func (s *hostService) pull23(parent context.Context, r hostContact, w watch23) (
 		}
 	}()
 	ok := func() bool { return ctx.Err() == nil && s.watchValid23(ctx) && s.recentAccess() }
+	if w.pushGrant != "" {
+		if _, e := s.outbound27(r, w.pushGrant); e != nil {
+			return 0, 0, e
+		}
+	}
+	saved, conflicts, err = s.exchangeDir27(ctx, r, w, ok, false)
+	if err != nil || w.pushGrant == "" {
+		return
+	}
+	sent, _, err := s.exchangeDir27(ctx, r, w, ok, true)
+	if sent > 0 {
+		if e := s.accessEvent("watch.sent", r.Name, w.id); e != nil && err == nil {
+			err = e
+		}
+	}
+	return saved, conflicts, err
+}
+func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch23, ok func() bool, push bool) (saved, conflicts int, err error) {
+	ref, mode := "remote", "get"
+	if push {
+		ref, mode = "local", "put"
+		ctx = context.WithValue(ctx, sendGrant27{}, w.pushGrant)
+	}
 	dirs := []string{w.dir}
 	var jobs []hostCall
 	var bytes int64
@@ -128,7 +192,7 @@ func (s *hostService) pull23(parent context.Context, r hostContact, w watch23) (
 			if !ok() {
 				return saved, conflicts, errRemoteDenied
 			}
-			v, e := s.treeCall21(ctx, hostCall{Binding: w.binding, Ref: "remote", Scope: "list", Capability: dir, Count: page}, r)
+			v, e := s.treeCall21(ctx, hostCall{Binding: w.binding, Ref: ref, Scope: "list", Capability: dir, Count: page}, r)
 			if e != nil {
 				return saved, conflicts, e
 			}
@@ -149,7 +213,7 @@ func (s *hostService) pull23(parent context.Context, r hostContact, w watch23) (
 					}
 					dirs = append(dirs, path)
 				} else {
-					jobs = append(jobs, hostCall{Binding: w.binding, Scope: "get", Ref: "sync22", Capability: dir, Label: f.Name, After: f.Size})
+					jobs = append(jobs, hostCall{Binding: w.binding, Scope: mode, Ref: "sync22", Capability: dir, Label: f.Name, After: f.Size})
 				}
 			}
 			if v["more"] != true {
@@ -160,7 +224,7 @@ func (s *hostService) pull23(parent context.Context, r hostContact, w watch23) (
 			}
 		}
 		if empty {
-			jobs = append(jobs, hostCall{Binding: w.binding, Scope: "get", Ref: "empty22", Capability: dir, Label: "Empty folder"})
+			jobs = append(jobs, hostCall{Binding: w.binding, Scope: mode, Ref: "empty22", Capability: dir, Label: "Empty folder"})
 		}
 	}
 	for _, q := range jobs {
@@ -211,7 +275,7 @@ func (s *hostService) changeWatch24(tx *sql.Tx, r hostContact, c hostCall) error
 			return errHostConflict
 		}
 		path, e := s.openLine(c.ID, c.Binding, r.Name, "in", "watch23", box)
-		if e != nil || path == "" || !safePath21(path) {
+		if _, _, check := decode27(path); e != nil || check != nil {
 			return errHostStore
 		}
 		id = random(16)
