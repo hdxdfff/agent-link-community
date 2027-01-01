@@ -17,6 +17,26 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	if os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("RUNNER_OS") != "Windows" {
 		t.Fatal("CI only")
 	}
+	// A real resident keeps validating the contact while a view is open.
+	// This fixture owns no UI pump. Run the same signed sync, not a mock clock.
+	monitor, stop := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tick := time.NewTicker(35 * time.Second)
+		defer tick.Stop()
+		for {
+			select {
+			case <-monitor.Done():
+				return
+			case <-tick.C:
+				if s.runSync(monitor) == nil {
+					t.Log("LINK27 resident sync confirmed")
+				}
+			}
+		}
+	}()
+	defer func() { stop(); <-done }()
 	q := hostCall{Op: "access-desktop20", Scope: "embed21", Binding: c.binding(), Peer: c.Address, ID: random(16)}
 	// Warm up the authorized path before measuring a desktop interruption.
 	for probe := 0; probe < 3; probe++ {
