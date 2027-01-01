@@ -424,6 +424,9 @@ func runHostCLI(args []string, in io.Reader, out io.Writer) error {
 		return e
 	}
 	if len(args) == 1 && args[0] == "open" {
+		if mobileEntry27 != nil {
+			return mobileEntry27(dir)
+		}
 		if e = startHost(dir, io.Discard); e != nil {
 			return e
 		}

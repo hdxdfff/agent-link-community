@@ -22,6 +22,7 @@ var hostUI embed.FS
 
 // Only the Windows distribution installs this private pipe handler.
 var nativeScreen21 func(int)
+var mobileEntry27 func(string) error
 
 type panelClient func(hostCall) (json.RawMessage, error)
 

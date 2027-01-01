@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+cd "$RUNNER_TEMP/link27"
+sdk=$ANDROID_HOME
+export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+bt=$sdk/build-tools/35.0.0
+keytool -genkeypair -alias temporary -keyalg RSA -keysize 2048 -validity 2 -keystore test.p12 -storepass changeit -dname "CN=Disposable Lab" >/dev/null 2>&1
+"$bt/apksigner" sign --ks test.p12 --ks-pass pass:changeit --out test.apk Link-unsigned.apk
+sys='system-images;android-30;default;x86_64'
+sdkmanager "$sys" >/dev/null
+echo no | avdmanager create avd -n link27 -k "$sys" --force >/dev/null
+if ! test -w /dev/kvm;then sudo setfacl -m "u:$(id -un):rw" /dev/kvm;fi
+emulator -avd link27 -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+timeout 170 adb wait-for-device
+for i in {1..60};do
+ if adb shell getprop sys.boot_completed|grep -q 1;then break;fi
+ sleep 2
+done
+adb shell input keyevent 82
+adb install -t test.apk
+for turn in 1 2;do
+ adb shell am start -W -n dev.agentlink.workspace/.Workspace
+ for i in {1..28};do
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
+  adb exec-out cat /sdcard/ui.xml > window.xml
+  if grep -q '我的设备' window.xml; then break;fi
+  if grep -q '连接未建立' window.xml;then break;fi
+ done
+ if ! grep -q '我的设备' window.xml;then
+  adb logcat -d |grep -E 'FATAL EXCEPTION|Exception:|UnsatisfiedLinkError|chromium:.*ERROR'|cut -c1-115|tail -7 || true
+  echo "Host not ready";exit 1
+ fi
+ python3 - "$turn" <<'PY'
+import sys,re,subprocess,xml.etree.ElementTree as ET
+root=ET.parse('window.xml')
+nodes=list(root.iter('node'))
+assert any('添加设备' in n.get('text','') for n in nodes)
+id=re.search(r'@al_[a-zA-Z0-9_-]+',open('window.xml').read())
+if id:
+ if sys.argv[1]=='1':open('expected','w').write(id.group())
+ else:assert id.group()==open('expected').read();print('LINK27 preserved device address')
+target=next(n for n in nodes if '添加设备' in n.get('text',''))
+a,b,c,d=map(int,re.findall('[0-9]+',target.get('bounds')))
+subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)],check=True)
+PY
+ sleep 2
+ adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+ adb exec-out cat /sdcard/ui.xml > dialog.xml
+ grep -q '生成配对码' dialog.xml
+ echo "LINK27 emulator device page and pairing dialog verified $turn"
+ adb shell am force-stop dev.agentlink.workspace
+ sleep 2
+done

@@ -1,0 +1,25 @@
+name: Workspace Android 2.7
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mobile:
+    if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: click49/go.mod
+          cache: false
+      - run: bash click49/mobile27/build.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Link-Android-unsigned
+          path: ${{ runner.temp }}/link27/Link-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+      - run: bash click49/mobile27/test.sh
