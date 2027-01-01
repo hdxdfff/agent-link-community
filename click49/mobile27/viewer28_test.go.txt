@@ -1,0 +1,63 @@
+package main
+
+import (
+	"bytes"
+	"encoding/binary"
+	"testing"
+)
+
+func TestDisplay28Lengths(t *testing.T) {
+	for _, tc := range []struct {
+		in   []byte
+		n    int
+		want string
+	}{
+		{[]byte("abcde"), 5, "abcde"},
+		{[]byte("aa\x03bcdef"), 10, "aaaaabcdef"},
+		{[]byte("aa\xff\x00\x01\x00\x00abcd"), 260, string(bytes.Repeat([]byte("a"), 256)) + "abcd"},
+		{[]byte("aa\x07abcd"), 8, ""},
+		{[]byte("aa\xffabcde"), 100, ""},
+		{[]byte("aa\xff\xff\xff\xff\xffabcd"), 300, ""},
+		{[]byte("aa\xff\x00\x00\x00\x00abcd"), 300, ""},
+		{[]byte("abc"), 4, ""},
+	} {
+		v, e := plane28(tc.in, tc.n)
+		if (tc.want == "") != (e != nil) || string(v) != tc.want {
+			t.Fatalf("unexpected stream for length %d", tc.n)
+		}
+	}
+}
+func TestDisplay28Surface(t *testing.T) {
+	var o bytes.Buffer
+	in := make([]byte, 22+20+6)
+	in[0] = 1
+	in[6] = 1
+	in[8] = 2
+	in[10] = 32
+	in[13] = 1
+	in[14] = 1
+	in[16] = 2
+	in[18] = 26
+	raw := in[22:]
+	raw[0] = 2
+	raw[4] = 2
+	raw[8] = 2
+	raw[16] = 1
+	copy(raw[20:], []byte{0, 255, 0, 0, 0, 0})
+	if surface28(in, &o) != nil || !bytes.Equal(o.Bytes(), []byte{3, 0, 0, 0, 0, 0, 1, 0, 2, 255, 255, 255, 255, 255, 0, 0, 0}) {
+		t.Fatal("orientation or ARGB")
+	}
+	for end := 1; end < len(in); end++ {
+		o.Reset()
+		if surface28(in[:end], &o) == nil || o.Len() != 0 {
+			t.Fatal("truncated frame accepted")
+		}
+	}
+	for _, off := range []int{2, 4, 14, 16, 18, 22} {
+		v := bytes.Clone(in)
+		binary.LittleEndian.PutUint16(v[off:], 65535)
+		if surface28(v, &o) == nil {
+			t.Fatal("invalid rectangle")
+		}
+	}
+}

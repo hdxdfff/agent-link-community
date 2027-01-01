@@ -22,6 +22,7 @@ sed '/zoneCache/d' "$src" > "$work/anet/interface_android.go"
 cp go.mod "$work/build.mod";cp go.sum "$work/build.sum"
 go mod edit -modfile="$work/build.mod" -replace "github.com/wlynxg/anet=$work/anet"
 python3 mobile27/prepare28.py "$work"
+bash mobile27/check-viewer.sh "$work"
 cp "$work/rdp28/LICENSE" "$work/RDP-LICENSE.txt"
 go mod download -modfile="$work/build.mod" github.com/pion/dtls/v2 github.com/pion/transport/v2
 build(){

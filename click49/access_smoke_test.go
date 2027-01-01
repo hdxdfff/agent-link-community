@@ -306,7 +306,13 @@ func TestAccessPeer(t *testing.T) {
 	}
 	var c hostContact
 	wait := func(phase string, condition func() bool) {
-		deadline := time.Now().Add(4400 * time.Second)
+		deadline := time.Now().Add(14 * time.Minute)
+		if phase == "Revoked " {
+			deadline = time.Now().Add(2 * time.Minute)
+		}
+		if os.Getenv("AL_HOUR28") == "1" {
+			deadline = time.Now().Add(70 * time.Minute)
+		}
 		for time.Now().Before(deadline) {
 			e = s.runSync(ctx)
 			if e == nil && condition() {
@@ -529,7 +535,7 @@ func TestAccessPeer(t *testing.T) {
 				t.Fatal("download", e)
 			}
 			t.Log("LINK19 shared directory and reverse file via encrypted relay verified")
-			call(hostCall{Scope: "clip", Ref: enc.EncodeToString([]byte("copy " + token))})
+
 		}
 		if os.Getenv("AL_WORKSPACE20") == "1" {
 			if _, e := apiTest(client, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
@@ -549,6 +555,17 @@ func TestAccessPeer(t *testing.T) {
 				} else {
 					negotiateTestDesktop20(t, client, s, c, cert)
 				}
+			}
+		}
+		// The preview expires in five minutes. Exercise it after the potentially
+		// slow GiB transfer rather than extending a user's clipboard lifetime.
+		if upgraded {
+			if e := s.runSync(client); e != nil {
+				t.Fatal(e)
+			}
+			time.Sleep(2200 * time.Millisecond)
+			if _, e := apiTest(client, s, c, hostCall{Op: "access-extra", Scope: "clip", Ref: enc.EncodeToString([]byte("copy " + token))}); e != nil {
+				t.Fatal("clip", e)
 			}
 		}
 		send("Complete " + token)
