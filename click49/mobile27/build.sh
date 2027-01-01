@@ -17,6 +17,7 @@ javac -source 8 -target 8 -classpath "$android" -d "$work/classes" mobile27/Work
 src=$(go mod download -json github.com/wlynxg/anet@v0.0.5 | python3 -c 'import json,sys;print(json.load(sys.stdin)["Dir"])')/interface_android.go
 mkdir -p "$work/anet"
 cp "$(dirname "$src")/"{*.go,go.mod,go.sum,LICENSE} "$work/anet/"
+chmod u+w "$work/anet/interface_android.go"
 sed '/zoneCache/d' "$src" > "$work/anet/interface_android.go"
 cp go.mod "$work/build.mod";cp go.sum "$work/build.sum"
 go mod edit -modfile="$work/build.mod" -replace "github.com/wlynxg/anet=$work/anet"
