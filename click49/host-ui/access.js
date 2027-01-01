@@ -492,7 +492,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
    modal("后台同步",make("b","filename",title(r)+"  /  "+dir),mode,
    par("每 5 分钟检查一次，包含此后新增的可共享文件。相同内容跳过，同名改动保留两份，不同步删除。"),
    par("双向会发送本机专属共享区的同名子目录，双方各自收件。需本机授权共享子目录和分段传输，对方允许接收目录。双方后台需在线。"),row,
-   group(back,button("确认开启",async()=>{await send(r,"watch23",{scope:"start",capability:dir,ref:direction.value==="both27"?"both27":"",minutes:Number(minutes.value)});if(ok())watch23(r)},"primary")));
+   group(back,button("确认开启",async()=>{await send(r,"watch23",{scope:"start",capability:dir,request_id:direction.value==="both27"?"both27":"",minutes:Number(minutes.value)});if(ok())watch23(r)},"primary")));
   }catch(e){if(ok())modal("后台同步",par(reason(e)),button("返回双栏",manager20))}
  }
  async function files(){

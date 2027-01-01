@@ -281,7 +281,7 @@ function byActivity(a,b){
  return rank(a)-rank(b)||(b.latest?.cursor||0)-(a.latest?.cursor||0)||a.name.localeCompare(b.name);
 }
 function statusBar(){
- $("os").textContent=({windows:"我的 Windows 电脑",linux:"我的 Linux 主机",darwin:"我的 Mac"})[self.platform]||"本机";
+ $("os").textContent=({windows:"我的 Windows 电脑",linux:"我的 Linux 主机",android:"我的 Android 手机",darwin:"我的 Mac"})[self.platform]||"本机";
  const err=self.sync_error;
  const ok=self.relay_online&&!err;
  $("network").textContent=ok?"已连接消息中继":err?"同步待恢复":self.last_sync?"定期同步中":"正在连接中继…";
@@ -403,7 +403,7 @@ function nearby20(){
 }
 function addHost(value=""){
  if(!self){say("请先连接本机后台。");return}
- const [box,input]=field("另一台主机的地址","输入 10 位配对码或 @al_ 地址",value);
+ const [box,input]=field("另一台设备的地址","输入 10 位配对码或 @al_ 地址",value);
  const short=()=>input.value.trim().replace(/^link-code:1:/,"").replace(/[ -]/g,"");
  let issued="";
  const share=button("复制配对码",()=>copy(issued,share),"link");
@@ -674,7 +674,7 @@ function paint25(){
   }else tools.append(button("查看申请",()=>go(),"test25"));
   list.append(stack("device25",name,make("span",ready?"reach25":"wait25",state),tools))
  }
- if(!contacts.length)list.append(stack("blank25",make("b","","连接你的第一台电脑"),par("在另一台电脑打开 Link，选择「添加设备」并生成配对码。"),button("输入配对码",()=>addHost(),"test25")));
+ if(!contacts.length)list.append(stack("blank25",make("b","","连接你的第一台设备"),par("在另一台设备打开 Link，选择「添加设备」并生成配对码。"),button("输入配对码",()=>addHost(),"test25")));
  const phone=stack("phone25",button("通讯录",()=>{document.body.classList.remove("devices25","chat");drawPeers()}),button("本机设置",myHost));
  home25.replaceChildren(headline,phone,hero,heading,list)
 }

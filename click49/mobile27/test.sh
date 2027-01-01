@@ -10,8 +10,11 @@ sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
 echo no | avdmanager create avd -n link27 -k "$sys" --force >/dev/null
 if ! test -w /dev/kvm;then sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm;fi
+sudo apt-get -qq update
+sudo apt-get -qy install --no-install-recommends libpulse0 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libasound2t64 libgl1
+ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
 adb start-server
-emulator -version | head -4
+emulator -version
 df -h .
 emulator -avd link27 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 -cores 2 -partition-size 2048 > emulator.log 2>&1 &
 pid=$!
