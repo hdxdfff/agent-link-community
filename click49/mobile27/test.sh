@@ -76,9 +76,21 @@ target=next(n for n in nodes if '添加设备' in n.get('text',''))
 a,b,c,d=map(int,re.findall('[0-9]+',target.get('bounds')))
 subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)],check=True)
 PY
- sleep 2
- adb shell uiautomator dump /sdcard/ui.xml >/dev/null
- adb exec-out cat /sdcard/ui.xml > dialog.xml
+ : > dialog.xml
+ for attempt in {1..7};do
+  sleep 2
+  adb shell uiautomator dump /sdcard/pair-$turn-$attempt.xml >/dev/null 2>&1 || continue
+  adb exec-out cat /sdcard/pair-$turn-$attempt.xml > dialog.xml || continue
+  if grep -q '生成配对码' dialog.xml;then break;fi
+  if [[ "$attempt" == 3 ]] && grep -q '我的设备' dialog.xml;then
+   python3 - <<'RETRY'
+import re,subprocess,xml.etree.ElementTree as ET
+el=next(n for n in ET.parse("dialog.xml").iter("node") if "添加设备" in n.get("text",""))
+a,b,c,d=map(int,re.findall("[0-9]+",el.get("bounds")))
+subprocess.run(["adb","shell","input","tap",str((a+c)//2),str((b+d)//2)],check=True)
+RETRY
+  fi
+ done
  grep -q '生成配对码' dialog.xml
  echo "LINK27 emulator device page and pairing dialog verified $turn"
  if [[ "$turn" == 2 && -x ./agentlink-host ]];then
