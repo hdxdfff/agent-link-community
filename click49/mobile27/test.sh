@@ -6,10 +6,10 @@ export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PA
 bt=$sdk/build-tools/35.0.0
 keytool -genkeypair -alias temporary -keyalg RSA -keysize 2048 -validity 2 -keystore test.p12 -storepass changeit -dname "CN=Disposable Lab" >/dev/null 2>&1
 "$bt/apksigner" sign --ks test.p12 --ks-pass pass:changeit --out test.apk Link-unsigned.apk
-sys='system-images;android-30;default;x86_64'
+sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
 echo no | avdmanager create avd -n link27 -k "$sys" --force >/dev/null
-if ! test -w /dev/kvm;then sudo setfacl -m "u:$(id -un):rw" /dev/kvm;fi
+if ! test -w /dev/kvm;then sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm;fi
 emulator -avd link27 -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
 trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
 timeout 170 adb wait-for-device

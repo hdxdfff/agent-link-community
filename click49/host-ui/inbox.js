@@ -404,10 +404,14 @@ function nearby20(){
 function addHost(value=""){
  if(!self){say("请先连接本机后台。");return}
  const [box,input]=field("另一台主机的地址","输入 10 位配对码或 @al_ 地址",value);
- const short=()=>input.value.replace(/[ -]/g,"");
+ const short=()=>input.value.trim().replace(/^link-code:1:/,"").replace(/[ -]/g,"");
+ let issued="";
+ const share=button("复制配对码",()=>copy(issued,share),"link");
+ share.hidden=true;
  const ticket=button("生成配对码",async()=>{
   const v=await api("invite25",{scope:"issue"});
   if(!ticket.isConnected)return;
+  issued=v.code;share.hidden=false;
   ticket.textContent=v.code.slice(0,5)+" "+v.code.slice(5);
   ticket.title="点击生成另一组号码，先前号码在有效期内仍可使用";
  });
@@ -418,7 +422,7 @@ function addHost(value=""){
     alertAt($("error"),"配对码不可用。请检查网络或让对方重新生成。");return
    }
    if(!input.isConnected||short()!==number)return;
-   input.value=v.address;ready();confirm.disabled=false;
+   input.value=v.address;ready();
    alertAt($("error"),"请与对方核对上方主机地址，然后发送申请。");return
   }
   const address=input.value.trim().replace(/^link-pair:1:/,"");
@@ -431,8 +435,8 @@ function addHost(value=""){
   say(r.state==="connected"?"配对已确认":"申请已发送，请在另一台主机上确认。");
  },"primary");
  const invite=button("复制邀请",()=>copy("link-pair:1:"+self.address,invite),"link");
- const paste=button("粘贴邀请",async()=>{try{input.value=(await navigator.clipboard.readText()).trim().replace(/^link-pair:1:/,"");ready();input.focus()}catch{input.focus();say("可使用 Ctrl + V 粘贴邀请")}},"link");
- modal("添加主机",par("复制给另一台电脑，或粘贴收到的邀请。双方核对后，配对长期保留。"),addressBlock(self.address),group(ticket,invite,paste,button("附近设备",nearby20)),par("配对码 5 分钟内可查询一次公开地址。核对地址后再发送申请。"),box,group(confirm));
+ const paste=button("粘贴邀请",async()=>{try{input.value=(await navigator.clipboard.readText()).trim().replace(/^link-pair:1:/,"");ready();input.focus()}catch{input.focus();say("长按输入框或按 Ctrl + V 粘贴邀请")}},"link");
+ modal("添加主机",par("在两台设备间分享配对码或邀请。双方核对后，配对长期保留。"),addressBlock(self.address),group(ticket,share,invite,paste,button("附近设备",nearby20)),par("配对码 5 分钟内可查询一次公开地址。核对地址后再发送申请。"),box,group(confirm));
  const ready=()=>{const a=input.value.trim().replace(/^link-pair:1:/,"");confirm.textContent=/^[0-9]{10}$/.test(short())?"查找设备":"发送配对申请";confirm.disabled=!a||a===self.address;confirm.title=confirm.disabled?"请粘贴另一台主机的邀请":a};
  input.oninput=ready;ready();
  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)confirm.click()};input.focus();
