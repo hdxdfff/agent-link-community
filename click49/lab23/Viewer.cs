@@ -58,6 +58,9 @@ class TestScreen : AxHost {
      a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
      try{a.NetworkConnectionType=(uint)7;client.AdvancedSettings9.BandwidthDetection=true;Console.WriteLine("LINK23 bandwidth detection requested");}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
      int lost=0;bool resumed=false;
+     DateTime connectedAt=DateTime.MaxValue;
+     Action connected=()=>{connectedAt=DateTime.UtcNow;Console.WriteLine("LINK26 connection event");};
+     ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),2,connected);
      Action<int> disconnected=code=>{lost=code;Console.WriteLine("LINK23 disconnected "+code);};
      Action login=()=>Console.WriteLine("LINK26 login event");
      ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),3,login);
@@ -69,11 +72,16 @@ class TestScreen : AxHost {
       if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
       if(v.interrupted&&!resumed){
         if(lost==0)continue;
+        if((lost!=2308&&lost!=264)||(int)client.ExtendedDisconnectReason!=0)return;
+        connectedAt=DateTime.MaxValue;
         Console.WriteLine("LINK26 redial");
         int next=int.Parse(await Task.Run(()=>Console.ReadLine()));
         if(next<1024||next>65535)return;
         a.RDPPort=next;resumed=true;client.Connect();v.Focus();
-      }else if(client.Connected==1)v.Sample();
+      }else if(client.Connected==1&&(DateTime.UtcNow-connectedAt).TotalSeconds>=5){
+        if(v.phase==0)v.Focus();
+        v.Sample();
+      }
      }
      if(client.Connected!=0)client.Disconnect();
     }catch(Exception err){Console.WriteLine("LINK23 viewer "+err.GetType().Name+" "+err.HResult);}
