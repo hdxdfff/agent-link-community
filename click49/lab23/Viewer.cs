@@ -25,6 +25,7 @@ class TestScreen : AxHost {
    }
    Color px=bitmap.GetPixel(180,145);
    var target=new int[,]{{54,75,219},{0,172,144},{242,164,42}};
+   if(interrupted){target[0,0]=121;target[0,1]=63;target[0,2]=192;}
    if(Math.Abs(px.R-target[phase,0])+Math.Abs(px.G-target[phase,1])+Math.Abs(px.B-target[phase,2])>45)return;
    Console.WriteLine("LINK23 frame "+phase+" "+px);
    if(!interrupted){interrupted=true;Console.WriteLine("LINK26 interrupt");return;}
@@ -51,15 +52,16 @@ class TestScreen : AxHost {
    form.Shown+=async(o,e)=>{
     try{
      dynamic client=v.GetOcx();
-     client.Server="127.0.0.1";client.DesktopWidth=900;client.DesktopHeight=640;client.ColorDepth=32;
-     dynamic a=client.AdvancedSettings8;
-     a.RDPPort=port;a.EnableCredSspSupport=true;
-     a.AuthenticationLevel=1;
-     a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
-     try{a.NetworkConnectionType=(uint)7;client.AdvancedSettings9.BandwidthDetection=true;Console.WriteLine("LINK23 bandwidth detection requested");}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
      int lost=0;bool resumed=false;
      DateTime connectedAt=DateTime.MaxValue;
      Action connected=()=>{connectedAt=DateTime.UtcNow;Console.WriteLine("LINK26 connection event");};
+     Action<int> mount=localPort=>{
+     client.Server="127.0.0.1";client.DesktopWidth=900;client.DesktopHeight=640;client.ColorDepth=32;
+     dynamic a=client.AdvancedSettings8;
+     a.RDPPort=localPort;a.EnableCredSspSupport=true;
+     a.AuthenticationLevel=1;
+     a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
+     try{a.NetworkConnectionType=(uint)7;client.AdvancedSettings9.BandwidthDetection=true;Console.WriteLine("LINK23 bandwidth detection requested");}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
      ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),2,connected);
      Action<int> disconnected=code=>{lost=code;Console.WriteLine("LINK23 disconnected "+code);};
      Action login=()=>Console.WriteLine("LINK26 login event");
@@ -67,6 +69,8 @@ class TestScreen : AxHost {
      ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),4,disconnected);
      Console.WriteLine("LINK23 connecting");
      client.Connect();v.Focus();
+     };
+     mount(port);
      for(int i=0;i<165&&v.phase<3;i++){
       await Task.Delay(300);
       if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
@@ -77,9 +81,12 @@ class TestScreen : AxHost {
         Console.WriteLine("LINK26 redial");
         int next=int.Parse(await Task.Run(()=>Console.ReadLine()));
         if(next<1024||next>65535)return;
-        a.RDPPort=next;resumed=true;client.Connect();v.Focus();
+        resumed=true;
+        form.Controls.Remove(v);v.Dispose();
+        v=new TestScreen();v.interrupted=true;form.Controls.Add(v);v.CreateControl();
+        client=v.GetOcx();mount(next);
       }else if(client.Connected==1&&(DateTime.UtcNow-connectedAt).TotalSeconds>=5){
-        if(v.phase==0)v.Focus();
+        if(v.phase==0){form.Activate();v.Focus();}
         v.Sample();
       }
      }

@@ -5,7 +5,7 @@ from gi.repository import Gtk,Gdk
 w=Gtk.Window()
 w.set_title("Link test")
 css=Gtk.CssProvider()
-css.load_from_data(b"window {background: #364bdb;} window.hit {background: #00ac90;} window.done {background: #f2a42a;} label {font-size:48px;color:white;}")
+css.load_from_data(b"window {background: #364bdb;} window.rejoined {background: #793fc0;} window.hit {background: #00ac90;} window.done {background: #f2a42a;} label {font-size:48px;color:white;}")
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 label=Gtk.Label(label="Link  /  22")
 w.add(label)
@@ -26,5 +26,16 @@ def key(win,event):
 w.add_events(Gdk.EventMask.BUTTON_PRESS_MASK|Gdk.EventMask.KEY_PRESS_MASK)
 w.connect("button-press-event",press)
 w.connect("key-press-event",key)
+# Refresh focus when Weston gives a reconnecting RDP client a new seat.
+# A different color after reconnection rules out a cached first frame.
+def rejoin(display,seat):
+    if not os.environ.get("AL_SCREEN_ONLY23"):
+        return
+    w.get_style_context().add_class("rejoined")
+    label.set_text("Link  /  reconnected")
+    w.hide()
+    w.show_all()
+    w.present()
+w.get_display().connect("seat-added",rejoin)
 w.show_all()
 Gtk.main()
