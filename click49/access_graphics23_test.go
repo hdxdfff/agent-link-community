@@ -66,7 +66,15 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	if os.WriteFile(f, []byte(certificate), 0600) != nil {
 		t.Fatal("certificate")
 	}
-	life, cancel := context.WithTimeout(ctx, 8*time.Minute)
+	hour := os.Getenv("AL_HOUR28") == "1"
+	limit := 8 * time.Minute
+	if hour {
+		if v["route"] != "ice" {
+			t.Fatal("hour requires direct ICE")
+		}
+		limit = 66 * time.Minute
+	}
+	life, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	exe, _ := filepath.Abs("viewer.exe")
 	cmd := exec.CommandContext(life, exe, p, f)
@@ -135,7 +143,7 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 			resumed = true
 		}
 	}
-	if !resumed {
+	if !resumed && !hour {
 		t.Fatal("missing interruption/recovery")
 	}
 	if e = cmd.Wait(); e != nil {

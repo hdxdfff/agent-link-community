@@ -11,6 +11,9 @@ class TestScreen : AxHost {
  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int message,int flags,int data);
  [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr child);
  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+ static readonly bool hour=Environment.GetEnvironmentVariable("AL_HOUR28")=="1";
+ readonly System.Diagnostics.Stopwatch held=new System.Diagnostics.Stopwatch();
+ int changes,lastReport,lastChange,prior;
  int samples;int phase;bool interrupted;
  void Sample(){
   var point=new Point(210,155);
@@ -24,12 +27,22 @@ class TestScreen : AxHost {
     var dc=g.GetHdc();try{PrintWindow(h,dc,2);}finally{g.ReleaseHdc(dc);}
    }
    Color px=bitmap.GetPixel(180,145);
+   if(hour&&phase==1){
+    int now=(int)held.Elapsed.TotalSeconds;
+    int state=px.G>135&&px.R<40?1:px.R>150&&px.G<90&&px.B>85?2:0;
+    if(state!=0&&state!=prior){changes++;lastChange=now;prior=state;}
+    if(now-lastChange>60)throw new InvalidOperationException("Stalled desktop");
+    if(now>=lastReport+60){lastReport=now;Console.WriteLine("LINK28 live seconds "+now+" transitions "+changes);}
+    if(now<3600||changes<220||state!=1)return;
+    Console.WriteLine("LINK28 final input at "+now+" seconds transitions "+changes);
+   }
    if(samples++%15==0)Console.WriteLine("LINK26 surface "+px);
    var target=new int[,]{{54,75,219},{0,172,144},{242,164,42}};
    if(interrupted){target[0,0]=121;target[0,1]=63;target[0,2]=192;}
    if(Math.Abs(px.R-target[phase,0])+Math.Abs(px.G-target[phase,1])+Math.Abs(px.B-target[phase,2])>45)return;
    Console.WriteLine("LINK23 frame "+phase+" "+px);
-   if(!interrupted){interrupted=true;Console.WriteLine("LINK26 interrupt");return;}
+   if(hour&&phase==0)held.Start();
+   if(!hour&&!interrupted){interrupted=true;Console.WriteLine("LINK26 interrupt");return;}
    int pos=(155<<16)+210;
    if(phase==0){PostMessage(h,512,0,pos);PostMessage(h,513,1,pos);PostMessage(h,514,0,pos);}
    if(phase==1){PostMessage(h,256,75,0x250001);PostMessage(h,257,75,unchecked((int)0xc0250001));}
@@ -72,9 +85,10 @@ class TestScreen : AxHost {
      client.Connect();v.Focus();
      };
      mount(port);
-     for(int i=0;i<1440&&v.phase<3;i++){
+     for(int i=0;i<(hour?13200:1440)&&v.phase<3;i++){
       await Task.Delay(300);
-      if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
+      if(hour&&lost!=0)return;
+      if(i%200==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
       if(v.interrupted&&!resumed){
         if(lost==0)continue;
         if((lost!=2308&&lost!=264)||(int)client.ExtendedDisconnectReason!=0)return;
@@ -90,7 +104,7 @@ class TestScreen : AxHost {
         if(v.phase==0){form.Activate();v.Focus();}
         if(resumed && v.phase==1 && (DateTime.UtcNow-connectedAt).TotalSeconds<(Environment.GetEnvironmentVariable("AL_RELAY27")=="1"?35:305))continue;
         if(resumed && v.phase==1)Console.WriteLine("LINK27 hold seconds "+(int)(DateTime.UtcNow-connectedAt).TotalSeconds);
-        v.Sample();
+        if(!hour||v.phase!=1||i%5==0)v.Sample();
       }
      }
      if(client.Connected!=0)client.Disconnect();

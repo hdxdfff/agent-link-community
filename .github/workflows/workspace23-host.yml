@@ -6,6 +6,10 @@ on:
         description: Exercise disposable desktop with no accounts
         type: boolean
         default: false
+      hour:
+        description: Measure 3600 seconds of live ICE desktop on disposable hosts
+        type: boolean
+        default: false
       relay:
         description: Force metered relay on both desktop attempts
         type: boolean
@@ -25,7 +29,7 @@ jobs:
       matrix:
         side: [windows, ubuntu]
     runs-on: ${{ matrix.side == 'ubuntu' && 'ubuntu-24.04' || 'windows-2025' }}
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.hour && 90 || 25 }}
     defaults:
       run:
         shell: bash
@@ -40,6 +44,7 @@ jobs:
           cache: false
       - name: Start disposable peer with fixed challenge only
         env:
+          AL_HOUR28: ${{ inputs.hour && inputs.desktop && '1' || '0' }}
           AL_RELAY27: ${{ inputs.relay && '1' || '0' }}
           AL_DUPLEX27: '1'
           AL_WORKSPACE19: '1'
@@ -60,7 +65,7 @@ jobs:
             "$WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" //nologo //platform:x64 //r:System.Windows.Forms.dll //r:System.Drawing.dll //r:Microsoft.CSharp.dll //out:viewer.exe 'lab23\Viewer.cs'
           fi
           go test -mod=readonly -c -o interop.exe .
-          (set +e; ./interop.exe -test.v -test.run '^TestAccessPeer$' -test.timeout 16m; echo $? > result) </dev/null > exchange.log 2>&1 &
+          (set +e; ./interop.exe -test.v -test.run '^TestAccessPeer$' -test.timeout 79m; echo $? > result) </dev/null > exchange.log 2>&1 &
           for i in {1..65};do
             test -s "$RUNNER_TEMP/public.txt" && exit 0
             test -s result && break
@@ -79,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PEER: ${{ matrix.side == 'windows' && 'ubuntu' || 'windows' }}
         run: |
-          for i in {1..80};do
+          for i in {1..120};do
             if gh run download "$GITHUB_RUN_ID" -n "address-$PEER-$GITHUB_RUN_ATTEMPT" -D peer 2>/dev/null;then
               test -s peer/public.txt
               cp peer/public.txt "$RUNNER_TEMP/partner.txt"
@@ -90,8 +95,9 @@ jobs:
           exit 1
       - name: Verify encrypted contact, resumed restricted PTY, file exchange, clipboard and revocation
         run: |
-          for i in {1..730};do
+          for i in {1..4500};do
             test -s result && break
+            if (( i % 60 == 0 ));then grep -E 'LINK28 |initial desktop route' exchange.log | tail -1 || true;fi
             sleep 1
           done
           if [[ "${{ matrix.side }}" == ubuntu && -d "$RUNNER_TEMP/isolated-rdp" ]]; then

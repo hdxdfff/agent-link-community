@@ -1,11 +1,11 @@
 # Fixed test surface in the disposable compositor. Only two expected actions.
 import gi, os
 gi.require_version("Gtk","3.0")
-from gi.repository import Gtk,Gdk
+from gi.repository import Gtk,Gdk,GLib
 w=Gtk.Window()
 w.set_title("Link test")
 css=Gtk.CssProvider()
-css.load_from_data(b"window {background: #364bdb;} window.rejoined {background: #793fc0;} window.hit {background: #00ac90;} window.done {background: #f2a42a;} label {font-size:48px;color:white;}")
+css.load_from_data(b"window {background: #364bdb;} window.rejoined {background: #793fc0;} window.hit {background: #00ac90;} window.pulse {background: #be307a;} window.done {background: #f2a42a;} label {font-size:48px;color:white;}")
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 label=Gtk.Label(label="Link  /  22")
 w.add(label)
@@ -19,6 +19,7 @@ def press(win,event):
     return True
 def key(win,event):
     if hit and event.keyval==Gdk.KEY_k:
+        w.get_style_context().remove_class("pulse")
         w.get_style_context().add_class("done")
         label.set_text("Link  /  click + K")
         open(os.path.join(os.environ["XDG_RUNTIME_DIR"],"confirmed"),"x").close()
@@ -30,5 +31,13 @@ w.connect("key-press-event",key)
 if os.environ.get("AL_SECOND_WINDOW26")=="1":
     w.get_style_context().add_class("rejoined")
     label.set_text("Link  /  second input seat")
+def pulse():
+    style=w.get_style_context()
+    if style.has_class("done"): return False
+    if hit:
+        if style.has_class("pulse"): style.remove_class("pulse")
+        else: style.add_class("pulse")
+    return True
+if os.environ.get("AL_HOUR28")=="1": GLib.timeout_add_seconds(15,pulse)
 w.show_all()
 Gtk.main()

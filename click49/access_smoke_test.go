@@ -306,7 +306,7 @@ func TestAccessPeer(t *testing.T) {
 	}
 	var c hostContact
 	wait := func(phase string, condition func() bool) {
-		deadline := time.Now().Add(650 * time.Second)
+		deadline := time.Now().Add(4400 * time.Second)
 		for time.Now().Before(deadline) {
 			e = s.runSync(ctx)
 			if e == nil && condition() {
@@ -368,7 +368,7 @@ func TestAccessPeer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, e = apiTest(worker, s, c, hostCall{Op: "access-grant", Scope: "desktop", Minutes: 10}); e != nil {
+			if _, e = apiTest(worker, s, c, hostCall{Op: "access-grant", Scope: "desktop", Minutes: map[bool]int{false: 10, true: 72}[os.Getenv("AL_HOUR28") == "1"]}); e != nil {
 				t.Fatal(e)
 			}
 			waitAvailable(t, s, c.Name)
