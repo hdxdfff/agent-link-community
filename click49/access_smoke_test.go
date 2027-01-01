@@ -541,6 +541,20 @@ func TestAccessPeer(t *testing.T) {
 			if _, e := apiTest(client, s, c, hostCall{Op: "access-route", Label: "auto", Resource: "auto"}); e != nil {
 				t.Fatal(e)
 			}
+			if os.Getenv("AL_GIB_PUBLIC20") == "1" {
+				for probe := 0; probe < 4; probe++ {
+					time.Sleep(3 * time.Second)
+					v, e := apiTest(client, s, c, hostCall{Op: "access-quality21", Scope: "test"})
+					if e == nil && v["route"] == "ice" {
+						t.Log("LINK28 direct path verified before archive")
+						break
+					}
+					if probe == 3 {
+						send("Complete unavailable")
+						t.Fatal("no direct path before archive")
+					}
+				}
+			}
 			getLarge20(t, s, c, client)
 			cross21(t, client, s, c)
 			if os.Getenv("AL_DUPLEX27") == "1" {
