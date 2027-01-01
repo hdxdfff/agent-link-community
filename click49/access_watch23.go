@@ -310,9 +310,20 @@ func (s *hostService) watchTick23(ctx context.Context) error {
 	}
 	return problem
 }
+
+// A network change can bring offline subscriptions back earlier. Only
+// wake transient failures. Never alter a pause, denial or running claim.
+func (s *hostService) networkRecovered26(ctx context.Context) error {
+	now := timestamp()
+	_, err := s.db.ExecContext(ctx, "UPDATE watch23 SET due=? WHERE state IN ('offline','retry') AND until>? AND due>? AND due<=?", now, now, now, now+120)
+	return err
+}
 func (s *hostService) watches23(ctx context.Context) {
+	var previous [32]byte
+	var wasOffline bool
+	var lastWake time.Time
 	var wg sync.WaitGroup
-	for range 2 {
+	for worker := range 2 {
 		wg.Go(func() {
 			tick := time.NewTicker(5 * time.Second)
 			defer tick.Stop()
@@ -321,6 +332,17 @@ func (s *hostService) watches23(ctx context.Context) {
 				case <-ctx.Done():
 					return
 				case <-tick.C:
+					if worker == 0 {
+						current := networkStamp22()
+						online := s.recentAccess()
+						if online && (wasOffline || previous != ([32]byte{}) && current != previous) && time.Since(lastWake) >= 30*time.Second {
+							if s.networkRecovered26(ctx) == nil {
+								lastWake = time.Now()
+							}
+						}
+						previous = current
+						wasOffline = !online
+					}
 					_ = s.watchTick23(ctx)
 				}
 			}

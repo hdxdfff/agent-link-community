@@ -49,6 +49,8 @@ try {
    $installer.Commit($state)
    & sc.exe privs $n SeChangeNotifyPrivilege
    if($LASTEXITCODE -ne 0){throw 'Service privilege policy'}
+   & sc.exe failure $n reset= 3600 actions= restart/10000/restart/30000/restart/300000
+   if($LASTEXITCODE -ne 0){throw 'Service recovery policy'}
    if((Get-Service $n).StartType -ne 'Automatic'){throw 'Unexpected startup mode'}
    Write-Host 'LINK23 SCM registered automatic'
    foreach($i in 1,2){
@@ -69,6 +71,22 @@ try {
      Invoke-LabClient status
      if($first -ne (Get-FileHash -LiteralPath $identity).Hash){throw 'Identity changed'}
      Write-Host "LINK23 SCM cycle $i authenticated status under original account"
+     if($i -eq 1){
+       $old=[int]$info.ProcessId
+       $owner=Get-Process -Id $old
+       if ($old -le 0 -or $owner.Path -ne $exe){throw 'Not the isolated fixture'}
+       $owner.Kill()
+       for($j=0;$j -lt 25;$j++){
+         Start-Sleep -Seconds 2
+         $new=Get-CimInstance Win32_Service -Filter "Name='LinkWorkspaceHost'"
+         if($new.State -eq 'Running' -and $new.ProcessId -ne $old){break}
+       }
+       if($new.State -ne 'Running' -or $new.ProcessId -eq $old){throw 'No automatic recovery'}
+       Invoke-LabClient status
+       if($first -ne (Get-FileHash -LiteralPath $identity).Hash){throw 'Recovery identity changed'}
+       Write-Host "LINK26 SCM crash recovered automatically $old to $($new.ProcessId), original identity confirmed"
+       $ctl.Refresh()
+     }
      $ctl.Stop();$ctl.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30));$ctl.Dispose()
    }
  }finally{

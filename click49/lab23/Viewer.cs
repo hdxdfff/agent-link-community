@@ -11,7 +11,7 @@ class TestScreen : AxHost {
  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int message,int flags,int data);
  [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr child);
  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
- int phase;
+ int phase;bool interrupted;
  void Sample(){
   var point=new Point(210,155);
   var h=Handle;
@@ -27,6 +27,7 @@ class TestScreen : AxHost {
    var target=new int[,]{{54,75,219},{0,172,144},{242,164,42}};
    if(Math.Abs(px.R-target[phase,0])+Math.Abs(px.G-target[phase,1])+Math.Abs(px.B-target[phase,2])>45)return;
    Console.WriteLine("LINK23 frame "+phase+" "+px);
+   if(!interrupted){interrupted=true;Console.WriteLine("LINK26 interrupt");return;}
    int pos=(155<<16)+210;
    if(phase==0){PostMessage(h,512,0,pos);PostMessage(h,513,1,pos);PostMessage(h,514,0,pos);}
    if(phase==1){PostMessage(h,256,75,0x250001);PostMessage(h,257,75,unchecked((int)0xc0250001));}
@@ -56,14 +57,23 @@ class TestScreen : AxHost {
      a.AuthenticationLevel=1;
      a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;
      try{a.NetworkConnectionType=(uint)7;client.AdvancedSettings9.BandwidthDetection=true;Console.WriteLine("LINK23 bandwidth detection requested");}catch{Console.WriteLine("LINK23 bandwidth unavailable");}
-     Action<int> disconnected=code=>Console.WriteLine("LINK23 disconnected "+code);
+     int lost=0;bool resumed=false;
+     Action<int> disconnected=code=>{lost=code;Console.WriteLine("LINK23 disconnected "+code);};
+     Action login=()=>Console.WriteLine("LINK26 login event");
+     ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),3,login);
      ComEventsHelper.Combine(v.GetOcx(),new Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"),4,disconnected);
      Console.WriteLine("LINK23 connecting");
      client.Connect();v.Focus();
      for(int i=0;i<165&&v.phase<3;i++){
       await Task.Delay(300);
       if(i%20==0)Console.WriteLine("LINK23 state "+client.Connected+" phase "+v.phase+" login "+client.ExtendedDisconnectReason);
-      if(client.Connected==1)v.Sample();
+      if(v.interrupted&&!resumed){
+        if(lost==0)continue;
+        Console.WriteLine("LINK26 redial");
+        int next=int.Parse(await Task.Run(()=>Console.ReadLine()));
+        if(next<1024||next>65535)return;
+        a.RDPPort=next;resumed=true;client.Connect();v.Focus();
+      }else if(client.Connected==1)v.Sample();
      }
      if(client.Connected!=0)client.Disconnect();
     }catch(Exception err){Console.WriteLine("LINK23 viewer "+err.GetType().Name+" "+err.HResult);}

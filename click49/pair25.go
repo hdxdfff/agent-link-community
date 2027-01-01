@@ -34,7 +34,7 @@ func (s *hostService) invite25(ctx context.Context, c hostCall) (Obj, error) {
 		return nil, errHostInput
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "Link-Workspace/2.5")
+	req.Header.Set("User-Agent", "Link-Workspace/2.6")
 	client := http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	response, e := client.Do(req)
 	if e != nil {

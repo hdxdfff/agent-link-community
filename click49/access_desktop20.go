@@ -63,15 +63,25 @@ func pumpDesktop20(ctx context.Context, a net.Conn, b ssh.Channel, valid func() 
 func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContact) (Obj, error) {
 	if c.Scope == "close" {
 		if v, ok := s.access.desktops.Load(r.binding()); ok {
-			v.(*screen20).cancel()
+			screen := v.(*screen20)
+			if c.ID == "" || c.ID == screen.id {
+				screen.cancel()
+			}
 		}
 		return Obj{"closed": true}, nil
 	}
 	if (c.Scope != "open" && c.Scope != "embed21") || !s.recentAccess() {
 		return nil, errRemoteDenied
 	}
-	ctx, cancel := context.WithTimeout(parent, directDesktop23)
-	job := &screen20{cancel}
+	deadline := time.Now().Add(directDesktop23)
+	if c.After != 0 && time.Unix(c.After, 0).Before(deadline) {
+		deadline = time.Unix(c.After, 0)
+	}
+	if !time.Now().Before(deadline) {
+		return nil, errRemoteDenied
+	}
+	ctx, cancel := context.WithDeadline(parent, deadline)
+	job := &screen20{cancel: cancel, id: c.ID}
 	if _, loaded := s.access.desktops.LoadOrStore(r.binding(), job); loaded {
 		cancel()
 		return nil, errHostConflict
@@ -148,4 +158,7 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 	return Obj{"endpoint": addr, "launched": launched, "route": path}, nil
 }
 
-type screen20 struct{ cancel context.CancelFunc }
+type screen20 struct {
+	cancel context.CancelFunc
+	id     string
+}

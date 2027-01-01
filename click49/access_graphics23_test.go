@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
@@ -14,7 +17,8 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	if os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("RUNNER_OS") != "Windows" {
 		t.Fatal("CI only")
 	}
-	v, e := apiTest(ctx, s, c, hostCall{Op: "access-desktop20", Scope: "embed21"})
+	q := hostCall{Op: "access-desktop20", Scope: "embed21", Binding: c.binding(), Peer: c.Address, ID: random(16)}
+	v, e := s.dispatch(ctx, q)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -31,9 +35,57 @@ func verifyScreen23(t *testing.T, ctx context.Context, s *hostService, c hostCon
 	defer cancel()
 	exe, _ := filepath.Abs("viewer.exe")
 	cmd := exec.CommandContext(life, exe, p, f)
-	cmd.Stdout = os.Stdout
+	out, e := cmd.StdoutPipe()
+	if e != nil {
+		t.Fatal(e)
+	}
+	in, e := cmd.StdinPipe()
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer in.Close()
 	cmd.Stderr = os.Stderr
-	if e = cmd.Run(); e != nil {
+	if e = cmd.Start(); e != nil {
+		t.Fatal(e)
+	}
+	w := new(deskWindow26)
+	w.bind(q, func(c hostCall) (json.RawMessage, error) {
+		data, e := s.dispatch(ctx, c)
+		if e != nil {
+			return nil, e
+		}
+		t.Log("LINK26 redial", data["route"])
+		return json.Marshal(data)
+	}, str(v, "route"), time.Now(), 0)
+	scan := bufio.NewScanner(out)
+	dropped, resumed := false, false
+	for scan.Scan() {
+		line := scan.Text()
+		fmt.Println(line)
+		if line == "LINK26 interrupt" && !dropped {
+			job, ok := s.access.desktops.Load(c.binding())
+			if !ok || job.(*screen20).id != q.ID {
+				t.Fatal("wrong desktop")
+			}
+			dropped = true
+			job.(*screen20).cancel()
+		}
+		if line == "LINK26 redial" && dropped && !resumed {
+			time.Sleep(2 * time.Second)
+			next := w.retry(q.ID, time.Now())
+			if next < 1024 {
+				t.Fatal("resume failed", next)
+			}
+			if _, e = fmt.Fprintln(in, next); e != nil {
+				t.Fatal(e)
+			}
+			resumed = true
+		}
+	}
+	if !resumed {
+		t.Fatal("missing interruption/recovery")
+	}
+	if e = cmd.Wait(); e != nil {
 		t.Fatal("embedded kiosk", e)
 	}
 	t.Log("LINK23 Windows embedded RDP pixel and input roundtrip", v["route"])

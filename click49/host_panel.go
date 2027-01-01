@@ -8,7 +8,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/netip"
+
 	"strings"
 	"sync/atomic"
 	"time"
@@ -88,6 +88,11 @@ func panelHandler(addr, key string, call panelClient) http.Handler {
 			json.NewEncoder(w).Encode(Obj{"error": "invalid_message_or_parameters"})
 			return
 		}
+		embedded := c.Op == "access-desktop20" && c.Scope == "embed21" && (nativeScreen21 != nil || native26 != nil)
+		if embedded && native26 != nil {
+			c.ID = random(16)
+		}
+		started := time.Now()
 		response, e := call(c)
 		if e != nil {
 			var local hostRPCError
@@ -99,16 +104,15 @@ func panelHandler(addr, key string, call panelClient) http.Handler {
 			json.NewEncoder(w).Encode(Obj{"error": reason})
 			return
 		}
-		if c.Op == "access-desktop20" && c.Scope == "embed21" && nativeScreen21 != nil {
-			var data struct {
-				Endpoint string `json:"endpoint"`
-			}
-			if json.Unmarshal(response, &data) == nil {
-				addr, err := netip.ParseAddrPort(data.Endpoint)
-				if err == nil && addr.Addr() == netip.MustParseAddr("127.0.0.1") && addr.Port() >= 1024 {
-					nativeScreen21(int(addr.Port()))
-					response, _ = json.Marshal(Obj{"embedded": true})
+		if embedded {
+			port, route := endpoint26(response)
+			if port > 0 {
+				if native26 != nil {
+					native26.bind(c, call, route, started, port)
+				} else {
+					nativeScreen21(port)
 				}
+				response, _ = json.Marshal(Obj{"embedded": true, "route": route})
 			}
 		}
 		w.Write(response)

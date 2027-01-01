@@ -296,7 +296,7 @@ async function refresh(){
   const v=await api("panel",selected?target(selected):{});
   if(ref!==revision)return;
   self=v.self;contacts=v.contacts.sort(byActivity);
-  statusBar();paint25();
+  panelUp26=true;statusBar();paint25();pulse26();
   const next=(selected&&contacts.find(r=>r.name===selected.name))||contacts[0];
   const changed=current?.binding!==next?.binding;
   current=next;
@@ -319,6 +319,7 @@ async function refresh(){
   markSeen();
  }catch(e){
   if(ref!==revision)return;
+  panelUp26=false;reset26();paint25();
   $("network").textContent="本机连接中断";$("network").className="connection warn";
   alertAt($("note"),explain(e));
   if(!self){home25.replaceChildren(par("无法连接本机后台"),button("重新连接",refresh,"primary"));emptyView("无法连接本机后台",explain(e))}
@@ -554,6 +555,50 @@ function scope19(s){
  return (s==="both"?"files+terminal":s||"").split("+").map(x=>({terminal:"终端",files:"收件",share:"共享下载",clip:"剪贴板",desktop:"桌面",tabs:"持久终端",large:"分段传输",tree:"子目录",manage:"管理文件",folders:"目录收件"})[x]).filter(Boolean).join(" · ")||"仅消息";
 }
 const probes19=new Map();
+// The first check is manual. Keep only successfully checked devices in
+// this window, and never poll a peer while the user is in another view.
+const watched26=new Map(), pending26=new Map();
+let checking26=false, panelUp26=true;
+function forget26(id){
+ watched26.delete(id);pending26.delete(id);probes19.delete(id)
+}
+function reset26(){
+ for(const id of new Set([...probes19.keys(),...pending26.keys(),...watched26.keys()]))forget26(id)
+ homeKey25=""
+}
+async function probe26(r,manual){
+ const id=r.binding,previous=watched26.get(id);
+ if(navigator.onLine===false||pending26.has(id)||!panelUp26||!connected(r))return;
+ const ticket={};pending26.set(id,ticket);
+ if(manual){probes19.set(id,{waiting:true,expires:Date.now()+90000});paint25()}
+ let result={},fault="";
+ try{result=await api("access-extra",{...target(r),scope:"status"})}catch(e){fault=e.message}
+ if(pending26.get(id)!==ticket)return;
+ pending26.delete(id);
+ if(!contacts.some(x=>x.binding===id&&connected(x))||!panelUp26||!running){forget26(id);return}
+ const now=Date.now(),failures=(previous?.failures||0)+1;
+ if(result.allowed)watched26.set(id,{due:now+30000,failures:0});
+ else if(previous&&["remote_unavailable","request_id_conflict"].includes(fault))
+  watched26.set(id,{due:now+Math.min(120000,15000*2**Math.min(failures-1,3)),failures});
+ else watched26.delete(id);
+ probes19.set(id,{...result,expires:now+45000});paint25()
+}
+async function pulse26(){
+ if(!running||!panelUp26||checking26||document.hidden||dialog.open||!document.body.classList.contains("devices25")||navigator.onLine===false)return;
+ const now=Date.now();
+ const next=contacts.filter(r=>connected(r)&&!pending26.has(r.binding)&&watched26.get(r.binding)?.due<=now)
+  .sort((a,b)=>watched26.get(a.binding).due-watched26.get(b.binding).due)[0];
+ if(!next)return;
+ checking26=true;
+ try{await probe26(next,false)}finally{checking26=false}
+}
+window.addEventListener("online",()=>{
+ for(const w of watched26.values())w.due=0;
+ if(!loading&&!document.hidden)refresh()
+});
+window.addEventListener("offline",()=>{
+ probes19.clear();pending26.clear();paint25()
+});
 const home25=make("section","home25");
 home25.setAttribute("aria-label","设备首页");
 document.querySelector("main").before(home25);
@@ -568,12 +613,15 @@ function hub19(){
  homeKey25="";drawPeers();paint25();
 }
 function paint25(){
+ for(const id of new Set([...probes19.keys(),...pending26.keys(),...watched26.keys()]))
+  if(!contacts.some(x=>x.binding===id&&connected(x)))forget26(id);
  if(!document.body.classList.contains("devices25"))return
+ if(!panelUp26){home25.replaceChildren(par("本机连接中断，正在重试…"));return}
  if(!self||!running){home25.replaceChildren(par("正在连接本机服务…"));return}
  const now=Date.now();
  for(const [id,x] of probes19)if(x.expires<=now||!contacts.some(r=>r.binding===id))probes19.delete(id);
  const paired=contacts.filter(connected),online=paired.filter(r=>probes19.get(r.binding)?.allowed);
- const stamp=JSON.stringify([contacts,Array.from(probes19),self.sync_error,self.relay_online,self.address]);
+ const stamp=JSON.stringify([contacts,Array.from(probes19),self.sync_error,self.relay_online,self.address,watched26.size,navigator.onLine]);
  if(stamp===homeKey25)return;
  homeKey25=stamp;
  const headline=stack("headline25",stack("",make("h1","","我的设备"),make("p","",paired.length+" 台已配对　·　"+online.length+" 台刚刚接通")),button("＋ 添加设备",()=>addHost(),"primary"));
@@ -597,7 +645,7 @@ function paint25(){
  ${[44,22,0].map(y=>`<g transform="translate(0 ${y})"><path d="m0 0 55-28 63 25-58 31Z" fill="url(#lid25)"/><path d="m0 0 60 28v18L0 17Z" fill="#6578ed"/><path d="M60 28 118-3v18L60 46Z" fill="#162568"/><path d="m72 30 8-4m6-3 8-4" stroke="#7fffd4" stroke-width="3"/></g>`).join("")}</g></svg>`;
  const hero=stack("hero25",net,art);
  const list=make("div","nodes25");
- const heading=stack("line25",make("b","","主机连接"),make("small","","连通结果保留 45 秒"));
+ const heading=stack("line25",make("b","","主机连接"),watched26.size?button("暂停自动检查 · "+watched26.size,()=>{reset26();paint25()}):make("small","","检查接通后自动刷新"));
  for(const r of contacts){
   const check=probes19.get(r.binding),valid=connected(r),ready=valid&&!!check?.allowed;
   const go=async action=>{
@@ -607,13 +655,9 @@ function paint25(){
    await choose(fresh);
    if(action&&current?.binding===r.binding)$(action).click();
   };
-  const test=button(check?.waiting?"正在检查":ready?"重新检查":check?"再次检查":"检查连接",async()=>{
-   probes19.set(r.binding,{waiting:true,expires:Date.now()+90000});paint25();
-   let result={};try{result=await api("access-extra",{...target(r),scope:"status"})}catch{}
-   probes19.set(r.binding,{...result,expires:Date.now()+45000});paint25()
-  },ready?"recheck25":"test25");
-  test.disabled=!!check?.waiting;
-  const state=!valid?states[r.state]:ready?({ice:"P2P 直连",direct:"私网直连",relay:"加密中继"}[check.route]||"已接通"):check?.waiting?"正在检查…":check?"暂未接通":"已配对 · 待检查";
+  const test=button(check?.waiting?"正在检查":ready?"重新检查":check?"再次检查":"检查连接",()=>probe26(r,true),ready?"recheck25":"test25");
+  test.disabled=!!check?.waiting||navigator.onLine===false;
+  const state=!valid?states[r.state]:ready?({ice:"P2P 直连",direct:"私网直连",relay:"加密中继"}[check.route]||"已接通"):check?.waiting?"正在检查…":navigator.onLine===false?"本机网络已断开":watched26.has(r.binding)?"等待重连":check?"暂未接通":"已配对 · 待检查";
   const name=button("",()=>go(),"name25");
   name.append(machine25(title(r)),stack("id25",make("b","",title(r)),make("small","",r.address)));
   const tools=stack("tools25");
