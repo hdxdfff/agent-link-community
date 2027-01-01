@@ -3,7 +3,7 @@ set -euo pipefail
 [[ $GITHUB_ACTIONS == true && $RUNNER_OS == Linux && $AL_TEST_SIDE == ubuntu && -z ${DISPLAY:-} ]]
 umask 077
 sudo timeout 120 apt-get -o Acquire::Retries=1 update -qq
-sudo timeout 120 apt-get -o Acquire::Retries=1 install --no-install-recommends -qy weston python3-gi gir1.2-gtk-3.0
+sudo timeout 360 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 install --no-install-recommends -qy weston python3-gi gir1.2-gtk-3.0
 app=$PWD/lab22/paint.py
 mkdir "$AL_TEST_HOME/isolated-rdp"
 cd "$AL_TEST_HOME/isolated-rdp"

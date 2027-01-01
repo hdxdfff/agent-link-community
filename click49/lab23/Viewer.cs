@@ -88,7 +88,7 @@ class TestScreen : AxHost {
         client=v.GetOcx();mount(next);
       }else if(client.Connected==1&&(DateTime.UtcNow-connectedAt).TotalSeconds>=5){
         if(v.phase==0){form.Activate();v.Focus();}
-        if(resumed && v.phase==1 && (DateTime.UtcNow-connectedAt).TotalSeconds<305)continue;
+        if(resumed && v.phase==1 && (DateTime.UtcNow-connectedAt).TotalSeconds<(Environment.GetEnvironmentVariable("AL_RELAY27")=="1"?35:305))continue;
         if(resumed && v.phase==1)Console.WriteLine("LINK27 hold seconds "+(int)(DateTime.UtcNow-connectedAt).TotalSeconds);
         v.Sample();
       }
