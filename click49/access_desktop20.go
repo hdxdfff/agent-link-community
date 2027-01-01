@@ -18,7 +18,7 @@ const directDesktop23 = 4 * time.Hour
 const desk20 = "rdp20@agentlink"
 const rdpTarget20 = "127.0.0.1:3389"
 
-func (s *hostService) serveDesktop20(ctx context.Context, g accessGrant, ch ssh.NewChannel, valid func() bool) error {
+func (s *hostService) serveDesktop20(ctx context.Context, g accessGrant, ch ssh.NewChannel, valid func() bool, sock net.Conn) error {
 	deny := func() error { ch.Reject(ssh.Prohibited, "desktop"); return errRemoteDenied }
 	if !g.has("desktop") || len(ch.ExtraData()) != 0 || !valid() {
 		return deny()
@@ -38,6 +38,14 @@ func (s *hostService) serveDesktop20(ctx context.Context, g accessGrant, ch ssh.
 	}
 	defer stream.Close()
 	go ssh.DiscardRequests(req)
+	watch, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go monitorLink28(watch, 3*time.Second, 6*time.Second, func() error {
+		// Both old and new peers explicitly reject unknown channel requests.
+		// An authenticated negative reply proves liveness just as a positive reply does.
+		_, e := stream.SendRequest("keepalive@openssh.com", true, nil)
+		return e
+	}, func() { sock.Close() })
 	return pumpDesktop20(ctx, screen, stream, valid)
 }
 func pumpDesktop20(ctx context.Context, a net.Conn, b ssh.Channel, valid func() bool) error {
@@ -181,4 +189,32 @@ func (s *hostService) desktop20(parent context.Context, c hostCall, r hostContac
 type screen20 struct {
 	cancel context.CancelFunc
 	id     string
+}
+
+// A vanished mobile network can leave the other end waiting on a half-open
+// relay. One outstanding ping at most. A timeout closes only this transport,
+// allowing the paired client to request a new channel with fresh checks.
+func monitorLink28(ctx context.Context, interval, timeout time.Duration, ping func() error, expire func()) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(interval):
+		}
+		done := make(chan error, 1)
+		go func() { done <- ping() }()
+		select {
+		case <-ctx.Done():
+			return
+		case e := <-done:
+			if e == nil {
+				continue
+			}
+		case <-time.After(timeout):
+		}
+		if ctx.Err() == nil {
+			expire()
+		}
+		return
+	}
 }

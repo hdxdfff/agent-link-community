@@ -240,7 +240,7 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 	case tree21:
 		return s.serveTree21(grant, ch, valid)
 	case desk20:
-		return s.serveDesktop20(ctx, grant, ch, valid)
+		return s.serveDesktop20(ctx, grant, ch, valid, sock)
 	case delta28:
 		return s.serveDelta28(grant, ch, valid)
 	case files20:

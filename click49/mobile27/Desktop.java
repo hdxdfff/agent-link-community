@@ -185,7 +185,7 @@ final class Desktop {
   if(closed||retries>=3||!activity.hasWindowFocus()&&!frame.isShowing()){
    status.setText("连接已断开");return;
   }
-  int delay=new int[]{2000,5000,12000}[retries++];
+  int delay=new int[]{2000,7000,16000}[retries++];
   waiting=true;status.setText("正在重连 "+retries+"/3");
   main.postDelayed(()->{if(!closed&&waiting&&frame.getWindow().getDecorView().hasWindowFocus())activity.command("RETRY28 "+id);
     else if(!closed){waiting=false;status.setText("重连已暂停");}},delay);
