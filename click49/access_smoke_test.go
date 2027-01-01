@@ -540,6 +540,7 @@ func TestAccessPeer(t *testing.T) {
 			if os.Getenv("AL_DUPLEX27") == "1" {
 				time.Sleep(2200 * time.Millisecond)
 				startBoth27(t, client, s, c)
+				measure28(t, client, s, c)
 			}
 			if checkScreen20() {
 				time.Sleep(2500 * time.Millisecond)

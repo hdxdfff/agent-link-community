@@ -227,6 +227,10 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 			jobs = append(jobs, hostCall{Binding: w.binding, Scope: mode, Ref: "empty22", Capability: dir, Label: "Empty folder"})
 		}
 	}
+	jobs = s.changed28(ctx, r, w, jobs, push)
+	if !ok() {
+		return saved, conflicts, errRemoteDenied
+	}
 	for _, q := range jobs {
 		for part := 0; ; part++ {
 			if part > 65 || !ok() {

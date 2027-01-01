@@ -69,6 +69,13 @@ func writeBoth27(t *testing.T, s *hostService, g accessGrant, text string) {
 	if os.MkdirAll(dir, 0700) != nil || os.WriteFile(filepath.Join(dir, "sync.txt"), []byte(text), 0600) != nil {
 		t.Fatal("fixture")
 	}
+	if text == "server" || text == "client" {
+		for _, name := range []string{"readme.txt", "project.txt", "preview.txt"} {
+			if e := os.WriteFile(filepath.Join(dir, name), []byte(text), 0600); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
 }
 func checkBoth27(t *testing.T, s *hostService, c hostContact, want string) {
 	raw, e := os.ReadFile(filepath.Join(s.fileHome(), root22(c.binding()), "Duplex", "sync.txt"))
@@ -90,6 +97,7 @@ func TestDuplex27(t *testing.T) {
 	waitAvailable(t, a, c.Name)
 	h := startBoth27(t, ctx, b, d)
 	checkBoth27(t, a, c, "client")
+	measure28(t, ctx, b, d)
 	tick := func() error { b.db.Exec("UPDATE watch23 SET due=0"); return b.watchTick23(ctx) }
 	if e := tick(); e != nil {
 		t.Fatal(e)
@@ -104,7 +112,7 @@ func TestDuplex27(t *testing.T) {
 	checkBoth27(t, b, d, "server")
 	checkBoth27(t, a, c, "client")
 	w, _ := b.watchGet23(d)
-	if w.received != 2 || w.conflicts != 1 {
+	if w.received != 5 || w.conflicts != 1 {
 		t.Fatal("delta", w.received, w.conflicts)
 	}
 	if _, e := apiTest(ctx, b, d, hostCall{Op: "access-revoke", ID: h.id}); e != nil {
@@ -115,5 +123,48 @@ func TestDuplex27(t *testing.T) {
 	}
 	if e := tick(); e == nil {
 		t.Fatal("revoked grant reused")
+	}
+}
+
+func TestDeltaPolicy28(t *testing.T) {
+	for _, tc := range []struct {
+		scope    string
+		get, put bool
+	}{
+		{"share+large", false, false}, {"files+folders", false, false}, {"tree+share+large", true, false}, {"files+folders+large", false, true},
+	} {
+		g := accessGrant{scope: tc.scope}
+		if permits28(g, "get") != tc.get || permits28(g, "put") != tc.put || permits28(g, "other") {
+			t.Fatal(tc.scope)
+		}
+	}
+}
+func measure28(t *testing.T, ctx context.Context, s *hostService, r hostContact) {
+	w, e := s.watchGet23(r)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, push := range []bool{false, true} {
+		mode := "get"
+		if push {
+			mode = "put"
+		}
+		jobs := []hostCall{}
+		for _, name := range []string{"sync.txt", "readme.txt", "project.txt", "preview.txt"} {
+			jobs = append(jobs, hostCall{Binding: r.binding(), Ref: "sync22", Scope: mode, Capability: "Duplex", Label: name, After: 6})
+		}
+		start := time.Now()
+		for _, c := range jobs {
+			v, e := s.fileCall20(ctx, c, r)
+			if e != nil || v["skipped"] != true {
+				t.Fatal("baseline", e)
+			}
+		}
+		old := time.Since(start)
+		start = time.Now()
+		if rest := s.changed28(ctx, r, w, jobs, push); len(rest) != 0 {
+			t.Fatal("unmatched", len(rest))
+		}
+		t.Logf("LINK28 %s same four SHA256 files: individual_ms=%d manifest_ms=%d comparisons=4 transfers=0", mode, old.Milliseconds(), time.Since(start).Milliseconds())
 	}
 }
