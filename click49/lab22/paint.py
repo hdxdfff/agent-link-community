@@ -26,16 +26,9 @@ def key(win,event):
 w.add_events(Gdk.EventMask.BUTTON_PRESS_MASK|Gdk.EventMask.KEY_PRESS_MASK)
 w.connect("button-press-event",press)
 w.connect("key-press-event",key)
-# Refresh focus when Weston gives a reconnecting RDP client a new seat.
-# A different color after reconnection rules out a cached first frame.
-def rejoin(display,seat):
-    if not os.environ.get("AL_SCREEN_ONLY23"):
-        return
+# Distinct test windows identify the original and replacement Weston seats.
+if os.environ.get("AL_SECOND_WINDOW26")=="1":
     w.get_style_context().add_class("rejoined")
-    label.set_text("Link  /  reconnected")
-    w.hide()
-    w.show_all()
-    w.present()
-w.get_display().connect("seat-added",rejoin)
+    label.set_text("Link  /  second input seat")
 w.show_all()
 Gtk.main()

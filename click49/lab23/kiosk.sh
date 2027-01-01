@@ -15,3 +15,16 @@ sleep 2
 ss -Hntl 'sport = :3389'|grep -q '127.0.0.1:3389'
 ( for i in {1..450};do if grep -qiE "matching model|activated|client.*connected|peer.*connected|new.*seat|rdp_peer_activate" weston.log; then break; fi; sleep 1;done
 GDK_BACKEND=wayland timeout 125 /usr/bin/python3 "$app" ) </dev/null >paint.log 2>&1 &
+
+# The synthetic compositor gives each RDP client a separate seat. A new
+# foreground test window connects after the second keyboard is registered.
+# Keep the first GTK process and compositor alive throughout the exercise.
+(
+ for i in {1..480};do
+  if [[ $(grep -c "matching model" weston.log || true) -ge 2 ]];then
+   AL_SECOND_WINDOW26=1 GDK_BACKEND=wayland timeout 100 /usr/bin/python3 "$app"
+   exit
+  fi
+  sleep 1
+ done
+) </dev/null >second.log 2>&1 &

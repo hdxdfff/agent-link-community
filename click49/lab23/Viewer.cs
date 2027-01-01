@@ -11,7 +11,7 @@ class TestScreen : AxHost {
  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int message,int flags,int data);
  [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent,IntPtr child);
  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
- int phase;bool interrupted;
+ int samples;int phase;bool interrupted;
  void Sample(){
   var point=new Point(210,155);
   var h=Handle;
@@ -24,6 +24,7 @@ class TestScreen : AxHost {
     var dc=g.GetHdc();try{PrintWindow(h,dc,2);}finally{g.ReleaseHdc(dc);}
    }
    Color px=bitmap.GetPixel(180,145);
+   if(samples++%15==0)Console.WriteLine("LINK26 surface "+px);
    var target=new int[,]{{54,75,219},{0,172,144},{242,164,42}};
    if(interrupted){target[0,0]=121;target[0,1]=63;target[0,2]=192;}
    if(Math.Abs(px.R-target[phase,0])+Math.Abs(px.G-target[phase,1])+Math.Abs(px.B-target[phase,2])>45)return;
