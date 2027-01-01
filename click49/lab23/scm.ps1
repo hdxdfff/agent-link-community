@@ -55,7 +55,18 @@ try {
    Write-Host 'LINK23 SCM registered automatic'
    foreach($i in 1,2){
      $ctl=Get-Service $n
-     $ctl.Start()
+     if($i -eq 1){
+       # Simulate delayed appearance of this disposable user's existing profile.
+       $late=Join-Path $profilePath 'identity.wait'
+       Rename-Item -LiteralPath $identity -NewName 'identity.wait'
+       try {
+         $ctl.Start()
+         Start-Sleep -Seconds 4
+         $ctl.Refresh()
+         if($ctl.Status -ne 'StartPending' -or (Test-Path -LiteralPath $identity)){throw 'Premature start'}
+         Write-Host 'LINK27 delayed identity pending, no fallback identity'
+       } finally { Rename-Item -LiteralPath $late -NewName 'identity.bin' }
+     } else { $ctl.Start() }
      for($attempt=0;$attempt -lt 12;$attempt++){
        Start-Sleep -Seconds 3
        $ctl.Refresh()

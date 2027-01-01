@@ -65,15 +65,29 @@ func (service21) Execute(_ []string, req <-chan svc.ChangeRequest, out chan<- sv
 	if e != nil {
 		return false, 267
 	}
-	if st, e := os.Lstat(filepath.Join(dir, "identity.bin")); e != nil || !st.Mode().IsRegular() {
-		return false, 2
+	// At boot the user's profile volume may appear after SCM. Remain
+	// StartPending, never seed a replacement identity or change accounts.
+	for count := uint32(1); ; count++ {
+		st, err := os.Lstat(filepath.Join(dir, "identity.bin"))
+		if err == nil {
+			if !st.Mode().IsRegular() {
+				return false, 2
+			}
+			break
+		}
+		if !os.IsNotExist(err) || count > 10 {
+			return false, 2
+		}
+		out <- svc.Status{State: svc.StartPending, CheckPoint: count, WaitHint: 30000}
+		time.Sleep(2 * time.Second)
 	}
+	out <- svc.Status{State: svc.StartPending, CheckPoint: 11, WaitHint: 30000}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	ready := make(chan struct{})
 	done := make(chan error, 1)
 	go func() { done <- ownHostProfile(func(a *App) error { return serveManaged21(ctx, a, ready) }) }()
-	status := svc.Status{State: svc.StartPending, WaitHint: 30000}
+	status := svc.Status{State: svc.StartPending, CheckPoint: 11, WaitHint: 30000}
 	timeout := time.After(28 * time.Second)
 	for {
 		select {
