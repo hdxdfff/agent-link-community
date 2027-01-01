@@ -1,11 +1,15 @@
 #!/bin/bash
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 cd "$RUNNER_TEMP/link27"
 sdk=$ANDROID_HOME
 export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
 bt=$sdk/build-tools/35.0.0
+if ! test -s test.apk; then
 keytool -genkeypair -alias temporary -keyalg RSA -keysize 2048 -validity 2 -keystore test.p12 -storepass changeit -dname "CN=Disposable Lab" >/dev/null 2>&1
 "$bt/apksigner" sign --ks test.p12 --ks-pass pass:changeit --out test.apk Link-unsigned.apk
+fi
+"$bt/apksigner" verify test.apk
 sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
@@ -68,6 +72,7 @@ PY
  adb exec-out cat /sdcard/ui.xml > dialog.xml
  grep -q '生成配对码' dialog.xml
  echo "LINK27 emulator device page and pairing dialog verified $turn"
+ if [[ "$turn" == 2 && -x ./agentlink-host ]];then python3 -u "$here/public.py";fi
  adb shell am force-stop dev.agentlink.workspace
  sleep 2
 done

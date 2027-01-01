@@ -3,12 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       retest:
-        description: Retest latest pinned signed-off source build without recompiling
+        description: Verify public 2.7 downloads and encrypted phone delivery
         type: boolean
         default: false
 permissions:
   contents: read
-  actions: read
 jobs:
   mobile:
     if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
@@ -23,12 +22,15 @@ jobs:
           go-version-file: click49/go.mod
           cache: false
       - if: inputs.retest
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/link27"
-          gh run download 53109832889 -n Link-Android-unsigned -D "$RUNNER_TEMP/link27"
-          echo "5081f8c5eca897bf1e038a558f35a1a04d040447785d5efc8d9fa546c6b1c2be  $RUNNER_TEMP/link27/Link-unsigned.apk" | sha256sum -c
+          cd "$RUNNER_TEMP/link27"
+          url=https://link-workspace.agentlink-lab.workers.dev
+          curl --retry 2 -fsS "$url/Link-Workspace-Android.apk" -o test.apk
+          curl --retry 2 -fsS "$url/Link-Host-Linux-x64.zip" -o peer.zip
+          echo "05b1cfaeffd767327e66646e6350f452ae605de446cd541f2de587d65076b688  test.apk" | sha256sum -c
+          echo "b150a693decc261839fc0d3b6d7988426301a6b8e2ebebfb01ce88e2a3b71fea  peer.zip" | sha256sum -c
+          unzip -q peer.zip agentlink-host
       - if: '!inputs.retest'
         run: bash click49/mobile27/build.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
