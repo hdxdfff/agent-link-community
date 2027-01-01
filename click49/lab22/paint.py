@@ -9,15 +9,20 @@ css.load_from_data(b"window {background: #364bdb;} window.rejoined {background: 
 Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 label=Gtk.Label(label="Link  /  22")
 w.add(label)
+def mark(stage):
+    if os.getenv('AL_MOBILE28')=='1':
+        open(os.path.join(os.environ["XDG_RUNTIME_DIR"],stage),"a").close()
 hit=False
 def press(win,event):
     global hit
     if event.button==1:
         hit=True
+        mark("clicked")
         w.get_style_context().add_class("hit")
         label.set_text("Link  /  click")
     return True
 def key(win,event):
+    mark("keyboard")
     if hit and event.keyval==Gdk.KEY_k:
         w.get_style_context().remove_class("pulse")
         w.get_style_context().add_class("done")
@@ -40,4 +45,5 @@ def pulse():
     return True
 if os.environ.get("AL_HOUR28")=="1": GLib.timeout_add_seconds(15,pulse)
 w.show_all()
+mark('painted')
 Gtk.main()

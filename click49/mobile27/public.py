@@ -55,13 +55,16 @@ try:
     receipt=host('test',phone,'75')
     assert receipt['device_receipt'] and receipt['status']=='device_received'
     print('LINK27 published Ubuntu to Android encrypted text and authenticated device receipt')
-    def link(kind):
+    def link(kind,delivery=True):
         for _ in range(25):
             state=adb('dumpsys','connectivity').decode()
             active=re.search(r'Active default network:\s*(\d+)',state)
             if active:
                 for line in state.splitlines():
                     if ('network{'+active[1]+'}' in line and 'Transports: '+kind in line and 'VALIDATED' in line):
+                        if not delivery:
+                            print('LINK28 desktop active network',kind)
+                            return
                         r=host('test',phone,'75')
                         assert r['device_receipt'] and r['status']=='device_received'
                         print('LINK28 emulator default',kind,'authenticated delivery')
@@ -103,15 +106,36 @@ try:
         assert any(pin in ''.join(n.get('text','').split()) for n in nodes())
         tap('已核对')
         find('已连接')
-        time.sleep(5)
-        adb('input','tap','540','1100')
+        def marker(name,delay=10):
+            for _ in range(delay):
+                if Path('isolated-rdp',name).exists():
+                    print('LINK28 synthetic compositor confirmed',name)
+                    return
+                time.sleep(1)
+            print('LINK28 display active',any(n.get('content-desc')=='远程桌面画面' for n in nodes()))
+            raise RuntimeError('No confirmation '+name)
+        marker('painted')
+        assert any(n.get('content-desc')=='远程桌面画面' for n in nodes())
         time.sleep(2)
-        adb('input','keyevent','39')
-        assert peer.wait(timeout=17)==0 and Path('isolated-rdp/confirmed').exists()
+        adb('input','tap','270','1040')
+        marker('clicked')
+        try:
+            adb('svc','wifi','disable')
+            link('CELLULAR',False)
+            time.sleep(16)
+            find('已连接')
+            adb('input','tap','270','1040')
+            time.sleep(1)
+            adb('input','keyevent','39')
+            marker('keyboard')
+            marker('confirmed',4)
+        finally:
+            adb('svc','wifi','enable')
+        assert peer.wait(timeout=32)==0
         print('LINK28 verified embedded Android RDP leaf, decoded frame, touch and K confirmed in Weston')
     finally:
         if peer.poll()==None:peer.terminate();peer.wait(timeout=8)
     host('start')
     host('disconnect',phone)
 finally:
-    host('stop')
+    sp.run(['./agentlink-host','host','stop'],stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=20)

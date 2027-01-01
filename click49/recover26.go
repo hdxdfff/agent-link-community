@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Only the packaged Windows companion connects this to its inherited pipes.
+// Only the packaged Windows and Android clients connect this to its inherited pipes.
 // No endpoint, peer, grant, credential or command is accepted from the viewer.
 var native26 *deskWindow26
 

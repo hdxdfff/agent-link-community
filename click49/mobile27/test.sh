@@ -2,7 +2,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$RUNNER_TEMP/link27"
-(cd "$here/.."; test -x "$RUNNER_TEMP/link27/agentlink-host" || go build -o "$RUNNER_TEMP/link27/agentlink-host" .; go test -c -o "$RUNNER_TEMP/link27/partner" .; AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
+(cd "$here/.."; test -x "$RUNNER_TEMP/link27/agentlink-host" || go build -o "$RUNNER_TEMP/link27/agentlink-host" .; go test -c -o "$RUNNER_TEMP/link27/partner" .)
 sdk=$ANDROID_HOME
 export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
 bt=$sdk/build-tools/35.0.0
@@ -81,7 +81,10 @@ PY
  adb exec-out cat /sdcard/ui.xml > dialog.xml
  grep -q '生成配对码' dialog.xml
  echo "LINK27 emulator device page and pairing dialog verified $turn"
- if [[ "$turn" == 2 && -x ./agentlink-host ]];then python3 -u "$here/public.py";fi
+ if [[ "$turn" == 2 && -x ./agentlink-host ]];then
+   (cd "$here/.."; AL_MOBILE28=1 AL_HOUR28=1 AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
+   python3 -u "$here/public.py"
+ fi
  adb shell am force-stop dev.agentlink.workspace
  sleep 2
 done

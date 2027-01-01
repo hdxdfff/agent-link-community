@@ -29,6 +29,7 @@ final class Desktop {
  private volatile Process process;
  private volatile DataOutputStream command;
  private volatile boolean confirmed,received,waiting;
+ private volatile boolean awaitingFrame;
  private int retries;
  private long started;
  private AlertDialog prompt;
@@ -48,6 +49,11 @@ final class Desktop {
   add(bar,"右击",v->surface.rightClick());
   add(bar,"断开",v->close());
   layout.addView(bar);layout.addView(surface,new LinearLayout.LayoutParams(-1,0,1));
+  frame.setOnKeyListener((d,k,e)->{
+   if(!received||k==KeyEvent.KEYCODE_BACK||k==KeyEvent.KEYCODE_VOLUME_UP||k==KeyEvent.KEYCODE_VOLUME_DOWN)return false;
+   if(e.getAction()==KeyEvent.ACTION_DOWN)return surface.onKeyDown(k,e);
+   return false;
+  });
   frame.setContentView(layout);frame.setOnCancelListener(d->close());
  }
  void add(LinearLayout bar,String name,View.OnClickListener f){
@@ -85,7 +91,7 @@ final class Desktop {
  }
  private boolean current(int g){return !closed&&generation==g;}
  private void connect(int port,byte[] u,byte[] p){
-  int g=++generation;confirmed=false;received=false;waiting=false;
+  int g=++generation;awaitingFrame=false;confirmed=false;received=false;waiting=false;
   bitmap.eraseColor(Color.BLACK);surface.invalidate();status.setText("正在验证主机");
   new Thread(()->{
    Process proc=null;
@@ -108,16 +114,26 @@ final class Desktop {
     if(rx.readUnsignedByte()!=2)throw new IOException();
     command=tx;
     main.post(()->{if(current(g)){status.setText("等待画面");surface.requestFocus();}});
+    byte[] chunk=new byte[65536];
+    java.nio.IntBuffer words=java.nio.ByteBuffer.wrap(chunk).asIntBuffer();
+    int[] pixels=new int[1024*768];
     while(current(g)){
      if(rx.readUnsignedByte()!=3)throw new IOException();
      int x=rx.readUnsignedShort(),y=rx.readUnsignedShort(),w=rx.readUnsignedShort(),h=rx.readUnsignedShort();
      if(w==0||h==0||x+w>1024||y+h>768)throw new IOException();
-     int[] pixels=new int[w*h];
-     for(int i=0;i<pixels.length;i++)pixels[i]=rx.readInt();
+     for(int offset=0;offset<w*h;){
+      int n=Math.min(words.capacity(),w*h-offset);
+      rx.readFully(chunk,0,n*4);
+      words.rewind();words.get(pixels,offset,n);offset+=n;
+     }
      synchronized(bitmap){bitmap.setPixels(pixels,0,w,x,y,w,h);}
      if(!received){
       received=true;started=SystemClock.elapsedRealtime();
       main.post(()->{if(current(g)){status.setText("已连接");surface.setContentDescription("远程桌面画面");}});
+     }
+     if(awaitingFrame){
+      awaitingFrame=false;
+      main.post(()->{if(current(g)&&!awaitingFrame&&command!=null)status.setText("已连接");});
      }
      surface.postInvalidateOnAnimation();
     }
@@ -144,9 +160,8 @@ final class Desktop {
  }
  void changedNetwork(){
   if(!closed&&received&&command!=null){
-   status.setText("网络已切换");
-   int g=generation;
-   main.postDelayed(()->{if(current(g)&&command!=null)status.setText("已连接");},3500);
+   awaitingFrame=true;
+   status.setText("切网，等待新画面");
   }
  }
  void lost(){
