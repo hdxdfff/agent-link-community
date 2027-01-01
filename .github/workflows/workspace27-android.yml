@@ -1,7 +1,14 @@
 name: Workspace Android 2.7
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      retest:
+        description: Retest latest pinned signed-off source build without recompiling
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   mobile:
     if: github.repository == 'hdxdfff/agent-link-community' && github.ref == 'refs/heads/main'
@@ -15,8 +22,17 @@ jobs:
         with:
           go-version-file: click49/go.mod
           cache: false
-      - run: bash click49/mobile27/build.sh
+      - if: inputs.retest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/link27"
+          gh run download 53109832889 -n Link-Android-unsigned -D "$RUNNER_TEMP/link27"
+          echo "5081f8c5eca897bf1e038a558f35a1a04d040447785d5efc8d9fa546c6b1c2be  $RUNNER_TEMP/link27/Link-unsigned.apk" | sha256sum -c
+      - if: '!inputs.retest'
+        run: bash click49/mobile27/build.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: '!inputs.retest'
         with:
           name: Link-Android-unsigned
           path: ${{ runner.temp }}/link27/Link-unsigned.apk

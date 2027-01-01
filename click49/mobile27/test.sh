@@ -8,11 +8,16 @@ keytool -genkeypair -alias temporary -keyalg RSA -keysize 2048 -validity 2 -keys
 "$bt/apksigner" sign --ks test.p12 --ks-pass pass:changeit --out test.apk Link-unsigned.apk
 sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
-echo no | avdmanager create avd -n link27 -k "$sys" --force >/dev/null
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd -n link27 -k "$sys" --path "$ANDROID_AVD_HOME/link27.avd" --force
+test -s "$ANDROID_AVD_HOME/link27.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s/link27.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/link27.ini"
+emulator -list-avds
 if ! test -w /dev/kvm;then sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm;fi
 sudo apt-get -qq update
 sudo apt-get -qy install --no-install-recommends libpulse0 libxkbcommon-x11-0 libxcb-cursor0 libnss3 libasound2t64 libgl1
-ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
+
 adb start-server
 emulator -version
 df -h .
