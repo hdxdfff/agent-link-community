@@ -47,7 +47,8 @@ try:
     with urllib.request.urlopen(req,timeout=15) as r:code=json.load(r)['code']
     assert re.fullmatch('[0-9]{10}',code)
     # Reopen from the home screen once if the sheet was dismissed.
-    # No input or submit until an actual editable field is visible.
+    # The Link sheet focuses its single input. Android WebView may expose it
+    # as a generic HTML field instead of an Android EditText.
     opened=False
     for attempt in range(6):
         view=nodes()
@@ -55,7 +56,18 @@ try:
         sheet=any('生成配对码' in n.get('text','') for n in view)
         home=any('我的设备' in n.get('text','') for n in view)
         print('LINK29 pairing form home',home,'sheet',sheet,'editor',editor)
-        if editor:break
+        if sheet and editor:
+            tap('input')
+            break
+        if sheet and any(n.get('text')=='发送配对申请' and n.get('enabled')=='false' for n in view):
+            # Require Link as the actual focused foreground Activity. Never send
+            # input to a system overlay. The lookup button must become enabled.
+            focus=adb('dumpsys','window','windows').decode()
+            if not re.search(r'mCurrentFocus=.*dev[.]agentlink[.]workspace/',focus):
+                focus=adb('dumpsys','window').decode()
+            assert re.search(r'mCurrentFocus=.*dev[.]agentlink[.]workspace/',focus)
+            print('LINK29 WebView pairing input via existing focus')
+            break
         if home and not sheet and not opened:
             tap('添加设备')
             opened=True
@@ -63,7 +75,6 @@ try:
             adb('input','swipe','530','1400','530','720','500')
         time.sleep(1)
     else:raise RuntimeError('no visible pairing editor')
-    tap('input')
     adb('input','text',code)
     if b'mInputShown=true' in adb('dumpsys','input_method'):adb('input','keyevent','4')
     time.sleep(1)
