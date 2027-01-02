@@ -14,7 +14,7 @@ def route():
                 return active[1],match[1],bool(re.search(r'\bVALIDATED\b',line))
     return None,'pending',False
 
-def preflight():
+def preflight(restarted=False):
     if (os.getenv('RUNNER_ENVIRONMENT')!='github-hosted' or os.getenv('GITHUB_REPOSITORY')!='hdxdfff/agent-link-community'
         or not re.fullmatch(rb'emulator-\d+',sp.check_output(['adb','get-serialno']).strip())
         or sp.check_output(['adb','shell','getprop','ro.kernel.qemu']).strip()!=b'1'):
@@ -53,7 +53,24 @@ def preflight():
                 break
         else:
             diagnose()
-            raise RuntimeError('no validated cellular service before app install')
+            if restarted:
+                raise RuntimeError('no validated cellular service after disposable emulator restart')
+            # Only the pristine, guarded CI emulator. Restart once before
+            # installing Workspace, then require the complete route check.
+            print('LINK31 no validated modem, restarting empty CI emulator once')
+            serial=sp.check_output(['adb','get-serialno'],timeout=10).decode().strip()
+            if not re.fullmatch('emulator-[0-9]+',serial):
+                raise RuntimeError('non-emulator target')
+            adb('shell','svc','wifi','enable')
+            adb('-s',serial,'reboot')
+            sp.run(['adb','-s',serial,'wait-for-device'],check=True,timeout=100)
+            for _ in range(80):
+                if sp.check_output(['adb','-s',serial,'shell','getprop','sys.boot_completed'],timeout=10).strip()==b'1':
+                    break
+                time.sleep(2)
+            else:raise RuntimeError('emulator reboot timed out')
+            adb('shell','input','keyevent','82')
+            return preflight(True)
     finally:
         adb('shell','svc','wifi','enable')
     if not wait('WIFI',45):raise RuntimeError('no validated Wi-Fi before app install')
