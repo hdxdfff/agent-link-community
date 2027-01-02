@@ -26,22 +26,34 @@ def preflight():
             if route()[1:]==(kind,True):return True
             time.sleep(1)
         return False
+    def diagnose():
+        # Bounded state flags only. No operator, subscriber or route identifiers.
+        state=sp.check_output(['adb','shell','dumpsys','connectivity'],timeout=15).decode()
+        sim=sp.check_output(['adb','shell','getprop','gsm.sim.state'],timeout=10).strip()
+        print('LINK29 modem diagnostic sim_ready',sim==b'READY','cellular_present',
+              'Transports: CELLULAR' in state,'default',*route()[1:])
     # Keep the virtual data modem attached while the Wi-Fi radio is selected.
     adb('shell','settings','put','global','mobile_data_always_on','1')
+    adb('shell','svc','data','enable')
+    if not wait('WIFI',45):raise RuntimeError('initial emulator network unavailable')
+    diagnose()
     try:
         adb('shell','svc','wifi','disable')
         for attempt in range(2):
             if attempt:
+                diagnose()
                 adb('shell','svc','data','disable')
                 adb('emu','gsm','data','unregistered')
                 time.sleep(3)
-            adb('emu','gsm','voice','home')
-            adb('emu','gsm','data','home')
+                adb('emu','gsm','voice','home')
+                adb('emu','gsm','data','home')
             adb('shell','svc','data','enable')
             if wait('CELLULAR',40):
                 print('LINK29 preflight validated cellular',attempt+1)
                 break
-        else:raise RuntimeError('no validated cellular service before app install')
+        else:
+            diagnose()
+            raise RuntimeError('no validated cellular service before app install')
     finally:
         adb('shell','svc','wifi','enable')
     if not wait('WIFI',45):raise RuntimeError('no validated Wi-Fi before app install')

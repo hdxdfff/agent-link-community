@@ -15,7 +15,7 @@ sys='system-images;android-35;google_apis;x86_64'
 sdkmanager "$sys" >/dev/null
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
-echo no | avdmanager create avd -n link27 -k "$sys" --path "$ANDROID_AVD_HOME/link27.avd" --force
+echo no | avdmanager create avd -d pixel_6 -n link27 -k "$sys" --path "$ANDROID_AVD_HOME/link27.avd" --force
 test -s "$ANDROID_AVD_HOME/link27.avd/config.ini"
 printf 'avd.ini.encoding=UTF-8\npath=%s/link27.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/link27.ini"
 emulator -list-avds
