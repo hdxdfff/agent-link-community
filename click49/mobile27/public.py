@@ -55,16 +55,7 @@ try:
     receipt=host('test',phone,'75')
     assert receipt['device_receipt'] and receipt['status']=='device_received'
     print('LINK27 published Ubuntu to Android encrypted text and authenticated device receipt')
-    def route():
-        state=adb('dumpsys','connectivity').decode()
-        active=re.search(r'Active default network:\s*(\d+)',state)
-        if active:
-            for line in state.splitlines():
-                if 'network{'+active[1]+'}' not in line:continue
-                match=re.search(r'Transports: (WIFI|CELLULAR)\b',line)
-                if match:
-                    return active[1],match[1],bool(re.search(r'\bVALIDATED\b',line))
-        return None,'pending',False
+    from transport29 import route
     def link(kind,delivery=True):
         start=time.monotonic()
         last=None

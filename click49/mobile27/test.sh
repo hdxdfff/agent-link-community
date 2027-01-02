@@ -40,6 +40,7 @@ for i in {1..60};do
  sleep 2
 done
 adb shell input keyevent 82
+python3 -u "$here/transport29.py"
 adb install -t test.apk
 adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell wm size 1080x2300
