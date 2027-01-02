@@ -28,8 +28,8 @@ jobs:
           url=https://link-workspace.agentlink-lab.workers.dev
           curl --retry 2 -fsS "$url/Link-Workspace-Android.apk" -o test.apk
           curl --retry 2 -fsS "$url/Link-Host-Linux-x64.zip" -o peer.zip
-          echo "f50387b7384a3a8f877197063d7be2760564f17c750cbc75cd22b6cc5f82c9f4  test.apk" | sha256sum -c
-          echo "234b786d0d06faf7bd923605cdd0bf75ac23d83c25608345496ed57692a0a934  peer.zip" | sha256sum -c
+          echo "8f865650b007830dde0650574578f1608ca8aee164bc46ca26cd725385442978  test.apk" | sha256sum -c
+          echo "3d026b1f77247bf65df9bc5035925223b9a1562e546725490f082b56c64383a9  peer.zip" | sha256sum -c
           unzip -q peer.zip agentlink-host
       - if: '!inputs.retest'
         run: bash click49/mobile27/build.sh
