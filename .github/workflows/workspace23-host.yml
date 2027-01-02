@@ -46,6 +46,7 @@ jobs:
         env:
           AL_HOUR28: ${{ inputs.hour && inputs.desktop && '1' || '0' }}
           AL_RELAY27: ${{ inputs.relay && '1' || '0' }}
+          AL_SYNC29: '1'
           AL_DUPLEX27: '1'
           AL_WORKSPACE19: '1'
           AL_XRDP20: ${{ inputs.desktop && '1' || '0' }}

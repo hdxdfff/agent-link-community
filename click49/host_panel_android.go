@@ -12,6 +12,8 @@ import (
 
 // The app owns the resident. No detached service, argv secret or network listener
 // outside loopback. Closing the parent pipe also ends the foreground profile.
+var mobilePath29 = make(chan struct{}, 1)
+
 func init() {
 	native26 = &deskWindow26{notify: func(id string, port int) {
 		// Called with the view lock held. Only the authenticated panel can bind.
@@ -22,7 +24,9 @@ func init() {
 		defer cancel()
 		ready := make(chan struct{})
 		exit := make(chan error, 1)
-		go func() { exit <- ownHostProfile(func(a *App) error { return serveManaged21(ctx, a, ready) }) }()
+		go func() {
+			exit <- ownHostProfile(func(a *App) error { a.liveFeed.path29 = mobilePath29; return serveManaged21(ctx, a, ready) })
+		}()
 		select {
 		case <-ready:
 		case e := <-exit:
@@ -49,6 +53,13 @@ func showHostWindow(_ string, address string, done <-chan struct{}, _ *atomic.In
 		sc := bufio.NewScanner(os.Stdin)
 		sc.Buffer(make([]byte, 100), 100)
 		for sc.Scan() {
+			if sc.Text() == "PATH29" {
+				select {
+				case mobilePath29 <- struct{}{}:
+				default:
+				}
+				continue
+			}
 			cmd, id, ok := strings.Cut(sc.Text(), " ")
 			if !ok || !attemptPattern.MatchString(id) {
 				return

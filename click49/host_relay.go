@@ -21,13 +21,21 @@ func (s *hostService) syncPeer(c hostContact) error {
 		return e
 	}
 	p := Obj{"name": s.app.Name, "target": target, "epoch": c.Epoch, "after": int64(0)}
-	v, e := k.names("sync", p, nil, nil)
+	// The tag is a transport hint, never a credential. Forget it on any
+	// failed sync. Reattach only after verified local commit and all ACKs.
+	tag := s.takePage29(c)
+	k.fields("sync", p)
+	p["kind"] = "sync50"
+	v, e := k.postName("sync", Obj{"msg": signed50(k.ed, p), "syncTag": tag})
 	if e != nil {
 		return e
 	}
 	roster, e := s.app.roster(v, c.Card)
 	if e != nil || v.Remote.Msg.P["name"] != c.Name || len(roster) != 2 || len(v.Devices) != 0 {
 		return errHostPin
+	}
+	if !validPage29(v, tag) {
+		return errProof
 	}
 	ids, e := s.ingest(c, target, v)
 	if e != nil {
@@ -52,6 +60,10 @@ func (s *hostService) syncPeer(c hostContact) error {
 		}
 		ids = ids[n:]
 	}
+	if v.Unchanged {
+		s.unchanged29++
+	}
+	s.keepPage29(c, v.SyncTag)
 	for range 6 {
 		done, e := s.flushOne(c, target, roster)
 		if e != nil || done {
@@ -518,6 +530,7 @@ func (s *hostService) pump(ctx context.Context) {
 		}
 		feed.mu.Lock()
 		rev := feed.rev.Version
+		ready := feed.ready29
 		feed.mu.Unlock()
 		e := s.runSync(ctx)
 		if ctx.Err() != nil {
@@ -533,12 +546,8 @@ func (s *hostService) pump(ctx context.Context) {
 			if errors.Is(e, errNameRate) {
 				delay = max(delay, 60*time.Second)
 			}
-			// Only owner operations or cancellation can interrupt a backoff.
-			select {
-			case <-ctx.Done():
+			if !s.retrySync29(ctx, e, delay, ready) {
 				return
-			case <-time.After(delay):
-			case <-s.wake:
 			}
 			delay = 0
 		} else {

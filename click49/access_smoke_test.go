@@ -337,6 +337,17 @@ func TestAccessPeer(t *testing.T) {
 		return r.State == "connected"
 	})
 	t.Log("verified paired identities", runtime.GOOS)
+	if os.Getenv("AL_SYNC29") == "1" {
+		for i := 0; i < 3 && s.unchanged29 == 0; i++ {
+			if err := s.runSync(ctx); err != nil {
+				t.Fatal("conditional sync", err)
+			}
+		}
+		if s.unchanged29 == 0 {
+			t.Fatal("no authenticated unchanged page")
+		}
+		t.Log("LINK29 conditional sync confirmed", runtime.GOOS)
+	}
 	send := func(line string) {
 		if _, e := apiTest(ctx, s, c, textCall(line)); e != nil {
 			t.Fatal(e)

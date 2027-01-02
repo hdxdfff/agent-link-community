@@ -1,9 +1,9 @@
-name: Workspace Android 2.8
+name: Workspace Android 2.9
 on:
   workflow_dispatch:
     inputs:
       retest:
-        description: Verify public 2.8 downloads and encrypted phone delivery
+        description: Verify published downloads and encrypted phone delivery
         type: boolean
         default: false
 permissions:

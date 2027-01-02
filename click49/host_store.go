@@ -23,20 +23,22 @@ import (
 // The primary key, peer card and the exact two invitation IDs identify one
 // relationship. Nothing queued for an old relationship crosses into a new one.
 type hostService struct {
-	access   accessState
-	app      *App
-	db       *sql.DB
-	box      cipher.AEAD
-	wake     chan struct{}
-	netMu    sync.Mutex
-	gate     sync.Mutex
-	stats    sync.Mutex
-	lastOK   int64
-	fault    string
-	nextPeer string
-	pulls    []int64
-	sweep    int
-	cancel   context.CancelFunc
+	access      accessState
+	app         *App
+	db          *sql.DB
+	box         cipher.AEAD
+	wake        chan struct{}
+	netMu       sync.Mutex
+	gate        sync.Mutex
+	stats       sync.Mutex
+	lastOK      int64
+	fault       string
+	nextPeer    string
+	pages29     map[string]pageHint29
+	unchanged29 uint64
+	pulls       []int64
+	sweep       int
+	cancel      context.CancelFunc
 }
 
 type hostContact struct {

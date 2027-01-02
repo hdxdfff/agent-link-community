@@ -66,7 +66,7 @@ public final class Workspace extends Activity {
   final String origin=local.substring(0,local.indexOf("/#"))+"/";
   web=new WebView(this);
   WebSettings s=web.getSettings();
-  s.setUserAgentString(s.getUserAgentString()+" LinkWorkspace/2.8");
+  s.setUserAgentString(s.getUserAgentString()+" LinkWorkspace/2.9");
   s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setSaveFormData(false);
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -83,10 +83,15 @@ public final class Workspace extends Activity {
   manager=getSystemService(android.net.ConnectivityManager.class);
   callback=new android.net.ConnectivityManager.NetworkCallback(){
    android.net.Network last;
+   boolean lost;
+   @Override public void onLost(android.net.Network n){
+    if(n.equals(last))lost=true;
+   }
    @Override public void onAvailable(android.net.Network n){
-    boolean changed=last!=null&&!last.equals(n);last=n;
+    boolean changed=lost||last!=null&&!last.equals(n);last=n;lost=false;
     if(changed)runOnUiThread(()->{
      if(closing||web==null)return;
+     command("PATH29");
      web.evaluateJavascript("window.dispatchEvent(new Event('online'))",null);
      if(desktop!=null)desktop.changedNetwork();
     });

@@ -29,6 +29,8 @@ type Person struct {
 	Service        *Signed
 }
 type Page struct {
+	SyncTag          string
+	Unchanged        bool
 	Inbox            []Hint
 	Proofs           []Proof
 	Card, ID, Roster string
@@ -106,6 +108,9 @@ func (k *Keys) postNameContext(ctx context.Context, op string, body Obj) (page P
 		return page, errChatNetwork
 	}
 	defer r.Body.Close()
+	if r.StatusCode == 503 && (op == "sync" || op == "list") {
+		return page, directoryWait29(r.Header, time.Now())
+	}
 	if r.StatusCode >= 500 || r.StatusCode == http.StatusRequestTimeout {
 		return page, errChatNetwork
 	}

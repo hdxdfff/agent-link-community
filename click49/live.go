@@ -22,17 +22,25 @@ type feed struct {
 	mu       sync.Mutex
 	rev      revisions
 	changed  chan struct{}
+	ready29  chan struct{}
+	path29   <-chan struct{}
 	alerts   chan struct{}
 	contacts chan struct{}
 }
 
 func newFeed() *feed {
-	return &feed{rev: revisions{Version: 1}, changed: make(chan struct{}), alerts: make(chan struct{}, 1), contacts: make(chan struct{}, 1)}
+	return &feed{ready29: make(chan struct{}), rev: revisions{Version: 1}, changed: make(chan struct{}), alerts: make(chan struct{}, 1), contacts: make(chan struct{}, 1)}
 }
 func (f *feed) update(event string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	r := &f.rev
+	if event == "ready" {
+		if f.ready29 != nil {
+			close(f.ready29)
+		}
+		f.ready29 = make(chan struct{})
+	}
 	switch event {
 	case "ready", "revoked", "devices", "contacts":
 		if event == "ready" || event == "revoked" {
@@ -113,6 +121,9 @@ func watchStream(ctx context.Context, url string, header http.Header, signal fun
 	})
 	cancel()
 	if e != nil {
+		if res != nil && (res.StatusCode == 503 || res.StatusCode == 429) {
+			return directoryWait29(res.Header, time.Now())
+		}
 		if res != nil && (res.StatusCode == 403 || res.StatusCode == 404) {
 			return errDisabled
 		}
@@ -130,7 +141,7 @@ func watchStream(ctx context.Context, url string, header http.Header, signal fun
 	pingCtx, end := context.WithCancel(ctx)
 	defer end()
 	go func() {
-		ticker := time.NewTicker(42 * time.Second)
+		ticker := time.NewTicker(18 * time.Second)
 		defer ticker.Stop()
 		for {
 			select {
@@ -172,6 +183,7 @@ func watchStream(ctx context.Context, url string, header http.Header, signal fun
 func (a *App) live(ctx context.Context) {
 	delay := time.Duration(0)
 	failures := 0
+	var blockedUntil time.Time
 	for {
 		t := time.NewTimer(delay)
 		select {
@@ -179,6 +191,12 @@ func (a *App) live(ctx context.Context) {
 			t.Stop()
 			return
 		case <-t.C:
+		case <-a.liveFeed.path29:
+			t.Stop()
+			if time.Now().Before(blockedUntil) {
+				delay = time.Until(blockedUntil)
+				continue
+			}
 		}
 		a.Lock()
 		name := a.Name
@@ -188,7 +206,12 @@ func (a *App) live(ctx context.Context) {
 			continue
 		}
 		start := time.Now()
-		e := watchStream(ctx, "wss://agent-link-names.agentlink-lab.workers.dev/v1/live", a.keys.liveHeader(name), a.liveFeed.update)
+		e := watchPath29(ctx, a.liveFeed.path29, func(c context.Context) error {
+			return watchStream(c, "wss://agent-link-names.agentlink-lab.workers.dev/v1/live", a.keys.liveHeader(name), a.liveFeed.update)
+		})
+		if ctx.Err() != nil {
+			return
+		}
 		if time.Since(start) > time.Minute {
 			failures = 0
 		}
@@ -204,10 +227,21 @@ func (a *App) live(ctx context.Context) {
 		}
 		if e == errDisabled {
 			delay = 5 * time.Minute
+			blockedUntil = time.Now().Add(delay)
+			continue
+		}
+		if e == errPath29 {
+			failures = 0
+			delay = 350 * time.Millisecond
+			blockedUntil = time.Now().Add(delay)
 			continue
 		}
 		delay = time.Second << min(failures, 6)
+		delay = max(delay, serverDelay29(e))
 		delay += time.Duration(rand.Int64N(int64(delay / 3)))
+		if serverDelay29(e) > 0 {
+			blockedUntil = time.Now().Add(delay)
+		}
 		failures++
 	}
 }
