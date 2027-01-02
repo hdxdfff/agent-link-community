@@ -79,6 +79,28 @@ func (service21) Execute(_ []string, req <-chan svc.ChangeRequest, out chan<- sv
 			return false, 2
 		}
 		if ok {
+			// Lstat can succeed while an exclusive restore still owns the bytes.
+			// Do not run a migration or create a replacement database during restore.
+			for _, name := range []string{"identity.bin", "state.json", "host-v1.sqlite", "host.lock"} {
+				file, openErr := os.Open(filepath.Join(dir, name))
+				if openErr == nil {
+					file.Close()
+					continue
+				}
+				if name == "host.lock" && os.IsNotExist(openErr) {
+					continue
+				}
+				if !errors.Is(openErr, windows.ERROR_SHARING_VIOLATION) && !errors.Is(openErr, windows.ERROR_NOT_READY) && !os.IsNotExist(openErr) {
+					return false, 5
+				}
+				ok = false
+				break
+			}
+			if !ok && count > 90 {
+				return false, 32
+			}
+		}
+		if ok {
 			break
 		}
 		out <- svc.Status{State: svc.StartPending, CheckPoint: count, WaitHint: 30000}

@@ -105,7 +105,7 @@ function installAccess({icon,scope19,field,selectText,alertAt,$,api,make,button,
  };
  $("desktop20").onclick=()=>{
   const r=peer;if(!r)return;
-  const embedded=window.linkDesktop21||navigator.userAgent.endsWith(" LinkWorkspace/3.0");
+  const embedded=window.linkDesktop21||navigator.userAgent.endsWith(" LinkWorkspace/3.1");
   const stop=button("关闭桌面通道",async()=>{await send(r,"desktop20",{scope:"close"});dialog.close();say("桌面通道已关闭")});
   stop.id="deskstop21";
   const launch=async scope=>{

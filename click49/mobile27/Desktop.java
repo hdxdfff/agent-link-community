@@ -23,6 +23,7 @@ final class Desktop {
  private final Surface surface;
  private final Handler main=new Handler(Looper.getMainLooper());
  private final ExecutorService input=Executors.newSingleThreadExecutor();
+ private final Rect viewport31=new Rect(0,0,1024,768);
  private final Bitmap bitmap=Bitmap.createBitmap(1024,768,Bitmap.Config.ARGB_8888);
  private volatile boolean closed;
  private volatile int generation;
@@ -32,6 +33,7 @@ final class Desktop {
  private volatile boolean awaitingFrame;
  private int pathEpoch;
  private int retries;
+ private boolean paused31, deferred31;
  private long started;
  private AlertDialog prompt;
  private boolean usingNLA;
@@ -93,7 +95,13 @@ final class Desktop {
  private boolean current(int g){return !closed&&generation==g;}
  private void connect(int port,byte[] u,byte[] p){
   int g=++generation;awaitingFrame=false;confirmed=false;received=false;waiting=false;
-  bitmap.eraseColor(Color.BLACK);surface.invalidate();status.setText("正在验证主机");
+  final boolean compact=retries>0;
+  surface.release();
+  synchronized(bitmap){
+   viewport31.set(0,0,compact?800:1024,compact?600:768);
+   bitmap.eraseColor(Color.BLACK);
+  }
+  surface.invalidate();status.setText("正在验证主机");
   new Thread(()->{
    Process proc=null;
    try{
@@ -103,7 +111,7 @@ final class Desktop {
     if(!current(g))return;
     DataOutputStream tx=new DataOutputStream(proc.getOutputStream());
     DataInputStream rx=new DataInputStream(new BufferedInputStream(proc.getInputStream()));
-    tx.writeShort(port);tx.writeShort(u.length);tx.writeShort(p.length);tx.write(u);tx.write(p);tx.flush();
+    tx.writeShort(port);tx.writeByte(compact?1:0);tx.writeShort(u.length);tx.writeShort(p.length);tx.write(u);tx.write(p);tx.flush();
     Arrays.fill(p,(byte)0);Arrays.fill(u,(byte)0);
     if(rx.readUnsignedByte()!=1)throw new IOException();
     byte[] digest=new byte[32];rx.readFully(digest);
@@ -127,7 +135,11 @@ final class Desktop {
       rx.readFully(chunk,0,n*4);
       words.rewind();words.get(pixels,offset,n);offset+=n;
      }
-     synchronized(bitmap){bitmap.setPixels(pixels,0,w,x,y,w,h);}
+     synchronized(bitmap){
+      if(!current(g))return;
+      if(x+w>viewport31.right||y+h>viewport31.bottom)viewport31.set(0,0,1024,768);
+      bitmap.setPixels(pixels,0,w,x,y,w,h);
+     }
      if(!received){
       received=true;started=SystemClock.elapsedRealtime();
       main.post(()->{if(current(g)){status.setText("已连接");surface.setContentDescription("远程桌面画面");}});
@@ -159,7 +171,17 @@ final class Desktop {
   prompt.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   prompt.show();
  }
+ void pause31(){
+  paused31=true;surface.release();
+ }
+ void foreground31(){
+  if(!paused31||closed)return;
+  paused31=false;
+  if(received&&command!=null)changedNetwork();
+  else if(deferred31&&!waiting&&received&&confirmed&&retries<3){deferred31=false;schedule();}
+ }
  void changedNetwork(){
+  if(paused31)return;
   if(!closed&&received&&command!=null){
    awaitingFrame=true;
    status.setText("切网，等待新画面");
@@ -183,13 +205,14 @@ final class Desktop {
   schedule();
  }
  void schedule(){
+  if(paused31){waiting=false;deferred31=true;return;}
   if(closed||retries>=3||!activity.hasWindowFocus()&&!frame.isShowing()){
    status.setText("连接已断开");return;
   }
   int delay=new int[]{2000,7000,16000}[retries++];
   waiting=true;status.setText("正在重连 "+retries+"/3");
-  main.postDelayed(()->{if(!closed&&waiting&&frame.getWindow().getDecorView().hasWindowFocus())activity.command("RETRY28 "+id);
-    else if(!closed){waiting=false;status.setText("重连已暂停");}},delay);
+  main.postDelayed(()->{if(!closed&&!paused31&&waiting&&frame.getWindow().getDecorView().hasWindowFocus())activity.command("RETRY28 "+id);
+    else if(!closed){waiting=false;deferred31=paused31;status.setText("重连已暂停");}},delay);
  }
  void resume(int port){
   if(closed||!waiting)return;
@@ -237,9 +260,13 @@ final class Desktop {
   }
   Surface(){super(activity);setFocusableInTouchMode(true);}
   @Override protected void onDraw(Canvas c){
-   synchronized(bitmap){c.drawBitmap(bitmap,null,dst,paint);}
+   synchronized(bitmap){c.drawBitmap(bitmap,viewport31,dst,paint);}
   }
-  void pointer(int f){send((byte)32,(byte)f,(byte)(f>>8),(byte)x,(byte)(x>>8),(byte)y,(byte)(y>>8));}
+  void pointer(int f){
+   int px,py;
+   synchronized(bitmap){px=x*viewport31.width()/1024;py=y*viewport31.height()/768;}
+   send((byte)32,(byte)f,(byte)(f>>8),(byte)px,(byte)(px>>8),(byte)py,(byte)(py>>8));
+  }
   void rightClick(){pointer(0xa000);pointer(0x2000);}
   boolean down;
   @Override public boolean onTouchEvent(MotionEvent e){

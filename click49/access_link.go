@@ -108,8 +108,14 @@ func (p accessPair) connect(ctx context.Context, endpoint string, ready func(boo
 		if read(ctx) != "start" {
 			return nil, errRemoteOffline
 		}
-	} else if read(start) != "start" {
-		return nil, errRemoteOffline
+	} else {
+		switch read(start) {
+		case "unavailable":
+			return nil, transportDown30
+		case "start":
+		default:
+			return nil, errRemoteOffline
+		}
 	}
 	conn := websocket.NetConn(ctx, w, websocket.MessageBinary)
 	if b, ok := ctx.Value(deskKey27{}).(*deskBudget27); ok {
@@ -180,6 +186,9 @@ func (p accessPair) openSocket19(sock net.Conn, cfg *ssh.ClientConfig, kind stri
 	if e != nil {
 		sock.Close()
 		var reason *ssh.OpenChannelError
+		if kind == scan31 && errors.As(e, &reason) && reason.Message == "not granted" {
+			return nil, nil, errLegacy31
+		}
 		if kind == upgrade20 && errors.As(e, &reason) && reason.Message == "disabled" {
 			return nil, nil, errAutoUnavailable
 		}
@@ -242,11 +251,13 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 	switch ch.ChannelType() {
 	case ping21:
 		return servePing21(ch, valid)
+	case scan31:
+		return s.serveScan31(grant, ch, valid)
 	case tree21:
 		return s.serveTree21(grant, ch, valid)
 	case desk20:
 		return s.serveDesktop20(ctx, grant, ch, valid, sock)
-	case delta28, delta30:
+	case delta28, delta30, delta31:
 		return s.serveDelta28(grant, ch, valid)
 	case files20:
 		return s.serveFiles20(ctx, grant, ch, valid)

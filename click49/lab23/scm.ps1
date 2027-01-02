@@ -72,11 +72,20 @@ try {
        Rename-Item -LiteralPath $db -NewName 'db.wait'
        try {
          $ctl.Start()
-         Start-Sleep -Seconds 96
+         Start-Sleep -Seconds 92
          $ctl.Refresh()
          if($ctl.Status -ne 'StartPending' -or (Test-Path -LiteralPath $db)){throw 'Recreated contacts'}
-         Write-Host 'LINK30 signed identity available, waiting 96s for original contacts database'
-       } finally { Rename-Item -LiteralPath $lateDb -NewName 'host-v1.sqlite' }
+         Write-Host 'LINK30 signed identity available, waiting 92s for original contacts database'
+       } finally {
+         $lock=[IO.File]::Open((Join-Path $profilePath 'host.lock'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+         try{
+           Rename-Item -LiteralPath $lateDb -NewName 'host-v1.sqlite'
+           Start-Sleep -Seconds 8
+           $ctl.Refresh()
+           if($ctl.Status -ne 'StartPending'){throw 'Did not wait for exclusive profile lock'}
+           Write-Host 'LINK31 original database back, profile locked for another 8s, still pending'
+         }finally{$lock.Dispose()}
+       }
      }
      for($attempt=0;$attempt -lt 12;$attempt++){
        Start-Sleep -Seconds 3

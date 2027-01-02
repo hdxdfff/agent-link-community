@@ -67,7 +67,11 @@ export class AccessRoom {
      ws.send('ready')
     }else{
      const p=peers.find(w=>{const a=w.deserializeAttachment();return a.role==='host'&&!a.session&&a.host===host&&a.client===client&&a.deadline>Date.now()})
-     if(!p)return this.finish(ws)
+     if(!p){
+      // Only after the client proved its identity. Do not disclose peer details.
+      ws.send('unavailable')
+      return this.finish(ws)
+     }
      s.session=crypto.randomUUID()
      s.deadline=Date.now()+15*60*1000
      p.serializeAttachment({...s,role:'host'})

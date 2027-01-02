@@ -185,6 +185,7 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 	var jobs []hostCall
 	var bytes int64
 	seen := map[string]bool{}
+	legacy := false
 	for i := 0; i < len(dirs); i++ {
 		dir := dirs[i]
 		empty := true
@@ -192,7 +193,21 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 			if !ok() {
 				return saved, conflicts, errRemoteDenied
 			}
-			v, e := s.treeCall21(ctx, hostCall{Binding: w.binding, Ref: ref, Scope: "list", Capability: dir, Count: page}, r)
+			var v Obj
+			var e error
+			if !legacy {
+				rows, err := s.list31(ctx, r, w, dir, push, ok)
+				if err == errLegacy31 && !push {
+					legacy = true
+				} else if err != nil {
+					return saved, conflicts, err
+				} else {
+					v = Obj{"tree": true, "more": false, "items": rows}
+				}
+			}
+			if legacy {
+				v, e = s.treeCall21(ctx, hostCall{Binding: w.binding, Ref: ref, Scope: "list", Capability: dir, Count: page}, r)
+			}
 			if e != nil {
 				return saved, conflicts, e
 			}

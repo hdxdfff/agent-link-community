@@ -37,12 +37,19 @@ func init() {
 }
 func display28(in io.Reader, out io.Writer) error {
 	r := bufio.NewReader(in)
-	var header [6]byte
+	var header [7]byte
 	if _, e := io.ReadFull(r, header[:]); e != nil {
 		return e
 	}
 	port := int(binary.BigEndian.Uint16(header[:]))
-	n, m := int(binary.BigEndian.Uint16(header[2:])), int(binary.BigEndian.Uint16(header[4:]))
+	width, height := 1024, 768
+	if header[2] > 1 {
+		return bad28
+	}
+	if header[2] == 1 {
+		width, height = 800, 600
+	}
+	n, m := int(binary.BigEndian.Uint16(header[3:])), int(binary.BigEndian.Uint16(header[5:]))
 	if port < 1024 || n > 1024 || m > 2048 || (n == 0) != (m == 0) {
 		return bad28
 	}
@@ -52,7 +59,7 @@ func display28(in io.Reader, out io.Writer) error {
 	}
 	// Only one connection per short-lived process. NLA is mandatory for
 	// credentials. A blank login starts an interactive TLS desktop.
-	c, e := rdp.NewClient("127.0.0.1:"+strconv.Itoa(port), string(credentials[:n]), string(credentials[n:]), 1024, 768, 16)
+	c, e := rdp.NewClient("127.0.0.1:"+strconv.Itoa(port), string(credentials[:n]), string(credentials[n:]), width, height, 16)
 	clear(credentials)
 	if e != nil {
 		return e

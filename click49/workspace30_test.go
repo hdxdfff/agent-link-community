@@ -127,5 +127,14 @@ func TestDirectory30(t *testing.T) {
 	if _, e := apiTest(ctx, b, d, hostCall{Op: "access-watch23", Scope: "start", Capability: "Snapshot", Minutes: 5}); e != nil {
 		t.Fatal(e)
 	}
+	w, e := b.watchGet23(d)
+	if e != nil {
+		t.Fatal(e)
+	}
+	rows, e := b.list31(ctx, d, w, "Snapshot", false, func() bool { return true })
+	if e != nil || len(rows) != entries30 {
+		t.Fatal("remote snapshot", len(rows), e)
+	}
+	t.Logf("LINK31 verified remote snapshot %d entries in one encrypted listing", len(rows))
 	large30(t, ctx, b, d, entries30)
 }

@@ -66,7 +66,7 @@ public final class Workspace extends Activity {
   final String origin=local.substring(0,local.indexOf("/#"))+"/";
   web=new WebView(this);
   WebSettings s=web.getSettings();
-  s.setUserAgentString(s.getUserAgentString()+" LinkWorkspace/3.0");
+  s.setUserAgentString(s.getUserAgentString()+" LinkWorkspace/3.1");
   s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setSaveFormData(false);
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -98,6 +98,14 @@ public final class Workspace extends Activity {
    }
   };
   manager.registerDefaultNetworkCallback(callback);
+ }
+ @Override protected void onStop(){
+  if(desktop!=null)desktop.pause31();
+  super.onStop();
+ }
+ @Override protected void onResume(){
+  super.onResume();
+  if(desktop!=null)desktop.foreground31();
  }
  @Override public void onBackPressed(){
   if(web==null){finish();return;}
