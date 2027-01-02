@@ -55,20 +55,33 @@ try:
     receipt=host('test',phone,'75')
     assert receipt['device_receipt'] and receipt['status']=='device_received'
     print('LINK27 published Ubuntu to Android encrypted text and authenticated device receipt')
+    def route():
+        state=adb('dumpsys','connectivity').decode()
+        active=re.search(r'Active default network:\s*(\d+)',state)
+        if active:
+            for line in state.splitlines():
+                if 'network{'+active[1]+'}' not in line:continue
+                match=re.search(r'Transports: (WIFI|CELLULAR)\b',line)
+                if match:
+                    return active[1],match[1],bool(re.search(r'\bVALIDATED\b',line))
+        return None,'pending',False
     def link(kind,delivery=True):
-        for _ in range(25):
-            state=adb('dumpsys','connectivity').decode()
-            active=re.search(r'Active default network:\s*(\d+)',state)
-            if active:
-                for line in state.splitlines():
-                    if ('network{'+active[1]+'}' in line and 'Transports: '+kind in line and 'VALIDATED' in line):
-                        if not delivery:
-                            print('LINK28 desktop active network',kind)
-                            return
-                        r=host('test',phone,'75')
-                        assert r['device_receipt'] and r['status']=='device_received'
-                        print('LINK28 emulator default',kind,'authenticated delivery')
-                        return
+        start=time.monotonic()
+        last=None
+        while time.monotonic()-start<65:
+            active,current,valid=route()
+            if (current,valid)!=last:
+                print('LINK29 emulator transport',current,'validated',valid,'seconds',round(time.monotonic()-start,1))
+                last=current,valid
+            if current==kind and valid:
+                if not delivery:
+                    print('LINK28 desktop active network',kind)
+                    return
+                r=host('test',phone,'75')
+                assert r['device_receipt'] and r['status']=='device_received'
+                assert route()==(active,kind,True),'route changed during authenticated delivery'
+                print('LINK28 emulator default',kind,'authenticated delivery')
+                return
             time.sleep(1)
         raise RuntimeError('unconfirmed transport '+kind)
     adb('svc','data','enable')
@@ -143,6 +156,7 @@ try:
             adb('input','keyevent','KEYCODE_K')
             marker('keyboard')
             marker('confirmed',4)
+            assert route()[1:]==('CELLULAR',True),'desktop route changed'
         finally:
             adb('svc','wifi','enable')
         assert peer.wait(timeout=32)==0
