@@ -1,4 +1,4 @@
-name: Workspace Android 2.9
+name: Workspace Android 3.0
 on:
   workflow_dispatch:
     inputs:

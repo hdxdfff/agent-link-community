@@ -61,15 +61,20 @@ func accessPublic(raw string) (ssh.PublicKey, error) {
 
 // The relay only matches participants. The SSH handshake independently checks
 // both device keys and the current pairing generation, even on a dishonest relay.
+var relayDial30 = websocket.Dial
+
 func (p accessPair) connect(ctx context.Context, endpoint string, ready func(bool)) (net.Conn, error) {
 	start, stop := context.WithTimeout(ctx, 15*time.Second)
 	defer stop()
 	h := http.Header{}
 	h.Set("X-Link-Side", p.role)
 	h.Set("X-Link-Room", p.room)
-	w, _, e := websocket.Dial(start, endpoint, &websocket.DialOptions{HTTPHeader: h, HTTPClient: &http.Client{CheckRedirect: noRedirect}})
+	w, resp, e := relayDial30(start, endpoint, &websocket.DialOptions{HTTPHeader: h, HTTPClient: &http.Client{CheckRedirect: noRedirect}})
 	if e != nil {
-		return nil, errRemoteOffline
+		if resp == nil || resp.StatusCode >= 500 {
+			return nil, transportDown30
+		}
+		return nil, errRemoteDenied
 	}
 	ok := false
 	defer func() {
@@ -155,7 +160,7 @@ func (p accessPair) open(ctx context.Context, url, kind string, extra []byte) (s
 	if e != nil {
 		return nil, nil, e
 	}
-	sock, e := p.connect(ctx, url, nil)
+	sock, e := client30(ctx, url, p.connect)
 	if e != nil {
 		return nil, nil, e
 	}
@@ -241,7 +246,7 @@ func (s *hostService) serveAccess(ctx context.Context, p accessPair, grant acces
 		return s.serveTree21(grant, ch, valid)
 	case desk20:
 		return s.serveDesktop20(ctx, grant, ch, valid, sock)
-	case delta28:
+	case delta28, delta30:
 		return s.serveDelta28(grant, ch, valid)
 	case files20:
 		return s.serveFiles20(ctx, grant, ch, valid)

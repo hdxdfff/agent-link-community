@@ -174,6 +174,7 @@ final class Desktop {
   }
  }
  void lost(){
+  surface.release();
   if(closed)return;
   if(prompt!=null)prompt.dismiss();
   if(!received||!confirmed||(!awaitingFrame&&SystemClock.elapsedRealtime()-started<5000)){
@@ -214,11 +215,28 @@ final class Desktop {
   private final RectF dst=new RectF();
   private final Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG);
   int x=512,y=384;
+  float zoom=1,cx,cy,span;
+  boolean multi,drag;
+  void fit(float scale,float x,float y){
+   zoom=Math.max(1,Math.min(scale,4));
+   float f=zoom*Math.min(getWidth()/1024f,getHeight()/768f);
+   float w=1024*f,h=768*f;
+   float left=w<=getWidth()?(getWidth()-w)/2:Math.max(getWidth()-w,Math.min(0,x));
+   float top=h<=getHeight()?(getHeight()-h)/2:Math.max(getHeight()-h,Math.min(0,y));
+   dst.set(left,top,left+w,top+h);postInvalidateOnAnimation();
+  }
+  void release(){
+   if(drag)pointer(0x1000);
+   drag=down=multi=false;span=0;
+  }
+  @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+   release();fit(1,0,0);
+  }
+  @Override public void onWindowFocusChanged(boolean focus){
+   super.onWindowFocusChanged(focus);if(!focus)release();
+  }
   Surface(){super(activity);setFocusableInTouchMode(true);}
   @Override protected void onDraw(Canvas c){
-   float f=Math.min(getWidth()/1024f,getHeight()/768f);
-   float dx=(getWidth()-1024*f)/2,dy=(getHeight()-768*f)/2;
-   dst.set(dx,dy,dx+1024*f,dy+768*f);
    synchronized(bitmap){c.drawBitmap(bitmap,null,dst,paint);}
   }
   void pointer(int f){send((byte)32,(byte)f,(byte)(f>>8),(byte)x,(byte)(x>>8),(byte)y,(byte)(y>>8));}
@@ -226,12 +244,41 @@ final class Desktop {
   boolean down;
   @Override public boolean onTouchEvent(MotionEvent e){
    int a=e.getActionMasked();
-   if(!down&&!dst.contains(e.getX(),e.getY()))return false;
+   if(a==MotionEvent.ACTION_CANCEL){release();return true;}
+   if(a==MotionEvent.ACTION_DOWN){
+    release();
+    if(!dst.contains(e.getX(),e.getY()))return false;
+    requestFocus();down=true;
+   }
+   if(!down)return false;
+   // A second finger is a local zoom/pan gesture. Do not send a press
+   // before a tap is confirmed or the drag crosses touch slop.
+   if(e.getPointerCount()>1){
+    if(drag){pointer(0x1000);drag=false;}
+    multi=true;
+    float mx=(e.getX(0)+e.getX(1))/2,my=(e.getY(0)+e.getY(1))/2;
+    float d=(float)Math.hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1));
+    if(a==MotionEvent.ACTION_MOVE&&span>1&&d>1){
+     float z=Math.max(1,Math.min(4,zoom*d/span));
+     fit(z,mx-(cx-dst.left)*z/zoom,my-(cy-dst.top)*z/zoom);
+    }
+    cx=mx;cy=my;span=a==MotionEvent.ACTION_POINTER_UP?0:d;
+    return true;
+   }
+   if(multi){if(a==MotionEvent.ACTION_UP)release();return true;}
+   if(a==MotionEvent.ACTION_MOVE&&!drag){
+    if(Math.hypot(e.getX()-cx,e.getY()-cy)<ViewConfiguration.get(activity).getScaledTouchSlop())return true;
+    pointer(0x0800);pointer(0x9000);drag=true;
+   }
+   if(a==MotionEvent.ACTION_DOWN){cx=e.getX();cy=e.getY();}
    x=Math.min(1023,Math.max(0,(int)((e.getX()-dst.left)*1024/dst.width())));
    y=Math.min(767,Math.max(0,(int)((e.getY()-dst.top)*768/dst.height())));
-   if(a==0){requestFocus();pointer(0x0800);pointer(0x9000);down=true;}
-   else if(a==2)pointer(0x0800);
-   else if(a==1||a==3){pointer(0x1000);down=false;}
+   if(a==MotionEvent.ACTION_MOVE)pointer(0x0800);
+   if(a==MotionEvent.ACTION_UP){
+    pointer(0x0800);
+    if(!drag){pointer(0x9000);drag=true;}
+    release();
+   }
    return true;
   }
   void scan(int code){send((byte)0,(byte)code);send((byte)1,(byte)code);}

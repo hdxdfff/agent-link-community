@@ -1,0 +1,17 @@
+name = "agent-link-access-backup"
+main = "worker.mjs"
+compatibility_date = "2026-05-01"
+workers_dev = true
+preview_urls = false
+[observability]
+enabled = false
+[[durable_objects.bindings]]
+name = "PAIRS"
+class_name = "AccessRoom"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AccessRoom"]
+[[ratelimits]]
+name = "OPENS"
+namespace_id = "57309"
+simple = { limit = 60, period = 60 }

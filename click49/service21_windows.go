@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,22 +70,42 @@ func (service21) Execute(_ []string, req <-chan svc.ChangeRequest, out chan<- sv
 	// StartPending, never seed a replacement identity or change accounts.
 	for count := uint32(1); ; count++ {
 		ok, err := profileReady28(dir)
-		if err != nil || (!ok && count > 45) {
+		// Removable profile volumes and locked user hives may be late.
+		// Other errors (invalid type, ACL, corruption) are terminal.
+		if err != nil && !errors.Is(err, windows.ERROR_NOT_READY) && !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+			return false, 2
+		}
+		if !ok && count > 90 {
 			return false, 2
 		}
 		if ok {
 			break
 		}
 		out <- svc.Status{State: svc.StartPending, CheckPoint: count, WaitHint: 30000}
-		time.Sleep(2 * time.Second)
+		wake := time.NewTimer(2 * time.Second)
+	waiting:
+		for {
+			select {
+			case <-wake.C:
+				break waiting
+			case r, ok := <-req:
+				if !ok || r.Cmd == svc.Stop || r.Cmd == svc.Shutdown {
+					wake.Stop()
+					return false, 0
+				}
+				if r.Cmd == svc.Interrogate {
+					out <- svc.Status{State: svc.StartPending, CheckPoint: count, WaitHint: 30000}
+				}
+			}
+		}
 	}
-	out <- svc.Status{State: svc.StartPending, CheckPoint: 46, WaitHint: 30000}
+	out <- svc.Status{State: svc.StartPending, CheckPoint: 91, WaitHint: 30000}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	ready := make(chan struct{})
 	done := make(chan error, 1)
 	go func() { done <- openProfile28(true, func(a *App) error { return serveManaged21(ctx, a, ready) }) }()
-	status := svc.Status{State: svc.StartPending, CheckPoint: 46, WaitHint: 30000}
+	status := svc.Status{State: svc.StartPending, CheckPoint: 91, WaitHint: 30000}
 	timeout := time.After(28 * time.Second)
 	for {
 		select {

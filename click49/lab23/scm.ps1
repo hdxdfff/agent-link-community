@@ -72,10 +72,10 @@ try {
        Rename-Item -LiteralPath $db -NewName 'db.wait'
        try {
          $ctl.Start()
-         Start-Sleep -Seconds 24
+         Start-Sleep -Seconds 96
          $ctl.Refresh()
          if($ctl.Status -ne 'StartPending' -or (Test-Path -LiteralPath $db)){throw 'Recreated contacts'}
-         Write-Host 'LINK28 signed identity available, waiting 24s for original contacts database'
+         Write-Host 'LINK30 signed identity available, waiting 96s for original contacts database'
        } finally { Rename-Item -LiteralPath $lateDb -NewName 'host-v1.sqlite' }
      }
      for($attempt=0;$attempt -lt 12;$attempt++){

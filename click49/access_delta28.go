@@ -10,6 +10,10 @@ import (
 // writes, arbitrary paths, timestamps or persistent hash cache in this protocol.
 const delta28 = "manifest28@agentlink"
 const batch28 = 24
+const entries30 = 4096
+const pages30 = (entries30 + 49) / 50
+const delta30 = "manifest30@agentlink"
+const batch30 = batch28 * 16
 const small28 = 256 << 10
 
 func (s *hostService) present28(binding string, q job20) bool {
@@ -46,7 +50,19 @@ func (s *hostService) serveDelta28(g accessGrant, ch ssh.NewChannel, valid func(
 	defer stream.Close()
 	go ssh.DiscardRequests(req)
 	var jobs []job20
-	if hear20(stream, &jobs) != nil || len(jobs) < 2 || len(jobs) > batch28 {
+	if ch.ChannelType() == delta30 {
+		var count int
+		if hear20(stream, &count) != nil || count <= batch28 || count > batch30 {
+			return errHostInput
+		}
+		for len(jobs) < count {
+			var page []job20
+			if !valid() || hear20(stream, &page) != nil || len(page) != min(batch28, count-len(jobs)) {
+				return errHostInput
+			}
+			jobs = append(jobs, page...)
+		}
+	} else if hear20(stream, &jobs) != nil || len(jobs) < 2 || len(jobs) > batch28 {
 		return errHostInput
 	}
 	result := make([]string, len(jobs))
@@ -80,7 +96,7 @@ func (s *hostService) serveDelta28(g accessGrant, ch ssh.NewChannel, valid func(
 // An unavailable extension or malformed response skips nothing. The ordinary
 // transfer will independently require all original permissions and digests.
 func (s *hostService) compare28(parent context.Context, r hostContact, w watch23, group []hostCall, push bool) []bool {
-	if len(group) < 2 || len(group) > batch28 || w.binding != r.binding() {
+	if len(group) < 2 || len(group) > batch30 || w.binding != r.binding() {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
@@ -125,7 +141,11 @@ func (s *hostService) compare28(parent context.Context, r hostContact, w watch23
 	if e != nil || !valid() {
 		return nil
 	}
-	ch, sock, _, e := s.open19(ctx, r, p, delta28, []byte(mode))
+	kind := delta28
+	if len(jobs) > batch28 {
+		kind = delta30
+	}
+	ch, sock, _, e := s.open19(ctx, r, p, kind, []byte(mode))
 	if e != nil {
 		return nil
 	}
@@ -134,7 +154,15 @@ func (s *hostService) compare28(parent context.Context, r hostContact, w watch23
 	stop := context.AfterFunc(ctx, func() { sock.Close() })
 	defer stop()
 	var hashes []string
-	if !valid() || tell20(ch, jobs) != nil || hear20(ch, &hashes) != nil || len(hashes) != len(jobs) || !valid() {
+	if kind == delta30 && (!valid() || tell20(ch, len(jobs)) != nil) {
+		return nil
+	}
+	for start := 0; start < len(jobs); start += batch28 {
+		if !valid() || tell20(ch, jobs[start:min(start+batch28, len(jobs))]) != nil {
+			return nil
+		}
+	}
+	if !valid() || hear20(ch, &hashes) != nil || len(hashes) != len(jobs) || !valid() {
 		return nil
 	}
 	same := make([]bool, len(group))
@@ -160,14 +188,23 @@ func (s *hostService) compare28(parent context.Context, r hostContact, w watch23
 }
 func (s *hostService) changed28(ctx context.Context, r hostContact, w watch23, jobs []hostCall, push bool) []hostCall {
 	var pending, group []hostCall
+	size := batch30
 	flush := func() {
-		same := s.compare28(ctx, r, w, group, push)
-		for i, c := range group {
-			if same == nil || !same[i] {
-				pending = append(pending, c)
+		for len(group) > 0 {
+			part := group[:min(size, len(group))]
+			same := s.compare28(ctx, r, w, part, push)
+			if same == nil && len(part) > batch28 && ctx.Err() == nil {
+				// Older peers still understand the original bounded manifest.
+				size = batch28
+				continue
+			}
+			group = group[len(part):]
+			for i, c := range part {
+				if same == nil || !same[i] {
+					pending = append(pending, c)
+				}
 			}
 		}
-		group = group[:0]
 	}
 	for _, c := range jobs {
 		if c.Ref != "sync22" || c.After > small28 {
@@ -176,7 +213,7 @@ func (s *hostService) changed28(ctx context.Context, r hostContact, w watch23, j
 			continue
 		}
 		group = append(group, c)
-		if len(group) == batch28 {
+		if len(group) == size {
 			flush()
 		}
 	}

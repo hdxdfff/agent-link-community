@@ -234,7 +234,7 @@ func (s *hostService) waitAccess(ctx context.Context, g accessGrant, a *accessSe
 				delay = time.Second
 			}
 		}
-		sock, e := p.connect(ctx, accessEndpoint, ready)
+		sock, e := wait30(ctx, ready,p.connect)
 		if e == nil {
 			if ctx.Err() != nil || !s.allowed(g) {
 				sock.Close()

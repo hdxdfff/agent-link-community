@@ -188,7 +188,7 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 	for i := 0; i < len(dirs); i++ {
 		dir := dirs[i]
 		empty := true
-		for page := 0; page < 5; page++ {
+		for page := 0; page < pages30; page++ {
 			if !ok() {
 				return saved, conflicts, errRemoteDenied
 			}
@@ -203,7 +203,7 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 				empty = false
 				path := dir + "/" + f.Name
 				bytes += f.Size
-				if seen[path] || len(seen) >= 200 || bytes > 4<<30 {
+				if seen[path] || len(seen) >= entries30 || bytes > 4<<30 {
 					return saved, conflicts, errHostQuota
 				}
 				seen[path] = true
@@ -219,7 +219,7 @@ func (s *hostService) exchangeDir27(ctx context.Context, r hostContact, w watch2
 			if v["more"] != true {
 				break
 			}
-			if page == 4 {
+			if page == pages30-1 {
 				return saved, conflicts, errHostQuota
 			}
 		}

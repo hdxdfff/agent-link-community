@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"fmt"
+	"github.com/coder/websocket"
 	"golang.org/x/crypto/ssh"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/user"
@@ -260,6 +262,15 @@ func TestAccessPeer(t *testing.T) {
 	if role != "windows" && role != "ubuntu" {
 		t.SkipNow()
 	}
+	if os.Getenv("AL_RELAY27") == "1" {
+		relayDial30 = func(ctx context.Context, u string, o *websocket.DialOptions) (*websocket.Conn, *http.Response, error) {
+			if u == accessEndpoint {
+				return nil, nil, errRemoteOffline
+			}
+			return websocket.Dial(ctx, u, o)
+		}
+		t.Log("LINK30 primary transport offline in isolated fixture, backup relay only")
+	}
 	server := role == "ubuntu"
 	upgraded := os.Getenv("AL_WORKSPACE19") == "1"
 	if server != (runtime.GOOS == "linux") {
@@ -433,6 +444,7 @@ func TestAccessPeer(t *testing.T) {
 				makeSync22(t, s, g)
 				if os.Getenv("AL_DUPLEX27") == "1" {
 					writeBoth27(t, s, g, "server")
+					seed30(t, s.share19(g), batch30, false)
 				}
 			}
 		}
@@ -572,6 +584,7 @@ func TestAccessPeer(t *testing.T) {
 				time.Sleep(2200 * time.Millisecond)
 				startBoth27(t, client, s, c)
 				measure28(t, client, s, c)
+				large30(t, client, s, c, batch30)
 			}
 			if checkScreen20() {
 				time.Sleep(2500 * time.Millisecond)
