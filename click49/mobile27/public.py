@@ -46,25 +46,23 @@ try:
     req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.9'})
     with urllib.request.urlopen(req,timeout=15) as r:code=json.load(r)['code']
     assert re.fullmatch('[0-9]{10}',code)
-    # Only touch an empty
-    # device pairing sheet and never resubmit a code or a pairing request.
-    for retry in range(2):
+    # Reopen from the home screen once if the sheet was dismissed.
+    # No input or submit until an actual editable field is visible.
+    opened=False
+    for attempt in range(6):
         view=nodes()
-        if any(n.get('class')=='android.widget.EditText' for n in view):break
-        if not any('生成配对码' in n.get('text','') for n in view):
-            if retry:raise RuntimeError('pairing sheet no longer in foreground')
-            if any('我的设备' in n.get('text','') for n in view):tap('添加设备')
-            else:time.sleep(2)
-            continue
-        if not any(n.get('class')=='android.widget.EditText' for n in view):
-            if b'mInputShown=true' in adb('dumpsys','input_method'):
-                adb('input','keyevent','4')
-            else:
-                adb('input','swipe','530','1450','530','720','500')
-            time.sleep(1)
-            continue
-        break
-    assert any(n.get('class')=='android.widget.EditText' for n in nodes())
+        editor=any(n.get('class')=='android.widget.EditText' for n in view)
+        sheet=any('生成配对码' in n.get('text','') for n in view)
+        home=any('我的设备' in n.get('text','') for n in view)
+        print('LINK29 pairing form home',home,'sheet',sheet,'editor',editor)
+        if editor:break
+        if home and not sheet and not opened:
+            tap('添加设备')
+            opened=True
+        elif sheet:
+            adb('input','swipe','530','1400','530','720','500')
+        time.sleep(1)
+    else:raise RuntimeError('no visible pairing editor')
     tap('input')
     adb('input','text',code)
     if b'mInputShown=true' in adb('dumpsys','input_method'):adb('input','keyevent','4')

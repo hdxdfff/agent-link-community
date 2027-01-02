@@ -18,6 +18,10 @@ mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd -d pixel_6 -n link27 -k "$sys" --path "$ANDROID_AVD_HOME/link27.avd" --force
 test -s "$ANDROID_AVD_HOME/link27.avd/config.ini"
 printf 'avd.ini.encoding=UTF-8\npath=%s/link27.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/link27.ini"
+# A hardware keyboard keeps the pairing field visible in the WebView.
+config="$ANDROID_AVD_HOME/link27.avd/config.ini"
+sed -i '/^hw.keyboard[[:space:]]*=/d' "$config"
+printf '\nhw.keyboard=yes\n' >> "$config"
 emulator -list-avds
 if ! test -w /dev/kvm;then sudo chgrp "$(id -gn)" /dev/kvm && sudo chmod g+rw /dev/kvm;fi
 sudo apt-get -qq update
