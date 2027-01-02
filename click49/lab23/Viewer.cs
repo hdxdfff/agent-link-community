@@ -72,6 +72,11 @@ class TestScreen : AxHost {
      Action<int> mount=localPort=>{
      client.Server="127.0.0.1";client.DesktopWidth=900;client.DesktopHeight=640;client.ColorDepth=32;
      dynamic a=client.AdvancedSettings8;
+     if(resumed&&Environment.GetEnvironmentVariable("AL_WEAK31")=="1"){
+       client.DesktopWidth=960;client.DesktopHeight=600;client.ColorDepth=16;
+       a.PerformanceFlags=15;
+       Console.WriteLine("LINK31 constrained reconnect request 960x600 color depth 16");
+     }
      a.RDPPort=localPort;a.EnableCredSspSupport=true;
      a.AuthenticationLevel=1;
      a.RedirectDrives=false;a.RedirectPrinters=false;a.RedirectPorts=false;a.RedirectSmartCards=false;a.RedirectClipboard=false;a.SmartSizing=true;a.EnableAutoReconnect=false;a.BitmapPersistence=0;

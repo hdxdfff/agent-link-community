@@ -257,6 +257,17 @@ func TestAccessPTYLive(t *testing.T) {
 
 // Only the disposable public address is exchanged through the workflow.
 // The invitation, message, receipt and contact pin go through Host itself.
+// Test-only inbound pacing, scoped to the Windows relay TCP stream.
+type pacedFixture31 struct{ net.Conn }
+
+func (c pacedFixture31) Read(b []byte) (int, error) {
+	n, e := c.Conn.Read(b)
+	if n > 0 {
+		time.Sleep(time.Duration(n) * time.Second / 250000)
+	}
+	return n, e
+}
+
 func TestAccessPeer(t *testing.T) {
 	role := os.Getenv("AL_TEST_SIDE")
 	if role != "windows" && role != "ubuntu" {
@@ -266,6 +277,18 @@ func TestAccessPeer(t *testing.T) {
 		relayDial30 = func(ctx context.Context, u string, o *websocket.DialOptions) (*websocket.Conn, *http.Response, error) {
 			if u == accessEndpoint && role == "ubuntu" {
 				return nil, nil, errRemoteOffline
+			}
+			if role == "windows" && os.Getenv("AL_WEAK31") == "1" && u == backup30 {
+				tr := http.DefaultTransport.(*http.Transport).Clone()
+				tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+					c, e := (&net.Dialer{}).DialContext(ctx, network, addr)
+					if e != nil {
+						return nil, e
+					}
+					t.Log("LINK31 disposable Windows backup inbound TCP paced at 250000 bytes per second")
+					return pacedFixture31{c}, nil
+				}
+				o.HTTPClient.Transport = tr
 			}
 			return websocket.Dial(ctx, u, o)
 		}

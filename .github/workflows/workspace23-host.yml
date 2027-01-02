@@ -14,6 +14,10 @@ on:
         description: Force metered relay on both desktop attempts
         type: boolean
         default: false
+      constrained:
+        description: Cap the disposable Windows relay download at 2 Mbit/s and request 960x600 on reconnect
+        type: boolean
+        default: false
       gib:
         description: Transfer 1 GiB on direct connections
         type: boolean
@@ -46,6 +50,7 @@ jobs:
         env:
           AL_HOUR28: ${{ inputs.hour && inputs.desktop && '1' || '0' }}
           AL_RELAY27: ${{ inputs.relay && '1' || '0' }}
+          AL_WEAK31: ${{ inputs.constrained && inputs.relay && inputs.desktop && '1' || '0' }}
           AL_SYNC29: '1'
           AL_DUPLEX27: '1'
           AL_WORKSPACE19: '1'
