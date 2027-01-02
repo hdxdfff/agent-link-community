@@ -55,10 +55,22 @@ sleep 8
 (cd "$here/.."; AL_MOBILE28=1 AL_HOUR28=1 AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
 for turn in 1 2;do
  adb shell am start -W -n dev.agentlink.workspace/.Workspace
- for i in {1..16};do
+ : > window.xml
+ for i in {1..32};do
   sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
-  adb exec-out cat /sdcard/ui.xml > window.xml
+  # Fresh, disposable emulator only. Never tap on a system or unrelated window.
+  if ! adb shell dumpsys window | grep 'mCurrentFocus' | grep 'dev.agentlink.workspace' >/dev/null;then
+    if (( i % 6 == 0 ));then
+      echo "LINK31 restore test activity focus after emulator startup"
+      adb shell am start -W -n dev.agentlink.workspace/.Workspace >/dev/null
+    fi
+    continue
+  fi
+  snapshot="/sdcard/link31-$turn-$i.xml"
+  adb shell uiautomator dump "$snapshot" >/dev/null 2>&1 || continue
+  adb exec-out cat "$snapshot" > window.xml || continue
+  if ! grep -q 'package="dev.agentlink.workspace"' window.xml;then continue;fi
+  if (( i % 8 == 0 ));then echo "LINK31 waiting for device home, test activity visible";fi
   if grep -q '我的设备' window.xml; then break;fi
   if grep -q '连接未建立' window.xml;then
     echo "LINK27 foreground not ready, invoking visible retry"
