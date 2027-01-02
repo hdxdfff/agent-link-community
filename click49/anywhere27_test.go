@@ -98,8 +98,6 @@ func TestDuplex27(t *testing.T) {
 	h := startBoth27(t, ctx, b, d)
 	checkBoth27(t, a, c, "client")
 	measure28(t, ctx, b, d)
-	seed30(t, a.share19(g), entries30, false)
-	large30(t, ctx, b, d, entries30)
 	tick := func() error { b.db.Exec("UPDATE watch23 SET due=0"); return b.watchTick23(ctx) }
 	if e := tick(); e != nil {
 		t.Fatal(e)

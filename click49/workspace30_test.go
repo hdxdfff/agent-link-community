@@ -107,3 +107,25 @@ func large30(t *testing.T, ctx context.Context, s *hostService, r hostContact, c
 	}
 	t.Logf("LINK30 SHA256 comparison files=%d unchanged=%d same_size_edits=1 elapsed_ms=%d", count, count-1, time.Since(start).Milliseconds())
 }
+
+// Separate the 4096-file benchmark from the duplex conflict test. Each obtains
+// a fresh disposable pair, with the production five-minute freshness gate.
+func TestDirectory30(t *testing.T) {
+	a, b, c, d := accessFixture(t)
+	a.access.local = &accessLocal{folder: t.TempDir()}
+	b.access.local = &accessLocal{folder: t.TempDir()}
+	ctx := runAccess(t, a)
+	if _, e := apiTest(ctx, a, c, hostCall{Op: "access-grant", Scope: "share+large+tree", Minutes: 5}); e != nil {
+		t.Fatal(e)
+	}
+	g, e := accessRow(a.db, c.Name)
+	if e != nil {
+		t.Fatal(e)
+	}
+	seed30(t, a.share19(g), entries30, false)
+	waitAvailable(t, a, c.Name)
+	if _, e := apiTest(ctx, b, d, hostCall{Op: "access-watch23", Scope: "start", Capability: "Snapshot", Minutes: 5}); e != nil {
+		t.Fatal(e)
+	}
+	large30(t, ctx, b, d, entries30)
+}
