@@ -44,6 +44,8 @@ export class Names{
    'rates(bucket TEXT PRIMARY KEY,expiry INTEGER,n INTEGER)'
   ])this.sql('CREATE TABLE IF NOT EXISTS '+spec)
   initChat(this)
+  this.sql('CREATE INDEX IF NOT EXISTS expirySeen29 ON seen(expiry)')
+  this.sql('CREATE INDEX IF NOT EXISTS expiryRates29 ON rates(expiry)')
   this.sql('CREATE INDEX IF NOT EXISTS inbound ON edges(b)')
  }
  one(q,...args){return this.sql(q,...args)[0]}
@@ -58,7 +60,7 @@ export class Names{
   // Rows remain active through their expiry second. A read must never start a window.
   return {limit:inviteLimit,remaining:Math.max(0,inviteLimit-(row?.n??0)),resetAt:row?row.expiry+1:0,observedAt:t}
  }
- apply(op,{msg,recovery,service},t,ip){
+ apply(op,{msg,recovery,service,syncTag},t,ip){
   const p=proof(msg,op,t),k=p.key,b=p.target,id=ref(msg)
   // Limit checks and replay protection use indexed point lookups. Garbage
   // collection is independent from validity, including after a rollback.
@@ -71,7 +73,7 @@ export class Names{
   must(!this.one('SELECT id FROM seen WHERE id=? AND expiry>=?',id,t),409)
   this.sql('INSERT OR REPLACE INTO seen VALUES(?,?)',id,t+125)
   const user=this.one('SELECT * FROM users WHERE name=?',p.name)
-  if(Object.hasOwn(fields51,op))return chat(this,op,msg,user,t,ip)
+  if(Object.hasOwn(fields51,op))return chat(this,op,msg,user,t,ip,syncTag)
   if(op==='enroll'){
    must(!this.one('SELECT owner FROM linked WHERE guest=? AND expires>?',k,t),409)
    const [ver,who,box,sig,...extra]=p.card.split('.')

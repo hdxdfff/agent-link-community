@@ -14,6 +14,8 @@ export function initChat(db){
   'messages(seq INTEGER PRIMARY KEY AUTOINCREMENT,epoch TEXT,id TEXT UNIQUE,expires INTEGER,body TEXT)'
  ])db.sql('CREATE TABLE IF NOT EXISTS '+spec)
  initLive(db)
+ db.sql('CREATE INDEX IF NOT EXISTS pairExpiry29 ON pairings(expires)')
+ db.sql('CREATE INDEX IF NOT EXISTS deviceExpiry29 ON linked(expires)')
  db.sql('CREATE INDEX IF NOT EXISTS thread51 ON messages(epoch,seq)')
  db.sql('CREATE INDEX IF NOT EXISTS purge51 ON messages(expires)')
 }
@@ -33,7 +35,7 @@ export function checkCard(card,k){
  raw(box)
  must(verify(null,Buffer.from([ver,who,box].join('.')),createPublicKey({format:'jwk',key:{kty:'OKP',crv:'Ed25519',x:k}}),raw(sig,64)),403)
 }
-export function chat(db,op,msg,user,t,ip){
+export function chat(db,op,msg,user,t,ip,syncTag){
  const p=msg.p,k=p.key,b=p.target,owner=user?.k
  must(user,404)
  const sql=db.sql,one=(q,...a)=>db.one(q,...a)
@@ -107,12 +109,22 @@ export function chat(db,op,msg,user,t,ip){
    if(!page||t>=page.until){
     const rows=sql(`SELECT m.seq,m.id,m.expires,m.body,r.body receipt FROM messages m
       LEFT JOIN proofs52 r ON r.id=m.id WHERE m.epoch=? ORDER BY m.seq LIMIT 100`,p.epoch)
-    page={until:Math.min(t+120,...rows.map(v=>v.expires)),rows}
+    // An advisory representation validator. No authority, receipt or
+    // decryption state travels in it. Sequence and receipt changes matter.
+    const tag=hash(JSON.stringify([p.epoch,rows.map(v=>[v.seq,v.id,v.receipt])]))
+    page={until:Math.min(t+600,...rows.map(v=>v.expires)),rows,tag}
     // A small, bounded window per Durable Object; no durable cache writes.
     if(history.size>=4)history.delete(history.keys().next().value)
     history.set(p.epoch,page)
    }
-   return {entry,remote,devices,roster,
+   // Keep legacy callers byte-compatible. A hit still returns both freshly
+   // checked identities and the current device roster, including revocations.
+   const meta={entry,remote,devices,roster}
+   if(typeof syncTag==='string'&&(syncTag===''||/^[0-9a-f]{64}$/.test(syncTag))){
+    meta.syncTag=page.tag
+    if(syncTag===page.tag)return {...meta,unchanged:true,lines:[],proofs:[]}
+   }
+   return {...meta,
     proofs:page.rows.filter(v=>v.receipt).map(v=>({id:v.id,...JSON.parse(v.receipt)})),
     lines:page.rows.map(v=>({seq:v.seq,...JSON.parse(v.body)}))}
   }
