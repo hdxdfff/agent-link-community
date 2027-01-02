@@ -48,6 +48,7 @@ adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell wm size 1080x2300
 adb shell wm density 350
 sleep 8
+(cd "$here/.."; AL_MOBILE28=1 AL_HOUR28=1 AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
 for turn in 1 2;do
  adb shell am start -W -n dev.agentlink.workspace/.Workspace
  for i in {1..16};do
@@ -97,7 +98,6 @@ RETRY
  grep -q '生成配对码' dialog.xml
  echo "LINK27 emulator device page and pairing dialog verified $turn"
  if [[ "$turn" == 2 && -x ./agentlink-host ]];then
-   (cd "$here/.."; AL_MOBILE28=1 AL_HOUR28=1 AL_TEST_SIDE=ubuntu AL_TEST_HOME="$RUNNER_TEMP/link27" bash lab23/kiosk.sh)
    python3 -u "$here/public.py"
  fi
  adb shell am force-stop dev.agentlink.workspace

@@ -11,13 +11,23 @@ def host(*args):
 def adb(*args):
     return sp.check_output(['adb','shell',*args],timeout=20)
 def nodes():
-    adb('uiautomator','dump','/sdcard/ui.xml')
-    return list(ET.fromstring(adb('cat','/sdcard/ui.xml')).iter('node'))
+    # Never act on the previous activity's XML if the accessibility dump failed.
+    for _ in range(4):
+        path='/sdcard/link-'+str(time.monotonic_ns())+'.xml'
+        result=adb('uiautomator','dump',path)
+        if path.encode() in result:
+            raw=adb('cat',path)
+            adb('rm','-f',path)
+            tree=list(ET.fromstring(raw).iter('node'))
+            own=[n for n in tree if n.get('package')=='dev.agentlink.workspace']
+            if own:return own
+        time.sleep(1)
+    raise RuntimeError('no fresh Link foreground snapshot')
 def find(label):
     for _ in range(5):
         for n in nodes():
             if label=='input' and n.get('class')=='android.widget.EditText':return n
-            if n.get('text')==label and n.get('enabled')=='true':return n
+            if n.get('enabled')=='true' and (n.get('text')==label or (label=='添加设备' and label in n.get('text',''))):return n
         time.sleep(1)
     raise RuntimeError('missing control '+label)
 def tap(label):
@@ -36,16 +46,15 @@ try:
     req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.9'})
     with urllib.request.urlopen(req,timeout=15) as r:code=json.load(r)['code']
     assert re.fullmatch('[0-9]{10}',code)
-    # The kiosk setup can outlast the screen timeout. Only touch an empty
+    # Only touch an empty
     # device pairing sheet and never resubmit a code or a pairing request.
     for retry in range(2):
         view=nodes()
-        if not any(n.get('text')=='生成配对码' for n in view):
+        if any(n.get('class')=='android.widget.EditText' for n in view):break
+        if not any('生成配对码' in n.get('text','') for n in view):
             if retry:raise RuntimeError('pairing sheet no longer in foreground')
-            adb('input','keyevent','KEYCODE_WAKEUP')
-            adb('am','start','-W','-n','dev.agentlink.workspace/.Workspace')
-            time.sleep(2)
-            if not any(n.get('text')=='生成配对码' for n in nodes()):tap('添加设备')
+            if any('我的设备' in n.get('text','') for n in view):tap('添加设备')
+            else:time.sleep(2)
             continue
         if not any(n.get('class')=='android.widget.EditText' for n in view):
             if b'mInputShown=true' in adb('dumpsys','input_method'):
@@ -55,7 +64,7 @@ try:
             time.sleep(1)
             continue
         break
-    assert any(n.get('text')=='生成配对码' for n in nodes())
+    assert any(n.get('class')=='android.widget.EditText' for n in nodes())
     tap('input')
     adb('input','text',code)
     if b'mInputShown=true' in adb('dumpsys','input_method'):adb('input','keyevent','4')
