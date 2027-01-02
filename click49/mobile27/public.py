@@ -33,9 +33,29 @@ try:
     desktop=host('address')['address']
     assert phone!=desktop
     host('sync')
-    req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.8'})
+    req=urllib.request.Request('https://link-workspace.agentlink-lab.workers.dev/host-invite25',json.dumps({'address':desktop}).encode(),{'Content-Type':'application/json','User-Agent':'Link-Workspace/2.9'})
     with urllib.request.urlopen(req,timeout=15) as r:code=json.load(r)['code']
     assert re.fullmatch('[0-9]{10}',code)
+    # The kiosk setup can outlast the screen timeout. Only touch an empty
+    # device pairing sheet and never resubmit a code or a pairing request.
+    for retry in range(2):
+        view=nodes()
+        if not any(n.get('text')=='生成配对码' for n in view):
+            if retry:raise RuntimeError('pairing sheet no longer in foreground')
+            adb('input','keyevent','KEYCODE_WAKEUP')
+            adb('am','start','-W','-n','dev.agentlink.workspace/.Workspace')
+            time.sleep(2)
+            if not any(n.get('text')=='生成配对码' for n in nodes()):tap('添加设备')
+            continue
+        if not any(n.get('class')=='android.widget.EditText' for n in view):
+            if b'mInputShown=true' in adb('dumpsys','input_method'):
+                adb('input','keyevent','4')
+            else:
+                adb('input','swipe','530','1450','530','720','500')
+            time.sleep(1)
+            continue
+        break
+    assert any(n.get('text')=='生成配对码' for n in nodes())
     tap('input')
     adb('input','text',code)
     if b'mInputShown=true' in adb('dumpsys','input_method'):adb('input','keyevent','4')
